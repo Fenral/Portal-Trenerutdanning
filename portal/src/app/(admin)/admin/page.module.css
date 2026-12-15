@@ -1,32 +1,46 @@
+/* Driftsoversikt som dashbord: kompakt topp, nøkkeltall-stripe, så tette kort i rutenett. */
 .page {
   width: min(calc(100% - 2rem), var(--nivaa-content-max));
   margin: 0 auto;
-  padding: clamp(2rem, 5vw, 4rem) 0;
+  padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
 }
 
 .hero {
-  padding-bottom: var(--nivaa-space-spacious);
-  border-bottom: 1px solid var(--nivaa-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-default);
+  align-items: flex-end;
+  justify-content: space-between;
 }
 
 .hero h1 {
-  margin-bottom: var(--nivaa-space-compact);
-}
-
-.hero p:not(.eyebrow) {
-  max-width: 47rem;
-  margin-bottom: 0;
-  color: var(--nivaa-text-muted);
+  margin: 0;
+  font-size: var(--nivaa-font-size-h2);
 }
 
 .eyebrow {
   composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-default);
+  margin-bottom: var(--nivaa-space-micro);
+}
+
+.heroStatus {
+  margin: 0;
+  padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-success-soft);
+  color: var(--nivaa-success);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.heroStatus[data-alert] {
+  background: var(--nivaa-warning-soft);
+  color: var(--nivaa-warning);
 }
 
 .notice {
-  margin-top: var(--nivaa-space-comfortable);
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  margin: var(--nivaa-space-default) 0 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
   border: 1px solid var(--nivaa-error);
   border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-error-soft);
@@ -39,55 +53,138 @@
   color: var(--nivaa-success);
 }
 
-/* 8/4-grid: hastende drift i hovedkolonnen, definisjoner og status i kontekst. */
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-  gap: var(--nivaa-space-spacious);
-  align-items: start;
-  margin-top: var(--nivaa-space-spacious);
+/* Nøkkeltall */
+.kpis {
+  margin-top: var(--nivaa-space-comfortable);
 }
 
-.mainColumn,
-.contextColumn {
+.kpiList {
   display: grid;
-  gap: var(--nivaa-space-spacious);
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--nivaa-space-compact);
+  margin: 0;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--nivaa-space-micro);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-surface);
+}
+
+.kpi dt {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 650;
+}
+
+.kpi dd {
+  margin: 0;
+  color: var(--nivaa-on-surface);
+  font-size: var(--nivaa-font-size-h2);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi[data-alert] {
+  border-color: var(--nivaa-warning);
+  background: var(--nivaa-warning-soft);
+}
+
+.kpi[data-alert] dd {
+  color: var(--nivaa-warning);
+}
+
+/* Rutenett: oppgaver + portefølje på første rad, tre små kort under. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--nivaa-space-compact);
+  align-items: stretch;
+  margin-top: var(--nivaa-space-compact);
+}
+
+.grid > .card {
+  grid-column: span 2;
+}
+
+.grid > .tasksCard,
+.grid > .portfolioCard {
+  grid-column: span 3;
 }
 
 @media (max-width: 960px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .grid > .card,
+  .grid > .tasksCard,
+  .grid > .portfolioCard {
+    grid-column: auto;
+  }
 }
 
 .card {
-  padding: var(--nivaa-space-spacious);
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable)
+    var(--nivaa-space-comfortable);
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
 }
 
 .card h2 {
-  margin-bottom: var(--nivaa-space-default);
-  font-size: var(--nivaa-font-size-h3);
+  margin: 0;
+  font-size: var(--nivaa-font-size-body);
+}
+
+.cardHead {
+  display: flex;
+  gap: var(--nivaa-space-tight);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--nivaa-space-tight);
+}
+
+.card > h2 {
+  margin-bottom: var(--nivaa-space-tight);
+}
+
+.count {
+  min-width: 1.75rem;
+  padding: 0.125rem var(--nivaa-space-tight);
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-surface-subtle);
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .sectionHint {
-  max-width: 44rem;
-  margin: 0 0 var(--nivaa-space-default);
+  margin: 0 0 var(--nivaa-space-compact);
   color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
 }
 
 .empty {
-  margin: 0;
+  margin: 0 0 var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.muted {
   color: var(--nivaa-text-muted);
 }
 
 .taskList,
 .incidentList {
   display: grid;
-  gap: var(--nivaa-space-default);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -95,57 +192,72 @@
 
 .task {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--nivaa-space-default);
+  gap: var(--nivaa-space-compact);
   align-items: center;
   justify-content: space-between;
-  padding: var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-surface-subtle);
+  padding: var(--nivaa-space-tight) 0;
+  border-top: 1px solid var(--nivaa-border);
 }
 
 .task > div {
   display: grid;
-  gap: var(--nivaa-space-micro);
+  min-width: 0;
+  gap: 0.125rem;
+}
+
+.task strong {
+  font-size: var(--nivaa-font-size-body-sm);
 }
 
 .task small,
 .incidentList small {
   color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.taskButton {
+  min-height: 2.25rem;
+  padding: 0.375rem var(--nivaa-space-compact);
+  font-size: var(--nivaa-font-size-label);
+  white-space: nowrap;
 }
 
 .incidentList li {
   display: grid;
-  gap: var(--nivaa-space-micro);
-  padding: var(--nivaa-space-default) 0;
-  border-bottom: 1px solid var(--nivaa-border);
-}
-
-.incidentList li:last-child {
-  border-bottom: 0;
+  gap: 0.125rem;
+  padding: var(--nivaa-space-tight) 0;
+  border-top: 1px solid var(--nivaa-border);
+  font-size: var(--nivaa-font-size-body-sm);
 }
 
 .inlineLink {
-  font-weight: 650;
   color: var(--nivaa-primary);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 650;
 }
 
 .portfolioTable {
   width: 100%;
   border-collapse: collapse;
+  font-size: var(--nivaa-font-size-body-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .portfolioTable th,
 .portfolioTable td {
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  padding: var(--nivaa-space-tight);
   border-bottom: 1px solid var(--nivaa-border);
   text-align: left;
 }
 
+.portfolioTable th:first-child,
+.portfolioTable td:first-child {
+  padding-left: 0;
+}
+
 .portfolioTable thead th {
-  font-size: var(--nivaa-font-size-label);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
   font-weight: 700;
 }
 
@@ -153,28 +265,42 @@
   font-weight: 650;
 }
 
-.tableFootnote {
-  margin: var(--nivaa-space-default) 0 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
+.progressCell {
+  display: inline-flex;
+  gap: var(--nivaa-space-tight);
+  align-items: center;
+  white-space: nowrap;
 }
 
-.definitions,
+.progressBar {
+  position: relative;
+  width: 3.5rem;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-surface-subtle);
+}
+
+.progressBar::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--progress, 0%);
+  border-radius: inherit;
+  background: var(--nivaa-primary);
+  content: "";
+}
+
+.tableFootnote {
+  margin: var(--nivaa-space-tight) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
 .statusList {
   display: grid;
-  gap: var(--nivaa-space-default);
+  gap: var(--nivaa-space-tight);
   margin: 0;
-}
-
-.definitions dt,
-.statusList dt {
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 700;
-}
-
-.definitions dd {
-  margin: var(--nivaa-space-micro) 0 0;
-  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
 }
 
 .statusList div {
@@ -184,9 +310,47 @@
   gap: var(--nivaa-space-default);
 }
 
+.statusList dt {
+  color: var(--nivaa-text-muted);
+}
+
 .statusList dd {
   margin: 0;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* Formeldefinisjoner: referansestoff, lukket som standard. */
+.definitionsPanel {
+  margin-top: var(--nivaa-space-compact);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+}
+
+.definitionsPanel summary {
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.definitions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--nivaa-space-default);
+  margin: var(--nivaa-space-default) 0 0;
+}
+
+.definitions dt {
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.definitions dd {
+  margin: var(--nivaa-space-micro) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
 }
