@@ -314,6 +314,15 @@ select is(
 -- Herding (funn 5 i 20261105090000): et aktivt merge-skall kan ikke
 -- anonymiseres direkte — sletteforespørselen rettes mot den overlevende
 -- profilen, hvis kjede dekker skallet.
+-- SIK-01: godkjenningen må finnes, skrevet fra godkjennerens egen sesjon.
+-- Her settes den inn direkte (pgTAP kjører som eier); at den IKKE kan
+-- forfalskes av utføreren dekkes av 022_practice_attestors.test.sql.
+insert into public.person_anonymization_approvals
+  (target_profile_id, approver_profile_id, case_reference)
+values
+  ('17000000-0000-0000-0000-000000000009', '17000000-0000-0000-0000-000000000007', 'SAK-2026-08'),
+  ('17000000-0000-0000-0000-000000000015', '17000000-0000-0000-0000-000000000007', 'SAK-2026-15');
+
 set local role authenticated;
 
 select lives_ok(

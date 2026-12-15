@@ -1,0 +1,117 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import {
+  planCheckinImport,
+  type CheckinPerson,
+  type CheckinPlan,
+} from "./checkin-plan";
+
+/** Puljer: én `.in()`-liste med tusenvis av e-poster sprenger URL-grensen. */
+const EMAIL_BATCH_SIZE = 200;
+
+type ProfileRow = Readonly<{
+  id: string;
+  display_name: string | null;
+  normalized_email: string | null;
+  club_name: string | null;
+  birth_year: number | null;
+}>;
+
+const PROFILE_COLUMNS = "id,display_name,normalized_email,club_name,birth_year";
+
+function personFrom(
+  profile: ProfileRow,
+  options: Readonly<{ enrolled: boolean; onCourse: boolean }>,
+): CheckinPerson {
+  return {
+    email: profile.normalized_email ?? "",
+    displayName: profile.display_name ?? "",
+    clubName: profile.club_name ?? "",
+    birthYear: profile.birth_year ?? null,
+    enrolled: options.enrolled,
+    onCourse: options.onCourse,
+  };
+}
+
+/**
+ * Forhåndsvisningens sammenligningsgrunnlag — det ene stedet det bygges.
+ *
+ * Lagringen (`commit_checkin_import`) matcher profiler GLOBALT på
+ * `normalized_email`, ikke bare mot kursets deltakere. Skal forhåndsvisningen
+ * love det lagringen gjør, må den se det samme: en profil fra et annet kurs er
+ * «oppdater» (og meldes på), aldri «ny». Derfor to pass — først kursets egne
+ * deltakere, så et oppslag mot registeret for e-postene som ble til overs.
+ *
+ * Kaster med administratorvendt norsk tekst; kalleren viser den som den er.
+ */
+export async function planCheckinPreview(
+  adminClient: SupabaseClient,
+  courseRunId: string,
+  sheet: readonly (readonly string[])[],
+): Promise<CheckinPlan> {
+  const enrollments = await adminClient
+    .from("enrollments")
+    .select("profile_id,status")
+    .eq("course_run_id", courseRunId);
+  if (enrollments.error) {
+    throw new Error("Fikk ikke lest dagens deltakere.");
+  }
+
+  const profileIds = (enrollments.data ?? []).map((row) => row.profile_id);
+  const profiles = profileIds.length
+    ? await adminClient
+        .from("profiles")
+        .select(PROFILE_COLUMNS)
+        .in("id", profileIds)
+    : { data: [] as ProfileRow[], error: null };
+  if (profiles.error) {
+    throw new Error("Fikk ikke lest deltakerprofilene.");
+  }
+
+  const statusByProfile = new Map(
+    (enrollments.data ?? []).map((row) => [row.profile_id, row.status]),
+  );
+  const existing: CheckinPerson[] = ((profiles.data ?? []) as ProfileRow[]).map(
+    (profile) =>
+      personFrom(profile, {
+        enrolled: statusByProfile.get(profile.id) === "active",
+        onCourse: true,
+      }),
+  );
+
+  const plan = planCheckinImport(sheet, existing);
+  const knownEmails = new Set(existing.map((person) => person.email));
+  const unknownEmails = [
+    ...new Set(
+      plan.rows.flatMap((row) =>
+        row.person && !knownEmails.has(row.person.email)
+          ? [row.person.email]
+          : [],
+      ),
+    ),
+  ];
+  if (unknownEmails.length === 0) return plan;
+
+  const globalProfiles: CheckinPerson[] = [];
+  for (let start = 0; start < unknownEmails.length; start += EMAIL_BATCH_SIZE) {
+    const batch = await adminClient
+      .from("profiles")
+      .select(PROFILE_COLUMNS)
+      .in(
+        "normalized_email",
+        unknownEmails.slice(start, start + EMAIL_BATCH_SIZE),
+      );
+    if (batch.error) {
+      throw new Error("Fikk ikke lest profilregisteret.");
+    }
+    for (const profile of (batch.data ?? []) as ProfileRow[]) {
+      globalProfiles.push(
+        personFrom(profile, { enrolled: false, onCourse: false }),
+      );
+    }
+  }
+
+  return globalProfiles.length > 0
+    ? planCheckinImport(sheet, [...existing, ...globalProfiles])
+    : plan;
+}

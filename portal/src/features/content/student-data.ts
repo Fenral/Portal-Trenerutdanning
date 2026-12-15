@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
-  ContentDocument,
+  ContentDocumentDraft,
   type ContentDocument as ContentDocumentValue,
 } from "./document-schema";
+import type { ResourceAudience } from "./types";
 
 type ContentItemRow = Readonly<{
   id: string;
@@ -51,11 +52,19 @@ type MediaAssetRow = Readonly<{
   byte_size: number;
 }>;
 
+export type StudentCourseRef = Readonly<{ id: string; title: string }>;
+
 export type StudentIdentityView = Readonly<{
   profileId: string | null;
   displayName: string;
   courseTitle: string;
   courseRunId: string | null;
+  /**
+   * Alle kursene den innloggede selv er tatt opp på, aktivt kurs først.
+   * Skallet bruker lista til å navngi kurset SIDEN handler om, i stedet for
+   * å vise et gjettet «nyeste kull» i sidefelt, brukerkort og topbar.
+   */
+  courses: readonly StudentCourseRef[];
 }>;
 
 export type StudentContentCard = Readonly<{
@@ -80,7 +89,7 @@ export type StudentResourceView = Readonly<{
 }>;
 
 export type StudentSessionResource = StudentResourceView &
-  Readonly<{ courseSessionId: string | null }>;
+  Readonly<{ courseSessionId: string | null; audience: ResourceAudience }>;
 
 export type StudentContentView = Readonly<{
   item: ContentItemRow;
@@ -117,26 +126,92 @@ function textSummary(document: ContentDocumentValue): Readonly<{
   };
 }
 
+/**
+ * Den innloggede og kursene vedkommende selv er tatt opp på.
+ *
+ * `currentCourseRunId` er kurset SIDEN handler om (fra stien eller `?kurs=`).
+ * Uten den falt skallet tilbake på «nyeste kull i basen» — helt uten kobling
+ * til påmeldingen — så sidefelt, brukerkort og topbar kunne navngi et annet
+ * kurs enn innholdet på skjermen.
+ */
 export async function loadStudentIdentity(
   client: SupabaseClient,
+  currentCourseRunId?: string | null,
 ): Promise<StudentIdentityView> {
-  const [profileResult, coursesResult] = await Promise.all([
-    client.from("profiles").select("id,display_name").limit(1).maybeSingle(),
-    client
-      .from("course_runs")
-      .select("id,title,start_year")
-      .order("start_year", { ascending: false })
-      .limit(1),
-  ]);
-
+  // «Meg» kommer fra definer-RPC-en, ikke fra `profiles ... limit 1`: for en
+  // kurslærer eller administrator eksponerer RLS mange profiler, og den
+  // første er en vilkårlig annen person.
+  const profileResult = await client.rpc("current_profile");
   assertNoQueryError(profileResult.error);
-  assertNoQueryError(coursesResult.error);
+  const profile = ((profileResult.data ?? []) as ReadonlyArray<{
+    profile_id: string;
+    display_name: string;
+  }>)[0];
+
+  const empty = {
+    profileId: profile?.profile_id ?? null,
+    displayName: profile?.display_name ?? "Student",
+    courseTitle: "Aktivt kurs",
+    courseRunId: null,
+    courses: [] as readonly StudentCourseRef[],
+  } satisfies StudentIdentityView;
+  if (!profile) return empty;
+
+  const enrollmentsResult = await client
+    .from("enrollments")
+    .select("course_run_id,status")
+    .eq("profile_id", profile.profile_id)
+    .in("status", ["active", "completed"]);
+  assertNoQueryError(enrollmentsResult.error);
+
+  const enrollments = (enrollmentsResult.data ?? []) as ReadonlyArray<{
+    course_run_id: string;
+    status: "active" | "completed";
+  }>;
+  if (enrollments.length === 0) return empty;
+
+  const runsResult = await client
+    .from("course_runs")
+    .select("id,title,start_year")
+    .in(
+      "id",
+      enrollments.map((row) => row.course_run_id),
+    );
+  assertNoQueryError(runsResult.error);
+
+  const statusByRun = new Map(
+    enrollments.map((row) => [row.course_run_id, row.status]),
+  );
+  // Aktivt før fullført, deretter nyeste kull, deretter tittel: rekkefølgen er
+  // entydig, så «kurset mitt» ikke kan bytte mellom to sidelastinger.
+  const courses = (
+    (runsResult.data ?? []) as ReadonlyArray<{
+      id: string;
+      title: string;
+      start_year: number;
+    }>
+  )
+    .slice()
+    .sort((left, right) => {
+      const leftActive = statusByRun.get(left.id) === "active" ? 0 : 1;
+      const rightActive = statusByRun.get(right.id) === "active" ? 0 : 1;
+      if (leftActive !== rightActive) return leftActive - rightActive;
+      if (left.start_year !== right.start_year) {
+        return right.start_year - left.start_year;
+      }
+      return left.title.localeCompare(right.title, "nb-NO");
+    })
+    .map((run) => ({ id: run.id, title: run.title }));
+
+  const current =
+    courses.find((course) => course.id === currentCourseRunId) ?? courses[0];
 
   return {
-    profileId: profileResult.data?.id ?? null,
-    displayName: profileResult.data?.display_name ?? "Student",
-    courseTitle: coursesResult.data?.[0]?.title ?? "Aktivt kurs",
-    courseRunId: coursesResult.data?.[0]?.id ?? null,
+    profileId: profile.profile_id,
+    displayName: profile.display_name,
+    courseTitle: current?.title ?? "Aktivt kurs",
+    courseRunId: current?.id ?? null,
+    courses,
   };
 }
 
@@ -198,7 +273,9 @@ export async function loadStudentContentCatalog(
     if (!item || !revision) return [];
 
     seenItems.add(binding.content_item_id);
-    const document = ContentDocument.parse(revision.document);
+    // UU-01: strukturvalidering ved visning. Innhold publisert før den
+    // strenge porten skal vises for studenten, ikke bli en sidefeil.
+    const document = ContentDocumentDraft.parse(revision.document);
     const summary = textSummary(document);
 
     return [
@@ -215,9 +292,10 @@ export async function loadStudentContentCatalog(
   });
 }
 
-export async function loadStudentSessionResources(
+async function loadSessionResourcesForAudiences(
   client: SupabaseClient,
   courseRunId: string,
+  audiences: readonly ResourceAudience[],
 ): Promise<readonly StudentSessionResource[]> {
   const { data: bindingData, error: bindingError } = await client
     .from("course_resource_bindings")
@@ -236,8 +314,8 @@ export async function loadStudentSessionResources(
   const [itemsResult, revisionsResult] = await Promise.all([
     client
       .from("resource_items")
-      .select("id,title,description,course_session_id,created_at")
-      .eq("audience", "course_members")
+      .select("id,title,description,audience,course_session_id,created_at")
+      .in("audience", audiences as string[])
       .in("id", itemIds)
       .order("created_at"),
     client
@@ -250,7 +328,8 @@ export async function loadStudentSessionResources(
   assertNoQueryError(revisionsResult.error);
 
   const items = (itemsResult.data ?? []) as ReadonlyArray<
-    ResourceItemRow & Readonly<{ course_session_id: string | null }>
+    ResourceItemRow &
+      Readonly<{ audience: ResourceAudience; course_session_id: string | null }>
   >;
   const revisions = (revisionsResult.data ?? []) as ResourceRevisionRow[];
   const assetIds = [
@@ -280,6 +359,7 @@ export async function loadStudentSessionResources(
             id: item.id,
             title: item.title,
             description: item.description,
+            audience: item.audience,
             courseSessionId: item.course_session_id,
             revisionNumber: revision.revision_number,
             assetId: asset.id,
@@ -290,6 +370,26 @@ export async function loadStudentSessionResources(
         ]
       : [];
   });
+}
+
+export async function loadStudentSessionResources(
+  client: SupabaseClient,
+  courseRunId: string,
+): Promise<readonly StudentSessionResource[]> {
+  return loadSessionResourcesForAudiences(client, courseRunId, [
+    "course_members",
+  ]);
+}
+
+/** Kurslærere ser både lærerpresentasjoner og filene deltakerne har. */
+export async function loadTeacherSessionResources(
+  client: SupabaseClient,
+  courseRunId: string,
+): Promise<readonly StudentSessionResource[]> {
+  return loadSessionResourcesForAudiences(client, courseRunId, [
+    "teachers",
+    "course_members",
+  ]);
 }
 
 export async function loadStudentContent(
@@ -420,7 +520,7 @@ export async function loadStudentContent(
   return {
     item: itemResult.data as ContentItemRow,
     revisionNumber: revision.revision_number,
-    document: ContentDocument.parse(revision.document),
+    document: ContentDocumentDraft.parse(revision.document),
     publishedAt: revision.published_at,
     courseTitle: courseResult.data?.title ?? "Aktivt kurs",
     resources,

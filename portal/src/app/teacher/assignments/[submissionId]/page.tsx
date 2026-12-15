@@ -1,11 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { describeReviewDecision } from "@/features/assessment/assignments/review-decision";
 import { loadTeacherAssignment } from "@/features/assessment/assignments/teacher-data";
+import { countLabel } from "@/lib/plural";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "../../teacher.module.css";
 import { reviewAssignmentAction } from "./actions";
+import { Status } from "@/components/ui/Status";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Vurder innlevering"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +27,9 @@ const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
   timeStyle: "short",
   timeZone: "Europe/Oslo",
 });
+
+/** Samme skala som `review_assignment_submission` godtar for `grade`. */
+const LETTER_GRADES = ["A", "B", "C", "D", "E", "F"] as const;
 
 function statusLabel(status: string): string {
   if (status === "revision_required") return "Må utbedres";
@@ -38,7 +49,7 @@ export default async function TeacherAssignmentPage({
   const canReview = assignment.status === "submitted";
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/teacher">
         ← Til vurderingskøen
       </Link>
@@ -51,14 +62,32 @@ export default async function TeacherAssignmentPage({
             {assignment.clubName} · {assignment.activityTitle}
           </p>
         </div>
-        <span className={styles.detailStatus} data-status={assignment.status}>
-          {statusLabel(assignment.status)}
+        <span className={styles.detailStatus}>
+          <Status
+            tone={
+              assignment.status === "revision_required"
+                ? "warning"
+                : assignment.status === "approved"
+                  ? "success"
+                  : "info"
+            }
+          >
+            {statusLabel(assignment.status)}
+          </Status>
         </span>
       </header>
 
       {query.notice === "error" ? (
         <p className={styles.notice} role="alert">
           Vurderingen kunne ikke lagres. Kontroller feltene og prøv igjen.
+        </p>
+      ) : null}
+
+      {/* LÆR-05: læreren er flyttet hit automatisk, og skal vite hvorfor. */}
+      {query.notice === "neste" ? (
+        <p className={styles.notice} data-ok="true" role="status">
+          <span aria-hidden="true">✓</span> Forrige vurdering er lagret. Dette
+          er neste innlevering i køen.
         </p>
       ) : null}
 
@@ -70,7 +99,9 @@ export default async function TeacherAssignmentPage({
                 <p className={styles.eyebrow}>Dokumentasjon</p>
                 <h2>Innleverte versjoner</h2>
               </div>
-              <span>{assignment.versions.length} versjoner</span>
+              <span>
+                {countLabel(assignment.versions.length, "versjon", "versjoner")}
+              </span>
             </div>
             <ol>
               {assignment.versions.map((version) => (
@@ -99,14 +130,33 @@ export default async function TeacherAssignmentPage({
             <section className={styles.reviewHistory}>
               <p className={styles.eyebrow}>Tidligere vurderinger</p>
               <ol>
-                {assignment.reviews.map((review) => (
-                  <li key={review.id}>
-                    <strong>{review.comment}</strong>
-                    <time dateTime={review.reviewedAt}>
-                      {dateFormatter.format(new Date(review.reviewedAt))}
-                    </time>
-                  </li>
-                ))}
+                {assignment.reviews.map((review) => {
+                  // LÆR-07: en tilbakemelding uten vedtak og versjon er ikke
+                  // etterprøvbar — man ser hva som ble sagt, men ikke hva som
+                  // ble bestemt eller hva det gjaldt. Uttømmende mapping
+                  // (review-decision.ts) deles med studentens
+                  // innleveringsliste, slik at «grade» og «reopen» aldri
+                  // igjen vises som «Bedt om utbedring».
+                  const decision = describeReviewDecision(
+                    review.action,
+                    review.scale,
+                    review.resultValue,
+                  );
+                  return (
+                    <li key={review.id}>
+                      <span className={styles.reviewDecision}>
+                        <Status tone={decision.tone}>{decision.label}</Status>
+                        {review.versionNumber !== null ? (
+                          <small>Versjon {review.versionNumber}</small>
+                        ) : null}
+                      </span>
+                      <strong>{review.comment}</strong>
+                      <time dateTime={review.reviewedAt}>
+                        {dateFormatter.format(new Date(review.reviewedAt))}
+                      </time>
+                    </li>
+                  );
+                })}
               </ol>
             </section>
           ) : null}
@@ -145,6 +195,21 @@ export default async function TeacherAssignmentPage({
                   <input maxLength={1000} name="deadlineReason" type="text" />
                 </label>
               </div>
+              {assignment.assessmentScale === "letter" ? (
+                <label>
+                  <span>Karakter</span>
+                  <select defaultValue="" name="grade" required>
+                    <option disabled value="">
+                      Velg karakter
+                    </option>
+                    {LETTER_GRADES.map((grade) => (
+                      <option key={grade} value={grade}>
+                        {grade}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               <div className={styles.reviewActions}>
                 <button
                   className="nivaa-button nivaa-button--secondary"
@@ -154,13 +219,23 @@ export default async function TeacherAssignmentPage({
                 >
                   Be om utbedring
                 </button>
+                {/* En bokstavkarakter kan ikke «godkjennes»: RPC-en godtar
+                    kun `approve` på pass_fail-skalaen. Uten karakterknappen
+                    ble en letter-innlevering stående i «Sendt til vurdering»
+                    for alltid, og læreren fikk bare «kunne ikke registreres». */}
                 <button
                   className="nivaa-button nivaa-button--primary"
                   name="intent"
                   type="submit"
-                  value="approve"
+                  value={
+                    assignment.assessmentScale === "letter"
+                      ? "grade"
+                      : "approve"
+                  }
                 >
-                  Godkjenn
+                  {assignment.assessmentScale === "letter"
+                    ? "Sett karakter"
+                    : "Godkjenn"}
                 </button>
               </div>
             </form>

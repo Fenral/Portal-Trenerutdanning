@@ -1,0 +1,73 @@
+.notice {
+  margin-top: var(--nivaa-space-comfortable);
+  padding: var(--nivaa-space-default);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+  font-weight: 650;
+}
+
+.fileGroups {
+  display: grid;
+  margin-bottom: var(--nivaa-space-default);
+  gap: var(--nivaa-space-default);
+}
+
+.fileGroup > h3 {
+  margin-bottom: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.attendance {
+  margin-top: var(--nivaa-space-default);
+  padding-top: var(--nivaa-space-default);
+  border-top: 1px solid var(--nivaa-border);
+}
+
+/* Sekundærknapp-uttrykk for åpne/lukke; markøren fjernes. */
+.attendanceToggle {
+  list-style: none;
+}
+
+.attendanceToggle::-webkit-details-marker {
+  display: none;
+}
+
+.attendance[open] > .attendanceToggle {
+  margin-bottom: var(--nivaa-space-default);
+}
+
+.participantRows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: var(--nivaa-space-default);
+  list-style: none;
+}
+
+.participantRows > li {
+  padding: var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-canvas);
+}
+
+.participantName {
+  display: grid;
+  margin: 0;
+  gap: var(--nivaa-space-micro);
+}
+
+.participantName > span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+}
+
+.participantName > span[data-recorded] {
+  color: var(--nivaa-primary);
+}

@@ -1,0 +1,142 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+// Vitest kjører uten `globals`, så testing-library rydder ikke selv mellom
+// testene — uten dette hoper renderingene seg opp i samme document.
+afterEach(cleanup);
+
+import { LearningOverview } from "@/features/learning/LearningOverview";
+import type { CourseScheduleView } from "@/features/learning/course-timeline-data";
+import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
+
+/** a1 er levert og ligger hos læreren; a2 er det som faktisk gjenstår. */
+function learningPath(
+  overrides: Partial<StudentLearningPathView> = {},
+): StudentLearningPathView {
+  const activities = [
+    {
+      id: "a1",
+      moduleId: "mod-1",
+      moduleTitle: "Modul 1",
+      title: "Refleksjonsnotat",
+      description: null,
+      activityType: "assignment",
+      completionMode: "submission_approved",
+      contentItemId: null,
+      contentRevisionId: null,
+      required: true,
+      completed: false,
+      access: { state: "open", missing: [] },
+      submissionState: "submitted",
+      sortOrder: 1,
+    },
+    {
+      id: "a2",
+      moduleId: "mod-1",
+      moduleTitle: "Modul 1",
+      title: "Praksisrapport",
+      description: null,
+      activityType: "assignment",
+      completionMode: "submission_approved",
+      contentItemId: null,
+      contentRevisionId: null,
+      required: true,
+      completed: false,
+      access: { state: "open", missing: [] },
+      submissionState: null,
+      sortOrder: 2,
+    },
+  ];
+
+  return {
+    id: "path-1",
+    courseRunId: "run-1",
+    courseTitle: "Trener 1",
+    startYear: 2026,
+    title: "Trener 1 – løpet",
+    enrollmentId: "enr-1",
+    percentage: 0,
+    completedRequiredCount: 0,
+    totalRequiredCount: 2,
+    modules: [
+      {
+        id: "mod-1",
+        title: "Modul 1",
+        description: null,
+        sortOrder: 1,
+        completedCount: 0,
+        totalCount: 2,
+        activities,
+      },
+    ],
+    activities,
+    nextActivity: activities[1],
+    ...overrides,
+  } as unknown as StudentLearningPathView;
+}
+
+function schedule(dateLabel: string | null): CourseScheduleView {
+  return {
+    timeline: {
+      events: dateLabel
+        ? [
+            {
+              id: "deadline-a2",
+              kind: "deadline",
+              title: "Praksisrapport",
+              dateLabel,
+              href: "/student/assignments/a2",
+              state: "upcoming",
+            },
+          ]
+        : [],
+      undated: [],
+      nowIndex: 0,
+      todayLabel: "3. september",
+    },
+    sessions: [],
+  } as unknown as CourseScheduleView;
+}
+
+describe("LearningOverview – STU-01", () => {
+  it("viser «Til vurdering» på aktiviteten studenten har levert", () => {
+    render(
+      <LearningOverview learningPath={learningPath()} schedule={schedule(null)} />,
+    );
+
+    const list = screen.getByRole("list", { name: "" });
+    expect(within(list).getByText("Til vurdering")).toBeTruthy();
+  });
+
+  it("lar aldri «Anbefalt neste steg» peke på det som ligger til vurdering", () => {
+    render(
+      <LearningOverview learningPath={learningPath()} schedule={schedule(null)} />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Praksisrapport" })).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: "Refleksjonsnotat" }),
+    ).toBeNull();
+  });
+});
+
+describe("LearningOverview – STU-02", () => {
+  it("viser gjeldende frist på neste-steg-kortet", () => {
+    render(
+      <LearningOverview
+        learningPath={learningPath()}
+        schedule={schedule("12. des.")}
+      />,
+    );
+
+    expect(screen.getByText("Frist 12. des.")).toBeTruthy();
+  });
+
+  it("sier ikke «Frist» når aktiviteten ikke har noen", () => {
+    render(
+      <LearningOverview learningPath={learningPath()} schedule={schedule(null)} />,
+    );
+
+    expect(screen.queryByText(/^Frist /)).toBeNull();
+  });
+});

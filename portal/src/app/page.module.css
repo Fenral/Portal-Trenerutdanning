@@ -1,205 +1,300 @@
 /*
- * Landingssiden er en merkevareflate med eget scorekort-uttrykk og egne
- * lokale tokens; appflatene innenfor følger Nivå-tokens som før.
+ * Landingssiden følger Nivå-systemet som alle andre flater: samme toppfelt som
+ * skallene, samme tokens, samme Manrope. Ingen lokale farge- eller
+ * fonttokens — endres systemet, endres landingssiden med det.
  */
-.page {
-  --score-paper: #f4f3ec;
-  --score-paper-hover: #eae9df;
-  --score-ink: #10221b;
-  --score-green: #39724e;
-  --score-muted: #57625c;
-  --score-subtle: #3d4c45;
-
-  display: grid;
-  min-height: 100vh;
-  align-content: start;
-  background: var(--score-paper);
-  color: var(--score-ink);
-}
-
-.head {
+.topbar {
   display: flex;
-  align-items: end;
+  min-height: 4.5rem;
+  align-items: center;
   justify-content: space-between;
-  padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1.25rem, 5vw, 3.5rem) 1.75rem;
-  border-bottom: 2px solid var(--score-ink);
+  padding: 0 clamp(1rem, 4vw, 3.5rem);
+  border-bottom: 1px solid var(--nivaa-border);
+  background: var(--nivaa-surface);
   gap: var(--nivaa-space-default);
 }
 
 .brand {
-  font-family: var(--font-plex-mono), "Courier New", monospace;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-
-.demo {
-  padding: 0.25rem 0.625rem;
-  background: var(--score-ink);
-  color: var(--score-paper);
-  font-family: var(--font-plex-mono), "Courier New", monospace;
-  font-size: 0.6875rem;
-  white-space: nowrap;
-}
-
-.heroRow {
-  display: grid;
-  border-bottom: 2px solid var(--score-ink);
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-}
-
-.heroCell {
-  padding: clamp(2rem, 5vw, 2.75rem) clamp(1.25rem, 5vw, 3.5rem);
-}
-
-.heroCell h1 {
-  font-size: clamp(2.25rem, 6vw, 3.25rem);
+  display: flex;
+  align-items: center;
+  gap: var(--nivaa-space-compact);
+  color: var(--nivaa-on-surface);
+  font-size: 0.9rem;
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.02;
+  letter-spacing: -0.02em;
 }
 
-.heroCell h1 em {
-  color: var(--score-green);
-  font-style: normal;
+.brandMark {
+  display: grid;
+  width: 2rem;
+  height: 2.25rem;
+  place-items: center;
+  background: var(--nivaa-on-surface);
+  color: var(--nivaa-surface);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    78% 22%,
+    62% 22%,
+    62% 100%,
+    20% 100%,
+    20% 22%,
+    0 22%
+  );
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.brandOwner {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 450;
+  letter-spacing: normal;
+}
+
+.demoBadge {
+  padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+}
+
+.page {
+  width: min(100%, var(--nivaa-content-max));
+  margin-inline: auto;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3.5rem) 0;
+}
+
+/* ── Hero ───────────────────────────────────────────────────────────────── */
+.hero {
+  display: grid;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4rem);
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 32rem);
+}
+
+.hero h1 {
+  margin: var(--nivaa-space-compact) 0 var(--nivaa-space-default);
+  font-size: clamp(2.25rem, 4.6vw, 3rem);
+  font-weight: 720;
+  letter-spacing: -0.055em;
+  line-height: 1.05;
 }
 
 .lede {
-  max-width: 44ch;
-  margin: var(--nivaa-space-default) 0 0;
-  color: var(--score-subtle);
-  font-size: 0.96875rem;
-  line-height: 1.6;
-}
-
-.stat {
-  display: grid;
-  align-content: center;
-  padding: clamp(2rem, 5vw, 2.75rem) clamp(1.25rem, 5vw, 3.5rem);
-  border-left: 2px solid var(--score-ink);
-  gap: var(--nivaa-space-tight);
-}
-
-.stat b {
-  font-family: var(--font-plex-mono), "Courier New", monospace;
-  font-size: 2.75rem;
-  font-weight: 600;
-}
-
-.stat span {
-  color: var(--score-muted);
-  font-family: var(--font-plex-mono), "Courier New", monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.rows {
-  display: grid;
+  max-width: 46ch;
   margin: 0;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-lg);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--nivaa-space-spacious);
+  gap: var(--nivaa-space-compact);
+}
+
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--nivaa-space-comfortable) 0 0;
   padding: 0;
+  gap: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
   list-style: none;
 }
 
-.rows li + li .row {
-  border-top: 2px solid var(--score-ink);
+.heroMeta strong {
+  color: var(--nivaa-on-surface);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
-.row {
-  display: grid;
-  align-items: center;
-  padding: clamp(1.25rem, 3vw, 1.625rem) clamp(1.25rem, 5vw, 3.5rem);
-  gap: clamp(0.75rem, 2.5vw, 1.5rem);
-  grid-template-columns:
-    minmax(4rem, 6.25rem) minmax(9rem, 1fr) minmax(0, 1.2fr)
-    auto;
-  color: inherit;
-  text-decoration: none;
-  transition: background-color var(--nivaa-transition-fast);
+/* ── Rollevalg ──────────────────────────────────────────────────────────── */
+.roles {
+  padding-top: clamp(3rem, 7vw, 5rem);
 }
 
-.row:hover {
-  background: var(--score-paper-hover);
+.sectionHead {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: var(--nivaa-space-comfortable);
+  padding-bottom: var(--nivaa-space-comfortable);
+  border-bottom: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-default);
 }
 
-.row:focus-visible {
-  outline: 3px solid var(--nivaa-focus);
-  outline-offset: -3px;
+.sectionHead h2 {
+  font-size: var(--nivaa-font-size-h2);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.16;
 }
 
-.hole {
-  color: var(--score-green);
-  font-family: var(--font-plex-mono), "Courier New", monospace;
-  font-size: clamp(1.75rem, 4vw, 2.375rem);
-  font-weight: 600;
-}
-
-.row h2 {
-  font-size: 1.375rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-}
-
-.row h2 small {
-  display: block;
-  margin-top: 0.25rem;
-  color: var(--score-muted);
-  font-size: 0.8125rem;
-  font-weight: 450;
-  letter-spacing: 0;
-}
-
-.row p {
+.sectionHead p {
+  max-width: 42ch;
   margin: 0;
-  color: var(--score-subtle);
-  font-size: 0.84375rem;
-  line-height: 1.5;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
 }
 
-.go {
-  padding: 0.625rem 1.125rem;
-  border: 2px solid var(--score-ink);
-  font-family: var(--font-plex-mono), "Courier New", monospace;
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
+.roleGrid {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: var(--nivaa-space-comfortable);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+}
+
+/* Kortet er ikke lenger selve lenken: bare handlingen er lenke, og ::after
+   strekker treffflaten over kortet. Da slipper skjermleseren å lese hele
+   avsnittet om igjen ved hvert tabstopp. */
+.roleCard {
+  position: relative;
+  display: grid;
+  height: 100%;
+  align-content: start;
+  padding: var(--nivaa-space-spacious);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-card);
+  gap: var(--nivaa-space-compact);
   transition:
-    background-color var(--nivaa-transition-fast),
-    border-color var(--nivaa-transition-fast),
-    color var(--nivaa-transition-fast);
+    box-shadow var(--nivaa-transition-medium),
+    border-color var(--nivaa-transition-medium),
+    transform var(--nivaa-transition-medium);
 }
 
-.row:hover .go,
-.row:focus-visible .go {
-  border-color: var(--score-green);
-  background: var(--score-green);
-  color: #ffffff;
+/* Fokusringen flyttes fra lenketeksten ut til hele kortet. */
+.roleCard:has(a:focus-visible) {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 3px;
 }
 
-.foot {
-  padding: 1.25rem clamp(1.25rem, 5vw, 3.5rem) 2.5rem;
-  border-top: 2px solid var(--score-ink);
-  color: var(--score-muted);
-  font-family: var(--font-plex-mono), "Courier New", monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+.roleCard a:focus-visible {
+  outline: none;
 }
 
-@media (max-width: 48rem) {
-  .heroRow {
-    grid-template-columns: 1fr;
+.roleCard:hover {
+  border-color: var(--nivaa-border-strong);
+  box-shadow: var(--nivaa-shadow-lift);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roleCard {
+    transition:
+      box-shadow var(--nivaa-transition-medium),
+      border-color var(--nivaa-transition-medium);
   }
 
-  .stat {
-    border-top: 2px solid var(--score-ink);
-    border-left: 0;
+  .roleCard:hover {
+    transform: none;
+  }
+}
+
+.roleIcon {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+}
+
+.roleIcon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+}
+
+.roleCard h3 {
+  font-size: var(--nivaa-font-size-h3);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+
+.rolePersona {
+  margin: calc(var(--nivaa-space-compact) * -1) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 500;
+}
+
+.roleCard p {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.roleGo {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  margin-top: var(--nivaa-space-tight);
+  gap: var(--nivaa-space-tight);
+  color: var(--nivaa-primary);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.roleGo::after {
+  position: absolute;
+  border-radius: var(--nivaa-radius-surface);
+  content: "";
+  inset: 0;
+}
+
+.footer {
+  width: min(100%, var(--nivaa-content-max));
+  margin-inline: auto;
+  padding: clamp(2.5rem, 5vw, 4rem) clamp(1rem, 4vw, 3.5rem) 4rem;
+}
+
+.footer p {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+@media (max-width: 62rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .row {
-    grid-template-columns: minmax(3rem, auto) minmax(0, 1fr);
+  .roleGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .row p {
+  .sectionHead {
+    align-items: start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 34rem) {
+  .brandOwner {
     display: none;
+  }
+
+  .actions a {
+    width: 100%;
   }
 }

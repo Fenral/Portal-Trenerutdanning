@@ -21,13 +21,9 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   display: block;
   margin-bottom: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .wall {
@@ -40,12 +36,10 @@
 .frame {
   position: relative;
   padding: var(--nivaa-space-default);
-  border: 0.75rem solid #294737;
+  border: 0.75rem solid var(--nivaa-diploma-frame);
   border-radius: 0.35rem;
-  background: #d3b57c;
-  box-shadow:
-    0 1.25rem 2.5rem rgb(16 34 27 / 14%),
-    inset 0 0 0 1px rgb(255 255 255 / 38%);
+  background: var(--nivaa-diploma-gold);
+  box-shadow: var(--nivaa-shadow-diploma);
 }
 
 .diploma {
@@ -54,9 +48,9 @@
   align-content: center;
   justify-items: center;
   padding: 2.25rem;
-  border: 1px solid #39724e;
-  background: #f7f9f8;
-  color: #10221b;
+  border: 1px solid var(--nivaa-primary);
+  background: var(--nivaa-canvas);
+  color: var(--nivaa-on-surface);
   text-align: center;
 }
 
@@ -67,15 +61,15 @@
 }
 
 .diploma > small {
-  color: #596962;
+  color: var(--nivaa-text-muted);
 }
 
 .diploma > b {
   width: 100%;
   margin: 1.25rem 0 0.85rem;
   padding-bottom: 0.55rem;
-  border-bottom: 1px solid #d3ddd7;
-  color: #39724e;
+  border-bottom: 1px solid var(--nivaa-border-strong);
+  color: var(--nivaa-primary);
   font-size: 1.45rem;
 }
 
@@ -84,7 +78,7 @@
 }
 
 .wordmark {
-  color: #39724e;
+  color: var(--nivaa-primary);
   font-size: 0.7rem;
   font-weight: 850;
   letter-spacing: 0.16em;

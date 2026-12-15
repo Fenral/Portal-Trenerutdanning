@@ -28,6 +28,30 @@ const syntheticAliases: Readonly<Record<string, TestLoginIdentity>> = {
     email: "selma.dahl@nivaa.invalid",
     destination: "/student",
   },
+  "student-marius": {
+    email: "marius.kvale@nivaa.invalid",
+    destination: "/student",
+  },
+  "student-uten-kurs": {
+    email: "uten.kurs@nivaa.invalid",
+    destination: "/student",
+  },
+  "student-fullfort": {
+    email: "kari.ferdig@nivaa.invalid",
+    destination: "/student",
+  },
+  "student-amalie": {
+    email: "amalie.solberg@nivaa.invalid",
+    destination: "/student",
+  },
+  "student-bendik": {
+    email: "bendik.nilsen@nivaa.invalid",
+    destination: "/student",
+  },
+  "teacher-two": {
+    email: "teacher.two@nivaa.invalid",
+    destination: "/teacher",
+  },
 };
 
 export type TestLoginResolution =

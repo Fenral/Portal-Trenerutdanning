@@ -9,6 +9,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { completeActivityAction } from "./actions";
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Aktivitet"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +61,7 @@ export default async function StudentActivityPage({
     );
 
     return (
-      <main className={styles.page} id="main-content">
+      <main className={styles.page} id="main-content" tabIndex={-1}>
         <Link className={styles.backLink} href={backHref}>
           ← Til læringsløpet
         </Link>
@@ -95,7 +100,7 @@ export default async function StudentActivityPage({
     : verifiedCompletionCopy[activity.completionMode];
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href={backHref}>
         ← Til læringsløpet
       </Link>

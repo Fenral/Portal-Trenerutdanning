@@ -6,10 +6,12 @@ test("a student passes the knowledge test and updates the learning path", async 
 }) => {
   await page.goto("/test-login?as=student-selma");
 
-  await expect(
-    page.getByRole("link", { name: "Åpne Kunnskapsprøve" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Åpne Kunnskapsprøve" }).click();
+  // Aktivitetslenkene bærer status i navnet («Kunnskapsprøve … Klar»).
+  const quizLink = page.getByRole("link", {
+    name: /^Kunnskapsprøve Kunnskapsprøve/,
+  });
+  await expect(quizLink).toBeVisible();
+  await quizLink.click();
 
   await expect(
     page.getByRole("heading", { name: "Kunnskapsprøve" }),
@@ -36,7 +38,8 @@ test("a student passes the knowledge test and updates the learning path", async 
   ).toEqual([]);
 
   await page.getByRole("link", { name: "Til læringsløpet" }).click();
+  // Progress-komponenten navngir seg selv og bærer tallet i aria-valuetext.
   await expect(
-    page.getByRole("progressbar", { name: "70 prosent fullført" }),
-  ).toBeVisible();
+    page.getByRole("progressbar", { name: "Total progresjon i læringsløpet" }),
+  ).toHaveAttribute("aria-valuetext", "70 prosent fullført");
 });

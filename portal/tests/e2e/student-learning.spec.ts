@@ -23,7 +23,12 @@ test("student sees one next action and an exact reason for a locked test", async
       .getByText("2 av 2", { exact: true }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: "Åpne Kunnskapsprøve" }).click();
+  // Låst aktivitet vises nå med tilstand og begrunnelse i selve lenkenavnet.
+  await page
+    .getByRole("link", {
+      name: "Kunnskapsprøve Kunnskapsprøve · Fullfør Ballfluktslover og balltreff først Låst",
+    })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Kunnskapsprøve" }),
   ).toBeVisible();
@@ -60,6 +65,23 @@ test("learning path and lesson stay usable on mobile", async ({ page }) => {
     () => document.documentElement.scrollWidth,
   );
   expect(documentWidth).toBeLessThanOrEqual(390);
+
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(
+    results.violations.filter(
+      ({ impact }) => impact === "serious" || impact === "critical",
+    ),
+  ).toEqual([]);
+});
+
+test("studentens startside med varsler og planstatus består axe", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Selma ligger bak planen, så både varselflaten og planstatusen rendres.
+  await page.goto("/test-login?as=student-selma");
+  await expect(page).toHaveURL(/\/student$/);
+  await expect(page.getByText("Litt bak", { exact: true })).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(

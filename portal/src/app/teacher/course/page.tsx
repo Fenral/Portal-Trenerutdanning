@@ -1,12 +1,19 @@
 import { notFound } from "next/navigation";
 
 import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
-import { ContentDocument } from "@/features/content/document-schema";
+import { ContentDocumentDraft } from "@/features/content/document-schema";
 import { ContentRenderer } from "@/features/learning/ContentRenderer";
+import { StudyTrack } from "@/features/learning/StudyTrack";
 import cardStyles from "@/features/learning/CourseSessions.module.css";
+import { loadTeacherStudyTrack } from "@/features/learning/teacher-study-track";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "../teacher.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Læringsløpet for kullet"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -82,18 +89,28 @@ export default async function TeacherCoursePage() {
         .in("id", revisionIds)
     : { data: [], error: null };
   assertNoQueryError(revisionsResult.error);
+  // Samme tolerante schema som studentflaten (student-data.ts): grandfathered
+  // publisert innhold uten teksting skal ikke felle HELE kurssiden for
+  // læreren mens studenten ser den fint. Publiseringsporten er fortsatt
+  // streng — dette gjelder kun visning.
   const documentByRevision = new Map(
     (revisionsResult.data ?? []).map((revision) => [
       revision.id,
-      ContentDocument.parse(revision.document),
+      ContentDocumentDraft.parse(revision.document),
     ]),
   );
 
   const modules = modulesResult.data ?? [];
   const activities = activitiesResult.data ?? [];
 
+  const track = await loadTeacherStudyTrack(
+    client,
+    run.id,
+    pathResult.data?.id ?? null,
+  );
+
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>{run.title}</p>
@@ -108,6 +125,16 @@ export default async function TeacherCoursePage() {
           <span>moduler</span>
         </div>
       </header>
+
+      {track ? (
+        <section
+          aria-labelledby="teacher-track-title"
+          className={cardStyles.card}
+        >
+          <h2 id="teacher-track-title">Kullets løp</h2>
+          <StudyTrack headingId="teacher-track-title" track={track} />
+        </section>
+      ) : null}
 
       {modules.length === 0 ? (
         <section className={styles.queue} aria-label="Læringsløp">

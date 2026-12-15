@@ -8,13 +8,7 @@
   padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
   border: 1px solid color-mix(in srgb, var(--nivaa-primary) 30%, transparent);
   border-radius: var(--nivaa-radius-surface);
-  background:
-    radial-gradient(
-      circle at 12% 15%,
-      color-mix(in srgb, var(--nivaa-primary-soft) 72%, transparent),
-      transparent 42%
-    ),
-    var(--nivaa-surface);
+  background: var(--nivaa-primary-soft);
   box-shadow: var(--nivaa-shadow-card);
   gap: var(--nivaa-space-default);
 }
@@ -51,7 +45,6 @@
   color: var(--nivaa-surface);
   font-size: 1.5rem;
   font-weight: 800;
-  box-shadow: 0 0 0 0.45rem var(--nivaa-primary-soft);
 }
 
 .confetti {

@@ -102,6 +102,7 @@ export function ResourcePanel({
                       target="_blank"
                     >
                       Forhåndsvis PDF
+                      <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
                     </a>
                   ) : null}
                   {resource.published ? (

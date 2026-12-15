@@ -76,6 +76,14 @@ export function createNotificationTransportFromEnvironment(
   }
 
   if (environment.NODE_ENV === "production") {
+    if (environment.DEMO_MODE === "true") {
+      // Demo-produksjon har ingen SMTP og ingen ekte mottakere; logg i stedet for
+      // å kaste ved hvert cron-kall. Ekte produksjon (uten DEMO_MODE) feiler fortsatt høyt.
+      return new ConsoleNotificationTransport({
+        runtimeEnvironment: "production-demo",
+        write: (event) => console.info(JSON.stringify(event)),
+      });
+    }
     // Behold dagens vern: produksjon uten godkjent SMTP-konfig skal feile høyt.
     throw new Error(
       "SMTP configuration (SMTP_HOST, SMTP_PORT, SMTP_FROM) is required in production",

@@ -1,0 +1,174 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * Forhåndsvisningen og lagringen må slå opp på SAMME grunnlag.
+ * `commit_checkin_import` matcher profiler globalt på `normalized_email`
+ * (profiles_email_unique). Ser forhåndsvisningen bare kursets egne deltakere,
+ * vises en person som finnes fra et annet kurs som «Ny» — og lagringen
+ * overskriver i stedet navn/klubb på en eksisterende profil uten at noen ble
+ * varslet. Dette er beviset på at oppslaget faktisk er globalt; planleggerens
+ * egne tester dekker bare det den får utlevert.
+ */
+
+type QueryRecord = {
+  table: string;
+  inColumn?: string;
+  inValues?: readonly string[];
+};
+
+const queries: QueryRecord[] = [];
+
+const globalProfile = {
+  id: "profile-kari",
+  display_name: "Kari Nordmann",
+  normalized_email: "kari@klubb.no",
+  club_name: "Losby GK",
+  birth_year: 1990,
+};
+
+function reply(query: QueryRecord) {
+  if (query.table === "course_runs") {
+    return { data: { id: "run-1", title: "Trener 1 · Oslo" }, error: null };
+  }
+  // Ingen påmeldinger på DETTE kurset: uten globalt oppslag ser
+  // forhåndsvisningen ingen eksisterende personer i det hele tatt.
+  if (query.table === "enrollments") return { data: [], error: null };
+  if (query.table === "profiles" && query.inColumn === "normalized_email") {
+    const wanted = new Set(query.inValues ?? []);
+    return {
+      data: wanted.has(globalProfile.normalized_email) ? [globalProfile] : [],
+      error: null,
+    };
+  }
+  return { data: [], error: null };
+}
+
+const adminClient = {
+  from(table: string) {
+    const query: QueryRecord = { table };
+    queries.push(query);
+
+    const builder = {
+      select: () => builder,
+      eq: () => builder,
+      in: (column: string, values: readonly string[]) => {
+        query.inColumn = column;
+        query.inValues = values;
+        return builder;
+      },
+      maybeSingle: async () => reply(query),
+      then: (
+        resolve: (value: unknown) => unknown,
+        rejectWith?: (reason: unknown) => unknown,
+      ) => Promise.resolve(reply(query)).then(resolve, rejectWith),
+    };
+    return builder;
+  },
+};
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createSupabaseAdminClient: () => adminClient,
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
+  }),
+}));
+
+vi.mock("@/features/access/require-administrator", () => ({
+  isAdministrator: async () => true,
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string) => {
+    throw new Error(`REDIRECT:${url}`);
+  }),
+}));
+
+import { previewCheckinImportAction } from "@/app/(admin)/admin/import/actions";
+import { packageWorkbook, rowXml, textCell } from "@/features/reporting/xlsx";
+
+function checkinFile(rows: readonly (readonly string[])[]): File {
+  const sheet = [
+    ["Fornavn", "Etternavn", "E-post", "Klubb", "Fødselsår"],
+    ...rows,
+  ];
+  const worksheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheet
+    .map((cells, index) =>
+      rowXml(
+        index + 1,
+        cells.flatMap((value, column) =>
+          value === "" ? [] : [textCell(column + 1, index + 1, value)],
+        ),
+      ),
+    )
+    .join("")}</sheetData></worksheet>`;
+
+  const bytes = packageWorkbook({
+    sheetName: "Deltakere",
+    worksheetXml,
+    stylesXml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font/></fonts><fills count="1"><fill/></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="1"><xf/></cellXfs></styleSheet>`,
+    title: "Checkin-eksport",
+  });
+
+  return new File([bytes], "checkin.xlsx");
+}
+
+function formDataWith(file: File): FormData {
+  const data = new FormData();
+  data.set("courseRunId", "run-1");
+  data.set("file", file);
+  return data;
+}
+
+describe("previewCheckinImportAction: samme oppslagsgrunnlag som lagringen", () => {
+  beforeEach(() => {
+    queries.length = 0;
+  });
+
+  it("viser en profil fra et annet kurs som «oppdater», ikke «ny»", async () => {
+    const state = await previewCheckinImportAction(
+      { status: "idle" },
+      formDataWith(
+        checkinFile([
+          ["Kari", "Nordmann", "kari@klubb.no", "Bergen GK", "1990"],
+        ]),
+      ),
+    );
+
+    expect(state.status).toBe("ready");
+    if (state.status !== "ready") return;
+
+    // «Ny» her ville vært løgnen: lagringen finner profilen på e-post og
+    // skriver klubben om fra Losby GK til Bergen GK.
+    expect(state.counts.ny).toBe(0);
+    expect(state.counts.oppdater).toBe(1);
+    expect(state.rows[0].detail).toMatch(/meldes på kurset/i);
+
+    // Oppslaget må faktisk ha gått mot profilregisteret på e-post.
+    expect(
+      queries.some(
+        (query) =>
+          query.table === "profiles" &&
+          query.inColumn === "normalized_email" &&
+          query.inValues?.includes("kari@klubb.no"),
+      ),
+    ).toBe(true);
+  });
+
+  it("beholder «ny» for en e-post som ikke finnes noe sted", async () => {
+    const state = await previewCheckinImportAction(
+      { status: "idle" },
+      formDataWith(
+        checkinFile([["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"]]),
+      ),
+    );
+
+    expect(state.status).toBe("ready");
+    if (state.status !== "ready") return;
+    expect(state.counts.ny).toBe(1);
+    expect(state.counts.oppdater).toBe(0);
+  });
+});

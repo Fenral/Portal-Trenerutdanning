@@ -13,7 +13,11 @@ test("teacher sees a clearly marked 20-person demo cohort", async ({
   ).toBeVisible();
   await expect(page.getByText("20 deltakere", { exact: true })).toBeVisible();
 
-  const rows = page.getByRole("article");
+  // Deltakerlista ble kompakte lenkerader (SIV-02); article-markupen finnes
+  // ikke lenger.
+  const rows = page
+    .getByRole("region", { name: "Deltakerliste" })
+    .getByRole("link");
   await expect(rows).toHaveCount(20);
   await expect(rows.nth(0)).toContainText("Kari Ferdig");
   await expect(rows.nth(0)).toContainText("100 %");

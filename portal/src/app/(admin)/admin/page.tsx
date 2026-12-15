@@ -10,6 +10,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { markAdminTaskHandledAction } from "./actions";
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Driftsoversikt"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +58,7 @@ export default async function AdminOverviewPage({
     (dashboard.duplicateSuggestionCount > 0 ? 1 : 0);
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <p className={styles.eyebrow}>Administrator · drift</p>
         <h1>Driftsoversikt</h1>

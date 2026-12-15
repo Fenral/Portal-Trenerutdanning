@@ -10,6 +10,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { sendStudentMessageAction } from "../../actions";
 import styles from "../../messages.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Samtale med kurslærer"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +58,7 @@ export default async function StudentThreadPage({
   const notice = query.notice ? NOTICES[query.notice] : undefined;
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/student/messages">
         ← Alle meldinger
       </Link>
@@ -84,7 +89,9 @@ export default async function StudentThreadPage({
           <textarea maxLength={4000} name="body" required rows={4} />
         </label>
         <div className={threadStyles.composerFooter}>
-          <small>Læreren varsles på e-post uten selve meldingsteksten.</small>
+          {/* STU-05: ingen tekst skal love e-postvarsling før utsendelse
+              faktisk skjer. SMTP er ikke i drift; portalen er kanalen. */}
+          <small>Læreren ser svaret i innboksen sin i portalen.</small>
           <button className="nivaa-button nivaa-button--primary" type="submit">
             Send svar
           </button>

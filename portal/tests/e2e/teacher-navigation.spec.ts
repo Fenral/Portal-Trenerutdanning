@@ -6,7 +6,9 @@ const menuItems = [
   { label: "Samlinger", heading: "Samlinger" },
   { label: "Praksis", heading: "Praksis til oppfølging" },
   { label: "Deltakere", heading: "Deltakere" },
-  { label: "Innleveringer", heading: "Innleveringer til vurdering" },
+  { label: "Oppmøte", heading: "Oppmøte" },
+  { label: "Innleveringer", heading: "Krever din handling" },
+  { label: "Meldinger", heading: "Meldinger" },
 ] as const;
 
 test("teacher menu navigates to every workspace", async ({ page }) => {
@@ -22,9 +24,6 @@ test("teacher menu navigates to every workspace", async ({ page }) => {
       page.getByRole("heading", { level: 1, name: item.heading }),
     ).toBeVisible();
   }
-
-  await expect(navigation.getByText("Inbox")).toBeVisible();
-  await expect(navigation.getByRole("link", { name: "Inbox" })).toHaveCount(0);
 });
 
 for (const path of ["/teacher/sessions", "/teacher/course"]) {
@@ -53,6 +52,7 @@ test("students are not authorized for any teacher workspace", async ({
     "/teacher/sessions",
     "/teacher/practice",
     "/teacher/participants",
+    "/teacher/attendance",
   ]) {
     const response = await page.goto(path);
 

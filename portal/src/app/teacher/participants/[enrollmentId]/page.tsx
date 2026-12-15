@@ -29,7 +29,7 @@ export default async function TeacherParticipantPage({
     : undefined;
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/teacher/participants">
         ← Alle deltakere
       </Link>

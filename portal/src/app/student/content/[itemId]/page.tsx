@@ -6,6 +6,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { ContentBlocks } from "./ContentBlocks";
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Pensum"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +48,7 @@ export default async function StudentContentPage({ params }: PageProps) {
     firstHeading?.type === "heading" ? firstHeading.text : content.item.title;
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/student">
         ← Til læringsløpet
       </Link>
@@ -96,6 +101,10 @@ export default async function StudentContentPage({ params }: PageProps) {
                         target="_blank"
                       >
                         Vis
+                        <span className="nivaa-sr-only">
+                          {" "}
+                          (åpnes i ny fane)
+                        </span>
                       </a>
                     ) : null}
                     <a href={`/resources/${resource.assetId}?download=1`}>
@@ -111,7 +120,7 @@ export default async function StudentContentPage({ params }: PageProps) {
             </p>
           )}
           <p className={styles.accessNote}>
-            Lærerfiler vises bare for kurslærere.
+            Noen filer er delt bare med kurslærerne.
           </p>
         </aside>
       </div>

@@ -1,11 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { buildRequirementInputs } from "./course-requirements";
 import type { StudentLearningPathView } from "./student-learning-data";
 import {
   buildCourseTimeline,
   sessionDateLabel,
+  sessionScheduleLabel,
   type CourseTimelineView,
-  type TimelineDeadlineInput,
 } from "./course-timeline";
 
 type SessionRow = Readonly<{
@@ -32,6 +33,8 @@ export type CourseSessionInfo = Readonly<{
   id: string;
   title: string;
   dateLabel: string;
+  /** Dato med klokkeslett, f.eks. «søn 20. sep. · 09:00–16:00». */
+  scheduleLabel: string;
   locationText: string | null;
   isYouthDrive: boolean;
 }>;
@@ -46,6 +49,11 @@ function toSessionInfo(session: SessionRow, now: Date): CourseSessionInfo {
     id: session.id,
     title: session.title,
     dateLabel: sessionDateLabel(
+      new Date(session.starts_at),
+      new Date(session.ends_at),
+      now,
+    ),
+    scheduleLabel: sessionScheduleLabel(
       new Date(session.starts_at),
       new Date(session.ends_at),
       now,
@@ -133,23 +141,38 @@ export async function loadCourseSchedule(
     }
   }
 
-  const titleByActivity = new Map(
-    assignmentActivities.map((activity) => [activity.id, activity.title]),
-  );
-  const completedByActivity = new Map(
-    assignmentActivities.map((activity) => [activity.id, activity.completed]),
+  // Effektiv frist per aktivitet: individuell overstyring slår standardfrist.
+  const deadlineByActivity = new Map<string, string>();
+  for (const definition of definitionRows) {
+    deadlineByActivity.set(
+      definition.activity_id,
+      overrideByActivity.get(definition.activity_id) ??
+        definition.default_deadline,
+    );
+  }
+
+  // Tidslinja må lese SAMME tilstand som aktivitetslista, ellers viser innsendt
+  // praksis «Gjenstår» i «Krav uten frist» mens lista sier «Til vurdering»
+  // (SOL #5, P1). learningPath har allerede nyeste versjon per aktivitet.
+  const submissionStateByActivity = new Map<string, string>(
+    learningPath.activities
+      .filter((activity) => activity.submissionState !== null)
+      .map((activity) => [activity.id, activity.submissionState as string]),
   );
 
-  const deadlines: TimelineDeadlineInput[] = definitionRows.map(
-    (definition) => ({
-      activityId: definition.activity_id,
-      title: titleByActivity.get(definition.activity_id) ?? "Innlevering",
-      deadline: new Date(
-        overrideByActivity.get(definition.activity_id) ??
-          definition.default_deadline,
-      ),
-      completed: completedByActivity.get(definition.activity_id) ?? false,
-    }),
+  const deadlines = buildRequirementInputs(
+    learningPath.activities.map((activity) => ({
+      id: activity.id,
+      title: activity.title,
+      activityType: activity.activityType,
+      completionMode: activity.completionMode,
+      required: activity.required,
+      completed: activity.completed,
+      accessState: activity.access.state,
+    })),
+    deadlineByActivity,
+    submissionStateByActivity,
+    learningPath.courseRunId,
   );
 
   const timeline = buildCourseTimeline(

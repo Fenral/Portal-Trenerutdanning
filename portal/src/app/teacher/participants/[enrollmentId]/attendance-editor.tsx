@@ -2,10 +2,22 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 
+import {
+  absenceHoursFromMinutes,
+  numericHours,
+  wholeHours,
+} from "@/features/attendance/hours";
+import { matrixCell } from "@/features/attendance/matrix";
+import {
+  attendanceDisplayPercentage,
+  meetsAttendanceRequirement,
+  ATTENDANCE_REQUIREMENT_RATIO,
+} from "@/features/attendance/percentage";
+import { Progress } from "@/components/ui/Progress";
+
+import { AbsenceNoteField } from "../absence-note-field";
 import { recordAttendanceAction } from "../actions";
 import styles from "../participants.module.css";
-
-const ATTENDANCE_REQUIREMENT = 0.8;
 
 type AttendanceSession = Readonly<{
   id: string;
@@ -14,6 +26,7 @@ type AttendanceSession = Readonly<{
   plannedMinutes: number;
   presentMinutes: number;
   recorded: boolean;
+  absenceNote: string | null;
 }>;
 
 type AttendanceDraft = Readonly<{
@@ -54,22 +67,6 @@ const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
 });
 
-function wholeHours(minutes: number): number {
-  return Math.max(1, Math.round(minutes / 60));
-}
-
-function absenceHours(session: AttendanceSession): number {
-  return Math.max(
-    0,
-    Math.round((session.plannedMinutes - session.presentMinutes) / 60),
-  );
-}
-
-function numericHours(value: string, maximum: number): number {
-  const hours = Number(value);
-  return Number.isInteger(hours) ? Math.min(maximum, Math.max(0, hours)) : 0;
-}
-
 function remainingAbsenceText(hours: number): string {
   return `${hours} ${hours === 1 ? "time" : "timer"} fravær igjen`;
 }
@@ -83,7 +80,10 @@ export function ParticipantAttendanceView({
   const [drafts, setDrafts] = useState<Record<string, AttendanceDraft>>(() =>
     Object.fromEntries(
       participant.sessions.map((session) => {
-        const initialAbsence = absenceHours(session);
+        const initialAbsence = absenceHoursFromMinutes(
+          session.plannedMinutes,
+          session.presentMinutes,
+        );
         return [
           session.id,
           {
@@ -102,6 +102,7 @@ export function ParticipantAttendanceView({
     let presentMinutes = 0;
     let totalCourseMinutes = 0;
     let absenceMinutes = 0;
+    let recordedSessionCount = 0;
 
     for (const session of participant.sessions) {
       const draft = drafts[session.id];
@@ -115,6 +116,7 @@ export function ParticipantAttendanceView({
         : session.plannedMinutes - session.presentMinutes;
 
       if (draft?.included) {
+        recordedSessionCount += 1;
         recordedMinutes += session.plannedMinutes;
         presentMinutes += session.plannedMinutes - sessionAbsenceMinutes;
       }
@@ -123,21 +125,27 @@ export function ParticipantAttendanceView({
       }
     }
 
-    const percentage =
-      recordedMinutes === 0
-        ? 0
-        : Math.round((presentMinutes / recordedMinutes) * 100);
+    // Delt port og delt visningsregel: læreren skal ikke kunne lese «80 % —
+    // krav oppfylt» på grensetilfellet studenten og DB-porten avviser.
+    const rawRatio =
+      recordedMinutes === 0 ? 0 : presentMinutes / recordedMinutes;
     const allowedAbsenceMinutes =
-      totalCourseMinutes * (1 - ATTENDANCE_REQUIREMENT);
+      totalCourseMinutes * (1 - ATTENDANCE_REQUIREMENT_RATIO);
     const remainingHours = Math.max(
       0,
       Math.floor((allowedAbsenceMinutes - absenceMinutes + 0.001) / 60),
     );
 
     return {
-      percentage,
+      percentage: attendanceDisplayPercentage(rawRatio),
       remainingHours,
-      meetsRequirement: percentage >= ATTENDANCE_REQUIREMENT * 100,
+      recordedSessionCount,
+      sessionCount: participant.sessions.length,
+      meetsRequirement: meetsAttendanceRequirement({
+        rawRatio,
+        recordedSessionCount,
+        requiredSessionCount: participant.sessions.length,
+      }),
     };
   }, [drafts, participant.sessions]);
 
@@ -183,7 +191,11 @@ export function ParticipantAttendanceView({
             <small>Oppmøte</small>
             <strong aria-live="polite">
               {attendance.percentage} % oppmøte –{" "}
-              {attendance.meetsRequirement ? "krav oppfylt" : "under kravet"}
+              {attendance.meetsRequirement
+                ? "krav oppfylt"
+                : attendance.recordedSessionCount < attendance.sessionCount
+                  ? `${attendance.recordedSessionCount} av ${attendance.sessionCount} samlinger ført`
+                  : "under kravet"}
             </strong>
           </span>
           <span>
@@ -225,18 +237,13 @@ export function ParticipantAttendanceView({
           {participant.modules.map((module) => (
             <details className={styles.moduleCard} key={module.id}>
               <summary>
-                <span>
-                  <strong>{module.title}</strong>
-                  <small>
-                    {module.completedCount} av {module.totalCount} gjennomført
-                  </small>
-                </span>
-                <span className={styles.modulePercentage}>
-                  {module.percentage} %
-                </span>
-                <progress
-                  aria-label={`${module.title}: ${module.percentage} prosent`}
-                  max="100"
+                <strong>{module.title}</strong>
+                {/* Den delte komponenten eier klamring, aria og markup — en
+                    kopi her ville før eller siden drevet fra sporet den
+                    etterligner. */}
+                <Progress
+                  ariaLabel={`${module.title}: ${module.completedCount} av ${module.totalCount} gjennomført`}
+                  label={`${module.completedCount} av ${module.totalCount} gjennomført`}
                   value={module.percentage}
                 />
               </summary>
@@ -268,6 +275,12 @@ export function ParticipantAttendanceView({
           {participant.sessions.map((session) => {
             const draft = drafts[session.id];
             const plannedHours = wholeHours(session.plannedMinutes);
+            const cell = session.recorded
+              ? matrixCell({
+                  plannedMinutes: session.plannedMinutes,
+                  presentMinutes: session.presentMinutes,
+                })
+              : null;
 
             return (
               <li key={session.id}>
@@ -283,6 +296,14 @@ export function ParticipantAttendanceView({
                       {session.recorded ? "Registrert" : "Ikke registrert"}
                     </span>
                   </div>
+                  {cell && cell.state !== "present" ? (
+                    <p className={styles.absenceSummary}>
+                      {cell.symbol} {cell.label}
+                      {session.absenceNote
+                        ? ` · Når: ${session.absenceNote}`
+                        : ""}
+                    </p>
+                  ) : null}
                   <form
                     action={recordAttendanceAction}
                     className={styles.attendanceForm}
@@ -298,6 +319,15 @@ export function ParticipantAttendanceView({
                       type="hidden"
                       value={session.plannedMinutes}
                     />
+                    {session.recorded && !draft.touched ? (
+                      // Timene er urørt (f.eks. lagring av kun notat):
+                      // behold eksakte minutter i stedet for avrundede timer.
+                      <input
+                        name="presentMinutes"
+                        type="hidden"
+                        value={session.presentMinutes}
+                      />
+                    ) : null}
                     <p className={styles.sessionDuration}>
                       Varighet: {plannedHours} hele timer
                     </p>
@@ -342,6 +372,11 @@ export function ParticipantAttendanceView({
                     >
                       Lagre oppmøte for {session.title}
                     </button>
+                    {draft.absenceSelected ? (
+                      <AbsenceNoteField note={session.absenceNote ?? ""} />
+                    ) : (
+                      <input name="absenceNote" type="hidden" value="" />
+                    )}
                   </form>
                 </article>
               </li>

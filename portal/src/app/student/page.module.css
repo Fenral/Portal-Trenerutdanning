@@ -50,31 +50,13 @@
   padding-top: var(--nivaa-space-section);
 }
 
-.sectionHeading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  margin-bottom: var(--nivaa-space-comfortable);
-  gap: var(--nivaa-space-default);
-}
-
-.sectionHeading h2,
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: 0;
 }
 
-.eyebrow,
 .courseLabel {
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.sectionHeading > span {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
+  composes: nivaa-eyebrow from global;
 }
 
 .contentGrid {
@@ -163,10 +145,6 @@
 }
 
 @media (max-width: 32rem) {
-  .sectionHeading > span {
-    display: none;
-  }
-
   .contentCard {
     grid-template-columns: minmax(0, 1fr);
   }

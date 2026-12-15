@@ -1,0 +1,119 @@
+.scroller {
+  overflow-x: auto;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-card);
+}
+
+.scroller:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 3px;
+}
+
+.matrix {
+  width: 100%;
+  min-width: 52rem;
+  border-collapse: collapse;
+}
+
+.matrix th,
+.matrix td {
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border-bottom: 1px solid var(--nivaa-border);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.matrix tbody tr:last-child th,
+.matrix tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.matrix thead th {
+  background: var(--nivaa-surface-subtle);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.matrix thead small {
+  display: block;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.matrix tbody tr:hover {
+  background: var(--nivaa-primary-soft);
+}
+
+.rowLink {
+  display: grid;
+  min-height: 44px;
+  align-content: center;
+  color: inherit;
+  /* Fokusringen skal overleve horisontal scroll i containeren. */
+  scroll-margin-inline: var(--nivaa-space-page);
+  text-decoration: none;
+}
+
+.rowLink:focus-visible {
+  border-radius: var(--nivaa-radius-control);
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.rowLink small {
+  color: var(--nivaa-text-muted);
+  font-weight: 450;
+}
+
+.cell {
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 650;
+}
+
+.cell[data-state="unrecorded"] {
+  color: var(--nivaa-text-muted);
+  font-weight: 450;
+}
+
+.cell[data-state="partial"] {
+  color: var(--nivaa-warning);
+}
+
+.cell[data-state="absent"] {
+  color: var(--nivaa-error);
+}
+
+.total {
+  display: grid;
+}
+
+.total strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.total small {
+  color: var(--nivaa-text-muted);
+}
+
+.total[data-tone="success"] small {
+  color: var(--nivaa-success);
+  font-weight: 700;
+}
+
+.total[data-tone="danger"] small {
+  color: var(--nivaa-error);
+  font-weight: 700;
+}
+
+.legend {
+  margin: var(--nivaa-space-default) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}

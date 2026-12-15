@@ -50,20 +50,94 @@ function isHostAllowed(hostname: string, allowedDomains: readonly string[]) {
   );
 }
 
-const Video = z
+/** Strukturen til en videoblokk, uten publiseringskravene. Kladdschemaet
+ *  bruker denne direkte: en kladd som mangler teksting skal kunne åpnes og
+ *  rettes — det er publiseringen som stoppes (publishBlockReason). */
+const VideoFields = z
   .object({
     type: z.literal("video"),
     provider: z.enum(["youtube", "trackman", "uploaded"]),
     url: z.string().url().optional(),
     assetId: DatabaseId.optional(),
     required: z.boolean(),
-  })
-  .superRefine((value, context) => {
+    /** VTT-fil med teksting. Kun for opplastet video — vi kan ikke hoste
+     *  teksting for YouTube eller TrackMan. */
+    captionsAssetId: DatabaseId.optional(),
+    /**
+     * Redaktørens bekreftelse på at en EKSTERN video har teksting hos
+     * leverandøren. Vi kan ikke verifisere det maskinelt, så det er en
+     * eksplisitt menneskelig erklæring — ikke en antakelse.
+     */
+    captionsConfirmedAtProvider: z.boolean().optional(),
+    /** Tekstalternativ; erstatter teksting kun for video uten lyd. */
+    transcript: z.string().trim().min(20).optional(),
+    /**
+     * Redaktøren erklærer eksplisitt at videoen er uten tale/lyd. Default er
+     * true, fordi en video som ikke er vurdert skal behandles som om den har
+     * lyd — det er den trygge antakelsen.
+     */
+    hasAudio: z.boolean().default(true),
+  });
+
+const Video = VideoFields.superRefine((value, context) => {
+    // UU-01 / WCAG 1.2.2: obligatorisk video med lyd må ha teksting. En
+    // transkripsjon alene dekker ikke synkron teksting for døve og
+    // hørselshemmede, så den godtas bare når videoen er erklært lydløs — og
+    // da må den til gjengjeld beskrive det som vises.
+    // Teksting hostes bare for opplastet video; for eksterne leverandører
+    // ville en captionsAssetId gitt falsk trygghet — avspilleren deres leser
+    // den aldri.
+    if (value.provider !== "uploaded" && value.captionsAssetId) {
+      context.addIssue({
+        code: "custom",
+        message:
+          "Ekstern video kan ikke ha opplastet teksting. Bekreft i stedet at videoen er tekstet hos leverandøren.",
+        path: ["captionsAssetId"],
+      });
+    }
+
+    if (value.provider === "uploaded" && value.captionsConfirmedAtProvider) {
+      context.addIssue({
+        code: "custom",
+        message:
+          "Opplastet video må ha teksting som fil, ikke en bekreftelse om leverandør.",
+        path: ["captionsConfirmedAtProvider"],
+      });
+    }
+
+    const hasCaptions =
+      value.provider === "uploaded"
+        ? Boolean(value.captionsAssetId)
+        : value.captionsConfirmedAtProvider === true;
+
+    if (value.required && !hasCaptions) {
+      if (value.hasAudio) {
+        context.addIssue({
+          code: "custom",
+          message:
+            value.provider === "uploaded"
+              ? "Obligatorisk video må ha teksting (VTT). Har videoen ingen lyd, merk den som lydløs og legg ved et tekstalternativ."
+              : "Obligatorisk video må være tekstet. Bekreft at leverandøren har teksting, eller merk videoen som lydløs og legg ved et tekstalternativ.",
+          path:
+            value.provider === "uploaded"
+              ? ["captionsAssetId"]
+              : ["captionsConfirmedAtProvider"],
+        });
+      } else if (!value.transcript) {
+        context.addIssue({
+          code: "custom",
+          message:
+            "Lydløs video må ha et tekstalternativ som beskriver det som vises.",
+          path: ["transcript"],
+        });
+      }
+    }
+
     if (value.provider === "uploaded") {
       if (!value.assetId) {
         context.addIssue({
           code: "custom",
-          message: "Opplastet video må peke på en mediefil",
+          message: "Opplastet video må peke på en mediefil.",
           path: ["assetId"],
         });
       }
@@ -71,7 +145,7 @@ const Video = z
       if (value.url) {
         context.addIssue({
           code: "custom",
-          message: "Opplastet video kan ikke bruke ekstern URL",
+          message: "Opplastet video kan ikke bruke ekstern URL.",
           path: ["url"],
         });
       }
@@ -81,7 +155,7 @@ const Video = z
     if (!value.url) {
       context.addIssue({
         code: "custom",
-        message: "Ekstern video må ha en URL",
+        message: "Ekstern video må ha en URL.",
         path: ["url"],
       });
       return;
@@ -91,7 +165,7 @@ const Video = z
     if (!isHostAllowed(hostname, VIDEO_HOSTS[value.provider])) {
       context.addIssue({
         code: "custom",
-        message: "Videoleverandør og vertsnavn samsvarer ikke",
+        message: "Videoleverandør og vertsnavn samsvarer ikke.",
         path: ["url"],
       });
     }
@@ -99,7 +173,7 @@ const Video = z
     if (value.assetId) {
       context.addIssue({
         code: "custom",
-        message: "Ekstern video kan ikke peke på en opplastet mediefil",
+        message: "Ekstern video kan ikke peke på en opplastet mediefil.",
         path: ["assetId"],
       });
     }
@@ -134,7 +208,7 @@ const InteractiveSequence = z
     if (new Set(stepIds).size !== stepIds.length) {
       context.addIssue({
         code: "custom",
-        message: "Steg-ID-er må være unike",
+        message: "Steg-ID-er må være unike.",
         path: ["steps"],
       });
     }
@@ -158,3 +232,27 @@ export const ContentDocument = z.object({
 });
 
 export type ContentDocument = z.infer<typeof ContentDocument>;
+
+/**
+ * Kladdschemaet (UU-01): samme struktur som ContentDocument, men uten
+ * publiseringskravene på video (teksting, leverandørbekreftelse,
+ * URL/assetId-konsistens). En kladd som mangler teksting skal kunne åpnes,
+ * vises og rettes i redaktøren — publiseringsporten (publishBlockReason)
+ * bruker det strenge schemaet og stopper publisering.
+ */
+const ContentBlockDraft = z.discriminatedUnion("type", [
+  Heading,
+  Paragraph,
+  Image,
+  File,
+  ExternalLink,
+  VideoFields,
+  Callout,
+  InteractiveSequence,
+]);
+
+export const ContentDocumentDraft = z.object({
+  locale: z.literal("nb-NO"),
+  format: z.enum(["short_page", "scroll_story"]),
+  blocks: z.array(ContentBlockDraft).min(1).max(200),
+});

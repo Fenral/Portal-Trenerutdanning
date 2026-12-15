@@ -24,12 +24,8 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-default);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .error {
@@ -108,7 +104,7 @@
   width: 100%;
   min-height: 2.75rem;
   padding: 0.625rem 0.75rem;
-  border: 1px solid var(--nivaa-border-strong);
+  border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-control);
   background: var(--nivaa-surface);
   color: var(--nivaa-on-surface);

@@ -6,6 +6,11 @@ import {
   type ActivityPrerequisite,
 } from "./access";
 import { getNextActivity } from "./next-activity";
+import {
+  latestSubmissionStateByActivity,
+  submissionOutcome,
+  type StudentSubmissionState,
+} from "./submission-state";
 import { calculateProgress } from "./progress";
 
 type EnrollmentRow = Readonly<{
@@ -79,6 +84,20 @@ type ContentBindingRow = Readonly<{
   content_revision_id: string;
 }>;
 
+export type { StudentSubmissionState } from "./submission-state";
+
+type AssignmentStatusRow = Readonly<{
+  activity_id: string;
+  status: string;
+  current_version_number: number;
+}>;
+
+type PracticeStatusRow = Readonly<{
+  activity_id: string;
+  status: string;
+  version_number: number;
+}>;
+
 export type StudentLearningActivity = Readonly<{
   id: string;
   moduleId: string;
@@ -92,6 +111,8 @@ export type StudentLearningActivity = Readonly<{
   required: boolean;
   completed: boolean;
   access: ActivityAccess;
+  /** Satt når arbeid er levert og ikke ferdig vurdert. */
+  submissionState: StudentSubmissionState | null;
   sortOrder: number;
 }>;
 
@@ -134,10 +155,31 @@ async function loadEnrollment(
   client: SupabaseClient,
   courseRunId?: string,
 ): Promise<EnrollmentRow | null> {
+  // `enrollments`-policyen gir SELECT også til kursstab og administratorer, så
+  // uten profilfilteret kunne en lærer på /student/assignments få en tilfeldig
+  // deltakers innleveringer presentert som sine egne.
+  const profileResult = await client.rpc("current_profile");
+  assertNoQueryError(profileResult.error);
+  const profileId = (
+    (profileResult.data ?? []) as ReadonlyArray<{ profile_id: string }>
+  )[0]?.profile_id;
+  if (!profileId) return null;
+
   let query = client
     .from("enrollments")
     .select("id,course_run_id,status")
+    .eq("profile_id", profileId)
     .in("status", ["active", "completed"])
+    // Uten et eksplisitt kurs må valget være entydig: en student med både et
+    // aktivt og et fullført kurs skal lande i det aktive, ikke i et vilkårlig
+    // av dem. `enrollment_status`-enumet har 'active' før 'completed', og id
+    // bryter eventuell rest-likhet.
+    //
+    // MERK: med to AKTIVE kurs er dette fortsatt bare «den første». Flatene
+    // som kan ha flere kurs sender derfor alltid `courseRunId` fra URL-en
+    // (COURSE_SCOPE_PARAM); denne rekkefølgen er kun reserven.
+    .order("status", { ascending: true })
+    .order("id", { ascending: true })
     .limit(1);
 
   if (courseRunId) {
@@ -185,6 +227,8 @@ export async function loadStudentLearningPath(
     completionsResult,
     progressResult,
     bindingsResult,
+    assignmentSubmissionsResult,
+    practiceSubmissionsResult,
   ] = await Promise.all([
     client
       .from("modules")
@@ -216,6 +260,16 @@ export async function loadStudentLearningPath(
       .from("course_content_bindings")
       .select("content_item_id,content_revision_id")
       .eq("course_run_id", enrollment.course_run_id),
+    // Innsendt arbeid: brukes både til «Til vurdering» i oversikten og til å
+    // holde slike aktiviteter unna «Anbefalt neste steg».
+    client
+      .from("assignment_submissions")
+      .select("activity_id,status,current_version_number")
+      .eq("enrollment_id", enrollment.id),
+    client
+      .from("practice_submissions")
+      .select("activity_id,status,version_number")
+      .eq("enrollment_id", enrollment.id),
   ]);
 
   for (const result of [
@@ -225,9 +279,30 @@ export async function loadStudentLearningPath(
     completionsResult,
     progressResult,
     bindingsResult,
+    assignmentSubmissionsResult,
+    practiceSubmissionsResult,
   ]) {
     assertNoQueryError(result.error);
   }
+
+  // Bare nyeste versjon teller: en eldre «må utbedres» skal ikke overskrive en
+  // nyere innsending (SOL #5, P1).
+  const submissionStatusByActivity = latestSubmissionStateByActivity([
+    ...((assignmentSubmissionsResult.data ?? []) as AssignmentStatusRow[]).map(
+      (row) => ({
+        activityId: row.activity_id,
+        status: row.status,
+        version: row.current_version_number,
+      }),
+    ),
+    ...((practiceSubmissionsResult.data ?? []) as PracticeStatusRow[]).map(
+      (row) => ({
+        activityId: row.activity_id,
+        status: row.status,
+        version: row.version_number,
+      }),
+    ),
+  ]);
 
   const modules = (modulesResult.data ?? []) as ModuleRow[];
   const activities = (activitiesResult.data ?? []) as ActivityRow[];
@@ -276,6 +351,7 @@ export async function loadStudentLearningPath(
         required: activity.required,
         completed: completedIds.has(activity.id),
         access: getActivityAccess(activity.id, completedIds, prerequisites),
+        submissionState: submissionStatusByActivity.get(activity.id) ?? null,
         sortOrder: activity.sort_order,
       }));
     const requiredActivities = moduleActivities.filter(
@@ -299,6 +375,22 @@ export async function loadStudentLearningPath(
     activityViews.filter((activity) => activity.required),
     completedIds,
     prerequisites,
+    // Hvilke vedtak som tar aktiviteten ut av studentens hender leses av den
+    // delte rangstigen, ikke av en statusliste her: «Til vurdering» og
+    // «godkjent» ligger ferdig hos læreren, og «graded» uten fullføring
+    // (typisk F) kan ikke leveres på nytt før læreren gjenåpner — alle tre
+    // ville pekt inn i en blindvei. Bare «må utbedres» er studentens ball.
+    new Set(
+      activityViews
+        .filter((activity) => {
+          const outcome = submissionOutcome(
+            activity.completed,
+            activity.submissionState,
+          );
+          return outcome !== null && outcome !== "revision_required";
+        })
+        .map((activity) => activity.id),
+    ),
   );
   const storedProgress = progressResult.data as ProgressRow | null;
   const calculatedProgress = calculateProgress(activities, completedIds);

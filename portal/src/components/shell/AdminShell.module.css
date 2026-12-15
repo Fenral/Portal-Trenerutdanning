@@ -187,9 +187,8 @@
   justify-content: space-between;
   padding: 0 clamp(1rem, 3vw, 2rem);
   border-bottom: 1px solid var(--nivaa-border);
-  background: color-mix(in srgb, var(--nivaa-surface) 96%, transparent);
+  background: var(--nivaa-surface);
   gap: var(--nivaa-space-default);
-  backdrop-filter: blur(12px);
 }
 
 .context,

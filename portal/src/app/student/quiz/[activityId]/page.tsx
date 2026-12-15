@@ -11,6 +11,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { submitQuizAction } from "./actions";
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Kunnskapsprøve"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +65,7 @@ export default async function StudentQuizPage({
   const backHref = `/student/courses/${quiz.courseRunId}`;
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href={backHref}>
         ← Til læringsløpet
       </Link>

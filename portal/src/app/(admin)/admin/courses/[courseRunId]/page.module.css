@@ -36,12 +36,8 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 
 .notice {
@@ -69,28 +65,6 @@
   grid-template-columns:
     minmax(13rem, 1.1fr) minmax(16rem, 1fr) minmax(13rem, 0.9fr)
     minmax(14rem, 1fr);
-}
-
-.statusPill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.3rem 0.65rem;
-  border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-primary-soft);
-  color: var(--nivaa-on-primary-soft);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 700;
-  gap: var(--nivaa-space-micro);
-}
-
-.statusPill[data-tone="success"] {
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
-}
-
-.statusPill[data-tone="attention"] {
-  background: var(--nivaa-warning-soft);
-  color: var(--nivaa-warning);
 }
 
 .lifecycle form {

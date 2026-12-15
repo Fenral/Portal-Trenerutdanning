@@ -7,6 +7,11 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "./page.module.css";
+import { BRAND_WORDMARK, pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Mine diplomer"),
+};
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("nb-NO", {
@@ -45,7 +50,7 @@ export default async function CertificatesPage() {
   );
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.header}>
         <span className={styles.eyebrow}>Dokumentasjon</span>
         <h1>Mine diplomer</h1>
@@ -70,7 +75,7 @@ export default async function CertificatesPage() {
           {diplomas.map(({ certificate, url }) => (
             <article className={styles.frame} key={certificate.id}>
               <div className={styles.diploma}>
-                <span className={styles.wordmark}>TRENERLØFTET</span>
+                <span className={styles.wordmark}>{BRAND_WORDMARK}</span>
                 <strong>DIPLOM</strong>
                 <small>tildeles</small>
                 <b>{certificate.display_name}</b>

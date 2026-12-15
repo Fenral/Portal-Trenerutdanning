@@ -7,6 +7,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { createCourseRunAction } from "./actions";
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Ny kursgjennomføring"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -31,20 +36,38 @@ export default async function NewCourseRunPage({
     notFound();
   }
 
-  const { data, error } = await adminClient
-    .from("profiles")
-    .select("id,display_name,club_name")
-    .order("display_name");
+  // ADM-07: nedtrekket listet hver eneste profil, også studenter. Å kunne
+  // velge en student som kursleder er ikke en valgmulighet — det er en feil
+  // som venter på å bli gjort. Bare profiler med en AKTIV kurslærer- eller
+  // kurslederrolle er reelle kandidater.
+  const [profilesResult, rolesResult] = await Promise.all([
+    adminClient
+      .from("profiles")
+      .select("id,display_name,club_name")
+      .order("display_name"),
+    adminClient
+      .from("role_assignments")
+      .select("profile_id")
+      .in("role", ["course_lead", "course_teacher"])
+      .is("revoked_at", null),
+  ]);
 
-  if (error) {
+  if (profilesResult.error || rolesResult.error) {
     throw new Error("COURSE_LEAD_OPTIONS_QUERY_FAILED");
   }
 
-  const leads = (data ?? []) as LeadOption[];
+  const eligible = new Set(
+    (rolesResult.data ?? []).map(
+      (row) => (row as { profile_id: string }).profile_id,
+    ),
+  );
+  const leads = ((profilesResult.data ?? []) as LeadOption[]).filter(
+    (profile) => eligible.has(profile.id),
+  );
   const parameters = await searchParams;
 
   return (
-    <main className={styles.shell} id="main-content">
+    <main className={styles.shell} id="main-content" tabIndex={-1}>
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Administrator · nytt kurs</p>

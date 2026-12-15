@@ -1,16 +1,20 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import {
   DiplomaCard,
   type DiplomaCardData,
 } from "@/features/completion/DiplomaCard";
+import { clampPercentage } from "@/components/ui/Progress";
 
-import { CourseTimeline } from "./CourseTimeline";
+import { StudyTrack } from "./StudyTrack";
 import type { CourseScheduleView } from "./course-timeline-data";
+import type { StudyTrackView } from "./study-track";
 import type {
   StudentLearningActivity,
   StudentLearningPathView,
 } from "./student-learning-data";
+import { submissionOutcome, type SubmissionOutcome } from "./submission-state";
 
 import styles from "./LearningOverview.module.css";
 
@@ -25,15 +29,53 @@ const activityTypeLabels: Readonly<
   attendance: "Oppmøte",
 };
 
-function activityStatus(activity: StudentLearningActivity): Readonly<{
+type ActivityStatus = Readonly<{
   label: string;
-  state: "completed" | "locked" | "open";
-}> {
-  if (activity.completed) return { label: "Fullført", state: "completed" };
+  state:
+    "completed" | "locked" | "open" | "pending_review" | "revision" | "failed";
+}>;
+
+/** Ordene denne flaten setter på vedtaket fra den delte rangstigen. */
+const outcomeStatus: Readonly<Record<SubmissionOutcome, ActivityStatus>> = {
+  done: { label: "Fullført", state: "completed" },
+  pending_review: { label: "Til vurdering", state: "pending_review" },
+  revision_required: { label: "Må utbedres", state: "revision" },
+  failed: { label: "Ikke bestått", state: "failed" },
+};
+
+function activityStatus(activity: StudentLearningActivity): ActivityStatus {
+  // Vedtaket avgjøres av den delte rangstigen, ikke av en kopi her — ellers
+  // kan samme innsending vises som «Klar» her og «Ikke bestått» i studieløpet.
+  // Den rangeres også før lås: studenten har levert, og «Låst» ville skjult at
+  // ballen faktisk ligger hos læreren.
+  const outcome = submissionOutcome(
+    activity.completed,
+    activity.submissionState,
+  );
+  if (outcome) return outcomeStatus[outcome];
   if (activity.access.state === "locked") {
     return { label: "Låst", state: "locked" };
   }
   return { label: "Klar", state: "open" };
+}
+
+const statusIcons: Readonly<
+  Record<ReturnType<typeof activityStatus>["state"], string>
+> = {
+  completed: "✓",
+  pending_review: "◐",
+  revision: "↺",
+  failed: "!",
+  locked: "⌑",
+  open: "→",
+};
+
+/** Låsegrunnen hører hjemme der låsen vises, ikke bare på aktivitetssiden. */
+function lockReason(activity: StudentLearningActivity): string | null {
+  if (activity.access.state !== "locked") return null;
+  const missing = activity.access.missing.map((item) => item.title);
+  if (missing.length === 0) return null;
+  return `Fullfør ${missing.join(" og ")} først`;
 }
 
 function activityHref(
@@ -65,18 +107,76 @@ function activityHref(
 }
 
 export function LearningOverview({
+  updates,
   diploma,
   learningPath,
   schedule,
+  track,
 }: Readonly<{
   diploma?: DiplomaCardData | null;
   learningPath: StudentLearningPathView;
   schedule?: CourseScheduleView | null;
+  track?: StudyTrackView | null;
+  /**
+   * Varsellista. Den ligger INNE i <main> og etter <h1>: som søsken før
+   * hovedinnholdet hoppet hoppelenka over hele lista, og «Varsler» ble sidens
+   * første overskrift — en <h2> før <h1>.
+   */
+  updates?: ReactNode;
 }>) {
   const nextActivity = learningPath.nextActivity;
+  const totalPercentage = clampPercentage(learningPath.percentage);
+
+  // Uten dette ville «ingen neste aktivitet» blitt lest som «alt er fullført»,
+  // også når det eneste som gjenstår ligger til vurdering hos læreren.
+  const awaitingReview = learningPath.activities.filter(
+    (activity) =>
+      activity.required &&
+      !activity.completed &&
+      activity.submissionState === "submitted",
+  );
+
+  // Strøkne arbeidskrav («graded» uten fullføring) er heller ikke ferdige —
+  // uten dette ville tomt «neste steg» blitt lest som «alt er fullført».
+  const failedRequired = learningPath.activities.filter(
+    (activity) =>
+      activity.required &&
+      !activity.completed &&
+      activity.submissionState === "graded",
+  );
+
+  // Et obligatorisk krav kan være LÅST av en ikke-obligatorisk forutsetning.
+  // `nextActivity` ser bare obligatoriske kandidater, så det ga null uten at
+  // noe var fullført — og flaten leste det som «alt er fullført» rett over en
+  // progresjonsmåler på 60 %.
+  const blockedRequired = learningPath.activities.filter(
+    (activity) =>
+      activity.required &&
+      !activity.completed &&
+      submissionOutcome(activity.completed, activity.submissionState) ===
+        null &&
+      activity.access.state === "locked",
+  );
+  const blockingTitles = [
+    ...new Set(
+      blockedRequired.flatMap((activity) =>
+        activity.access.state === "locked"
+          ? activity.access.missing.map((missing) => missing.title)
+          : [],
+      ),
+    ),
+  ];
+
+  // Fristen finnes allerede i tidslinja, med individuell overstyring lagt inn.
+  // Å hente den derfra holder kortet og tidslinja på samme dato per definisjon.
+  const nextDeadlineLabel = nextActivity
+    ? (schedule?.timeline.events.find(
+        (event) => event.id === `deadline-${nextActivity.id}`,
+      )?.dateLabel ?? null)
+    : null;
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
@@ -95,11 +195,21 @@ export function LearningOverview({
         </div>
       </header>
 
-      {schedule ? (
-        <CourseTimeline
-          courseTitle={learningPath.courseTitle}
-          timeline={schedule.timeline}
-        />
+      {updates}
+
+      {track ? (
+        <section
+          aria-labelledby="home-track-title"
+          className={styles.trackCard}
+        >
+          <header className={styles.trackHead}>
+            <h2 id="home-track-title">Studieløpet</h2>
+            <Link href="/student/studielop">
+              Se hele løpet <span aria-hidden="true">→</span>
+            </Link>
+          </header>
+          <StudyTrack headingId="home-track-title" track={track} />
+        </section>
       ) : null}
 
       {diploma ? <DiplomaCard diploma={diploma} /> : null}
@@ -116,6 +226,9 @@ export function LearningOverview({
             <div className={styles.nextMeta}>
               <span>{nextActivity.moduleTitle}</span>
               <span>{activityTypeLabels[nextActivity.activityType]}</span>
+              {nextDeadlineLabel ? (
+                <span data-deadline="true">Frist {nextDeadlineLabel}</span>
+              ) : null}
             </div>
           </div>
           <Link
@@ -128,10 +241,49 @@ export function LearningOverview({
         </section>
       ) : (
         <section className={styles.completedPath} aria-labelledby="done-title">
-          <span aria-hidden="true">✓</span>
+          <span aria-hidden="true">
+            {failedRequired.length > 0
+              ? "!"
+              : awaitingReview.length > 0
+                ? "◐"
+                : blockedRequired.length > 0
+                  ? "◇"
+                  : "✓"}
+          </span>
           <div>
             <p className={styles.eyebrow}>Læringsløpet</p>
-            <h2 id="done-title">Alle obligatoriske aktiviteter er fullført</h2>
+            {failedRequired.length > 0 ? (
+              <>
+                <h2 id="done-title">Et arbeidskrav er vurdert til stryk</h2>
+                <p>
+                  {failedRequired.length === 1
+                    ? `${failedRequired[0].title} er ikke bestått. Kurslæreren må åpne innleveringen igjen før du kan levere på nytt.`
+                    : `${failedRequired.length} arbeidskrav er ikke bestått. Kurslæreren må åpne innleveringene igjen før du kan levere på nytt.`}
+                </p>
+              </>
+            ) : awaitingReview.length > 0 ? (
+              <>
+                <h2 id="done-title">Du har levert alt som venter på deg</h2>
+                <p>
+                  {awaitingReview.length === 1
+                    ? `${awaitingReview[0].title} ligger til vurdering hos kurslæreren. Du får beskjed når den er vurdert.`
+                    : `${awaitingReview.length} aktiviteter ligger til vurdering hos kurslæreren. Du får beskjed når de er vurdert.`}
+                </p>
+              </>
+            ) : blockedRequired.length > 0 ? (
+              <>
+                <h2 id="done-title">Neste arbeidskrav er låst</h2>
+                <p>
+                  {blockingTitles.length > 0
+                    ? `${blockedRequired[0].title} åpnes når du har gjort ${blockingTitles.join(", ")}.`
+                    : `${blockedRequired[0].title} åpnes når forutsetningene er gjort.`}
+                </p>
+              </>
+            ) : (
+              <h2 id="done-title">
+                Alle obligatoriske aktiviteter er fullført
+              </h2>
+            )}
           </div>
         </section>
       )}
@@ -150,17 +302,23 @@ export function LearningOverview({
 
         <div className={styles.progressRail}>
           <div className={styles.totalProgress}>
-            <strong>{learningPath.percentage} %</strong>
+            {/* Verdien kommer fra enrollment_progress i databasen, ikke fra en
+                lokal utregning. Uten klamringen kan en stale eller dobbelttelt
+                rad gi aria-valuenow > aria-valuemax og et fyll som renner over
+                sporet. Etikettoppsettet her er et annet enn Progress-
+                komponentens, så det er klamringen — ikke markupen — som deles. */}
+            <strong>{totalPercentage} %</strong>
             <span>Total progresjon</span>
             <div
-              aria-label={`${learningPath.percentage} prosent fullført`}
+              aria-label="Total progresjon i læringsløpet"
               aria-valuemax={100}
               aria-valuemin={0}
-              aria-valuenow={learningPath.percentage}
-              className={styles.progressTrack}
+              aria-valuenow={totalPercentage}
+              aria-valuetext={`${totalPercentage} prosent fullført`}
+              className="nivaa-progress__track"
               role="progressbar"
             >
-              <span style={{ width: `${learningPath.percentage}%` }} />
+              <span style={{ width: `${totalPercentage}%` }} />
             </div>
           </div>
 
@@ -209,26 +367,24 @@ export function LearningOverview({
 
                 return (
                   <li key={activity.id}>
-                    <Link
-                      aria-label={`Åpne ${activity.title}, ${activityTypeLabels[activity.activityType]}${!activity.required ? ", valgfri" : ""}, ${status.label}`}
-                      href={activityHref(learningPath, activity)}
-                    >
+                    {/* Ingen aria-label: navnet bygges av den synlige teksten,
+                        slik at det aldri kan gå ut av takt med den (2.5.3). */}
+                    <Link href={activityHref(learningPath, activity)}>
                       <span
                         aria-hidden="true"
                         className={styles.statusIcon}
                         data-state={status.state}
                       >
-                        {status.state === "completed"
-                          ? "✓"
-                          : status.state === "locked"
-                            ? "⌑"
-                            : "→"}
+                        {statusIcons[status.state]}
                       </span>
                       <span className={styles.activityCopy}>
                         <strong>{activity.title}</strong>
                         <small>
                           {activityTypeLabels[activity.activityType]}
                           {!activity.required ? " · Valgfri" : ""}
+                          {lockReason(activity)
+                            ? ` · ${lockReason(activity)}`
+                            : ""}
                         </small>
                       </span>
                       <span

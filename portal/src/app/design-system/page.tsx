@@ -3,58 +3,72 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Progress } from "@/components/ui/Progress";
 import { Status } from "@/components/ui/Status";
-import { buildCourseTimeline } from "@/features/learning/course-timeline";
-import { CourseTimeline } from "@/features/learning/CourseTimeline";
+import { buildStudyTrack } from "@/features/learning/study-track";
+import { StudyTrack } from "@/features/learning/StudyTrack";
 
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
 
-const demoTimeline = buildCourseTimeline(
-  [
+export const metadata = {
+  title: pageTitle("Designsystem"),
+};
+
+const demoTimeline = buildStudyTrack({
+  sessions: [
     {
       id: "d1",
       title: "Samling 1",
       startsAt: new Date("2026-02-15T08:00:00Z"),
       endsAt: new Date("2026-02-15T16:00:00Z"),
+      locationText: "Losby GK",
     },
     {
       id: "d2",
       title: "Samling 2",
       startsAt: new Date("2026-05-08T08:00:00Z"),
       endsAt: new Date("2026-05-10T16:00:00Z"),
+      locationText: "Miklagard GK",
     },
     {
       id: "d3",
       title: "Samling 3",
       startsAt: new Date("2026-09-20T08:00:00Z"),
       endsAt: new Date("2026-09-20T16:00:00Z"),
-    },
-    {
-      id: "d4",
-      title: "Samling 4",
-      startsAt: new Date("2027-03-19T08:00:00Z"),
-      endsAt: new Date("2027-03-21T16:00:00Z"),
+      locationText: null,
     },
   ],
-  [
+  requirements: [
     {
-      activityId: "demo-a1",
+      id: "demo-a1",
       title: "Innlevering 1",
-      deadline: new Date("2026-08-20T22:00:00Z"),
-      completed: false,
+      kind: "deadline",
+      date: new Date("2026-08-20T22:00:00Z"),
+      href: "#",
+      state: "overdue",
     },
     {
-      activityId: "demo-a2",
-      title: "Innlevering 2",
-      deadline: new Date("2026-11-01T22:00:00Z"),
-      completed: false,
+      id: "demo-a2",
+      title: "Kunnskapsprøve",
+      kind: "milestone",
+      date: new Date("2026-06-01T22:00:00Z"),
+      href: "#",
+      state: "done",
+    },
+    {
+      id: "demo-p1",
+      title: "Praksistimer",
+      kind: "practice",
+      date: null,
+      href: "#",
+      state: "upcoming",
     },
   ],
-  new Date("2026-09-01T10:00:00Z"),
-);
+  now: new Date("2026-09-01T10:00:00Z"),
+});
 
 export default function DesignSystemPage() {
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <div className={styles.shell}>
         <Link className={styles.backLink} href="/">
           Tilbake til portalen
@@ -119,14 +133,12 @@ export default function DesignSystemPage() {
             <div className={styles.copy}>
               <h2 id="timeline-title">Kurstidslinje</h2>
               <p>
-                Samlinger og frister på ett spor, med «du er her»-markør.
-                Gjennomført, kommende og forfalt vises med form, tekst og farge.
+                Samlinger på hovedlinjen, arbeidskrav som flagg under, og «du er
+                her»-markør. Gjennomført, kommende og forfalt vises med form,
+                tekst og farge.
               </p>
             </div>
-            <CourseTimeline
-              courseTitle="Trener 3 · demo"
-              timeline={demoTimeline}
-            />
+            <StudyTrack headingId="timeline-title" track={demoTimeline} />
           </section>
         </div>
       </div>

@@ -1,0 +1,61 @@
+.page {
+  display: grid;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: var(--nivaa-space-page) var(--nivaa-space-default);
+  gap: var(--nivaa-space-default);
+  justify-items: start;
+}
+
+.icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-warning-soft);
+  color: var(--nivaa-warning);
+}
+
+.icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.page h1 {
+  font-size: var(--nivaa-font-size-h2);
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+}
+
+.page p {
+  color: var(--nivaa-text-muted);
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--nivaa-space-tight);
+  gap: var(--nivaa-space-compact);
+}
+
+/* Referansen er til driftsfeilsøking, ikke til brukeren — den skal være
+   tilgjengelig, men aldri konkurrere med handlingen. */
+.reference {
+  margin-top: var(--nivaa-space-comfortable);
+  padding-top: var(--nivaa-space-compact);
+  border-top: 1px solid var(--nivaa-border);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.reference code {
+  font-family: inherit;
+  font-weight: 650;
+}

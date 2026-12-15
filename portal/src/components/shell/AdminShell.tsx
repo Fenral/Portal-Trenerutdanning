@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import styles from "./AdminShell.module.css";
+import { BRAND_WORDMARK } from "@/lib/brand";
 
 type IconName =
   | "access"
@@ -20,7 +21,9 @@ type IconName =
 type NavigationItem = Readonly<{
   label: string;
   icon: IconName;
-  href?: string;
+  /** Påkrevd: et nav-punkt uten mål ble tidligere vist som «Senere»,
+   *  altså en lovnad i menyen. Typen hindrer at mønsteret kommer tilbake. */
+  href: string;
 }>;
 
 const navigationItems: readonly NavigationItem[] = [
@@ -28,10 +31,10 @@ const navigationItems: readonly NavigationItem[] = [
   { label: "Kurs", icon: "courses", href: "/admin/courses" },
   { label: "Deltakere", icon: "people", href: "/admin/people/duplicates" },
   { label: "Tilganger", icon: "access", href: "/admin/access" },
+  { label: "Import", icon: "people", href: "/admin/import" },
   { label: "Innhold", icon: "content", href: "/editor/content" },
   { label: "Rapporter", icon: "reports", href: "/admin/reports" },
   { label: "Innsikt", icon: "insights", href: "/admin/insights/ai-query" },
-  { label: "Innstillinger", icon: "settings" },
 ];
 
 function NavigationIcon({ name }: { name: IconName }) {
@@ -119,7 +122,7 @@ export function AdminShell({
   userName,
   roleLabel = "Administrator",
   contextLabel = "Administrasjon",
-  topbarLabel = "Kursår 2026",
+  topbarLabel = `Kursår ${new Date().getFullYear()}`,
 }: {
   children: ReactNode;
   demoMode?: boolean;
@@ -129,16 +132,24 @@ export function AdminShell({
   topbarLabel?: string;
 }) {
   const pathname = usePathname();
-  const availableNavigationItems = navigationItems.map((item) =>
-    roleLabel === "Redaktør" &&
-    (item.label === "Oversikt" ||
-      item.label === "Kurs" ||
-      item.label === "Deltakere" ||
-      item.label === "Rapporter" ||
-      item.label === "Innsikt")
-      ? { ...item, href: undefined }
-      : item,
-  );
+  // Redaktøren har ikke tilgang til administrasjonssidene. Tidligere ble de
+  // vist som døde punkter merket «Senere» — en meny som lover noe den ikke
+  // holder. Nå utelates de: menyen viser det du faktisk kan gå til.
+  const editorHiddenLabels = new Set([
+    "Oversikt",
+    "Kurs",
+    "Deltakere",
+    "Rapporter",
+    "Innsikt",
+    // /admin/access og /admin/import avviser redaktøren med notFound; å vise
+    // punktene ville vært nye blindveier av samme slag som «Senere».
+    "Tilganger",
+    "Import",
+  ]);
+  const availableNavigationItems =
+    roleLabel === "Redaktør"
+      ? navigationItems.filter((item) => !editorHiddenLabels.has(item.label))
+      : navigationItems;
 
   return (
     <div className={styles.frame}>
@@ -147,7 +158,7 @@ export function AdminShell({
           <span aria-hidden="true" className={styles.brandMark}>
             T
           </span>
-          <span>TRENERLØFTET</span>
+          <span>{BRAND_WORDMARK}</span>
         </Link>
 
         {demoMode ? <DemoRoleSwitcher currentRole="admin" /> : null}
@@ -159,36 +170,22 @@ export function AdminShell({
               {availableNavigationItems.map((item) => {
                 // «Oversikt» (/admin) er prefiks for alle admin-sider og
                 // markeres derfor kun på eksakt treff.
-                const isCurrent = Boolean(
-                  item.href &&
-                  (item.href === "/admin"
+                const isCurrent =
+                  item.href === "/admin"
                     ? pathname === "/admin"
-                    : pathname.startsWith(item.href)),
-                );
+                    : pathname.startsWith(item.href);
 
                 return (
                   <li key={item.label}>
-                    {item.href ? (
-                      <Link
-                        aria-current={isCurrent ? "page" : undefined}
-                        className={styles.navigationItem}
-                        data-active={isCurrent || undefined}
-                        href={item.href}
-                      >
-                        <NavigationIcon name={item.icon} />
-                        <span>{item.label}</span>
-                      </Link>
-                    ) : (
-                      <span
-                        aria-disabled="true"
-                        className={styles.navigationItem}
-                        data-disabled="true"
-                      >
-                        <NavigationIcon name={item.icon} />
-                        <span>{item.label}</span>
-                        <small>Senere</small>
-                      </span>
-                    )}
+                    <Link
+                      aria-current={isCurrent ? "page" : undefined}
+                      className={styles.navigationItem}
+                      data-active={isCurrent || undefined}
+                      href={item.href}
+                    >
+                      <NavigationIcon name={item.icon} />
+                      <span>{item.label}</span>
+                    </Link>
                   </li>
                 );
               })}
@@ -213,7 +210,9 @@ export function AdminShell({
             <span>Trenerutdanning</span>
             <span aria-hidden="true">/</span>
             <strong>{contextLabel}</strong>
-            <span className={styles.demoBadge}>DEMO · fiktive data</span>
+            {demoMode ? (
+              <span className={styles.demoBadge}>DEMO · fiktive data</span>
+            ) : null}
           </div>
           <div className={styles.topbarMeta}>
             <span>

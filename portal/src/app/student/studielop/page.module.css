@@ -1,0 +1,33 @@
+.page {
+  display: grid;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem)
+    var(--nivaa-space-page);
+  gap: var(--nivaa-space-comfortable);
+}
+
+.hero {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+}
+
+.hero h1 {
+  font-size: var(--nivaa-font-size-h1);
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.hero p {
+  max-width: 44rem;
+  color: var(--nivaa-text-muted);
+  line-height: 1.6;
+}
+
+.card {
+  padding: var(--nivaa-space-spacious) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-card);
+}

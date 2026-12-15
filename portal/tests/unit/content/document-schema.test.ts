@@ -18,6 +18,7 @@ describe("ContentDocument", () => {
           provider: "trackman",
           url: "https://ondemand.trackmangolf.com/example",
           required: true,
+          captionsConfirmedAtProvider: true,
         },
       ],
     });
@@ -91,6 +92,7 @@ describe("ContentDocument", () => {
           provider: "uploaded",
           assetId: "a2300000-0000-0000-0000-000000000001",
           required: true,
+          captionsAssetId: "a2400000-0000-0000-0000-000000000001",
         },
       ],
     });
@@ -109,6 +111,7 @@ describe("ContentDocument", () => {
             provider: "uploaded",
             url: "https://example.com/unprotected-video.mp4",
             required: true,
+            captionsAssetId: "a2400000-0000-0000-0000-000000000001",
           },
         ],
       }),

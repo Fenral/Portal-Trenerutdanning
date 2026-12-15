@@ -6,6 +6,11 @@ import { loadTeacherInbox } from "@/features/messaging/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "../teacher.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Meldinger fra deltakere"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +25,11 @@ export default async function TeacherInboxPage() {
   );
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.detailHero}>
         <div>
           <p className={styles.eyebrow}>{inbox.courseTitle}</p>
-          <h1>Inbox</h1>
+          <h1>Meldinger</h1>
           <p>
             Meldinger mellom deg og deltakerne dine. Start en ny samtale fra
             deltakerens profil.
@@ -32,7 +37,9 @@ export default async function TeacherInboxPage() {
         </div>
         <div className={styles.queueCount}>
           <strong>{unreadTotal}</strong>
-          <span>uleste meldinger</span>
+          <span>
+            {unreadTotal === 1 ? "ulest melding" : "uleste meldinger"}
+          </span>
         </div>
       </header>
 

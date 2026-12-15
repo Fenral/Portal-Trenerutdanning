@@ -49,7 +49,7 @@ export function ResourceLinkList({
                 rel="noopener noreferrer"
                 target="_blank"
               >
-                Vis
+                Vis<span className="nivaa-sr-only"> (åpnes i ny fane)</span>
               </a>
             ) : null}
             <a href={`/resources/${resource.assetId}?download=1`}>Last ned</a>
@@ -74,7 +74,9 @@ export function StudentResources({
           Ingen filer er delt med studentene i denne aktiviteten.
         </p>
       )}
-      <p className={styles.accessNote}>Lærerfiler vises bare for kurslærere.</p>
+      <p className={styles.accessNote}>
+        Noen filer er delt bare med kurslærerne.
+      </p>
     </aside>
   );
 }

@@ -5,8 +5,15 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getContentManagerIdentity } from "@/features/access/require-content-manager";
-import { planPublication } from "@/features/content/publish-content";
-import { updateDraftDocument } from "@/features/content/update-draft";
+import {
+  captionAssetsBlockReason,
+  planPublication,
+  publishBlockReason,
+} from "@/features/content/publish-content";
+import {
+  updateDraftDocument,
+  type VideoAccessibilityUpdate,
+} from "@/features/content/update-draft";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -18,6 +25,31 @@ const CourseIdsSchema = z.array(IdSchema).max(100);
 function textValue(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * UU-01: tilgjengelighetsfeltene per videoblokk i redigeringsskjemaet.
+ * Skjemaet markerer hver videoblokk med `video-<index>-present`, så en blokk
+ * med alle kontroller avhuket fortsatt registreres.
+ */
+function videoUpdatesFrom(formData: FormData): VideoAccessibilityUpdate[] {
+  const indices = new Set<number>();
+  for (const key of formData.keys()) {
+    const match = /^video-(\d{1,3})-present$/.exec(key);
+    if (match) indices.add(Number(match[1]));
+  }
+
+  return [...indices].map((index) => {
+    const captions = textValue(formData, `video-${index}-captions`);
+    return {
+      blockIndex: index,
+      captionsAssetId: IdSchema.safeParse(captions).success ? captions : null,
+      captionsConfirmedAtProvider:
+        formData.get(`video-${index}-captions-confirmed`) === "on",
+      hasAudio: formData.get(`video-${index}-silent`) !== "on",
+      transcript: textValue(formData, `video-${index}-transcript`) || null,
+    };
+  });
 }
 
 async function requireContentManager() {
@@ -64,6 +96,7 @@ export async function saveContentDraftAction(
         textValue(formData, "format") === "scroll_story"
           ? "scroll_story"
           : "short_page",
+      videoUpdates: videoUpdatesFrom(formData),
     });
   } catch {
     redirect(`/editor/content/${itemId}?error=invalid-draft`);
@@ -119,7 +152,7 @@ export async function publishContentAction(
   const { serverClient, identity } = await requireContentManager();
   const { data: revisions, error: revisionError } = await serverClient
     .from("content_revisions")
-    .select("revision_number,status")
+    .select("revision_number,status,document")
     .eq("content_item_id", itemId);
 
   if (revisionError) {
@@ -133,6 +166,26 @@ export async function publishContentAction(
     (revision) => revision.status === "draft",
   );
   const changeNote = textValue(formData, "change-note");
+
+  // UU-01: publiseringsporten. Schemaet alene stopper ingenting — RPC-en
+  // kopierer kladden som den er. Uten denne kontrollen kunne en obligatorisk
+  // video uten teksting publiseres, og først bli oppdaget som en sidefeil hos
+  // studenten. Kladden får fortsatt ligge og rettes; det er publiseringen som
+  // avvises.
+  const draft = (revisions ?? []).find(
+    (revision) => revision.status === "draft",
+  );
+  if (draft) {
+    const blockReason =
+      publishBlockReason(draft.document) ??
+      // P1: teksting må peke på en faktisk, ren VTT-fil — ikke bare en UUID.
+      (await captionAssetsBlockReason(serverClient, draft.document));
+    if (blockReason) {
+      redirect(
+        `/editor/content/${itemId}?error=document&melding=${encodeURIComponent(blockReason)}`,
+      );
+    }
+  }
 
   try {
     planPublication({

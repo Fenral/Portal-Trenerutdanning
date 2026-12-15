@@ -73,6 +73,8 @@ const anonymizeErrorNotices: Readonly<Record<string, string>> = {
   ANONYMIZE_TARGET_PRIVILEGED: "anonymize-privileged",
   ANONYMIZE_SELF_FORBIDDEN: "anonymize-self",
   ANONYMIZE_MERGED_SOURCE: "anonymize-merged-source",
+  ANONYMIZE_CASE_REFERENCE_FORMAT: "anonymize-case-format",
+  ANONYMIZE_APPROVAL_MISSING: "anonymize-approval-missing",
 };
 
 export async function anonymizePersonAction(
@@ -99,4 +101,34 @@ export async function anonymizePersonAction(
     finish(anonymizeErrorNotices[result.error.message] ?? "anonymize-error");
   }
   finish("anonymize-ok");
+}
+
+/**
+ * SIK-01: godkjenneren registrerer godkjenningen fra SIN EGEN sesjon. RLS på
+ * tabellen tillater bare rader der approver_profile_id er innsetterens egen
+ * profil, så en administrator kan ikke godkjenne på vegne av en kollega.
+ */
+export async function approveAnonymizationAction(
+  formData: FormData,
+): Promise<never> {
+  if (textValue(formData, "confirm") !== "yes") {
+    finish("approval-confirm-required");
+  }
+
+  const targetProfileId = textValue(formData, "profileId");
+  if (!targetProfileId) finish("approval-error");
+
+  const client = await createSupabaseServerClient();
+  // approver_profile_id settes av databasen til innsetterens egen profil, så
+  // en administrator kan ikke registrere en godkjenning i en annens navn.
+  const { error } = await client.from("person_anonymization_approvals").insert({
+    target_profile_id: targetProfileId,
+    case_reference: textValue(formData, "caseReference"),
+  });
+
+  if (error) {
+    // 23514 = sjekk-constraint: godkjenner og mål er samme person.
+    finish(error.code === "23514" ? "approval-self" : "approval-error");
+  }
+  finish("approval-recorded");
 }

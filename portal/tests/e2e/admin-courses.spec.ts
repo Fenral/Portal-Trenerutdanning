@@ -23,6 +23,9 @@ test("administrator sees collapsible T1 and the two-year T3 plan", async ({
     exact: true,
   });
   await expect(t1Group.getByText("Trener 1 · 9 kurssteder")).toBeVisible();
+  // ADM-08: T1-lista står åpen ved landing, og summary slår den sammen igjen.
+  await expect(osloCourse).toBeVisible();
+  await t1Group.locator("summary").click();
   await expect(osloCourse).not.toBeVisible();
   await t1Group.locator("summary").click();
   await expect(osloCourse).toBeVisible();

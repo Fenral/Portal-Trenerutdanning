@@ -8,7 +8,10 @@ test("student improves an assignment after teacher feedback", async ({
   page,
 }) => {
   await page.goto("/test-login?as=student-selma");
-  await page.getByRole("link", { name: `Åpne ${assignmentTitle}` }).click();
+  // Aktivitetslenkene på Hjem bærer nå status i navnet («… Innlevering Klar»).
+  await page
+    .getByRole("link", { name: new RegExp(`^${assignmentTitle} Innlevering`) })
+    .click();
 
   await page.getByLabel("Velg dokument").setInputFiles({
     name: "forste-versjon.pdf",
@@ -23,9 +26,11 @@ test("student improves an assignment after teacher feedback", async ({
 
   await page.goto("/test-login?as=teacher-t3");
   await expect(
-    page.getByRole("heading", { name: "Innleveringer til vurdering" }),
+    page.getByRole("heading", { name: "Krever din handling" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: /Vurder Selma Dahl/ }).click();
+  await page
+    .getByRole("link", { name: /^Selma Dahl .*Planlegg en inkluderende golf/ })
+    .click();
   await page
     .getByLabel("Tilbakemelding")
     .fill("Beskriv tydeligere hvordan økten tilpasses utøverne.");
@@ -34,7 +39,8 @@ test("student improves an assignment after teacher feedback", async ({
     .getByLabel("Begrunnelse for ny frist")
     .fill("Tid til å utbedre tilbakemeldingen");
   await page.getByRole("button", { name: "Be om utbedring" }).click();
-  await expect(page.getByText("Må utbedres", { exact: true })).toBeVisible();
+  // Vedtaket sender læreren videre til neste innlevering i køen (LÆR-05).
+  await expect(page.getByText(/Forrige vurdering er lagret/)).toBeVisible();
 
   await page.goto("/test-login?as=student-selma");
   await page.goto(`/student/assignments/${activityId}`);
@@ -54,8 +60,25 @@ test("student improves an assignment after teacher feedback", async ({
   await expect(page.getByText("Versjon 2", { exact: true })).toBeVisible();
 
   await page.goto("/test-login?as=teacher-t3");
-  await page.getByRole("link", { name: /Vurder Selma Dahl/ }).click();
+  await page
+    .getByRole("link", { name: /^Selma Dahl .*Planlegg en inkluderende golf/ })
+    .click();
   await page.getByLabel("Tilbakemelding").fill("Godkjent etter utbedring.");
   await page.getByRole("button", { name: "Godkjenn" }).click();
-  await expect(page.getByText("Godkjent", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(
+      /Forrige vurdering er lagret|Vurderingskøen er tom|Nye innleveringer dukker opp/,
+    ),
+  ).toBeVisible();
+
+  // STU-08: studenten ser samme vedtak på både liste og detaljside.
+  await page.goto("/test-login?as=student-selma");
+  await page.goto(`/student/assignments/${activityId}`);
+  await expect(
+    page.getByText("Godkjent", { exact: true }).first(),
+  ).toBeVisible();
+  await page.goto("/student/assignments");
+  await expect(
+    page.getByText("Godkjent", { exact: true }).first(),
+  ).toBeVisible();
 });

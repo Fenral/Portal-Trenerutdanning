@@ -248,6 +248,14 @@ select is(
 );
 
 -- Funn 3 (angrep): kjeden R -> Q -> P, anonymiser P.
+-- SIK-01: godkjenningen legges inn som eier her (oppsett). At den ikke kan
+-- forfalskes fra utførerens sesjon dekkes av 022_practice_attestors.test.sql.
+insert into public.person_anonymization_approvals
+  (target_profile_id, approver_profile_id, case_reference)
+values
+  ('18000000-0000-0000-0000-000000000052', '18000000-0000-0000-0000-000000000002', 'SAK-2026-30'),
+  ('18000000-0000-0000-0000-000000000060', '18000000-0000-0000-0000-000000000002', 'SAK-2026-45');
+
 set local role authenticated;
 
 select lives_ok(
@@ -259,7 +267,7 @@ select lives_ok(
   'merge Q into P succeeds'
 );
 select lives_ok(
-  $$select public.anonymize_person('18000000-0000-0000-0000-000000000052', 'SAK-HARD-3', '18000000-0000-0000-0000-000000000002')$$,
+  $$select public.anonymize_person('18000000-0000-0000-0000-000000000052', 'SAK-2026-30', '18000000-0000-0000-0000-000000000002')$$,
   'anonymizing the end of a merge chain succeeds'
 );
 
@@ -295,27 +303,27 @@ select is(
 set local role authenticated;
 
 select throws_ok(
-  $$select public.anonymize_person('18000000-0000-0000-0000-000000000003', 'SAK-HARD-4A', '18000000-0000-0000-0000-000000000003')$$,
+  $$select public.anonymize_person('18000000-0000-0000-0000-000000000003', 'SAK-2026-41', '18000000-0000-0000-0000-000000000003')$$,
   '22023', 'ANONYMIZE_APPROVER_MUST_DIFFER',
   'the target cannot approve their own anonymization'
 );
 select throws_ok(
-  $$select public.anonymize_person('18000000-0000-0000-0000-000000000003', 'SAK-HARD-4B', '18000000-0000-0000-0000-000000000002')$$,
+  $$select public.anonymize_person('18000000-0000-0000-0000-000000000003', 'SAK-2026-42', '18000000-0000-0000-0000-000000000002')$$,
   '42501', 'ANONYMIZE_TARGET_PRIVILEGED',
   'a target with an active administrator role is refused'
 );
 select throws_ok(
-  $$select public.anonymize_person('18000000-0000-0000-0000-000000000001', 'SAK-HARD-4C', '18000000-0000-0000-0000-000000000002')$$,
+  $$select public.anonymize_person('18000000-0000-0000-0000-000000000001', 'SAK-2026-43', '18000000-0000-0000-0000-000000000002')$$,
   '42501', 'ANONYMIZE_SELF_FORBIDDEN',
   'an administrator cannot anonymize themselves'
 );
 select throws_ok(
-  $$select public.anonymize_person('18000000-0000-0000-0000-000000000060', 'SAK-HARD-4D', '18000000-0000-0000-0000-000000000004')$$,
+  $$select public.anonymize_person('18000000-0000-0000-0000-000000000060', 'SAK-2026-44', '18000000-0000-0000-0000-000000000004')$$,
   '22023', 'ANONYMIZE_APPROVER_ANONYMIZED',
   'an anonymized shell cannot act as approver'
 );
 select lives_ok(
-  $$select public.anonymize_person('18000000-0000-0000-0000-000000000060', 'SAK-HARD-4E', '18000000-0000-0000-0000-000000000002')$$,
+  $$select public.anonymize_person('18000000-0000-0000-0000-000000000060', 'SAK-2026-45', '18000000-0000-0000-0000-000000000002')$$,
   'anonymizing an unprivileged participant succeeds'
 );
 

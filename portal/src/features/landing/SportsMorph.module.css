@@ -1,0 +1,178 @@
+/*
+ * Landingssidens illustrasjon: én strekfigur som morfes mellom golfsving,
+ * innebandyskudd og svømmetak. Alle farger kommer fra Nivå-tokens — figuren er
+ * systemgrafikk, ikke et idrettsfoto.
+ */
+.illustration {
+  margin: 0;
+  padding: var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-card);
+}
+
+/* viewBox gir SVG-ene et iboende sideforhold, så plassen er reservert før
+   noe males — figuren skyver aldri innholdet under seg. */
+.morph,
+.static svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.static {
+  display: none;
+  margin: 0;
+  padding: 0;
+  gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+}
+
+.static span {
+  display: block;
+  margin-top: var(--nivaa-space-micro);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Under 40rem er tre figurer ved siden av hverandre for små til å leses;
+   da stables triptyket. Etikettene er HTML og krymper ikke uansett. */
+@media (max-width: 40rem) {
+  .static {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Redusert bevegelse: samme tre positurene, side om side som et triptyk. */
+@media (prefers-reduced-motion: reduce) {
+  .morph {
+    display: none;
+  }
+
+  .static {
+    display: grid;
+  }
+}
+
+/* SC 2.2.2: pause bytter til nøyaktig samme statiske tilstand. */
+.illustration:has(.toggle:checked) .morph {
+  display: none;
+}
+
+.illustration:has(.toggle:checked) .static {
+  display: grid;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: var(--nivaa-space-default);
+  padding-top: var(--nivaa-space-default);
+  border-top: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-compact) var(--nivaa-space-default);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.caption p {
+  margin: 0;
+}
+
+.pause {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nivaa-space-micro);
+  color: var(--nivaa-on-surface);
+  cursor: pointer;
+}
+
+.toggle {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--nivaa-primary);
+}
+
+/* Regelen må stå etter .pause for å vinne på kilderekkefølge: uten bevegelse
+   er pausekontrollen uten funksjon og skal ikke ligge i tabrekkefølgen. */
+@media (prefers-reduced-motion: reduce) {
+  .pause {
+    display: none;
+  }
+}
+
+.limb {
+  fill: none;
+  stroke: var(--nivaa-primary);
+  stroke-width: 15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.prop {
+  fill: none;
+  stroke: var(--nivaa-primary);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.head,
+.ball {
+  fill: var(--nivaa-primary);
+}
+
+.hole {
+  fill: var(--nivaa-surface);
+}
+
+.ground {
+  fill: none;
+  stroke: var(--nivaa-primary);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.wave {
+  fill: none;
+  stroke: var(--nivaa-border-strong);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.label {
+  fill: var(--nivaa-primary);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.065em;
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
+/* SVG-farger er utenfor forced-colors-oppsettet, så figuren må mappes
+   eksplisitt — ellers blir grønt strek på svart flate i høykontrastmodus. */
+@media (forced-colors: active) {
+  .limb,
+  .prop,
+  .ground,
+  .wave {
+    stroke: CanvasText;
+  }
+
+  .head,
+  .ball,
+  .label {
+    fill: CanvasText;
+  }
+
+  .hole {
+    fill: Canvas;
+  }
+}

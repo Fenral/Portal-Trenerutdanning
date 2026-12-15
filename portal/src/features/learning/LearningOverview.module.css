@@ -31,12 +31,8 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 760;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
 }
 
 .accessConfirmed {
@@ -114,6 +110,13 @@
   font-size: var(--nivaa-font-size-caption);
 }
 
+/* Fristen er den ene metadelen som kan hastes — den skal leses som tekst,
+   ikke som farge, så den får vekt framfor egen bakgrunn. */
+.nextMeta span[data-deadline] {
+  color: var(--nivaa-on-surface);
+  font-weight: 650;
+}
+
 .completedPath {
   align-items: center;
   grid-template-columns: auto minmax(0, 1fr);
@@ -169,20 +172,6 @@
 .totalProgress > span {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
-}
-
-.progressTrack {
-  overflow: hidden;
-  height: 0.375rem;
-  border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-border);
-}
-
-.progressTrack > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--nivaa-success);
 }
 
 .moduleRail {
@@ -324,6 +313,17 @@
   color: var(--nivaa-text-muted);
 }
 
+.statusIcon[data-state="pending_review"] {
+  background: var(--nivaa-info-soft);
+  color: var(--nivaa-info);
+}
+
+.statusIcon[data-state="revision"],
+.statusIcon[data-state="failed"] {
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+}
+
 .activityCopy {
   display: grid;
   min-width: 0;
@@ -356,6 +356,17 @@
 .statusLabel[data-state="locked"] {
   background: var(--nivaa-surface-subtle);
   color: var(--nivaa-text-muted);
+}
+
+.statusLabel[data-state="pending_review"] {
+  background: var(--nivaa-info-soft);
+  color: var(--nivaa-info);
+}
+
+.statusLabel[data-state="revision"],
+.statusLabel[data-state="failed"] {
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
 }
 
 .arrow {
@@ -434,12 +445,45 @@
     grid-column: 2;
   }
 
+  /* Status flyttes ned på egen rad i stedet for å skjules. Ikon uten tekst
+     ville gjort tilstanden fargeavhengig — og «Til vurdering» usynlig. */
   .activityList a {
-    gap: var(--nivaa-space-compact);
+    gap: var(--nivaa-space-tight) var(--nivaa-space-compact);
     grid-template-columns: 2.5rem minmax(0, 1fr) 1rem;
   }
 
   .statusLabel {
-    display: none;
+    justify-self: start;
+    grid-row: 2;
+    grid-column: 2 / span 2;
   }
+}
+
+/* Hjem viser løpet i kompakt form; hele løpet har egen side. */
+.trackCard {
+  margin-top: var(--nivaa-space-spacious);
+  padding: var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-card);
+}
+
+.trackHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--nivaa-space-default);
+  gap: var(--nivaa-space-default);
+}
+
+.trackHead h2 {
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.trackHead a {
+  color: var(--nivaa-primary);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 650;
+  white-space: nowrap;
 }

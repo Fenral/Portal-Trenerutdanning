@@ -1,9 +1,17 @@
 import Link from "next/link";
 
-import { loadTeacherAssignmentQueue } from "@/features/assessment/assignments/teacher-data";
+import { Status, type StatusTone } from "@/components/ui/Status";
+import type { TeacherAssignmentQueueItem } from "@/features/assessment/assignments/teacher-data";
+import { loadTeacherDashboard } from "@/features/teacher-dashboard/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "./teacher.module.css";
+import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Krever din handling"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -13,83 +21,217 @@ const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
 });
 
+const dayFormatter = new Intl.DateTimeFormat("nb-NO", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Europe/Oslo",
+});
+
 function statusLabel(status: string): string {
   if (status === "revision_required") return "Må utbedres";
   return "Venter på vurdering";
 }
 
-export default async function TeacherPage() {
+/** Farge alene sier ingenting; Status gir ikon + tekst (VIS-01). */
+function statusTone(status: string): StatusTone {
+  return status === "revision_required" ? "warning" : "info";
+}
+
+function QueueRow({
+  index,
+  item,
+}: Readonly<{ index: number; item: TeacherAssignmentQueueItem }>) {
+  return (
+    <li>
+      <Link href={`/teacher/assignments/${item.submissionId}`}>
+        <span className={styles.index} aria-hidden="true">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <span className={styles.student}>
+          <strong>{item.studentName}</strong>
+          <small>{item.clubName}</small>
+        </span>
+        <span className={styles.assignment}>
+          <strong>{item.activityTitle}</strong>
+          <small>
+            Versjon {item.versionNumber} · {item.courseTitle}
+          </small>
+        </span>
+        {item.effectiveDeadline ? (
+          <span className={styles.deadline} data-overdue={item.isOverdue}>
+            {item.isOverdue ? (
+              <>
+                <span aria-hidden="true">⚠</span> Passert frist{" "}
+                {dayFormatter.format(new Date(item.effectiveDeadline))}
+              </>
+            ) : (
+              <>Frist {dayFormatter.format(new Date(item.effectiveDeadline))}</>
+            )}
+          </span>
+        ) : null}
+        <span className={styles.status}>
+          <Status tone={statusTone(item.status)}>
+            {statusLabel(item.status)}
+          </Status>
+        </span>
+        <time dateTime={item.updatedAt}>
+          {dateFormatter.format(new Date(item.updatedAt))}
+        </time>
+        <span aria-hidden="true" className={styles.arrow}>
+          →
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+export default async function TeacherPage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<{ notice?: string }> }>) {
+  const query = await searchParams;
   const client = await createSupabaseServerClient();
-  const queue = await loadTeacherAssignmentQueue(client);
+  const access = await resolveTeacherCourseAccess(client);
+  const dashboard = await loadTeacherDashboard(client, access.run?.id ?? null);
+  const {
+    awaitingTeacher,
+    awaitingStudent,
+    practiceWaiting,
+    unreadMessages,
+    sessionMissingAttendance,
+  } = dashboard;
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
+      {/* LÆR-05: køen er tom — si det, ikke bare vis en tom liste. Vi krever
+          at køen FAKTISK er tom: en gammel lenke med ?notice=ko-tom skal ikke
+          kunne påstå at alt er vurdert mens det ligger saker i lista. */}
+      {query.notice === "ko-tom" && awaitingTeacher.length === 0 ? (
+        <p className={styles.queueDone} role="status">
+          <span aria-hidden="true">✓</span> Alle innleveringer er vurdert. Godt
+          jobbet.
+        </p>
+      ) : null}
+
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Vurderinger</p>
-          <h1>Innleveringer til vurdering</h1>
+          <p className={styles.eyebrow}>Kurslærer</p>
+          <h1>Krever din handling</h1>
           <p>
-            Start med nye og utbedrede innleveringer. Hver rad viser siste
-            versjon og konkret status.
+            Alt som venter på deg, samlet. Tallene teller bare det du selv kan
+            gjøre noe med nå.
           </p>
         </div>
-        <div className={styles.queueCount}>
-          <strong>{queue.length}</strong>
-          <span>til vurdering</span>
-          {queue[0] ? (
+        {awaitingTeacher[0] ? (
+          <div className={styles.queueCount}>
+            <strong>{awaitingTeacher.length}</strong>
+            <span>
+              {awaitingTeacher.length === 1
+                ? "innlevering til vurdering"
+                : "innleveringer til vurdering"}
+            </span>
             <Link
-              aria-label={`Start øverst i køen: ${queue[0].studentName} – ${queue[0].activityTitle}`}
               className="nivaa-button nivaa-button--primary"
-              href={`/teacher/assignments/${queue[0].submissionId}`}
+              href={`/teacher/assignments/${awaitingTeacher[0].submissionId}`}
             >
               Start øverst i køen
             </Link>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </header>
 
-      <section className={styles.queue} aria-label="Vurderingskø">
-        {queue.length === 0 ? (
+      {/* LÆR-01: de fire signalene, uten videre klikk. */}
+      <section
+        aria-label="Oversikt over hva som venter"
+        className={styles.signals}
+      >
+        {/* Køen står lenger ned på denne siden; det finnes ingen egen
+            /teacher/assignments-oversikt å sende læreren til. */}
+        <a
+          className={styles.signal}
+          data-empty={awaitingTeacher.length === 0}
+          href="#queue-title"
+        >
+          <strong>{awaitingTeacher.length}</strong>
+          <span>
+            {awaitingTeacher.length === 1
+              ? "innlevering til vurdering"
+              : "innleveringer til vurdering"}
+          </span>
+        </a>
+        <Link
+          className={styles.signal}
+          href="/teacher/practice"
+          data-empty={practiceWaiting === 0}
+        >
+          <strong>{practiceWaiting}</strong>
+          <span>
+            {practiceWaiting === 1
+              ? "praksisinnsending venter"
+              : "praksisinnsendinger venter"}
+          </span>
+        </Link>
+        <Link
+          className={styles.signal}
+          href="/teacher/inbox"
+          data-empty={unreadMessages === 0}
+        >
+          <strong>{unreadMessages}</strong>
+          <span>
+            {unreadMessages === 1 ? "ulest melding" : "uleste meldinger"}
+          </span>
+        </Link>
+        <Link
+          className={styles.signal}
+          data-empty={!sessionMissingAttendance}
+          data-warning={Boolean(sessionMissingAttendance) || undefined}
+          href="/teacher/sessions"
+        >
+          <strong aria-hidden="true">
+            {sessionMissingAttendance ? "⚠" : "✓"}
+          </strong>
+          <span>
+            {sessionMissingAttendance
+              ? `Oppmøte mangler for ${sessionMissingAttendance.title}`
+              : "Oppmøte er ført for alle avholdte samlinger"}
+          </span>
+        </Link>
+      </section>
+
+      <section className={styles.queue} aria-labelledby="queue-title">
+        <h2 className={styles.queueTitle} id="queue-title">
+          Til vurdering
+        </h2>
+        {awaitingTeacher.length === 0 ? (
           <div className={styles.empty}>
-            <h2>Ingen innleveringer venter</h2>
-            <p>Nye innleveringer vises her automatisk.</p>
+            <h3>Ingen innleveringer venter på deg</h3>
+            <p>Nye innleveringer dukker opp her automatisk.</p>
           </div>
         ) : (
           <ol>
-            {queue.map((item, index) => (
-              <li key={item.submissionId}>
-                <Link
-                  aria-label={`Vurder ${item.studentName}, ${item.clubName}, ${item.activityTitle}, versjon ${item.versionNumber} ${item.courseTitle}, ${statusLabel(item.status)}, ${dateFormatter.format(new Date(item.updatedAt))}`}
-                  href={`/teacher/assignments/${item.submissionId}`}
-                >
-                  <span className={styles.index} aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className={styles.student}>
-                    <strong>{item.studentName}</strong>
-                    <small>{item.clubName}</small>
-                  </span>
-                  <span className={styles.assignment}>
-                    <strong>{item.activityTitle}</strong>
-                    <small>
-                      Versjon {item.versionNumber} · {item.courseTitle}
-                    </small>
-                  </span>
-                  <span className={styles.status} data-status={item.status}>
-                    {statusLabel(item.status)}
-                  </span>
-                  <time dateTime={item.updatedAt}>
-                    {dateFormatter.format(new Date(item.updatedAt))}
-                  </time>
-                  <span aria-hidden="true" className={styles.arrow}>
-                    →
-                  </span>
-                </Link>
-              </li>
+            {awaitingTeacher.map((item, index) => (
+              <QueueRow index={index} item={item} key={item.submissionId} />
             ))}
           </ol>
         )}
       </section>
+
+      {/* LÆR-02: det som venter på studenten er ikke lærerens kø. */}
+      {awaitingStudent.length > 0 ? (
+        <section className={styles.queue} aria-labelledby="waiting-title">
+          <h2 className={styles.queueTitle} id="waiting-title">
+            Venter på studenten
+          </h2>
+          <p className={styles.queueNote}>
+            Disse er sendt tilbake for utbedring. Du trenger ikke gjøre noe før
+            studenten leverer på nytt.
+          </p>
+          <ol>
+            {awaitingStudent.map((item, index) => (
+              <QueueRow index={index} item={item} key={item.submissionId} />
+            ))}
+          </ol>
+        </section>
+      ) : null}
     </main>
   );
 }

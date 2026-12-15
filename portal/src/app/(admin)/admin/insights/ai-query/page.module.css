@@ -20,12 +20,8 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-default);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .grid {
@@ -64,13 +60,17 @@
   margin: 0 0 var(--nivaa-space-tight);
 }
 
+/* Samme idiom som resten av portalen: composes fra den globale eyebrow-en
+   (ui.css) i stedet for klassekonkatenasjon i TSX. Fargen scopes under
+   .aiPanel så den vinner over globalens farge uansett emitteringsrekkefølge
+   mellom global CSS og modulchunks. */
 .aiEyebrow {
+  composes: nivaa-eyebrow from global;
   margin: 0 0 var(--nivaa-space-tight);
+}
+
+.aiPanel .aiEyebrow {
   color: var(--nivaa-on-ai-soft);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .aiIntro {
@@ -125,7 +125,7 @@
   max-width: 28rem;
   height: 3rem;
   padding: 0 var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border-strong);
+  border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-surface);
   color: var(--nivaa-on-surface);
@@ -191,7 +191,7 @@
   max-width: 34rem;
   height: 3rem;
   padding: 0 var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border-strong);
+  border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-field);
   font: inherit;
 }
@@ -247,12 +247,12 @@
 }
 
 .answerEyebrow {
+  composes: nivaa-eyebrow from global;
   margin: 0 0 var(--nivaa-space-micro);
+}
+
+.aiPanel .answerEyebrow {
   color: var(--nivaa-on-ai-soft);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .headline {

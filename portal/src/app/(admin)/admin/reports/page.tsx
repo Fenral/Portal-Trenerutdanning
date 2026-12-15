@@ -11,6 +11,12 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+import { countLabel } from "@/lib/plural";
+
+export const metadata = {
+  title: pageTitle("Rapporter"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +31,7 @@ export default async function AdminReportsPage() {
   const courses = await loadCoursePortfolio(adminClient);
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Administrator · rapportering</p>
@@ -131,7 +137,9 @@ export default async function AdminReportsPage() {
                   </small>
                 </div>
                 <div className={styles.reportMeta}>
-                  <span>{course.sessions.length} samlinger</span>
+                  <span>
+                    {countLabel(course.sessions.length, "samling", "samlinger")}
+                  </span>
                   <a
                     className="nivaa-button nivaa-button--primary"
                     href={`/admin/reports/nif/${course.id}`}

@@ -27,14 +27,14 @@
   margin-bottom: var(--nivaa-space-compact);
 }
 
-.eyebrow,
-.blockLabel {
+.eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+}
+
+.blockLabel {
+  composes: nivaa-eyebrow from global;
+  margin-bottom: var(--nivaa-space-tight);
 }
 
 .versionLabel {
@@ -91,7 +91,7 @@
 
 .blocks > p {
   margin-bottom: 0;
-  color: #2d3e36;
+  color: var(--nivaa-text-subtle);
   font-size: var(--nivaa-font-size-body-lg);
   line-height: 1.75;
 }
@@ -149,8 +149,8 @@
   height: 3rem;
   place-items: center;
   border-radius: 50%;
-  background: var(--nivaa-on-surface);
-  color: var(--nivaa-surface);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-primary);
   font-size: 1.5rem;
 }
 
@@ -189,8 +189,8 @@
 .sequence {
   padding: var(--nivaa-space-comfortable);
   border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-on-surface);
-  color: var(--nivaa-surface);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
 }
 
 .sequence ol {
@@ -202,7 +202,7 @@
 
 .sequence p {
   margin: var(--nivaa-space-micro) 0 0;
-  color: #d9e4dd;
+  color: var(--nivaa-on-primary-soft);
 }
 
 .resources {

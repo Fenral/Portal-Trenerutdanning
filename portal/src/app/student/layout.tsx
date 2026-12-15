@@ -7,6 +7,10 @@ import { countUnreadMessages } from "@/features/messaging/data";
 import { isDemoMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+// Alt under /student er personlig data; ingenting her kan prerendres. Gjør
+// det eksplisitt slik at skallet trygt kan lese kursvalget fra URL-en.
+export const dynamic = "force-dynamic";
+
 export default async function StudentLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
@@ -22,8 +26,7 @@ export default async function StudentLayout({
 
   return (
     <StudentShell
-      courseRunId={identity.courseRunId}
-      courseTitle={identity.courseTitle}
+      courses={identity.courses}
       demoMode={isDemoMode()}
       unreadMessages={unreadMessages}
       userName={identity.displayName}

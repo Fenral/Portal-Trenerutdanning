@@ -25,12 +25,8 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .heroProgress {
@@ -149,21 +145,6 @@
   letter-spacing: -0.05em;
 }
 
-.progressTrack {
-  height: 0.7rem;
-  margin-top: var(--nivaa-space-comfortable);
-  overflow: hidden;
-  border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-primary-soft);
-}
-
-.progressTrack span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--nivaa-primary);
-}
-
 .totals {
   display: grid;
   margin: var(--nivaa-space-comfortable) 0 0;
@@ -222,7 +203,7 @@
   width: 100%;
   min-height: 2.85rem;
   padding: var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border-strong);
+  border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-canvas);
   color: var(--nivaa-on-surface);

@@ -1,11 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { loadAttestorsByEntry } from "@/features/practice/attestor-data";
 import { loadTeacherPractice } from "@/features/practice/teacher-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "../../teacher.module.css";
 import { reviewPracticeAction } from "./actions";
+import { Status } from "@/components/ui/Status";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Vurder praksis"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +54,11 @@ export default async function TeacherPracticePage({
   const practice = await loadTeacherPractice(client, submissionId);
   if (!practice) notFound();
 
+  const attestorsByEntry = await loadAttestorsByEntry(
+    client,
+    practice.entries.map((entry) => entry.id),
+  );
+
   const canApprove =
     practice.status === "submitted" &&
     practice.approvalMode === "manual_review";
@@ -56,7 +68,7 @@ export default async function TeacherPracticePage({
     practice.status === "approved_manual";
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/teacher/practice">
         ← Til praksiskøen
       </Link>
@@ -71,12 +83,19 @@ export default async function TeacherPracticePage({
             {practice.clubName} · {practice.courseTitle}
           </p>
         </div>
-        <span
-          className={styles.detailStatus}
-          data-status={practice.status}
-          role="status"
-        >
-          {statusLabel(practice.status)}
+        <span className={styles.detailStatus}>
+          <Status
+            live
+            tone={
+              practice.status === "revision_required"
+                ? "warning"
+                : practice.status.startsWith("approved")
+                  ? "success"
+                  : "info"
+            }
+          >
+            {statusLabel(practice.status)}
+          </Status>
         </span>
       </header>
 
@@ -112,6 +131,29 @@ export default async function TeacherPracticePage({
                         new Date(`${entry.occurredOn}T12:00:00Z`),
                       )}
                     </time>
+                    {/* SIV-03: læreren skal kunne kontakte den som bekrefter
+                        økta, uten å be studenten om kontaktinfo i en melding. */}
+                    {(attestorsByEntry.get(entry.id) ?? []).length > 0 ? (
+                      <ul className={styles.attestors}>
+                        {(attestorsByEntry.get(entry.id) ?? []).map(
+                          (attestor) => (
+                            <li key={attestor.id}>
+                              <strong>{attestor.fullName}</strong>
+                              <a href={`tel:${attestor.mobile}`}>
+                                {attestor.mobile}
+                              </a>
+                              <a href={`mailto:${attestor.email}`}>
+                                {attestor.email}
+                              </a>
+                            </li>
+                          ),
+                        )}
+                      </ul>
+                    ) : (
+                      <p className={styles.noAttestors}>
+                        Ingen attestant ført på denne økta.
+                      </p>
+                    )}
                   </div>
                 </li>
               ))}

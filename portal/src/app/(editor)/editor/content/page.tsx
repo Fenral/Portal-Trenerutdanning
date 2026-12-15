@@ -4,6 +4,11 @@ import { loadContentCatalog } from "@/features/content/editor-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Innholdsbibliotek"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +22,7 @@ export default async function ContentCatalogPage() {
   const catalog = await loadContentCatalog(await createSupabaseServerClient());
 
   return (
-    <main className={styles.shell} id="main-content">
+    <main className={styles.shell} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Pensum · hovedbibliotek</p>

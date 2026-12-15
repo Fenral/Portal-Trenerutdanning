@@ -33,9 +33,23 @@ export async function recordAttendanceAction(
   const sessionId = textValue(formData, "sessionId");
   const plannedMinutes = Number(textValue(formData, "plannedMinutes"));
   const absenceHours = Number(textValue(formData, "absenceHours"));
+  const absenceNote = textValue(formData, "absenceNote");
   const absenceMinutes = absenceHours * 60;
-  const presentMinutes = plannedMinutes - absenceMinutes;
-  const detailPath = `/teacher/participants/${enrollmentId}`;
+  // Skjemaet fører fravær i hele timer, men databasen kan ha eksakte
+  // minutter (f.eks. 210 av 420). Når læreren IKKE har endret timene —
+  // typisk for å lagre kun et notat — sender skjemaet eksakt verdi i
+  // presentMinutes, slik at avrunding aldri endrer oppmøteprosenten.
+  const exactPresent = textValue(formData, "presentMinutes");
+  const presentMinutes =
+    exactPresent === ""
+      ? plannedMinutes - absenceMinutes
+      : Number(exactPresent);
+  // Kun kjente lærersider som mål for retur; alt annet faller tilbake
+  // til deltakerprofilen.
+  const detailPath =
+    textValue(formData, "returnPath") === "/teacher/sessions"
+      ? "/teacher/sessions"
+      : `/teacher/participants/${enrollmentId}`;
 
   if (
     !enrollmentId ||
@@ -44,7 +58,11 @@ export async function recordAttendanceAction(
     plannedMinutes <= 0 ||
     !Number.isInteger(absenceHours) ||
     absenceHours < 0 ||
-    absenceMinutes > plannedMinutes
+    absenceMinutes > plannedMinutes ||
+    !Number.isInteger(presentMinutes) ||
+    presentMinutes < 0 ||
+    presentMinutes > plannedMinutes ||
+    absenceNote.length > 200
   ) {
     redirect(`${detailPath}?notice=invalid-attendance`);
   }
@@ -56,12 +74,14 @@ export async function recordAttendanceAction(
     target_planned_minutes: plannedMinutes,
     target_present_minutes: presentMinutes,
     target_reason: textValue(formData, "reason") || "Registrert av kurslærer",
+    target_absence_note: absenceNote || null,
   });
 
   if (result.error) redirect(`${detailPath}?notice=attendance-error`);
 
-  revalidatePath(detailPath);
+  revalidatePath(`/teacher/participants/${enrollmentId}`);
   revalidatePath("/teacher/participants");
+  revalidatePath("/teacher/sessions");
   revalidatePath("/student");
   redirect(`${detailPath}?notice=attendance-saved`);
 }
