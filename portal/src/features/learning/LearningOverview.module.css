@@ -542,7 +542,7 @@
     padding: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
   }
 
-  .moduleHeader h3 {
+  .moduleHeader h2 {
     font-size: var(--nivaa-font-size-body-lg);
   }
 
