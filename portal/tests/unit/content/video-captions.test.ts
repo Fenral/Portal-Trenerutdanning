@@ -116,9 +116,9 @@ describe("UU-01: en mangelfull kladd kan fortsatt åpnes og rettes", () => {
   });
 
   it("publiseringsschemaet avviser fortsatt samme kladd", () => {
-    expect(ContentDocument.safeParse(documentWithVideo(baseVideo)).success).toBe(
-      false,
-    );
+    expect(
+      ContentDocument.safeParse(documentWithVideo(baseVideo)).success,
+    ).toBe(false);
   });
 });
 

@@ -53,131 +53,130 @@ function isHostAllowed(hostname: string, allowedDomains: readonly string[]) {
 /** Strukturen til en videoblokk, uten publiseringskravene. Kladdschemaet
  *  bruker denne direkte: en kladd som mangler teksting skal kunne åpnes og
  *  rettes — det er publiseringen som stoppes (publishBlockReason). */
-const VideoFields = z
-  .object({
-    type: z.literal("video"),
-    provider: z.enum(["youtube", "trackman", "uploaded"]),
-    url: z.string().url().optional(),
-    assetId: DatabaseId.optional(),
-    required: z.boolean(),
-    /** VTT-fil med teksting. Kun for opplastet video — vi kan ikke hoste
-     *  teksting for YouTube eller TrackMan. */
-    captionsAssetId: DatabaseId.optional(),
-    /**
-     * Redaktørens bekreftelse på at en EKSTERN video har teksting hos
-     * leverandøren. Vi kan ikke verifisere det maskinelt, så det er en
-     * eksplisitt menneskelig erklæring — ikke en antakelse.
-     */
-    captionsConfirmedAtProvider: z.boolean().optional(),
-    /** Tekstalternativ; erstatter teksting kun for video uten lyd. */
-    transcript: z.string().trim().min(20).optional(),
-    /**
-     * Redaktøren erklærer eksplisitt at videoen er uten tale/lyd. Default er
-     * true, fordi en video som ikke er vurdert skal behandles som om den har
-     * lyd — det er den trygge antakelsen.
-     */
-    hasAudio: z.boolean().default(true),
-  });
+const VideoFields = z.object({
+  type: z.literal("video"),
+  provider: z.enum(["youtube", "trackman", "uploaded"]),
+  url: z.string().url().optional(),
+  assetId: DatabaseId.optional(),
+  required: z.boolean(),
+  /** VTT-fil med teksting. Kun for opplastet video — vi kan ikke hoste
+   *  teksting for YouTube eller TrackMan. */
+  captionsAssetId: DatabaseId.optional(),
+  /**
+   * Redaktørens bekreftelse på at en EKSTERN video har teksting hos
+   * leverandøren. Vi kan ikke verifisere det maskinelt, så det er en
+   * eksplisitt menneskelig erklæring — ikke en antakelse.
+   */
+  captionsConfirmedAtProvider: z.boolean().optional(),
+  /** Tekstalternativ; erstatter teksting kun for video uten lyd. */
+  transcript: z.string().trim().min(20).optional(),
+  /**
+   * Redaktøren erklærer eksplisitt at videoen er uten tale/lyd. Default er
+   * true, fordi en video som ikke er vurdert skal behandles som om den har
+   * lyd — det er den trygge antakelsen.
+   */
+  hasAudio: z.boolean().default(true),
+});
 
 const Video = VideoFields.superRefine((value, context) => {
-    // UU-01 / WCAG 1.2.2: obligatorisk video med lyd må ha teksting. En
-    // transkripsjon alene dekker ikke synkron teksting for døve og
-    // hørselshemmede, så den godtas bare når videoen er erklært lydløs — og
-    // da må den til gjengjeld beskrive det som vises.
-    // Teksting hostes bare for opplastet video; for eksterne leverandører
-    // ville en captionsAssetId gitt falsk trygghet — avspilleren deres leser
-    // den aldri.
-    if (value.provider !== "uploaded" && value.captionsAssetId) {
+  // UU-01 / WCAG 1.2.2: obligatorisk video med lyd må ha teksting. En
+  // transkripsjon alene dekker ikke synkron teksting for døve og
+  // hørselshemmede, så den godtas bare når videoen er erklært lydløs — og
+  // da må den til gjengjeld beskrive det som vises.
+  // Teksting hostes bare for opplastet video; for eksterne leverandører
+  // ville en captionsAssetId gitt falsk trygghet — avspilleren deres leser
+  // den aldri.
+  if (value.provider !== "uploaded" && value.captionsAssetId) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "Ekstern video kan ikke ha opplastet teksting. Bekreft i stedet at videoen er tekstet hos leverandøren.",
+      path: ["captionsAssetId"],
+    });
+  }
+
+  if (value.provider === "uploaded" && value.captionsConfirmedAtProvider) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "Opplastet video må ha teksting som fil, ikke en bekreftelse om leverandør.",
+      path: ["captionsConfirmedAtProvider"],
+    });
+  }
+
+  const hasCaptions =
+    value.provider === "uploaded"
+      ? Boolean(value.captionsAssetId)
+      : value.captionsConfirmedAtProvider === true;
+
+  if (value.required && !hasCaptions) {
+    if (value.hasAudio) {
       context.addIssue({
         code: "custom",
         message:
-          "Ekstern video kan ikke ha opplastet teksting. Bekreft i stedet at videoen er tekstet hos leverandøren.",
-        path: ["captionsAssetId"],
+          value.provider === "uploaded"
+            ? "Obligatorisk video må ha teksting (VTT). Har videoen ingen lyd, merk den som lydløs og legg ved et tekstalternativ."
+            : "Obligatorisk video må være tekstet. Bekreft at leverandøren har teksting, eller merk videoen som lydløs og legg ved et tekstalternativ.",
+        path:
+          value.provider === "uploaded"
+            ? ["captionsAssetId"]
+            : ["captionsConfirmedAtProvider"],
       });
-    }
-
-    if (value.provider === "uploaded" && value.captionsConfirmedAtProvider) {
+    } else if (!value.transcript) {
       context.addIssue({
         code: "custom",
         message:
-          "Opplastet video må ha teksting som fil, ikke en bekreftelse om leverandør.",
-        path: ["captionsConfirmedAtProvider"],
+          "Lydløs video må ha et tekstalternativ som beskriver det som vises.",
+        path: ["transcript"],
       });
     }
+  }
 
-    const hasCaptions =
-      value.provider === "uploaded"
-        ? Boolean(value.captionsAssetId)
-        : value.captionsConfirmedAtProvider === true;
-
-    if (value.required && !hasCaptions) {
-      if (value.hasAudio) {
-        context.addIssue({
-          code: "custom",
-          message:
-            value.provider === "uploaded"
-              ? "Obligatorisk video må ha teksting (VTT). Har videoen ingen lyd, merk den som lydløs og legg ved et tekstalternativ."
-              : "Obligatorisk video må være tekstet. Bekreft at leverandøren har teksting, eller merk videoen som lydløs og legg ved et tekstalternativ.",
-          path:
-            value.provider === "uploaded"
-              ? ["captionsAssetId"]
-              : ["captionsConfirmedAtProvider"],
-        });
-      } else if (!value.transcript) {
-        context.addIssue({
-          code: "custom",
-          message:
-            "Lydløs video må ha et tekstalternativ som beskriver det som vises.",
-          path: ["transcript"],
-        });
-      }
-    }
-
-    if (value.provider === "uploaded") {
-      if (!value.assetId) {
-        context.addIssue({
-          code: "custom",
-          message: "Opplastet video må peke på en mediefil.",
-          path: ["assetId"],
-        });
-      }
-
-      if (value.url) {
-        context.addIssue({
-          code: "custom",
-          message: "Opplastet video kan ikke bruke ekstern URL.",
-          path: ["url"],
-        });
-      }
-      return;
-    }
-
-    if (!value.url) {
+  if (value.provider === "uploaded") {
+    if (!value.assetId) {
       context.addIssue({
         code: "custom",
-        message: "Ekstern video må ha en URL.",
-        path: ["url"],
-      });
-      return;
-    }
-
-    const hostname = new URL(value.url).hostname;
-    if (!isHostAllowed(hostname, VIDEO_HOSTS[value.provider])) {
-      context.addIssue({
-        code: "custom",
-        message: "Videoleverandør og vertsnavn samsvarer ikke.",
-        path: ["url"],
-      });
-    }
-
-    if (value.assetId) {
-      context.addIssue({
-        code: "custom",
-        message: "Ekstern video kan ikke peke på en opplastet mediefil.",
+        message: "Opplastet video må peke på en mediefil.",
         path: ["assetId"],
       });
     }
-  });
+
+    if (value.url) {
+      context.addIssue({
+        code: "custom",
+        message: "Opplastet video kan ikke bruke ekstern URL.",
+        path: ["url"],
+      });
+    }
+    return;
+  }
+
+  if (!value.url) {
+    context.addIssue({
+      code: "custom",
+      message: "Ekstern video må ha en URL.",
+      path: ["url"],
+    });
+    return;
+  }
+
+  const hostname = new URL(value.url).hostname;
+  if (!isHostAllowed(hostname, VIDEO_HOSTS[value.provider])) {
+    context.addIssue({
+      code: "custom",
+      message: "Videoleverandør og vertsnavn samsvarer ikke.",
+      path: ["url"],
+    });
+  }
+
+  if (value.assetId) {
+    context.addIssue({
+      code: "custom",
+      message: "Ekstern video kan ikke peke på en opplastet mediefil.",
+      path: ["assetId"],
+    });
+  }
+});
 
 const Callout = z.object({
   type: z.literal("callout"),

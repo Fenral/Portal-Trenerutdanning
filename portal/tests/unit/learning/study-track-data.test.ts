@@ -15,8 +15,7 @@ function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
     in: (column: string, values: readonly unknown[]) =>
       builder(data.filter((row) => values.includes(row[column]))),
     order: () => builder(data),
-    maybeSingle: () =>
-      Promise.resolve({ data: data[0] ?? null, error: null }),
+    maybeSingle: () => Promise.resolve({ data: data[0] ?? null, error: null }),
     then: (
       resolve: (result: { data: Row[]; error: null }) => unknown,
       reject: (reason: unknown) => unknown,

@@ -101,7 +101,10 @@ function schedule(dateLabel: string | null): CourseScheduleView {
 describe("LearningOverview – STU-01", () => {
   it("viser «Til vurdering» på aktiviteten studenten har levert", () => {
     render(
-      <LearningOverview learningPath={learningPath()} schedule={schedule(null)} />,
+      <LearningOverview
+        learningPath={learningPath()}
+        schedule={schedule(null)}
+      />,
     );
 
     const list = screen.getByRole("list", { name: "" });
@@ -110,10 +113,15 @@ describe("LearningOverview – STU-01", () => {
 
   it("lar aldri «Anbefalt neste steg» peke på det som ligger til vurdering", () => {
     render(
-      <LearningOverview learningPath={learningPath()} schedule={schedule(null)} />,
+      <LearningOverview
+        learningPath={learningPath()}
+        schedule={schedule(null)}
+      />,
     );
 
-    expect(screen.getByRole("heading", { name: "Praksisrapport" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Praksisrapport" }),
+    ).toBeTruthy();
     expect(
       screen.queryByRole("heading", { name: "Refleksjonsnotat" }),
     ).toBeNull();
@@ -134,7 +142,10 @@ describe("LearningOverview – STU-02", () => {
 
   it("sier ikke «Frist» når aktiviteten ikke har noen", () => {
     render(
-      <LearningOverview learningPath={learningPath()} schedule={schedule(null)} />,
+      <LearningOverview
+        learningPath={learningPath()}
+        schedule={schedule(null)}
+      />,
     );
 
     expect(screen.queryByText(/^Frist /)).toBeNull();

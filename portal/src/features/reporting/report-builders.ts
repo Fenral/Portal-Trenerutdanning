@@ -252,9 +252,7 @@ async function practiceMetByEnrollment(
   courseRunId: string,
   enrollmentIds: readonly string[],
 ): Promise<Map<string, boolean>> {
-  const met = new Map<string, boolean>(
-    enrollmentIds.map((id) => [id, false]),
-  );
+  const met = new Map<string, boolean>(enrollmentIds.map((id) => [id, false]));
   if (enrollmentIds.length === 0) return met;
 
   const pathsResult = await adminClient
@@ -302,10 +300,12 @@ async function practiceMetByEnrollment(
     );
   assertNoQueryError(statesResult.error);
   const activeCompletionIds = new Set(
-    ((statesResult.data ?? []) as ReadonlyArray<{
-      completion_id: string;
-      is_active: boolean;
-    }>)
+    (
+      (statesResult.data ?? []) as ReadonlyArray<{
+        completion_id: string;
+        is_active: boolean;
+      }>
+    )
       .filter((row) => row.is_active)
       .map((row) => row.completion_id),
   );
@@ -729,23 +729,27 @@ async function buildCompletionReport(
 ): Promise<ReportTable> {
   const base = await loadParticipantBase(adminClient, courseRunId);
   const enrollmentIds = base.enrollments.map((enrollment) => enrollment.id);
-  const [progressResult, universityResult, attendanceByEnrollment, practiceMet] =
-    await Promise.all([
-      enrollmentIds.length
-        ? adminClient
-            .from("enrollment_progress")
-            .select("enrollment_id,percentage")
-            .in("enrollment_id", enrollmentIds)
-        : Promise.resolve({ data: [], error: null }),
-      enrollmentIds.length
-        ? adminClient
-            .from("university_requirements")
-            .select("enrollment_id,completed")
-            .in("enrollment_id", enrollmentIds)
-        : Promise.resolve({ data: [], error: null }),
-      attendanceByEnrollmentFor(adminClient, base),
-      practiceMetByEnrollment(adminClient, courseRunId, enrollmentIds),
-    ]);
+  const [
+    progressResult,
+    universityResult,
+    attendanceByEnrollment,
+    practiceMet,
+  ] = await Promise.all([
+    enrollmentIds.length
+      ? adminClient
+          .from("enrollment_progress")
+          .select("enrollment_id,percentage")
+          .in("enrollment_id", enrollmentIds)
+      : Promise.resolve({ data: [], error: null }),
+    enrollmentIds.length
+      ? adminClient
+          .from("university_requirements")
+          .select("enrollment_id,completed")
+          .in("enrollment_id", enrollmentIds)
+      : Promise.resolve({ data: [], error: null }),
+    attendanceByEnrollmentFor(adminClient, base),
+    practiceMetByEnrollment(adminClient, courseRunId, enrollmentIds),
+  ]);
   assertNoQueryError(progressResult.error);
   assertNoQueryError(universityResult.error);
 

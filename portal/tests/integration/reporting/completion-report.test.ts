@@ -52,7 +52,10 @@ function assertNoError(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
 }
 
-function rowFor(table: ReportTable, name: string): readonly (string | number)[] {
+function rowFor(
+  table: ReportTable,
+  name: string,
+): readonly (string | number)[] {
   const row = table.rows.find((candidate) => candidate[0] === name);
   if (!row) throw new Error(`Ingen rad for ${name}`);
   return row;
@@ -140,7 +143,9 @@ describe.sequential("completion report mirrors the database gate", () => {
     expect(cell(table, name, "Praksis godkjent")).toBe("Ja");
     expect(cell(table, name, "Fullført")).toBe("Ja");
     expect(cell(table, name, "Mangler")).toBe("Ingen");
-    expect(table.summary[0]).toMatch(/^Antall fullført \(ekskl\. trukket\): [1-9]/);
+    expect(table.summary[0]).toMatch(
+      /^Antall fullført \(ekskl\. trukket\): [1-9]/,
+    );
   });
 
   it("does not count optional or youth-drive sessions towards the 80 % gate", async () => {
