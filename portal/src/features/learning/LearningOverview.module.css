@@ -487,3 +487,72 @@
   font-weight: 650;
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------------------
+   Tett dashbordstil på skrivebord (15.12.2026). Mobiloppsettet over er urørt.
+   ------------------------------------------------------------------------ */
+@media (min-width: 60.0625rem) {
+  .page {
+    padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem)
+      var(--nivaa-space-section);
+  }
+
+  .hero {
+    align-items: center;
+    padding-bottom: var(--nivaa-space-comfortable);
+    gap: var(--nivaa-space-spacious);
+  }
+
+  .hero h1 {
+    margin-bottom: var(--nivaa-space-micro);
+    font-size: var(--nivaa-font-size-h2);
+  }
+
+  .hero > div:first-child > p:last-child {
+    font-size: var(--nivaa-font-size-body);
+  }
+
+  .nextAction,
+  .completedPath {
+    margin-top: var(--nivaa-space-default);
+    padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+    border-radius: var(--nivaa-radius-inner);
+  }
+
+  .progressSection {
+    padding-top: var(--nivaa-space-spacious);
+  }
+
+  .totalProgress,
+  .moduleRail > * {
+    min-height: 6rem;
+    padding: var(--nivaa-space-default);
+  }
+
+  .totalProgress strong {
+    font-size: 2rem;
+  }
+
+  .modules {
+    padding-top: var(--nivaa-space-comfortable);
+    gap: var(--nivaa-space-default);
+  }
+
+  .moduleHeader {
+    padding: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
+  }
+
+  .moduleHeader h3 {
+    font-size: var(--nivaa-font-size-body-lg);
+  }
+
+  .activityList a {
+    min-height: 3.25rem;
+    padding: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
+  }
+
+  .trackCard {
+    margin-top: var(--nivaa-space-default);
+    padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  }
+}

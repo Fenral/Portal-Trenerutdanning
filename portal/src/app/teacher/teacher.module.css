@@ -596,3 +596,148 @@
   font-size: var(--nivaa-font-size-caption);
   font-weight: 650;
 }
+
+/* ------------------------------------------------------------------------
+   Tett dashbordstil (15.12.2026): samme tetthet som administratorens
+   oversikt. Overstyrer mål og avstander over; ingen endring i innhold.
+   ------------------------------------------------------------------------ */
+.page {
+  padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem)
+    var(--nivaa-space-section);
+}
+
+.hero {
+  align-items: center;
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border-radius: var(--nivaa-radius-inner);
+  box-shadow: none;
+  gap: var(--nivaa-space-comfortable);
+}
+
+.hero h1 {
+  max-width: none;
+  margin-bottom: var(--nivaa-space-micro);
+  font-size: var(--nivaa-font-size-h2);
+}
+
+.hero > div > p:last-child {
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.queueCount {
+  min-width: 0;
+  align-items: center;
+  column-gap: var(--nivaa-space-default);
+  grid-template-columns: auto auto;
+}
+
+.queueCount strong {
+  font-size: 1.75rem;
+  grid-row: span 2;
+}
+
+.queueCount span {
+  margin-top: 0;
+}
+
+.queueCount :global(.nivaa-button) {
+  min-height: 2.25rem;
+  margin-top: var(--nivaa-space-micro);
+  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.signals {
+  margin-top: var(--nivaa-space-default);
+  gap: var(--nivaa-space-default);
+}
+
+.signal {
+  min-height: 0;
+  padding: var(--nivaa-space-default);
+  border-radius: var(--nivaa-radius-inner);
+  box-shadow: none;
+}
+
+.signal strong {
+  font-size: 1.75rem;
+}
+
+.queue {
+  margin-top: var(--nivaa-space-default);
+  border-radius: var(--nivaa-radius-inner);
+  box-shadow: none;
+}
+
+.queueTitle {
+  margin: 0;
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable)
+    var(--nivaa-space-compact);
+  font-size: var(--nivaa-font-size-body);
+}
+
+.queueNote {
+  margin: 0;
+  padding: 0 var(--nivaa-space-comfortable) var(--nivaa-space-compact);
+}
+
+.queue ol {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+/* Raden har sju celler (nr., deltaker, oppgave, frist, status, sist endret,
+   pil). Malen hadde seks kolonner, så pilen falt ned på egen linje. */
+.queue li a {
+  min-height: 3.25rem;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
+  font-size: var(--nivaa-font-size-body-sm);
+  grid-template-columns:
+    1.5rem minmax(8rem, 0.8fr) minmax(12rem, 1.4fr)
+    auto auto auto 1.25rem;
+}
+
+.student,
+.assignment {
+  gap: 0;
+}
+
+.student small,
+.assignment small,
+.queue time {
+  font-size: var(--nivaa-font-size-label);
+}
+
+.queue time {
+  white-space: nowrap;
+}
+
+@media (max-width: 72rem) {
+  /* «Sist endret» skjules her, så raden har seks celler. */
+  .queue li a {
+    grid-template-columns:
+      1.5rem minmax(8rem, 1fr) minmax(10rem, 1.3fr)
+      auto auto 1.25rem;
+  }
+}
+
+@media (max-width: 48rem) {
+  .queue li a {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 1.25rem;
+    row-gap: var(--nivaa-space-micro);
+  }
+
+  .queue li a > .assignment,
+  .queue li a > .deadline,
+  .queue li a > .status {
+    grid-column: 2;
+  }
+
+  .queue li a > .arrow {
+    grid-row: 1 / span 4;
+    grid-column: 3;
+  }
+
+  .queueCount {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}

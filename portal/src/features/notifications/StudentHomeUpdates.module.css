@@ -119,3 +119,15 @@
     gap: var(--nivaa-space-tight);
   }
 }
+
+/* Tett dashbordstil på skrivebord (15.12.2026): samme bredde og marg som
+   resten av forsiden. */
+@media (min-width: 60.0625rem) {
+  .panel {
+    padding: var(--nivaa-space-default) clamp(1rem, 3vw, 2rem) 0;
+  }
+
+  .card {
+    padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  }
+}
