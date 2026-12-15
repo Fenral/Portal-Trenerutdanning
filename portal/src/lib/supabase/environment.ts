@@ -49,6 +49,10 @@ export function getE2EDemoPassword(): string {
 const DEMO_PROJECT_ALLOWLIST: readonly string[] = [
   // Hosted demo (kun fiktive data).
   "oodtupnybrareimlzwgd",
+  // «trenerutdanningen»: demodatabase fram til lansering (kun fiktive data,
+  // avklart med produkteier 15.12.2026). MÅ fjernes herfra før ekte
+  // persondata legges inn, og DEMO_MODE skrus av i samme omgang.
+  "ldhzwnpkejbnurzubpsh",
 ];
 
 const LOCAL_HOSTNAMES: ReadonlySet<string> = new Set([
