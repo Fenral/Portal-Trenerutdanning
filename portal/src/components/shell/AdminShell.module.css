@@ -12,6 +12,8 @@
   height: 100vh;
   min-height: 36rem;
   flex-direction: column;
+  /* Lav skjerm: innholdet skal rulle inne i menyen, ikke renne ut under den. */
+  overflow-y: auto;
   padding: var(--nivaa-space-comfortable) var(--nivaa-space-default);
   border-right: 1px solid var(--nivaa-sidebar);
   background: var(--nivaa-sidebar);
