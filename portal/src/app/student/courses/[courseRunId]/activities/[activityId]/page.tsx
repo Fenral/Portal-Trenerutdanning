@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { loadStudentContent } from "@/features/content/student-data";
 import { ContentRenderer } from "@/features/learning/ContentRenderer";
+import { PensumLink } from "@/features/learning/PensumLink";
 import { loadStudentActivity } from "@/features/learning/student-learning-data";
 import { StudentResources } from "@/features/learning/StudentResources";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -92,12 +93,20 @@ export default async function StudentActivityPage({
   );
   const heading =
     firstHeading?.type === "heading" ? firstHeading.text : activity.title;
+  // Eksternt pensum registreres av «open»-ruten når det åpnes, ikke av at
+  // deltakeren krysser av selv.
+  const isExternalPensum = activity.externalUrl !== null;
   const canSelfComplete =
+    !isExternalPensum &&
+    (activity.completionMode === "manual" ||
+      activity.completionMode === "reach_end");
+  const verifiedCopy =
     activity.completionMode === "manual" ||
-    activity.completionMode === "reach_end";
-  const verifiedCopy = canSelfComplete
-    ? null
-    : verifiedCompletionCopy[activity.completionMode];
+    activity.completionMode === "reach_end"
+      ? isExternalPensum
+        ? "Portalen registrerer det automatisk når du åpner pensumet."
+        : null
+      : verifiedCompletionCopy[activity.completionMode];
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
@@ -147,6 +156,32 @@ export default async function StudentActivityPage({
             <article className={styles.lesson}>
               <ContentRenderer document={content.document} />
             </article>
+          ) : isExternalPensum ? (
+            <section className={styles.verifiedActivity}>
+              <p className={styles.eyebrow}>Pensum på Trenerløypa</p>
+              <h2>{activity.title}</h2>
+              {activity.description ? <p>{activity.description}</p> : null}
+              {activity.learningObjectives.length > 0 ? (
+                <>
+                  <h3>Læringsmål</h3>
+                  <ul>
+                    {activity.learningObjectives.map((objective) => (
+                      <li key={objective}>{objective}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              <p>
+                <PensumLink
+                  className="nivaa-button nivaa-button--primary"
+                  href={`/student/courses/${courseRunId}/activities/${activity.id}/open`}
+                >
+                  Åpne pensum
+                  <span className="nivaa-sr-only"> (åpnes i ny fane)</span>{" "}
+                  <span aria-hidden="true">↗</span>
+                </PensumLink>
+              </p>
+            </section>
           ) : (
             <section className={styles.verifiedActivity}>
               <p className={styles.eyebrow}>Registrert aktivitet</p>
@@ -163,8 +198,12 @@ export default async function StudentActivityPage({
               <p className={styles.eyebrow}>Fremdrift</p>
               <h2 id="completion-title">
                 {activity.completed
-                  ? "Aktiviteten er fullført"
-                  : "Ferdig med aktiviteten?"}
+                  ? isExternalPensum
+                    ? "Pensumet er åpnet"
+                    : "Aktiviteten er fullført"
+                  : isExternalPensum
+                    ? "Ikke åpnet ennå"
+                    : "Ferdig med aktiviteten?"}
               </h2>
               <p>
                 {activity.completed

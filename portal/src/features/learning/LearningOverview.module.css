@@ -274,7 +274,7 @@
   list-style: none;
 }
 
-.activityList li + li {
+.activityList > li + li {
   border-top: 1px solid var(--nivaa-border);
 }
 
@@ -554,5 +554,51 @@
   .trackCard {
     margin-top: var(--nivaa-space-default);
     padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  }
+}
+
+/* Pensum som lenke: beskrivelse på raden og læringsmål som kan foldes ut. */
+.activityDescription {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 78ch;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+  line-clamp: 2;
+}
+
+.objectives {
+  margin: 0;
+  padding: 0 clamp(1rem, 3vw, 2rem) var(--nivaa-space-compact)
+    calc(clamp(1rem, 3vw, 2rem) + 2.5rem + var(--nivaa-space-default));
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.objectives summary {
+  display: inline-block;
+  padding: var(--nivaa-space-micro) 0;
+  color: var(--nivaa-primary);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.objectives summary:hover {
+  text-decoration: underline;
+}
+
+.objectives ul {
+  display: grid;
+  max-width: 78ch;
+  margin: var(--nivaa-space-micro) 0 var(--nivaa-space-compact);
+  padding-left: 1.1rem;
+  color: var(--nivaa-text-subtle);
+  gap: var(--nivaa-space-micro);
+}
+
+@media (max-width: 42rem) {
+  .objectives {
+    padding-left: clamp(1rem, 3vw, 2rem);
   }
 }

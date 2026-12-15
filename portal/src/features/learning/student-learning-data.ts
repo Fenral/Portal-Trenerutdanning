@@ -59,6 +59,8 @@ type ActivityRow = Readonly<{
     | "practice_approved"
     | "attendance_met";
   content_item_id: string | null;
+  external_url: string | null;
+  learning_objectives: readonly string[] | null;
   required: boolean;
   weight: number;
   sort_order: number;
@@ -108,6 +110,9 @@ export type StudentLearningActivity = Readonly<{
   completionMode: ActivityRow["completion_mode"];
   contentItemId: string | null;
   contentRevisionId: string | null;
+  /** Pensum som ligger utenfor portalen (Trenerløypa); åpnes i ny fane. */
+  externalUrl: string | null;
+  learningObjectives: readonly string[];
   required: boolean;
   completed: boolean;
   access: ActivityAccess;
@@ -238,7 +243,7 @@ export async function loadStudentLearningPath(
     client
       .from("activities")
       .select(
-        "id,module_id,title,description,activity_type,completion_mode,content_item_id,required,weight,sort_order",
+        "id,module_id,title,description,activity_type,completion_mode,content_item_id,external_url,learning_objectives,required,weight,sort_order",
       )
       .eq("learning_path_id", path.id),
     client
@@ -348,6 +353,8 @@ export async function loadStudentLearningPath(
         contentRevisionId: activity.content_item_id
           ? (revisionByContentItem.get(activity.content_item_id) ?? null)
           : null,
+        externalUrl: activity.external_url,
+        learningObjectives: activity.learning_objectives ?? [],
         required: activity.required,
         completed: completedIds.has(activity.id),
         access: getActivityAccess(activity.id, completedIds, prerequisites),

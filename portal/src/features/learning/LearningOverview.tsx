@@ -7,6 +7,7 @@ import {
 } from "@/features/completion/DiplomaCard";
 import { clampPercentage } from "@/components/ui/Progress";
 
+import { PensumLink } from "./PensumLink";
 import { StudyTrack } from "./StudyTrack";
 import type { CourseScheduleView } from "./course-timeline-data";
 import type { StudyTrackView } from "./study-track";
@@ -52,6 +53,11 @@ function activityStatus(activity: StudentLearningActivity): ActivityStatus {
     activity.completed,
     activity.submissionState,
   );
+  // Eksternt pensum registreres når det åpnes. «Åpnet» sier det som faktisk
+  // er målt; «Fullført» ville lovet mer enn portalen vet.
+  if (outcome === "done" && activity.externalUrl) {
+    return { label: "Åpnet", state: "completed" };
+  }
   if (outcome) return outcomeStatus[outcome];
   if (activity.access.state === "locked") {
     return { label: "Låst", state: "locked" };
@@ -78,10 +84,19 @@ function lockReason(activity: StudentLearningActivity): string | null {
   return `Fullfør ${missing.join(" og ")} først`;
 }
 
+/** Eksternt pensum som deltakeren har tilgang til nå. */
+function opensExternally(activity: StudentLearningActivity): boolean {
+  return activity.externalUrl !== null && activity.access.state === "open";
+}
+
 function activityHref(
   learningPath: StudentLearningPathView,
   activity: StudentLearningActivity,
 ): string {
+  if (opensExternally(activity)) {
+    return `/student/courses/${learningPath.courseRunId}/activities/${activity.id}/open`;
+  }
+
   if (
     activity.completionMode === "quiz_pass" &&
     activity.access.state === "open"
@@ -231,13 +246,24 @@ export function LearningOverview({
               ) : null}
             </div>
           </div>
-          <Link
-            aria-label={`Fortsett aktiviteten: ${nextActivity.title}`}
-            className="nivaa-button nivaa-button--primary"
-            href={activityHref(learningPath, nextActivity)}
-          >
-            Fortsett aktiviteten <span aria-hidden="true">→</span>
-          </Link>
+          {opensExternally(nextActivity) ? (
+            <PensumLink
+              className="nivaa-button nivaa-button--primary"
+              href={activityHref(learningPath, nextActivity)}
+            >
+              Åpne pensum
+              <span className="nivaa-sr-only"> (åpnes i ny fane)</span>{" "}
+              <span aria-hidden="true">↗</span>
+            </PensumLink>
+          ) : (
+            <Link
+              aria-label={`Fortsett aktiviteten: ${nextActivity.title}`}
+              className="nivaa-button nivaa-button--primary"
+              href={activityHref(learningPath, nextActivity)}
+            >
+              Fortsett aktiviteten <span aria-hidden="true">→</span>
+            </Link>
+          )}
         </section>
       ) : (
         <section className={styles.completedPath} aria-labelledby="done-title">
@@ -364,39 +390,74 @@ export function LearningOverview({
             <ul className={styles.activityList}>
               {module.activities.map((activity) => {
                 const status = activityStatus(activity);
+                const external = opensExternally(activity);
+                const row = (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={styles.statusIcon}
+                      data-state={status.state}
+                    >
+                      {statusIcons[status.state]}
+                    </span>
+                    <span className={styles.activityCopy}>
+                      <strong>{activity.title}</strong>
+                      {activity.externalUrl && activity.description ? (
+                        <span className={styles.activityDescription}>
+                          {activity.description}
+                        </span>
+                      ) : null}
+                      <small>
+                        {activityTypeLabels[activity.activityType]}
+                        {external ? " · Åpnes i ny fane" : ""}
+                        {!activity.required ? " · Valgfri" : ""}
+                        {lockReason(activity)
+                          ? ` · ${lockReason(activity)}`
+                          : ""}
+                      </small>
+                    </span>
+                    <span
+                      className={styles.statusLabel}
+                      data-state={status.state}
+                    >
+                      {status.label}
+                    </span>
+                    <span aria-hidden="true" className={styles.arrow}>
+                      {external ? "↗" : "→"}
+                    </span>
+                  </>
+                );
 
                 return (
                   <li key={activity.id}>
                     {/* Ingen aria-label: navnet bygges av den synlige teksten,
                         slik at det aldri kan gå ut av takt med den (2.5.3). */}
-                    <Link href={activityHref(learningPath, activity)}>
-                      <span
-                        aria-hidden="true"
-                        className={styles.statusIcon}
-                        data-state={status.state}
-                      >
-                        {statusIcons[status.state]}
-                      </span>
-                      <span className={styles.activityCopy}>
-                        <strong>{activity.title}</strong>
-                        <small>
-                          {activityTypeLabels[activity.activityType]}
-                          {!activity.required ? " · Valgfri" : ""}
-                          {lockReason(activity)
-                            ? ` · ${lockReason(activity)}`
-                            : ""}
-                        </small>
-                      </span>
-                      <span
-                        className={styles.statusLabel}
-                        data-state={status.state}
-                      >
-                        {status.label}
-                      </span>
-                      <span aria-hidden="true" className={styles.arrow}>
-                        →
-                      </span>
-                    </Link>
+                    {external ? (
+                      <PensumLink href={activityHref(learningPath, activity)}>
+                        {row}
+                      </PensumLink>
+                    ) : (
+                      <Link href={activityHref(learningPath, activity)}>
+                        {row}
+                      </Link>
+                    )}
+                    {activity.learningObjectives.length > 0 ? (
+                      <details className={styles.objectives}>
+                        <summary>
+                          Læringsmål
+                          <span className="nivaa-sr-only">
+                            {" "}
+                            for {activity.title}
+                          </span>{" "}
+                          ({activity.learningObjectives.length})
+                        </summary>
+                        <ul>
+                          {activity.learningObjectives.map((objective) => (
+                            <li key={objective}>{objective}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : null}
                   </li>
                 );
               })}
