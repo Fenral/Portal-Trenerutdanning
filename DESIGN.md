@@ -24,23 +24,23 @@ Nivå er et arbeidsverktøy for studenter, kurslærere og særforbund som samler
 
 | Token | Verdi |
 |---|---:|
-| `canvas` | `#F7F9F8` |
+| `canvas` | `#F2F4F3` |
 | `surface` | `#FFFFFF` |
-| `surface-subtle` | `#F1F4F2` |
-| `on-surface` | `#10221B` |
-| `text-muted` | `#5F6B65` |
-| `primary` | `#39724E` |
+| `surface-subtle` | `#E9EEEB` |
+| `on-surface` | `#0D1511` |
+| `text-muted` | `#444F49` |
+| `primary` | `#176B3A` |
 | `on-primary` | `#FFFFFF` |
-| `primary-hover` | `#2F6242` |
-| `primary-active` | `#285438` |
-| `primary-soft` | `#E6ECE8` |
-| `on-primary-soft` | `#214C34` |
-| `border` | `#E1E7E3` |
-| `border-strong` | `#C6D0CA` |
+| `primary-hover` | `#125A30` |
+| `primary-active` | `#0E4A27` |
+| `primary-soft` | `#D9EADF` |
+| `on-primary-soft` | `#0F4A2A` |
+| `border` | `#B4C0B8` |
+| `border-strong` | `#9AA69F` |
 | `focus` | `#315BCE` |
 | `disabled` | `#E8ECE9` |
 | `on-disabled` | `#7A847F` |
-| `success` | `#2F6B49` |
+| `success` | `#1D6A3E` |
 | `success-soft` | `#E5F1E9` |
 | `warning` | `#8A5A13` |
 | `warning-soft` | `#F8EFD9` |
@@ -52,6 +52,16 @@ Nivå er et arbeidsverktøy for studenter, kurslærere og særforbund som samler
 | `on-ai` | `#FFFFFF` |
 | `ai-soft` | `#E9ECFF` |
 | `on-ai-soft` | `#2F43BD` |
+| `sidebar` | `#0F4A2A` |
+| `sidebar-raised` | `#1B5B39` |
+| `sidebar-border` | `#3A7354` |
+| `on-sidebar` | `#FFFFFF` |
+| `on-sidebar-muted` | `#C5DCCF` |
+| `level-1` | `#30B566` |
+| `level-2` | `#1D9BD7` |
+| `level-3` | `#E0592A` |
+
+Kontrastløft 15.12.2026 (retning «skoggrønn meny»): mørkere tekst, synlige kanter (`border` 1,9:1 mot `surface`), tydelig forskjell mellom `canvas` og `surface`, og en mørk sidemeny (`sidebar`) som rammer inn arbeidsområdet. Kanter bærer strukturen; skygger er bare en svak forankring. `level-1` til `level-3` er faste nivåmerker for Trener 1, 2 og 3 og brukes alltid sammen med tekst.
 
 `canvas` er en kjølig kritthvit arbeidsbakgrunn, mens `surface` løfter konkrete oppgaver og data uten hard kontrast. `on-surface` er grønnsvart fremfor rent svart og bærer all primærtekst; `text-muted` brukes bare for støttetekst som fortsatt må møte WCAG 2.2 AA. `primary` er den eneste generelle merkevareaksenten og brukes på hovedhandling, aktiv navigasjon og meningsfull progresjon. Statusfarger brukes med ikon og tekst, aldri alene. `ai` er en avgrenset funksjonsfarge for Datapilot og AI-generert innhold; den er aldri generell dekor eller fokusfarge.
 

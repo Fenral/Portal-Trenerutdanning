@@ -1,20 +1,20 @@
 :root {
   color-scheme: light;
 
-  --nivaa-canvas: #f7f9f8;
+  --nivaa-canvas: #f2f4f3;
   --nivaa-surface: #ffffff;
-  --nivaa-surface-subtle: #f1f4f2;
-  --nivaa-on-surface: #10221b;
-  --nivaa-text-muted: #5f6b65;
-  --nivaa-text-subtle: #3d4c45;
-  --nivaa-primary: #39724e;
+  --nivaa-surface-subtle: #e9eeeb;
+  --nivaa-on-surface: #0d1511;
+  --nivaa-text-muted: #444f49;
+  --nivaa-text-subtle: #26332c;
+  --nivaa-primary: #176b3a;
   --nivaa-on-primary: #ffffff;
-  --nivaa-primary-hover: #2f6242;
-  --nivaa-primary-active: #285438;
-  --nivaa-primary-soft: #e6ece8;
-  --nivaa-on-primary-soft: #214c34;
-  --nivaa-border: #e1e7e3;
-  --nivaa-border-strong: #c6d0ca;
+  --nivaa-primary-hover: #125a30;
+  --nivaa-primary-active: #0e4a27;
+  --nivaa-primary-soft: #d9eadf;
+  --nivaa-on-primary-soft: #0f4a2a;
+  --nivaa-border: #b4c0b8;
+  --nivaa-border-strong: #9aa69f;
   /* UU-04 / WCAG 1.4.11: kanten på et skjemafelt er det som forteller hvor
      feltet er. --nivaa-border-strong gir bare 1.58:1 mot hvit flate — altså
      nesten usynlig for svaksynte. Denne er målt til 3.35:1 mot --nivaa-surface,
@@ -22,22 +22,37 @@
      LYSESTE punktet mellom border-strong og text-muted som klarer kravet mot
      alle tre. Gjelder kun kontrollkanter; dekorative kanter beholder
      --nivaa-border/-strong. */
-  --nivaa-border-control: #848f89;
+  --nivaa-border-control: #77837c;
   --nivaa-focus: #315bce;
   --nivaa-disabled: #e8ece9;
   --nivaa-on-disabled: #7a847f;
-  --nivaa-success: #2f6b49;
+  --nivaa-success: #1d6a3e;
   --nivaa-success-soft: #e5f1e9;
   --nivaa-warning: #8a5a13;
   --nivaa-warning-soft: #f8efd9;
   --nivaa-error: #a43e35;
   --nivaa-error-soft: #f7e8e5;
+  /* Alias: enkelte flater brukte «danger» uten at tokenet fantes. */
+  --nivaa-danger: var(--nivaa-error);
+  --nivaa-danger-soft: var(--nivaa-error-soft);
   --nivaa-info: #2f6973;
   --nivaa-info-soft: #e3eff1;
   --nivaa-ai: #405cf5;
   --nivaa-on-ai: #ffffff;
   --nivaa-ai-soft: #e9ecff;
   --nivaa-on-ai-soft: #2f43bd;
+
+  /* Sidemeny: mørk skoggrønn flate som rammer inn arbeidsområdet. */
+  --nivaa-sidebar: #0f4a2a;
+  --nivaa-sidebar-raised: #1b5b39;
+  --nivaa-sidebar-border: #3a7354;
+  --nivaa-on-sidebar: #ffffff;
+  --nivaa-on-sidebar-muted: #c5dccf;
+  --nivaa-on-sidebar-subtle: #e3efe7;
+  /* Nivåmerker (samme farger som pensumsiden). Brukes alltid sammen med tekst. */
+  --nivaa-level-1: #30b566;
+  --nivaa-level-2: #1d9bd7;
+  --nivaa-level-3: #e0592a;
 
   --nivaa-font-ui:
     var(--font-manrope), "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
@@ -63,12 +78,11 @@
 
   --nivaa-radius-control: 0.5rem;
   --nivaa-radius-field: 0.625rem;
-  --nivaa-radius-inner: 0.75rem;
-  --nivaa-radius-surface: 1rem;
+  --nivaa-radius-inner: 0.625rem;
+  --nivaa-radius-surface: 0.75rem;
   --nivaa-radius-pill: 999px;
 
-  --nivaa-shadow-card:
-    0 1px 2px rgba(16, 34, 27, 0.04), 0 8px 24px rgba(16, 34, 27, 0.05);
+  --nivaa-shadow-card: 0 1px 2px rgba(13, 21, 17, 0.08);
   --nivaa-shadow-lift:
     0 2px 4px rgba(16, 34, 27, 0.05), 0 12px 32px rgba(16, 34, 27, 0.08);
   --nivaa-shadow-menu: 0 16px 40px rgba(16, 34, 27, 0.08);
