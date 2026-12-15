@@ -190,7 +190,10 @@ export function planCheckinImport(
       return;
     }
 
-    if (person.displayName.trim().length < 2 || person.displayName.length > 120) {
+    if (
+      person.displayName.trim().length < 2 ||
+      person.displayName.length > 120
+    ) {
       rows.push({
         sheetRow,
         status: "avvist",

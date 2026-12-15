@@ -41,7 +41,11 @@ export async function reviewAssignmentAction(
   // ASSIGNMENT_REVIEW_STATE_INVALID for den skalaen.
   const grade = textValue(formData, "grade");
   const action =
-    intent === "grade" ? "grade" : intent === "approve" ? "approve" : "request_revision";
+    intent === "grade"
+      ? "grade"
+      : intent === "approve"
+        ? "approve"
+        : "request_revision";
   const resultValue =
     action === "grade" ? grade : action === "approve" ? "approved" : null;
 

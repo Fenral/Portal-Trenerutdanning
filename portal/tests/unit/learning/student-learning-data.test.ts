@@ -27,7 +27,10 @@ function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
     rpc: (name: string) =>
       Promise.resolve(
         name === "current_profile"
-          ? { data: [{ profile_id: "prof-1", display_name: "Test Student" }], error: null }
+          ? {
+              data: [{ profile_id: "prof-1", display_name: "Test Student" }],
+              error: null,
+            }
           : { data: [], error: null },
       ),
   } as unknown as SupabaseClient;

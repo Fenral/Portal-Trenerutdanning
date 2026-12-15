@@ -1,9 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import {
-  calculateAttendance,
-  meetsAttendanceRequirement,
-} from "./percentage";
+import { calculateAttendance, meetsAttendanceRequirement } from "./percentage";
 
 /**
  * Oppmøte per påmelding, hentet med NØYAKTIG det samlingsutvalget

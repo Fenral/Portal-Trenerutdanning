@@ -154,9 +154,7 @@ function unzipWithBudget(data: Uint8Array): Record<string, Uint8Array> {
     // Oppgitt utpakket størrelse, kontrollert FØR dekomprimering starter.
     declaredBytes += file.originalSize ?? 0;
     if (declaredBytes > MAX_UNCOMPRESSED_BYTES) {
-      limitError = new Error(
-        "XLSX_TOO_LARGE: utpakket innhold er for stort.",
-      );
+      limitError = new Error("XLSX_TOO_LARGE: utpakket innhold er for stort.");
       rejectFile(file);
       return;
     }

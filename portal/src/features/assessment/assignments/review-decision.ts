@@ -1,10 +1,7 @@
 import type { StatusTone } from "@/components/ui/Status";
 
 export type ReviewDecisionAction =
-  | "request_revision"
-  | "approve"
-  | "grade"
-  | "reopen";
+  "request_revision" | "approve" | "grade" | "reopen";
 
 export type ReviewDecisionScale = "pass_fail" | "letter" | null;
 
