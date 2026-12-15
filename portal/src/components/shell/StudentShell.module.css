@@ -143,6 +143,10 @@
   background: var(--nivaa-surface-subtle);
 }
 
+.navigationItem[data-active]:hover {
+  background: var(--nivaa-primary-soft);
+}
+
 .navigationItem[data-disabled] {
   color: var(--nivaa-text-muted);
 }
@@ -159,6 +163,7 @@
 
 .navigationItem[data-active] .navBadge {
   background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
 }
 
 .navigationItem small {
