@@ -194,22 +194,19 @@ function PensumTopic({
         <span className={styles.topicActions}>
           {opensExternally(pensum) ? (
             <PensumLink
+              ariaLabel={`Åpne pensum: ${pensum.title} (åpnes i ny fane)`}
               className="nivaa-button nivaa-button--secondary"
               href={activityHref(learningPath, pensum)}
             >
-              Åpne pensum
-              <span className="nivaa-sr-only">
-                : {pensum.title} (åpnes i ny fane)
-              </span>{" "}
-              <span aria-hidden="true">↗</span>
+              Åpne pensum <span aria-hidden="true">↗</span>
             </PensumLink>
           ) : null}
           <Link
+            aria-label={`${quiz.completed ? "Se resultat" : "Kontrollspørsmål"}: ${pensum.title}`}
             className={`nivaa-button ${quiz.completed ? "nivaa-button--quiet" : "nivaa-button--primary"}`}
             href={activityHref(learningPath, quiz)}
           >
             {quiz.completed ? "Se resultat" : "Kontrollspørsmål"}
-            <span className="nivaa-sr-only">: {pensum.title}</span>
           </Link>
         </span>
       </div>

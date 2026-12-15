@@ -11,10 +11,17 @@ import type { ReactNode } from "react";
  * registrert pensumet som åpnet uten at deltakeren hadde trykket.
  */
 export function PensumLink({
+  ariaLabel,
   children,
   className,
   href,
-}: Readonly<{ children: ReactNode; className?: string; href: string }>) {
+}: Readonly<{
+  /** Må inneholde den synlige teksten (WCAG 2.5.3). */
+  ariaLabel?: string;
+  children: ReactNode;
+  className?: string;
+  href: string;
+}>) {
   const router = useRouter();
 
   function refreshWhenBack() {
@@ -31,6 +38,7 @@ export function PensumLink({
 
   return (
     <a
+      aria-label={ariaLabel}
       className={className}
       href={href}
       onClick={refreshWhenBack}
