@@ -63,6 +63,13 @@ export default async function StudentQuizPage({
     retryAt && Number.isFinite(retryAt.getTime()) && retryAt > new Date(),
   );
   const backHref = `/student/courses/${quiz.courseRunId}`;
+  // Kontrollspørsmål til et pensumtema er ikke kursets avsluttende prøve.
+  const activityType = await client
+    .from("activities")
+    .select("activity_type")
+    .eq("id", activityId)
+    .maybeSingle();
+  const isTopicQuiz = activityType.data?.activity_type === "quiz";
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
@@ -72,7 +79,11 @@ export default async function StudentQuizPage({
 
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Avslutning · kunnskapsprøve</p>
+          <p className={styles.eyebrow}>
+            {isTopicQuiz
+              ? "Pensum · kontrollspørsmål"
+              : "Avslutning · kunnskapsprøve"}
+          </p>
           <h1>{quiz.title}</h1>
           <p>
             Svar på alle spørsmålene og lever samlet. Resultatet registreres

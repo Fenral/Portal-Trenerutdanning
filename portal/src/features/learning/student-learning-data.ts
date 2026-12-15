@@ -113,6 +113,11 @@ export type StudentLearningActivity = Readonly<{
   /** Pensum som ligger utenfor portalen (Trenerløypa); åpnes i ny fane. */
   externalUrl: string | null;
   learningObjectives: readonly string[];
+  /**
+   * Satt på kontrollspørsmål som hører til pensumet rett foran i samme
+   * modul. Flatene viser da de to som ett tema: lenken og haken.
+   */
+  pensumActivityId: string | null;
   required: boolean;
   completed: boolean;
   access: ActivityAccess;
@@ -341,7 +346,7 @@ export async function loadStudentLearningPath(
     const moduleActivities = activities
       .filter((activity) => activity.module_id === module.id)
       .sort((left, right) => left.sort_order - right.sort_order)
-      .map<StudentLearningActivity>((activity) => ({
+      .map<StudentLearningActivity>((activity, index, sorted) => ({
         id: activity.id,
         moduleId: module.id,
         moduleTitle: module.title,
@@ -355,6 +360,10 @@ export async function loadStudentLearningPath(
           : null,
         externalUrl: activity.external_url,
         learningObjectives: activity.learning_objectives ?? [],
+        pensumActivityId:
+          activity.activity_type === "quiz" && sorted[index - 1]?.external_url
+            ? sorted[index - 1].id
+            : null,
         required: activity.required,
         completed: completedIds.has(activity.id),
         access: getActivityAccess(activity.id, completedIds, prerequisites),

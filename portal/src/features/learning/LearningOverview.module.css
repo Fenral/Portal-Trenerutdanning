@@ -602,3 +602,52 @@
     padding-left: clamp(1rem, 3vw, 2rem);
   }
 }
+
+/* Pensumtema: én rad med to handlinger, lenken og kontrollspørsmålene. */
+.topic {
+  display: grid;
+  align-items: center;
+  padding: var(--nivaa-space-compact) clamp(1rem, 3vw, 2rem);
+  gap: var(--nivaa-space-compact) var(--nivaa-space-default);
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto auto;
+}
+
+.topicActions,
+.nextButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight);
+}
+
+.topicActions :global(.nivaa-button) {
+  min-height: 2.5rem;
+  padding-block: var(--nivaa-space-micro);
+  font-size: var(--nivaa-font-size-body-sm);
+  white-space: nowrap;
+}
+
+@media (max-width: 64rem) {
+  .topic {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  }
+
+  .topicActions {
+    grid-column: 2 / -1;
+  }
+}
+
+@media (max-width: 42rem) {
+  .topic {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+
+  .topic .statusLabel {
+    justify-self: start;
+    grid-row: auto;
+    grid-column: 2;
+  }
+
+  .nextButtons :global(.nivaa-button) {
+    width: 100%;
+  }
+}

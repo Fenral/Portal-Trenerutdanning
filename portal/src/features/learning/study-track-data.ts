@@ -146,15 +146,19 @@ export async function loadStudentStudyTrack(
   // Gjenbruker filtreringen og lenkemålene fra løpsoversikten, så et krav
   // aldri finnes to steder med ulik lenke.
   const requirementInputs = buildRequirementInputs(
-    learningPath.activities.map((activity) => ({
-      id: activity.id,
-      title: activity.title,
-      activityType: activity.activityType,
-      completionMode: activity.completionMode,
-      required: activity.required,
-      completed: activity.completed,
-      accessState: activity.access.state,
-    })),
+    // Kontrollspørsmål til et pensumtema er en del av pensumet, ikke et eget
+    // arbeidskrav. I løpsoversikten ville de druknet fristene.
+    learningPath.activities
+      .filter((activity) => !activity.pensumActivityId)
+      .map((activity) => ({
+        id: activity.id,
+        title: activity.title,
+        activityType: activity.activityType,
+        completionMode: activity.completionMode,
+        required: activity.required,
+        completed: activity.completed,
+        accessState: activity.access.state,
+      })),
     deadlineByActivity,
     submissionStateByActivity,
     learningPath.courseRunId,

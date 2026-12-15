@@ -121,6 +121,103 @@ function activityHref(
   return `/student/courses/${learningPath.courseRunId}/activities/${activity.id}`;
 }
 
+function Objectives({
+  activity,
+}: Readonly<{ activity: StudentLearningActivity }>) {
+  if (activity.learningObjectives.length === 0) return null;
+
+  return (
+    <details className={styles.objectives}>
+      <summary>
+        Læringsmål
+        <span className="nivaa-sr-only"> for {activity.title}</span> (
+        {activity.learningObjectives.length})
+      </summary>
+      <ul>
+        {activity.learningObjectives.map((objective) => (
+          <li key={objective}>{objective}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/**
+ * Ett pensumtema: lenken til pensumet og kontrollspørsmålene som setter
+ * haken. Temaet er ferdig når spørsmålene er bestått, ikke når pensumet er
+ * åpnet.
+ */
+function PensumTopic({
+  learningPath,
+  pensum,
+  quiz,
+}: Readonly<{
+  learningPath: StudentLearningPathView;
+  pensum: StudentLearningActivity;
+  quiz: StudentLearningActivity;
+}>) {
+  const locked =
+    pensum.access.state === "locked" || quiz.access.state === "locked";
+  const status: ActivityStatus = quiz.completed
+    ? { label: "Bestått", state: "completed" }
+    : locked
+      ? { label: "Låst", state: "locked" }
+      : pensum.completed
+        ? { label: "Pensum åpnet", state: "open" }
+        : { label: "Ikke startet", state: "open" };
+
+  return (
+    <li>
+      <div className={styles.topic}>
+        <span
+          aria-hidden="true"
+          className={styles.statusIcon}
+          data-state={status.state}
+        >
+          {statusIcons[status.state]}
+        </span>
+        <span className={styles.activityCopy}>
+          <strong>{pensum.title}</strong>
+          {pensum.description ? (
+            <span className={styles.activityDescription}>
+              {pensum.description}
+            </span>
+          ) : null}
+          <small>
+            Pensum og kontrollspørsmål
+            {lockReason(quiz) ? ` · ${lockReason(quiz)}` : ""}
+          </small>
+        </span>
+        <span className={styles.statusLabel} data-state={status.state}>
+          {status.label}
+        </span>
+        <span className={styles.topicActions}>
+          {opensExternally(pensum) ? (
+            <PensumLink
+              className="nivaa-button nivaa-button--secondary"
+              href={activityHref(learningPath, pensum)}
+            >
+              Åpne pensum
+              <span className="nivaa-sr-only">
+                : {pensum.title} (åpnes i ny fane)
+              </span>{" "}
+              <span aria-hidden="true">↗</span>
+            </PensumLink>
+          ) : null}
+          <Link
+            className={`nivaa-button ${quiz.completed ? "nivaa-button--quiet" : "nivaa-button--primary"}`}
+            href={activityHref(learningPath, quiz)}
+          >
+            {quiz.completed ? "Se resultat" : "Kontrollspørsmål"}
+            <span className="nivaa-sr-only">: {pensum.title}</span>
+          </Link>
+        </span>
+      </div>
+      <Objectives activity={pensum} />
+    </li>
+  );
+}
+
 export function LearningOverview({
   updates,
   diploma,
@@ -190,6 +287,15 @@ export function LearningOverview({
       )?.dateLabel ?? null)
     : null;
 
+  // Når neste steg er kontrollspørsmål til et pensumtema, vises temaet: både
+  // lenken til pensumet og veien til spørsmålene.
+  const nextPensum =
+    nextActivity?.pensumActivityId && nextActivity.access.state === "open"
+      ? (learningPath.activities.find(
+          (activity) => activity.id === nextActivity.pensumActivityId,
+        ) ?? null)
+      : null;
+
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
@@ -233,20 +339,42 @@ export function LearningOverview({
         <section className={styles.nextAction} aria-labelledby="next-title">
           <div>
             <p className={styles.eyebrow}>Anbefalt neste steg</p>
-            <h2 id="next-title">{nextActivity.title}</h2>
+            <h2 id="next-title">{nextPensum?.title ?? nextActivity.title}</h2>
             <p>
-              {nextActivity.description ??
+              {nextPensum?.description ??
+                nextActivity.description ??
                 `Fortsett med ${nextActivity.moduleTitle.toLocaleLowerCase("nb-NO")}.`}
             </p>
             <div className={styles.nextMeta}>
               <span>{nextActivity.moduleTitle}</span>
-              <span>{activityTypeLabels[nextActivity.activityType]}</span>
+              <span>
+                {nextPensum
+                  ? "Pensum og kontrollspørsmål"
+                  : activityTypeLabels[nextActivity.activityType]}
+              </span>
               {nextDeadlineLabel ? (
                 <span data-deadline="true">Frist {nextDeadlineLabel}</span>
               ) : null}
             </div>
           </div>
-          {opensExternally(nextActivity) ? (
+          {nextPensum ? (
+            <div className={styles.nextButtons}>
+              <PensumLink
+                className={`nivaa-button ${nextPensum.completed ? "nivaa-button--secondary" : "nivaa-button--primary"}`}
+                href={activityHref(learningPath, nextPensum)}
+              >
+                Åpne pensum
+                <span className="nivaa-sr-only"> (åpnes i ny fane)</span>{" "}
+                <span aria-hidden="true">↗</span>
+              </PensumLink>
+              <Link
+                className={`nivaa-button ${nextPensum.completed ? "nivaa-button--primary" : "nivaa-button--secondary"}`}
+                href={activityHref(learningPath, nextActivity)}
+              >
+                Ta kontrollspørsmålene <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          ) : opensExternally(nextActivity) ? (
             <PensumLink
               className="nivaa-button nivaa-button--primary"
               href={activityHref(learningPath, nextActivity)}
@@ -389,6 +517,23 @@ export function LearningOverview({
 
             <ul className={styles.activityList}>
               {module.activities.map((activity) => {
+                // Kontrollspørsmålene vises sammen med pensumet de hører til.
+                if (activity.pensumActivityId) return null;
+
+                const quiz = module.activities.find(
+                  (candidate) => candidate.pensumActivityId === activity.id,
+                );
+                if (quiz) {
+                  return (
+                    <PensumTopic
+                      key={activity.id}
+                      learningPath={learningPath}
+                      pensum={activity}
+                      quiz={quiz}
+                    />
+                  );
+                }
+
                 const status = activityStatus(activity);
                 const external = opensExternally(activity);
                 const row = (
@@ -441,23 +586,7 @@ export function LearningOverview({
                         {row}
                       </Link>
                     )}
-                    {activity.learningObjectives.length > 0 ? (
-                      <details className={styles.objectives}>
-                        <summary>
-                          Læringsmål
-                          <span className="nivaa-sr-only">
-                            {" "}
-                            for {activity.title}
-                          </span>{" "}
-                          ({activity.learningObjectives.length})
-                        </summary>
-                        <ul>
-                          {activity.learningObjectives.map((objective) => (
-                            <li key={objective}>{objective}</li>
-                          ))}
-                        </ul>
-                      </details>
-                    ) : null}
+                    <Objectives activity={activity} />
                   </li>
                 );
               })}
