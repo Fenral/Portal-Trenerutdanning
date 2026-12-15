@@ -77,9 +77,7 @@ export async function loadMyCourses(
   );
 
   const enrollmentIds = enrollmentRows.map((row) => row.id);
-  const runIds = [
-    ...new Set(allRows.map((row) => row.course_run_id)),
-  ];
+  const runIds = [...new Set(allRows.map((row) => row.course_run_id))];
   if (runIds.length === 0) return { cards: [], pending: [] };
 
   const [

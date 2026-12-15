@@ -17,9 +17,10 @@ const allActions: readonly ReviewDecisionAction[] = [
 
 describe("describeReviewDecision", () => {
   it("viser godkjent for approve", () => {
-    expect(describeReviewDecision("approve", "pass_fail", "approved")).toEqual(
-      { label: "Godkjent", tone: "success" },
-    );
+    expect(describeReviewDecision("approve", "pass_fail", "approved")).toEqual({
+      label: "Godkjent",
+      tone: "success",
+    });
   });
 
   it("viser faktisk bokstavkarakter for grade, A–E som bestått", () => {
@@ -50,9 +51,10 @@ describe("describeReviewDecision", () => {
   });
 
   it("viser utbedring som utbedring", () => {
-    expect(
-      describeReviewDecision("request_revision", null, null),
-    ).toEqual({ label: "Må utbedres", tone: "warning" });
+    expect(describeReviewDecision("request_revision", null, null)).toEqual({
+      label: "Må utbedres",
+      tone: "warning",
+    });
   });
 
   it("skiller reopen fra en ordinær utbedringsbestilling", () => {

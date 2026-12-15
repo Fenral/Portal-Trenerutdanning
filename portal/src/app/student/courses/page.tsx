@@ -27,6 +27,10 @@ export default async function MyCoursesPage() {
     identity.displayName.trim().split(/\s+/)[0] || identity.displayName;
 
   return (
-    <MyCourses cards={view.cards} firstName={firstName} pending={view.pending} />
+    <MyCourses
+      cards={view.cards}
+      firstName={firstName}
+      pending={view.pending}
+    />
   );
 }

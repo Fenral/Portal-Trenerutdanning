@@ -143,10 +143,12 @@ export async function loadStudentIdentity(
   // første er en vilkårlig annen person.
   const profileResult = await client.rpc("current_profile");
   assertNoQueryError(profileResult.error);
-  const profile = ((profileResult.data ?? []) as ReadonlyArray<{
-    profile_id: string;
-    display_name: string;
-  }>)[0];
+  const profile = (
+    (profileResult.data ?? []) as ReadonlyArray<{
+      profile_id: string;
+      display_name: string;
+    }>
+  )[0];
 
   const empty = {
     profileId: profile?.profile_id ?? null,
