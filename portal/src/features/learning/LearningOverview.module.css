@@ -278,7 +278,7 @@
   border-top: 1px solid var(--nivaa-border);
 }
 
-.activityList a {
+.activityList > li > a {
   display: grid;
   min-height: 5rem;
   align-items: center;
@@ -288,7 +288,7 @@
   text-decoration: none;
 }
 
-.activityList a:hover {
+.activityList > li > a:hover {
   background: var(--nivaa-surface-subtle);
 }
 
@@ -447,7 +447,7 @@
 
   /* Status flyttes ned på egen rad i stedet for å skjules. Ikon uten tekst
      ville gjort tilstanden fargeavhengig — og «Til vurdering» usynlig. */
-  .activityList a {
+  .activityList > li > a {
     gap: var(--nivaa-space-tight) var(--nivaa-space-compact);
     grid-template-columns: 2.5rem minmax(0, 1fr) 1rem;
   }
@@ -546,7 +546,7 @@
     font-size: var(--nivaa-font-size-body-lg);
   }
 
-  .activityList a {
+  .activityList > li > a {
     min-height: 3.25rem;
     padding: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
   }
