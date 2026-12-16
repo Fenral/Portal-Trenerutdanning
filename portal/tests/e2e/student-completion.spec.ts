@@ -5,7 +5,10 @@ test("a student can complete a reach-end lesson and sees updated progress", asyn
 }) => {
   await page.goto("/test-login?as=student-emil");
 
-  await expect(page.getByText("20 %", { exact: true })).toBeVisible();
+  const progress = page.getByRole("progressbar", {
+    name: "Total progresjon i læringsløpet",
+  });
+  await expect(progress).toHaveAttribute("aria-valuenow", "20");
   await page
     .getByRole("link", {
       name: "Fortsett aktiviteten: Planlegging av treningsøkt",
@@ -21,6 +24,8 @@ test("a student can complete a reach-end lesson and sees updated progress", asyn
   ).toBeVisible();
   await expect(page.getByText("Fullført", { exact: true })).toBeVisible();
 
-  await page.getByRole("link", { name: "Til læringsløpet" }).click();
-  await expect(page.getByText("40 %", { exact: true })).toBeVisible();
+  // Tilbake går via temaet aktiviteten hører til.
+  await page.getByRole("link", { name: "Til temaet" }).click();
+  await page.getByRole("link", { name: "Alle temaer" }).click();
+  await expect(progress).toHaveAttribute("aria-valuenow", "40");
 });

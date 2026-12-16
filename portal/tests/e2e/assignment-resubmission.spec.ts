@@ -8,10 +8,12 @@ test("student improves an assignment after teacher feedback", async ({
   page,
 }) => {
   await page.goto("/test-login?as=student-selma");
-  // Aktivitetslenkene på Hjem bærer nå status i navnet («… Innlevering Klar»).
+  // Hjem viser temaene; innleveringen ligger inne i temaet «Innlevering».
   await page
-    .getByRole("link", { name: new RegExp(`^${assignmentTitle} Innlevering`) })
+    .getByRole("region", { name: "Temaer" })
+    .getByRole("link", { name: /^(Fullført|Ikke fullført) Innlevering/ })
     .click();
+  await page.getByRole("link", { name: `Åpne: ${assignmentTitle}` }).click();
 
   await page.getByLabel("Velg dokument").setInputFiles({
     name: "forste-versjon.pdf",
