@@ -20,7 +20,7 @@
 -- praksisen, slik at Trener 1-siden kan vises (demobruker Marius Kvale).
 --
 -- Eksempeløktene, veilederne og vedtakene er oppdiktet. Krever migrasjonen
--- 20261216090000_practice_requirements.sql. Trygg å kjøre flere ganger.
+-- 20261216100000_practice_requirements.sql. Trygg å kjøre flere ganger.
 
 do $$
 declare
