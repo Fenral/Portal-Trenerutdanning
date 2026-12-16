@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { CourseNotPublished } from "@/features/courses/MyCourses";
 import { LearningOverview } from "@/features/learning/LearningOverview";
 import { loadCourseSchedule } from "@/features/learning/course-timeline-data";
-import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { pageTitle } from "@/lib/brand";
@@ -49,16 +48,8 @@ export default async function StudentCoursePage({ params }: PageProps) {
     );
   }
 
-  const [schedule, track] = await Promise.all([
-    loadCourseSchedule(client, learningPath),
-    loadStudentStudyTrack(client, learningPath),
-  ]);
+  // Studieløpet har sin egen side i menyen; læringsløpet viser bare temaene.
+  const schedule = await loadCourseSchedule(client, learningPath);
 
-  return (
-    <LearningOverview
-      learningPath={learningPath}
-      schedule={schedule}
-      track={track}
-    />
-  );
+  return <LearningOverview learningPath={learningPath} schedule={schedule} />;
 }

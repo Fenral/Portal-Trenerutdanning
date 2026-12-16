@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 afterEach(cleanup);
 
 import { LearningOverview } from "@/features/learning/LearningOverview";
+import { ThemeView } from "@/features/learning/ThemeView";
 import type { CourseScheduleView } from "@/features/learning/course-timeline-data";
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
 
@@ -106,6 +107,14 @@ function schedule(dateLabel: string | null): CourseScheduleView {
 
 describe("LearningOverview – STU-01", () => {
   it("viser «Til vurdering» på aktiviteten studenten har levert", () => {
+    const path = learningPath();
+    render(<ThemeView learningPath={path} module={path.modules[0]} />);
+
+    const list = screen.getByRole("list", { name: "Innhold i Modul 1" });
+    expect(within(list).getByText("Til vurdering")).toBeTruthy();
+  });
+
+  it("viser temaene med lenke inn til hvert tema", () => {
     render(
       <LearningOverview
         learningPath={learningPath()}
@@ -113,8 +122,13 @@ describe("LearningOverview – STU-01", () => {
       />,
     );
 
-    const list = screen.getByRole("list", { name: "" });
-    expect(within(list).getByText("Til vurdering")).toBeTruthy();
+    const link = within(
+      screen.getByRole("region", { name: "Temaer" }),
+    ).getByRole("link", { name: /Modul 1/ });
+    expect(link.getAttribute("href")).toBe(
+      "/student/courses/run-1/temaer/mod-1",
+    );
+    expect(within(link).getByText("Ikke fullført")).toBeTruthy();
   });
 
   it("lar aldri «Anbefalt neste steg» peke på det som ligger til vurdering", () => {

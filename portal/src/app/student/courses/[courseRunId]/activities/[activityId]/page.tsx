@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { loadStudentContent } from "@/features/content/student-data";
+import { themeHref } from "@/features/learning/activity-links";
 import { ContentRenderer } from "@/features/learning/ContentRenderer";
 import { PensumLink } from "@/features/learning/PensumLink";
 import { loadStudentActivity } from "@/features/learning/student-learning-data";
@@ -54,7 +55,7 @@ export default async function StudentActivityPage({
   if (!result) notFound();
 
   const { activity, learningPath } = result;
-  const backHref = `/student/courses/${courseRunId}`;
+  const backHref = themeHref(courseRunId, activity.moduleId);
 
   if (activity.access.state === "locked") {
     const message = missingMessage(
@@ -64,7 +65,7 @@ export default async function StudentActivityPage({
     return (
       <main className={styles.page} id="main-content" tabIndex={-1}>
         <Link className={styles.backLink} href={backHref}>
-          ← Til læringsløpet
+          ← Til temaet
         </Link>
         <section className={styles.locked} aria-labelledby="activity-title">
           <span aria-hidden="true" className={styles.lockIcon}>
@@ -111,7 +112,7 @@ export default async function StudentActivityPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href={backHref}>
-        ← Til læringsløpet
+        ← Til temaet
       </Link>
 
       <header className={styles.hero}>
