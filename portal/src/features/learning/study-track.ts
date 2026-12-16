@@ -39,6 +39,13 @@ export type TrackFlag = Readonly<{
   state: TrackState;
   /** Indeks på noden flagget henger etter; -1 = før første samling. */
   afterNodeIndex: number;
+  /**
+   * Hvor langt mellom noden og den neste flagget står, 0–1. Holdes mellom
+   * 0,3 og 0,7 så stilken aldri krysser teksten under en samling.
+   */
+  position: number;
+  /** Rad under linjen, når flere flagg deler samme mellomrom. */
+  lane: number;
 }>;
 
 export type StudyTrackView = Readonly<{
@@ -174,6 +181,14 @@ export function buildStudyTrack(
       if (session.startsAt.getTime() <= date.getTime()) afterNodeIndex = index;
     });
 
+    // Plassering mellom samlingene etter dato, som i en ekte tidsakse.
+    const from = ordered[afterNodeIndex]?.startsAt.getTime();
+    const to = ordered[afterNodeIndex + 1]?.startsAt.getTime();
+    const raw =
+      from !== undefined && to !== undefined && to > from
+        ? (date.getTime() - from) / (to - from)
+        : 0.5;
+
     return {
       id: requirement.id,
       kind: requirement.kind,
@@ -183,7 +198,18 @@ export function buildStudyTrack(
       href: requirement.href,
       state: requirement.state,
       afterNodeIndex,
+      position: Math.min(0.7, Math.max(0.3, raw)),
+      lane: 0,
     };
+  });
+
+  // Flagg i samme mellomrom legges på hver sin rad, så tekstene ikke
+  // dekker hverandre.
+  const lanesUsed = new Map<number, number>();
+  flags.forEach((flag, index) => {
+    const lane = lanesUsed.get(flag.afterNodeIndex) ?? 0;
+    lanesUsed.set(flag.afterNodeIndex, lane + 1);
+    flags[index] = { ...flag, lane };
   });
 
   const undated: TrackFlag[] = requirements
@@ -197,6 +223,8 @@ export function buildStudyTrack(
       href: requirement.href,
       state: requirement.state,
       afterNodeIndex: -1,
+      position: 0.5,
+      lane: 0,
     }));
 
   // «Neste» må se på hele løpet. En frist 10. september blir borte hvis vi

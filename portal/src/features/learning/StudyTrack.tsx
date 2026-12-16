@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type React from "react";
 
 import type {
   StudyTrackView,
@@ -19,22 +20,25 @@ const stateLabels: Readonly<Record<TrackState, string>> = {
   overdue: "Forfalt",
 };
 
-/* Symbol per tilstand: farge alene skiller ikke «levert» fra «forfalt». */
-const flagStateIcons: Readonly<Record<TrackState, string>> = {
-  done: "✓",
-  pending_review: "◐",
-  revision_required: "↺",
-  failed: "!",
-  current: "→",
-  upcoming: "○",
-  overdue: "⚠",
+const flagKindLabels: Readonly<Record<TrackFlag["kind"], string>> = {
+  deadline: "Innlevering",
+  practice: "Praksis",
+  milestone: "Prøve",
 };
 
-const flagKindLabels: Readonly<Record<TrackFlag["kind"], string>> = {
-  deadline: "Frist",
-  practice: "Praksis",
-  milestone: "Milepæl",
-};
+/** Vimpelen. Fargen sier hva slags krav det er; tilstanden står i tekst. */
+function Pennant({ kind }: { kind: TrackFlag["kind"] }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={styles.pennant}
+      data-kind={kind}
+      viewBox="0 0 14 10"
+    >
+      <path d="M0 0h14l-3.5 5L14 10H0z" />
+    </svg>
+  );
+}
 
 function NodeIcon({ node }: { node: TrackNode }) {
   if (node.state === "done") {
@@ -69,20 +73,35 @@ function Flag({ flag }: { flag: TrackFlag }) {
       data-state={flag.state}
       href={flag.href}
     >
-      <span aria-hidden="true" className={styles.flagMark} />
-      <span aria-hidden="true" className={styles.flagIcon}>
-        {flagStateIcons[flag.state]}
-      </span>
-      <span className={styles.flagBody}>
-        <span className={styles.flagDate}>{flag.dateLabel}</span>
-        <strong>
-          <span className="nivaa-sr-only">{flagKindLabels[flag.kind]}: </span>
-          {flag.title}
-        </strong>
-        {flag.detail ? <small>{flag.detail}</small> : null}
-        <small>{stateLabels[flag.state]}</small>
-      </span>
+      <Pennant kind={flag.kind} />
+      <span className={styles.flagDate}>{flag.dateLabel}</span>
+      <strong className={styles.flagTitle}>
+        <span className="nivaa-sr-only">{flagKindLabels[flag.kind]}: </span>
+        {flag.title}
+      </strong>
+      {flag.detail ? (
+        <small className={styles.flagDetail}>{flag.detail}</small>
+      ) : null}
+      <small className={styles.flagState}>{stateLabels[flag.state]}</small>
     </Link>
+  );
+}
+
+/** Ett flagg på tidsaksen: loddrett stilk fra linjen ned til vimpelen. */
+function PlacedFlag({ flag }: { flag: TrackFlag }) {
+  return (
+    <li
+      className={styles.placed}
+      style={
+        {
+          "--at": flag.position,
+          "--lane": flag.lane,
+        } as React.CSSProperties
+      }
+    >
+      <span aria-hidden="true" className={styles.stick} />
+      <Flag flag={flag} />
+    </li>
   );
 }
 
@@ -96,6 +115,14 @@ export function StudyTrack({
   track,
 }: Readonly<{ headingId: string; track: StudyTrackView }>) {
   const flagsBefore = track.flags.filter((flag) => flag.afterNodeIndex === -1);
+  const rows = track.flags.reduce(
+    (most, flag) => Math.max(most, flag.lane + 1),
+    0,
+  );
+  const kinds = (["deadline", "practice", "milestone"] as const).filter(
+    (kind) =>
+      [...track.flags, ...track.undated].some((flag) => flag.kind === kind),
+  );
 
   return (
     <div className={styles.track}>
@@ -119,15 +146,17 @@ export function StudyTrack({
         role="region"
         tabIndex={0}
       >
-        <ol aria-labelledby={headingId} className={styles.rail}>
+        <ol
+          aria-labelledby={headingId}
+          className={styles.rail}
+          style={{ "--rows": rows } as React.CSSProperties}
+        >
           {flagsBefore.length > 0 ? (
             <li className={styles.column} data-lead="true">
               <span aria-hidden="true" className={styles.railLine} />
               <ul className={styles.flags}>
                 {flagsBefore.map((flag) => (
-                  <li key={flag.id}>
-                    <Flag flag={flag} />
-                  </li>
+                  <PlacedFlag flag={flag} key={flag.id} />
                 ))}
               </ul>
             </li>
@@ -167,9 +196,7 @@ export function StudyTrack({
                 {flags.length > 0 ? (
                   <ul className={styles.flags}>
                     {flags.map((flag) => (
-                      <li key={flag.id}>
-                        <Flag flag={flag} />
-                      </li>
+                      <PlacedFlag flag={flag} key={flag.id} />
                     ))}
                   </ul>
                 ) : null}
@@ -178,6 +205,17 @@ export function StudyTrack({
           })}
         </ol>
       </div>
+
+      {kinds.length > 0 ? (
+        <ul aria-label="Fargene på flaggene" className={styles.legend}>
+          {kinds.map((kind) => (
+            <li key={kind}>
+              <Pennant kind={kind} />
+              {flagKindLabels[kind]}
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {track.undated.length > 0 ? (
         <div className={styles.undated}>

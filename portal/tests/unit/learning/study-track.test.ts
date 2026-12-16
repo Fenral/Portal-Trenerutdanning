@@ -65,6 +65,31 @@ describe("buildStudyTrack", () => {
     expect(track.flags[0].afterNodeIndex).toBe(0);
   });
 
+  it("plasserer flagg etter dato mellom samlingene, og på egne rader", () => {
+    const flag = (id: string, date: string) => ({
+      id,
+      title: id,
+      kind: "deadline" as const,
+      date: new Date(date),
+      href: `/student/assignments/${id}`,
+      state: "upcoming" as const,
+    });
+    const track = buildStudyTrack({
+      sessions,
+      requirements: [
+        flag("tidlig", "2026-02-20T22:00:00Z"),
+        flag("midt", "2026-06-28T22:00:00Z"),
+      ],
+      now,
+    });
+
+    // Rett etter samlingen holdes flagget unna teksten under noden.
+    expect(track.flags[0].position).toBe(0.3);
+    expect(track.flags[1].position).toBeCloseTo(0.5, 1);
+    // Samme mellomrom: hver sin rad.
+    expect(track.flags.map((item) => item.lane)).toEqual([0, 1]);
+  });
+
   it("plasserer et krav før første samling utenfor linjen", () => {
     const track = buildStudyTrack({
       sessions,
