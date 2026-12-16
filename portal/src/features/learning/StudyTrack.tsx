@@ -82,7 +82,11 @@ function Flag({ flag }: { flag: TrackFlag }) {
       {flag.detail ? (
         <small className={styles.flagDetail}>{flag.detail}</small>
       ) : null}
-      <small className={styles.flagState}>{stateLabels[flag.state]}</small>
+      {/* Sivert ba 16.12.2026 om at «Forfalt» ikke vises; fristen står
+          allerede som dato på flagget. */}
+      {flag.state === "overdue" ? null : (
+        <small className={styles.flagState}>{stateLabels[flag.state]}</small>
+      )}
     </Link>
   );
 }
