@@ -81,8 +81,21 @@ export function activityHref(
     activity.activityType === "practice" &&
     activity.access.state === "open"
   ) {
-    return "/student/practice";
+    return practiceHref(learningPath.courseRunId);
   }
 
   return `/student/courses/${learningPath.courseRunId}/activities/${activity.id}`;
+}
+
+/** Praksissiden for kurset, eventuelt rett til ett krav eller én del. */
+export function practiceHref(courseRunId: string, anchor?: string): string {
+  const base = `/student/practice?kurs=${encodeURIComponent(courseRunId)}`;
+  return anchor ? `${base}#${anchor}` : base;
+}
+
+/** Ankeret på praksissiden for en hake i læringsløpet. */
+export function practiceTickAnchor(tickId: string): string {
+  if (tickId === "total") return "teller";
+  if (tickId.startsWith("velg-")) return "valgfrie";
+  return `krav-${tickId}`;
 }

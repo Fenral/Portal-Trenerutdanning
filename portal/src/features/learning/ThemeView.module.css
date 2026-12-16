@@ -232,3 +232,38 @@
     margin-left: -0.875rem;
   }
 }
+
+/* Arbeidskravene i praksis i klubb: én hake per krav. */
+.subTicks {
+  display: grid;
+  gap: 0.25rem;
+  margin: var(--nivaa-space-tight) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subTicks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--nivaa-space-tight);
+  min-height: 2.75rem;
+}
+
+.subTicks a {
+  color: var(--nivaa-on-surface);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.subKind {
+  margin-right: 0.375rem;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.subNote {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { loadPracticeRequirementQueue } from "@/features/practice/plan-data";
 import { loadTeacherPracticeQueue } from "@/features/practice/teacher-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -34,7 +35,10 @@ function formatDuration(minutes: number): string {
 
 export default async function TeacherPracticeQueuePage() {
   const client = await createSupabaseServerClient();
-  const practiceQueue = await loadTeacherPracticeQueue(client);
+  const [practiceQueue, requirementQueue] = await Promise.all([
+    loadTeacherPracticeQueue(client),
+    loadPracticeRequirementQueue(client),
+  ]);
   // LÆR-02 gjelder begge sider: telleren skal telle det læreren faktisk kan
   // gjøre noe med. Rader som venter på studenten hører ikke hjemme i tallet.
   const awaitingTeacher = practiceQueue.filter(
@@ -70,6 +74,50 @@ export default async function TeacherPracticeQueuePage() {
           </span>
         </div>
       </header>
+
+      {/* Praksis i klubb (Trener 1 og 2): hvert arbeidskrav godkjennes for seg
+          og gir hake i deltakerens læringsløp. */}
+      <section className={styles.queue} aria-labelledby="krav-tittel">
+        <h2 className={styles.queueTitle} id="krav-tittel">
+          Arbeidskrav til godkjenning
+        </h2>
+        {requirementQueue.length === 0 ? (
+          <p className={styles.queueNote}>
+            Ingen arbeidskrav venter. Krav deltakerne sender inn vises her.
+          </p>
+        ) : (
+          <ol>
+            {requirementQueue.map((item, index) => (
+              <li key={`${item.enrollmentId}-${item.requirementId}`}>
+                <Link
+                  href={`/teacher/practice/krav/${item.enrollmentId}/${item.activityId}#krav-${item.requirementId}`}
+                >
+                  <span className={styles.index} aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className={styles.student}>
+                    <strong>{item.studentName}</strong>
+                    <small>{item.courseTitle}</small>
+                  </span>
+                  <span className={styles.assignment}>
+                    <strong>{item.requirementTitle}</strong>
+                    <small>Arbeidskrav i praksis i klubb</small>
+                  </span>
+                  <span className={styles.status}>
+                    <Status tone="info">Venter på deg</Status>
+                  </span>
+                  <time dateTime={item.submittedAt}>
+                    {dateFormatter.format(new Date(item.submittedAt))}
+                  </time>
+                  <span aria-hidden="true" className={styles.arrow}>
+                    →
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
 
       <section className={styles.queue} aria-label="Praksis til oppfølging">
         {awaitingTeacher.length === 0 ? (

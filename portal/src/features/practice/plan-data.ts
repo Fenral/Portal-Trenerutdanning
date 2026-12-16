@@ -1,0 +1,219 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+
+import type { PracticePlan } from "./plan-model";
+
+const DatabaseId = z
+  .string()
+  .trim()
+  .regex(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
+
+const RequirementStatus = z.enum([
+  "submitted",
+  "approved",
+  "revision_required",
+]);
+
+const PracticePlanSchema = z.object({
+  activityId: DatabaseId,
+  activityTitle: z.string(),
+  enrollmentId: DatabaseId,
+  courseRunId: DatabaseId,
+  studentName: z.string().nullable(),
+  requiredMinutes: z.number().int().positive(),
+  electivesRequired: z.number().int().nonnegative(),
+  deadlineOn: z.string().nullable(),
+  nextReviewOn: z.string().nullable(),
+  targetGroups: z.array(z.string()),
+  submissionStatus: z
+    .enum([
+      "submitted",
+      "approved_manual",
+      "approved_auto",
+      "revision_required",
+    ])
+    .nullable(),
+  supervisor: z
+    .object({
+      fullName: z.string(),
+      roleTitle: z.string().nullable(),
+      clubName: z.string().nullable(),
+      email: z.string().nullable(),
+    })
+    .nullable(),
+  requirements: z.array(
+    z.object({
+      id: DatabaseId,
+      kind: z.enum(["mandatory", "elective"]),
+      title: z.string(),
+      description: z.string(),
+      minMinutes: z.number().int().positive().nullable(),
+      maxPlanningPercent: z.number().int().min(0).max(100),
+      chosen: z.boolean(),
+      status: RequirementStatus.nullable(),
+      statusNote: z.string().nullable(),
+      statusAt: z.string().nullable(),
+      submittedNote: z.string().nullable(),
+      deliveryMinutes: z.number().int().nonnegative(),
+      planningMinutes: z.number().int().nonnegative(),
+      entryCount: z.number().int().nonnegative(),
+    }),
+  ),
+  entries: z.array(
+    z.object({
+      id: DatabaseId,
+      occurredOn: z.string(),
+      minutes: z.number().int().positive(),
+      category: z.enum(["delivery", "planning"]),
+      theme: z.string(),
+      targetGroup: z.string().nullable(),
+      requirementId: DatabaseId.nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+
+function parsePlan(data: unknown): PracticePlan {
+  const parsed = PracticePlanSchema.safeParse(data);
+  if (!parsed.success) throw new Error("PRACTICE_PLAN_PAYLOAD_INVALID");
+  return parsed.data;
+}
+
+export async function loadPracticePlan(
+  client: SupabaseClient,
+  activityId: string,
+): Promise<PracticePlan> {
+  const id = DatabaseId.parse(activityId);
+  const { data, error } = await client.rpc("get_practice_plan", {
+    target_activity_id: id,
+  });
+  if (error) throw new Error(`PRACTICE_PLAN_LOAD_FAILED:${error.message}`);
+  return parsePlan(data);
+}
+
+export async function loadPracticePlanForStaff(
+  client: SupabaseClient,
+  enrollmentId: string,
+  activityId: string,
+): Promise<PracticePlan> {
+  const { data, error } = await client.rpc("get_practice_plan_for_staff", {
+    target_enrollment_id: DatabaseId.parse(enrollmentId),
+    target_activity_id: DatabaseId.parse(activityId),
+  });
+  if (error) throw new Error(`PRACTICE_PLAN_LOAD_FAILED:${error.message}`);
+  return parsePlan(data);
+}
+
+const QueueSchema = z.array(
+  z.object({
+    enrollmentId: DatabaseId,
+    activityId: DatabaseId,
+    requirementId: DatabaseId,
+    requirementTitle: z.string(),
+    studentName: z.string(),
+    courseTitle: z.string(),
+    submittedAt: z.string(),
+  }),
+);
+
+export type PracticeRequirementQueueItem = z.infer<typeof QueueSchema>[number];
+
+export async function loadPracticeRequirementQueue(
+  client: SupabaseClient,
+): Promise<readonly PracticeRequirementQueueItem[]> {
+  const { data, error } = await client.rpc("list_practice_requirement_queue");
+  if (error) throw new Error(`PRACTICE_QUEUE_LOAD_FAILED:${error.message}`);
+  const parsed = QueueSchema.safeParse(data);
+  if (!parsed.success) throw new Error("PRACTICE_QUEUE_PAYLOAD_INVALID");
+  return parsed.data;
+}
+
+const SessionInputSchema = z.object({
+  enrollmentId: DatabaseId,
+  activityId: DatabaseId,
+  occurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  minutes: z
+    .number()
+    .int()
+    .positive()
+    .max(24 * 60),
+  category: z.enum(["delivery", "planning"]),
+  theme: z.string().trim().min(2).max(2000),
+  targetGroup: z.string().trim().min(2).max(80),
+  requirementId: DatabaseId.nullable(),
+  idempotencyKey: DatabaseId,
+});
+
+export type PracticeSessionInput = z.infer<typeof SessionInputSchema>;
+
+export async function logPracticeSession(
+  client: SupabaseClient,
+  input: PracticeSessionInput,
+): Promise<void> {
+  const parsed = SessionInputSchema.safeParse(input);
+  if (!parsed.success) throw new Error("PRACTICE_SESSION_INVALID");
+  const value = parsed.data;
+  const { error } = await client.rpc("log_practice_session", {
+    target_enrollment_id: value.enrollmentId,
+    target_activity_id: value.activityId,
+    target_occurred_on: value.occurredOn,
+    target_minutes: value.minutes,
+    target_category: value.category,
+    target_theme: value.theme,
+    target_group: value.targetGroup,
+    target_requirement_id: value.requirementId,
+    target_idempotency_key: value.idempotencyKey,
+  });
+  if (error) throw new Error(`PRACTICE_SESSION_FAILED:${error.message}`);
+}
+
+const RequirementRef = z.object({
+  enrollmentId: DatabaseId,
+  activityId: DatabaseId,
+  requirementId: DatabaseId,
+});
+
+export async function choosePracticeElective(
+  client: SupabaseClient,
+  input: z.infer<typeof RequirementRef> & Readonly<{ chosen: boolean }>,
+): Promise<void> {
+  const ref = RequirementRef.parse(input);
+  const { error } = await client.rpc("choose_practice_elective", {
+    target_enrollment_id: ref.enrollmentId,
+    target_activity_id: ref.activityId,
+    target_requirement_id: ref.requirementId,
+    target_chosen: input.chosen,
+  });
+  if (error) throw new Error(`PRACTICE_CHOICE_FAILED:${error.message}`);
+}
+
+export async function submitPracticeRequirement(
+  client: SupabaseClient,
+  input: z.infer<typeof RequirementRef> & Readonly<{ note: string }>,
+): Promise<void> {
+  const ref = RequirementRef.parse(input);
+  const { error } = await client.rpc("submit_practice_requirement", {
+    target_enrollment_id: ref.enrollmentId,
+    target_activity_id: ref.activityId,
+    target_requirement_id: ref.requirementId,
+    target_note: input.note.slice(0, 4000),
+  });
+  if (error)
+    throw new Error(`PRACTICE_REQUIREMENT_SUBMIT_FAILED:${error.message}`);
+}
+
+export async function reviewPracticeRequirement(
+  client: SupabaseClient,
+  input: z.infer<typeof RequirementRef> &
+    Readonly<{ action: "approve" | "request_revision"; comment: string }>,
+): Promise<void> {
+  const ref = RequirementRef.parse(input);
+  const { error } = await client.rpc("review_practice_requirement", {
+    target_enrollment_id: ref.enrollmentId,
+    target_activity_id: ref.activityId,
+    target_requirement_id: ref.requirementId,
+    target_action: input.action,
+    target_comment: input.comment.slice(0, 4000),
+  });
+  if (error) throw new Error(`PRACTICE_REVIEW_FAILED:${error.message}`);
+}

@@ -25,6 +25,15 @@ const syntheticAliases: Readonly<Record<string, TestLoginIdentity>> = {
     email: "henrik.aas@nivaa.invalid",
     destination: "/student",
   },
+  // Praksis i klubb med arbeidskrav: Trener 1 (Fana GK) og kurslederen for T2.
+  "student-t1": {
+    email: "marius.kvale@nivaa.invalid",
+    destination: "/student/practice",
+  },
+  "teacher-t2": {
+    email: "lead.t2@nivaa.invalid",
+    destination: "/teacher/practice",
+  },
   "student-emil": {
     email: "emil.berg@nivaa.invalid",
     destination: "/student",

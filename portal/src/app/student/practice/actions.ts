@@ -6,6 +6,11 @@ import { redirect } from "next/navigation";
 import { withCourseScope } from "@/features/courses/my-courses";
 import { addAttestor, removeAttestor } from "@/features/practice/attestor-data";
 import { addPracticeEntry, submitPractice } from "@/features/practice/data";
+import {
+  choosePracticeElective,
+  logPracticeSession,
+  submitPracticeRequirement,
+} from "@/features/practice/plan-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function textValue(formData: FormData, name: string): string {
@@ -92,7 +97,9 @@ export async function submitPracticeAction(formData: FormData): Promise<never> {
     const message = error instanceof Error ? error.message : "";
     const notice = message.includes("PRACTICE_MINUTES_MISSING")
       ? "incomplete"
-      : "submit-error";
+      : message.includes("PRACTICE_REQUIREMENTS_MISSING")
+        ? "requirements-missing"
+        : "submit-error";
     redirect(withNotice(path, notice));
   }
 
@@ -156,4 +163,116 @@ export async function removeAttestorAction(formData: FormData): Promise<never> {
 
   revalidatePath(path);
   redirect(withNotice(path, "attestor-removed"));
+}
+
+function sessionMinutes(formData: FormData): number | null {
+  const hours = integerValue(formData, "hours");
+  const minutePart = integerValue(formData, "minutePart");
+  if (
+    hours === null ||
+    minutePart === null ||
+    hours < 0 ||
+    minutePart < 0 ||
+    minutePart > 59
+  ) {
+    return null;
+  }
+  const total = hours * 60 + minutePart;
+  return total > 0 && total <= 24 * 60 ? total : null;
+}
+
+/** Varsel og anker tilbake til det kravet eller den delen deltakeren sto i. */
+function backTo(formData: FormData, notice: string, anchor: string): never {
+  redirect(`${withNotice(practicePath(formData), notice)}#${anchor}`);
+}
+
+export async function logPracticeSessionAction(
+  formData: FormData,
+): Promise<never> {
+  const minutes = sessionMinutes(formData);
+  if (minutes === null) backTo(formData, "duration", "ny-okt");
+
+  const requirementValue = textValue(formData, "requirementId");
+  const client = await createSupabaseServerClient();
+
+  try {
+    await logPracticeSession(client, {
+      enrollmentId: textValue(formData, "enrollmentId"),
+      activityId: textValue(formData, "activityId"),
+      occurredOn: textValue(formData, "occurredOn"),
+      minutes,
+      category:
+        textValue(formData, "category") === "planning"
+          ? "planning"
+          : "delivery",
+      theme: textValue(formData, "theme"),
+      targetGroup: textValue(formData, "targetGroup"),
+      requirementId: requirementValue === "" ? null : requirementValue,
+      idempotencyKey: textValue(formData, "idempotencyKey"),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const notice = message.includes("PRACTICE_ENTRY_DATE_INVALID")
+      ? "date"
+      : message.includes("PRACTICE_REQUIREMENT_LOCKED")
+        ? "requirement-locked"
+        : message.includes("PRACTICE_ELECTIVE_NOT_CHOSEN")
+          ? "elective-not-chosen"
+          : message.includes("PRACTICE_SESSION_INVALID")
+            ? "session-invalid"
+            : "entry-error";
+    backTo(formData, notice, "ny-okt");
+  }
+
+  revalidatePath("/student", "layout");
+  backTo(formData, "session-added", "okter");
+}
+
+export async function chooseElectiveAction(formData: FormData): Promise<never> {
+  const requirementId = textValue(formData, "requirementId");
+  const chosen = textValue(formData, "chosen") === "true";
+  const client = await createSupabaseServerClient();
+
+  try {
+    await choosePracticeElective(client, {
+      enrollmentId: textValue(formData, "enrollmentId"),
+      activityId: textValue(formData, "activityId"),
+      requirementId,
+      chosen,
+    });
+  } catch {
+    backTo(formData, "choice-error", "valgfrie");
+  }
+
+  revalidatePath("/student", "layout");
+  backTo(formData, chosen ? "elective-chosen" : "elective-removed", "valgfrie");
+}
+
+export async function submitRequirementAction(
+  formData: FormData,
+): Promise<never> {
+  const requirementId = textValue(formData, "requirementId");
+  const client = await createSupabaseServerClient();
+
+  try {
+    await submitPracticeRequirement(client, {
+      enrollmentId: textValue(formData, "enrollmentId"),
+      activityId: textValue(formData, "activityId"),
+      requirementId,
+      note: textValue(formData, "note"),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    backTo(
+      formData,
+      message.includes("MINUTES_MISSING")
+        ? "requirement-minutes"
+        : "requirement-error",
+      `krav-${requirementId}`,
+    );
+  }
+
+  revalidatePath("/student", "layout");
+  revalidatePath("/teacher", "layout");
+  backTo(formData, "requirement-submitted", `krav-${requirementId}`);
 }

@@ -8,6 +8,8 @@ import {
   lockReason,
   moduleDone,
   opensExternally,
+  practiceHref,
+  practiceTickAnchor,
   themeHref,
 } from "./activity-links";
 import { BackIcon, ChevronIcon, ExternalIcon } from "./icons";
@@ -161,6 +163,34 @@ export function ThemeView({
                   </p>
                 ) : null}
                 <Objectives activity={activity} />
+                {activity.practiceRequirements?.length ? (
+                  <ul
+                    aria-label={`Krav i ${activity.title}`}
+                    className={styles.subTicks}
+                  >
+                    {activity.practiceRequirements.map((tick) => (
+                      <li key={tick.id}>
+                        <Tick done={tick.done} />
+                        <Link
+                          href={practiceHref(
+                            learningPath.courseRunId,
+                            practiceTickAnchor(tick.id),
+                          )}
+                        >
+                          {tick.kind === "mandatory" ? (
+                            <span className={styles.subKind}>Obligatorisk</span>
+                          ) : tick.kind === "elective" ? (
+                            <span className={styles.subKind}>Valgt</span>
+                          ) : null}
+                          {tick.title}
+                        </Link>
+                        {tick.note ? (
+                          <span className={styles.subNote}>{tick.note}</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
               <div className={styles.actions}>
                 {external ? (

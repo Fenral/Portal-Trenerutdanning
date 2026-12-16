@@ -12,6 +12,13 @@ import {
   type StudentSubmissionState,
 } from "./submission-state";
 import { calculateProgress } from "./progress";
+import { loadPracticePlan } from "@/features/practice/plan-data";
+import {
+  formatHours,
+  requirementState,
+  requirementStateLabels,
+  summarizePlan,
+} from "@/features/practice/plan-model";
 
 type EnrollmentRow = Readonly<{
   id: string;
@@ -125,6 +132,19 @@ export type StudentLearningActivity = Readonly<{
   /** Satt når arbeid er levert og ikke ferdig vurdert. */
   submissionState: StudentSubmissionState | null;
   sortOrder: number;
+  /**
+   * Arbeidskravene i praksis i klubb (Trener 1 og 2): én hake per krav i
+   * læringsløpet. Tom eller utelatt for praksis uten krav.
+   */
+  practiceRequirements?: readonly PracticeRequirementTick[];
+}>;
+
+export type PracticeRequirementTick = Readonly<{
+  id: string;
+  title: string;
+  kind: "mandatory" | "elective" | "total";
+  done: boolean;
+  note: string | null;
 }>;
 
 export type StudentLearningModule = Readonly<{
@@ -350,6 +370,62 @@ export async function loadStudentLearningPath(
     }),
   );
 
+  // Praksis i klubb: kravene vises som egne haker under praksisen.
+  const practiceTicks = new Map<string, readonly PracticeRequirementTick[]>();
+  await Promise.all(
+    activities
+      .filter((activity) => activity.activity_type === "practice")
+      .map(async (activity) => {
+        try {
+          const plan = await loadPracticePlan(client, activity.id);
+          if (plan.requirements.length === 0) return;
+          const summary = summarizePlan(plan);
+          const ticks: PracticeRequirementTick[] = plan.requirements
+            .filter((requirement) => requirement.chosen)
+            .map((requirement) => {
+              const state = requirementState(requirement);
+              return {
+                id: requirement.id,
+                title: requirement.title,
+                kind: requirement.kind,
+                done: state === "approved",
+                note:
+                  state === "approved" || state === "not_started"
+                    ? null
+                    : requirementStateLabels[state],
+              };
+            });
+          const electivesMissing = Math.max(
+            0,
+            plan.electivesRequired -
+              plan.requirements.filter(
+                (requirement) =>
+                  requirement.kind === "elective" && requirement.chosen,
+              ).length,
+          );
+          for (let index = 0; index < electivesMissing; index += 1) {
+            ticks.push({
+              id: `velg-${index}`,
+              title: "Valgfritt krav, ikke valgt ennå",
+              kind: "elective",
+              done: false,
+              note: null,
+            });
+          }
+          ticks.push({
+            id: "total",
+            title: `${formatHours(plan.requiredMinutes)} timer totalt`,
+            kind: "total",
+            done: summary.remainingMinutes === 0,
+            note: `${formatHours(summary.totalMinutes)} t ført`,
+          });
+          practiceTicks.set(activity.id, ticks);
+        } catch {
+          // Uten plan vises praksisen som én aktivitet, som før.
+        }
+      }),
+  );
+
   const moduleViews: StudentLearningModule[] = modules.map((module) => {
     const moduleActivities = activities
       .filter((activity) => activity.module_id === module.id)
@@ -377,6 +453,7 @@ export async function loadStudentLearningPath(
         access: getActivityAccess(activity.id, completedIds, prerequisites),
         submissionState: submissionStatusByActivity.get(activity.id) ?? null,
         sortOrder: activity.sort_order,
+        practiceRequirements: practiceTicks.get(activity.id),
       }));
     const requiredActivities = moduleActivities.filter(
       (activity) => activity.required,

@@ -4,7 +4,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { clampPercentage } from "@/components/ui/Progress";
-import { COURSE_SCOPE_PARAM } from "@/features/courses/my-courses";
+import { COURSE_SCOPE_PARAM, osloIsoDate } from "@/features/courses/my-courses";
+import { loadPracticePlan } from "@/features/practice/plan-data";
+import type { PracticePlan } from "@/features/practice/plan-model";
+import { PracticePlanView } from "@/features/practice/PracticePlanView";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { loadAttestorsByEntry } from "@/features/practice/attestor-data";
 import { loadStudentPractice } from "@/features/practice/data";
@@ -25,6 +28,7 @@ export const dynamic = "force-dynamic";
 type PageProps = Readonly<{
   searchParams: Promise<{
     notice?: string;
+    krav?: string;
     [COURSE_SCOPE_PARAM]?: string;
   }>;
 }>;
@@ -103,6 +107,26 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
           </div>
         </header>
       </main>
+    );
+  }
+
+  // Praksis med arbeidskrav (Trener 1 og 2) har egen side. Løp uten krav
+  // (som Trener 3) beholder den enkle timelisten under.
+  let plan: PracticePlan | null = null;
+  try {
+    plan = await loadPracticePlan(client, activity.id);
+  } catch {
+    plan = null;
+  }
+  if (plan && plan.requirements.length > 0) {
+    return (
+      <PracticePlanView
+        courseTitle={learningPath.courseTitle}
+        notice={query.notice}
+        plan={plan}
+        preselectRequirementId={query.krav}
+        today={osloIsoDate(new Date())}
+      />
     );
   }
 
