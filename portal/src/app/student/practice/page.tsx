@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { clampPercentage } from "@/components/ui/Progress";
@@ -71,7 +72,39 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
   const activity = learningPath?.activities.find(
     (candidate) => candidate.activityType === "practice",
   );
-  if (!learningPath || !activity) notFound();
+  if (!learningPath) notFound();
+
+  // Kurset finnes og deltakeren er påmeldt, men løpet har ingen praksislogg
+  // (som Trener 2 · 2026). «Ingen tilgang» ville vært feil beskjed.
+  if (!activity) {
+    const scope = query[COURSE_SCOPE_PARAM];
+    return (
+      <main className={styles.page} id="main-content" tabIndex={-1}>
+        <header className={styles.hero}>
+          <div>
+            <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
+            <h1>Praksis</h1>
+            <p>
+              Dette kurset har ingen praksislogg med timer. Praksisen leveres
+              som et arbeidskrav under Innleveringer.
+            </p>
+            <p>
+              <Link
+                className="nivaa-button nivaa-button--primary"
+                href={
+                  scope
+                    ? `/student/assignments?${COURSE_SCOPE_PARAM}=${encodeURIComponent(scope)}`
+                    : "/student/assignments"
+                }
+              >
+                Til Innleveringer
+              </Link>
+            </p>
+          </div>
+        </header>
+      </main>
+    );
+  }
 
   let practice;
   try {
