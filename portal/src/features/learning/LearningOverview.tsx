@@ -8,6 +8,7 @@ import {
 import { clampPercentage } from "@/components/ui/Progress";
 
 import { PensumLink } from "./PensumLink";
+import { SessionRoute, hasSessionRoute } from "./SessionRoute";
 import { StudyTrack } from "./StudyTrack";
 import { Tick } from "./Tick";
 import {
@@ -243,34 +244,40 @@ export function LearningOverview({
         </section>
       )}
 
-      <section className={styles.themes} aria-labelledby="themes-title">
-        <h2 id="themes-title">Temaer</h2>
-        <ol className={styles.themeList}>
-          {learningPath.modules.map((module) => {
-            const done = moduleDone(module);
-            return (
-              <li key={module.id}>
-                <Link
-                  className={styles.theme}
-                  href={themeHref(learningPath.courseRunId, module.id)}
-                >
-                  <Tick done={done} />
-                  <span className={styles.themeCopy}>
-                    <strong>{module.title}</strong>
-                    {module.description ? (
-                      <span>{module.description}</span>
-                    ) : null}
-                  </span>
-                  <span className={styles.themeCount}>
-                    {module.completedCount} av {module.totalCount}
-                  </span>
-                  <ChevronIcon className={styles.chevron} />
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+      {/* Løp der temaene er knyttet til samlinger vises som en rute fram til
+          hver samling; andre løp som en ren temaliste. */}
+      {hasSessionRoute(learningPath) ? (
+        <SessionRoute learningPath={learningPath} schedule={schedule} />
+      ) : (
+        <section className={styles.themes} aria-labelledby="themes-title">
+          <h2 id="themes-title">Temaer</h2>
+          <ol className={styles.themeList}>
+            {learningPath.modules.map((module) => {
+              const done = moduleDone(module);
+              return (
+                <li key={module.id}>
+                  <Link
+                    className={styles.theme}
+                    href={themeHref(learningPath.courseRunId, module.id)}
+                  >
+                    <Tick done={done} />
+                    <span className={styles.themeCopy}>
+                      <strong>{module.title}</strong>
+                      {module.description ? (
+                        <span>{module.description}</span>
+                      ) : null}
+                    </span>
+                    <span className={styles.themeCount}>
+                      {module.completedCount} av {module.totalCount}
+                    </span>
+                    <ChevronIcon className={styles.chevron} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
     </main>
   );
 }

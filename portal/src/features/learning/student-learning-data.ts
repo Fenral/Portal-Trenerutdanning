@@ -37,6 +37,7 @@ type ModuleRow = Readonly<{
   title: string;
   description: string | null;
   sort_order: number;
+  before_session_number: number | null;
 }>;
 
 type ActivityRow = Readonly<{
@@ -131,6 +132,11 @@ export type StudentLearningModule = Readonly<{
   title: string;
   description: string | null;
   sortOrder: number;
+  /**
+   * Temaet skal være lest før denne samlingen (1 = første). Null eller
+   * utelatt betyr at det kan tas når som helst.
+   */
+  beforeSessionNumber?: number | null;
   completedCount: number;
   totalCount: number;
   activities: readonly StudentLearningActivity[];
@@ -242,7 +248,9 @@ export async function loadStudentLearningPath(
   ] = await Promise.all([
     client
       .from("modules")
-      .select("id,learning_path_id,title,description,sort_order")
+      .select(
+        "id,learning_path_id,title,description,sort_order,before_session_number",
+      )
       .eq("learning_path_id", path.id)
       .order("sort_order"),
     client
@@ -379,6 +387,7 @@ export async function loadStudentLearningPath(
       title: module.title,
       description: module.description,
       sortOrder: module.sort_order,
+      beforeSessionNumber: module.before_session_number,
       completedCount: requiredActivities.filter(
         (activity) => activity.completed,
       ).length,

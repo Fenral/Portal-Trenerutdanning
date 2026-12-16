@@ -16,45 +16,9 @@ import type {
   StudentLearningModule,
   StudentLearningPathView,
 } from "./student-learning-data";
+import { itemDone, itemLocked, itemsFor } from "./theme-items";
 
 import styles from "./ThemeView.module.css";
-
-/** Det deltakeren ser på én rad: et pensumtema, eller en annen aktivitet. */
-type Item =
-  | Readonly<{
-      kind: "topic";
-      pensum: StudentLearningActivity;
-      quiz: StudentLearningActivity;
-    }>
-  | Readonly<{ kind: "activity"; activity: StudentLearningActivity }>;
-
-function itemsFor(module: StudentLearningModule): Item[] {
-  const items: Item[] = [];
-  for (const activity of module.activities) {
-    // Kontrollspørsmålene vises sammen med pensumet de hører til.
-    if (activity.pensumActivityId) continue;
-    const quiz = module.activities.find(
-      (candidate) => candidate.pensumActivityId === activity.id,
-    );
-    items.push(
-      quiz
-        ? { kind: "topic", pensum: activity, quiz }
-        : { kind: "activity", activity },
-    );
-  }
-  return items;
-}
-
-function itemDone(item: Item): boolean {
-  return item.kind === "topic" ? item.quiz.completed : item.activity.completed;
-}
-
-function itemLocked(item: Item): boolean {
-  return item.kind === "topic"
-    ? item.pensum.access.state === "locked" ||
-        item.quiz.access.state === "locked"
-    : item.activity.access.state === "locked";
-}
 
 function Objectives({
   activity,

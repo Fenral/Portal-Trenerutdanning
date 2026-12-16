@@ -1,0 +1,156 @@
+/* Samlingsruta: temaene ordnet etter samlingene. Venstre spalte er ruta fram
+   til hver samling, høyre spalte det som ikke er bundet til en samling. */
+.route {
+  display: grid;
+  align-items: start;
+  margin-top: var(--nivaa-space-spacious);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.main,
+.side {
+  display: grid;
+  gap: var(--nivaa-space-default);
+}
+
+.leg {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+}
+
+.group {
+  overflow: hidden;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  background: var(--nivaa-surface-subtle);
+  gap: var(--nivaa-space-default);
+}
+
+.groupHead h3 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-body);
+  font-weight: 750;
+  letter-spacing: -0.005em;
+}
+
+.groupHead h3 span {
+  color: var(--nivaa-text-muted);
+  font-weight: 550;
+}
+
+.count {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.row {
+  display: grid;
+  align-items: center;
+  min-height: 3rem;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
+  color: var(--nivaa-on-surface);
+  gap: var(--nivaa-space-compact);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  text-decoration: none;
+  transition: background-color var(--nivaa-transition-fast);
+}
+
+.row:hover {
+  background: var(--nivaa-canvas);
+}
+
+.row:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
+}
+
+.rowTitle {
+  font-weight: 650;
+}
+
+.rowMeta {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--nivaa-border-control);
+  transition: color var(--nivaa-transition-fast);
+}
+
+.row:hover .chevron {
+  color: var(--nivaa-primary);
+}
+
+/* Samlingen er holdeplassen ruta går mot: mørk flate, ikke en lenke. */
+.session {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-sidebar);
+  color: var(--nivaa-on-sidebar);
+  gap: var(--nivaa-space-compact);
+}
+
+.sessionNumber {
+  display: inline-grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--nivaa-on-sidebar);
+  color: var(--nivaa-sidebar);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 800;
+  place-items: center;
+}
+
+.sessionCopy {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--nivaa-space-compact);
+}
+
+.sessionCopy strong {
+  font-weight: 750;
+}
+
+.sessionCopy span {
+  color: var(--nivaa-on-sidebar-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+@media (max-width: 52rem) {
+  .route {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

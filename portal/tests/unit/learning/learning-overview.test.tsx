@@ -171,3 +171,60 @@ describe("LearningOverview – STU-02", () => {
     expect(screen.queryByText(/^Frist /)).toBeNull();
   });
 });
+
+describe("LearningOverview – samlingsruta", () => {
+  function routedPath(): StudentLearningPathView {
+    const base = learningPath();
+    return {
+      ...base,
+      modules: [{ ...base.modules[0], beforeSessionNumber: 1 }],
+    };
+  }
+
+  function routedSchedule(): CourseScheduleView {
+    return {
+      ...schedule("12. des."),
+      sessions: [
+        {
+          id: "s1",
+          title: "Samling 1",
+          dateLabel: "20. mars",
+          scheduleLabel: "fre 20. mars · 13:00–18:00",
+          locationText: "Elverum",
+          isYouthDrive: false,
+        },
+      ],
+    };
+  }
+
+  it("ordner temaene etter samlingen de skal være lest før", () => {
+    render(
+      <LearningOverview
+        learningPath={routedPath()}
+        schedule={routedSchedule()}
+      />,
+    );
+
+    const group = screen.getByRole("region", {
+      name: /Før samling 1/,
+    });
+    const row = within(group).getByRole("link", { name: /Praksisrapport/ });
+    expect(row.getAttribute("href")).toBe(
+      "/student/courses/run-1/temaer/mod-1#del-a2",
+    );
+    expect(within(row).getByText("Frist 12. des.")).toBeTruthy();
+    expect(screen.getByText("20. mars · Elverum")).toBeTruthy();
+  });
+
+  it("viser temalisten når ingen temaer er knyttet til en samling", () => {
+    render(
+      <LearningOverview
+        learningPath={learningPath()}
+        schedule={routedSchedule()}
+      />,
+    );
+
+    expect(screen.queryByText(/^Før samling/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Temaer" })).toBeTruthy();
+  });
+});
