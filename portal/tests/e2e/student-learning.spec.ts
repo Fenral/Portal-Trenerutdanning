@@ -8,27 +8,31 @@ test("student sees one next action and an exact reason for a locked test", async
   await page.goto("/test-login?as=student");
 
   await expect(page).toHaveURL(/\/student$/);
+  const themes = page.getByRole("region", { name: "Temaer" });
+  await expect(themes).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Fortsett der du slapp" }),
-  ).toBeVisible();
-  await expect(page.getByText("40 %", { exact: true })).toBeVisible();
+    page.getByRole("progressbar", { name: "Total progresjon i læringsløpet" }),
+  ).toHaveAttribute("aria-valuenow", "40");
   await expect(
     page.getByRole("link", {
       name: "Fortsett aktiviteten: Ballfluktslover og balltreff",
     }),
   ).toBeVisible();
+  // Ferdige temaer har haken; den leses opp som «Fullført».
   await expect(
-    page
-      .getByRole("navigation", { name: "Moduler" })
-      .getByText("2 av 2", { exact: true }),
+    themes.getByRole("link", { name: /^Fullført / }).first(),
   ).toBeVisible();
 
-  // Låst aktivitet vises nå med tilstand og begrunnelse i selve lenkenavnet.
-  await page
-    .getByRole("link", {
-      name: "Kunnskapsprøve Kunnskapsprøve · Fullfør Ballfluktslover og balltreff først Låst",
-    })
-    .click();
+  // Temaene ligger først; den låste prøven finnes inne i sitt tema, med
+  // begrunnelsen ved siden av.
+  await themes.getByRole("link", { name: /Avslutning/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Avslutning" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Fullfør Ballfluktslover og balltreff først"),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Åpne: Kunnskapsprøve" }).click();
   await expect(
     page.getByRole("heading", { name: "Kunnskapsprøve" }),
   ).toBeVisible();
@@ -48,9 +52,7 @@ test("learning path and lesson stay usable on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/test-login?as=student");
 
-  await expect(
-    page.getByRole("heading", { name: "Fortsett der du slapp" }),
-  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Temaer" })).toBeVisible();
   await page
     .getByRole("link", {
       name: "Fortsett aktiviteten: Ballfluktslover og balltreff",

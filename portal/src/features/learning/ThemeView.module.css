@@ -140,6 +140,12 @@
   white-space: nowrap;
 }
 
+/* Hovedknappen har fast bredde, så «Åpne pensum» står i samme kolonne på
+   alle rader. */
+.actions > :last-child {
+  min-width: 9.5rem;
+}
+
 .buttonIcon {
   width: 1rem;
   height: 1rem;
@@ -211,5 +217,18 @@
   .actions {
     flex-wrap: wrap;
     grid-column: 2;
+  }
+
+  .actions :global(.nivaa-button) {
+    padding-inline: 0.875rem;
+  }
+
+  .actions > :last-child {
+    min-width: 0;
+  }
+
+  /* Den stille lenken står først; teksten skal flukte med beskrivelsen. */
+  .actions > :global(.nivaa-button--quiet):first-child {
+    margin-left: -0.875rem;
   }
 }

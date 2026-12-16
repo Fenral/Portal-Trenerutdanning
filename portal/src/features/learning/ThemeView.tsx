@@ -110,7 +110,7 @@ export function ThemeView({
           {module.description ? <p>{module.description}</p> : null}
         </div>
         <p className={styles.count}>
-          <Tick done={moduleDone(module)} label="" />
+          {moduleDone(module) ? <Tick done label="" /> : null}
           <span>
             <strong>{module.completedCount}</strong> av {module.totalCount}{" "}
             fullført

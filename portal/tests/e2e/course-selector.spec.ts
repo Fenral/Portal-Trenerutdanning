@@ -108,9 +108,7 @@ test("B2: student med ett aktivt kurs går rett inn og finner «Mine kurs» i me
   await page.goto("/test-login?as=student");
 
   await expect(page).toHaveURL(/\/student$/);
-  await expect(
-    page.getByRole("heading", { name: "Fortsett der du slapp" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Temaer" })).toBeVisible();
 
   await page
     .getByRole("navigation")

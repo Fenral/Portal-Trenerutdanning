@@ -39,7 +39,7 @@ test("a draft stays private until the editor publishes it to the course", async 
   await studentPage.goto("/test-login?as=student");
   await expect(studentPage).toHaveURL(/\/student$/);
   await expect(
-    studentPage.getByRole("heading", { name: "Tilgangen er aktivert" }),
+    studentPage.getByRole("heading", { name: "Temaer" }),
   ).toBeVisible();
   await expect(studentPage.getByText(privateHeading)).toHaveCount(0);
   await studentPage
