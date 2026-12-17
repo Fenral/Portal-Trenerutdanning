@@ -8,6 +8,11 @@ test("student sees one next action and an exact reason for a locked test", async
   await page.goto("/test-login?as=student");
 
   await expect(page).toHaveURL(/\/student$/);
+  // Hjem er et dashbord; temalista og totalprogresjonen ligger på Pensum.
+  await page
+    .getByRole("navigation", { name: "Hovedmeny" })
+    .getByRole("link", { name: "Pensum" })
+    .click();
   const themes = page.getByRole("region", { name: "Temaer" });
   await expect(themes).toBeVisible();
   await expect(
@@ -51,6 +56,11 @@ test("student sees one next action and an exact reason for a locked test", async
 test("learning path and lesson stay usable on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/test-login?as=student");
+  // Hjem er et dashbord; temalista og totalprogresjonen ligger på Pensum.
+  await page
+    .getByRole("navigation", { name: "Hovedmeny" })
+    .getByRole("link", { name: "Pensum" })
+    .click();
 
   await expect(page.getByRole("region", { name: "Temaer" })).toBeVisible();
   await page

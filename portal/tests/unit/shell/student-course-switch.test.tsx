@@ -32,6 +32,10 @@ describe("switchCourseHref", () => {
     );
   });
 
+  it("blir på Hjem, som viser valgt kurs", () => {
+    expect(switchCourseHref("/student", "t1")).toBe("/student?kurs=t1");
+  });
+
   it("går til læringsløpet fra sider uten kurskontekst", () => {
     expect(switchCourseHref("/student/courses/t2", "t1")).toBe(
       "/student/courses/t1",
