@@ -1,0 +1,271 @@
+/* Hjem for deltakeren: tett dashbord. Fire kort i et rutenett, nøkkeltall på
+   én rad over. Sivert ønsker tette, kompakte flater framfor store kort. */
+.page {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding: var(--nivaa-space-spacious) clamp(1rem, 4vw, 2rem)
+    var(--nivaa-space-page);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--nivaa-space-default);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, var(--nivaa-font-size-h1));
+}
+
+.eyebrow {
+  composes: nivaa-eyebrow from global;
+  margin: 0 0 var(--nivaa-space-micro);
+}
+
+/* ---- Status i tall ---- */
+.stats {
+  display: grid;
+  margin: var(--nivaa-space-comfortable) 0 0;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.stats > div {
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+}
+
+.stats > div + div {
+  border-left: 1px solid var(--nivaa-border);
+}
+
+.stats dt {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.stats dd {
+  margin: var(--nivaa-space-micro) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats dd strong {
+  color: var(--nivaa-on-surface);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+/* ---- Kortene ---- */
+.grid {
+  display: grid;
+  margin-top: var(--nivaa-space-default);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-compact);
+}
+
+.urgent {
+  border-top: 3px solid var(--nivaa-warning);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nivaa-space-compact);
+}
+
+.cardHead h2 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.cardHead span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.empty {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.list,
+.themes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li + li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  padding: var(--nivaa-space-compact) 0;
+  color: inherit;
+  gap: var(--nivaa-space-default);
+  text-decoration: none;
+}
+
+.row:hover strong {
+  text-decoration: underline;
+}
+
+.rowCopy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.rowCopy small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.rowCopy strong {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.when {
+  display: grid;
+  flex: none;
+  text-align: right;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.when strong {
+  font-weight: 600;
+}
+
+.when small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.row[data-overdue] .when strong {
+  color: var(--nivaa-error);
+}
+
+.arrow {
+  flex: none;
+  color: var(--nivaa-text-muted);
+}
+
+/* ---- Neste samling ---- */
+.session {
+  display: flex;
+  align-items: center;
+  color: inherit;
+  gap: var(--nivaa-space-default);
+  text-decoration: none;
+}
+
+.session:hover strong {
+  text-decoration: underline;
+}
+
+.sessionNumber {
+  display: grid;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--nivaa-primary);
+  color: var(--nivaa-on-primary);
+  font-weight: 700;
+  place-items: center;
+}
+
+.subhead {
+  margin: var(--nivaa-space-tight) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.themes {
+  gap: var(--nivaa-space-micro);
+}
+
+.themes a {
+  display: flex;
+  align-items: center;
+  color: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+  gap: var(--nivaa-space-compact);
+  text-decoration: none;
+}
+
+.themes a:hover span:last-child {
+  text-decoration: underline;
+}
+
+/* ---- Fortsett ---- */
+.continue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nivaa-space-default);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-compact);
+}
+
+.buttonIcon {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 52rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats > div + div {
+    border-left: 0;
+  }
+
+  .stats > div:nth-child(even) {
+    border-left: 1px solid var(--nivaa-border);
+  }
+
+  .stats > div:nth-child(n + 3) {
+    border-top: 1px solid var(--nivaa-border);
+  }
+}

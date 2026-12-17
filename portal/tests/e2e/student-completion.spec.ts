@@ -4,6 +4,11 @@ test("a student can complete a reach-end lesson and sees updated progress", asyn
   page,
 }) => {
   await page.goto("/test-login?as=student-emil");
+  // Hjem er et dashbord; temalista og totalprogresjonen ligger på Pensum.
+  await page
+    .getByRole("navigation", { name: "Hovedmeny" })
+    .getByRole("link", { name: "Pensum" })
+    .click();
 
   const progress = page.getByRole("progressbar", {
     name: "Total progresjon i pensumet",

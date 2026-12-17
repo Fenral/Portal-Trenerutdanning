@@ -1,5 +1,8 @@
 {
   "regions": ["arn1"],
+  "git": {
+    "deploymentEnabled": false
+  },
   "crons": [
     {
       "path": "/api/cron/notifications",
