@@ -55,21 +55,33 @@ test("teacher adds an optional absence note with an extra tap", async ({
   await expect(firstSession.getByLabel("Registrer fravær")).toBeChecked();
   await expect(firstSession.getByText("△ 4 t fravær")).toBeVisible();
 
-  // Ekstratrykket: «Legg til når» åpner tekstfeltet for notatet.
+  // Ekstratrykket: «Legg til når» åpner timeplanen for samlingen.
   // Idempotent mot delt demo-data: finnes notatet allerede, står
-  // <details> åpen, og et nytt trykk ville lukket feltet.
-  const noteInput = firstSession.getByPlaceholder("f.eks. fredag etter lunsj");
-  if (!(await noteInput.isVisible())) {
+  // <details> åpen, og et nytt trykk ville lukket den.
+  const schedule = firstSession.getByRole("group", {
+    name: "Timeplan: marker timene med fravær",
+  });
+  if (!(await schedule.isVisible())) {
     await firstSession.getByText("Legg til når", { exact: true }).click();
   }
-  await noteInput.fill("fredag etter lunsj");
+  // Marker de fire første timene (og ingen andre).
+  const slots = schedule.getByRole("button");
+  const count = await slots.count();
+  for (let index = 0; index < count; index += 1) {
+    const slot = slots.nth(index);
+    const pressed = (await slot.getAttribute("aria-pressed")) === "true";
+    if (pressed !== index < 4) await slot.click();
+  }
+  await expect(firstSession.getByLabel("Timer fravær")).toHaveValue("4");
   await firstSession
     .getByRole("button", { name: "Lagre oppmøte for Samling 1" })
     .click();
 
   await expect(page.getByText("Oppmøtet er lagret.")).toBeVisible();
   await expect(
-    page.getByText("△ 4 t fravær · Når: fredag etter lunsj"),
+    page.getByText(
+      /△ 4 t fravær · Når: \d\d–\d\d, \d\d–\d\d, \d\d–\d\d, \d\d–\d\d$/,
+    ),
   ).toBeVisible();
 });
 

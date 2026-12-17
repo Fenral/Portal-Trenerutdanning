@@ -284,113 +284,115 @@ export function ParticipantAttendanceView({
 
             return (
               <li key={session.id}>
-                <form
-                  action={recordAttendanceAction}
-                  className={styles.sessionRow}
-                >
-                  <input
-                    name="enrollmentId"
-                    type="hidden"
-                    value={enrollmentId}
-                  />
-                  <input name="sessionId" type="hidden" value={session.id} />
-                  <input
-                    name="plannedMinutes"
-                    type="hidden"
-                    value={session.plannedMinutes}
-                  />
-                  {session.recorded && !draft.touched ? (
-                    // Timene er urørt (f.eks. lagring av kun notat):
-                    // behold eksakte minutter i stedet for avrundede timer.
+                <article>
+                  <form
+                    action={recordAttendanceAction}
+                    className={styles.sessionRow}
+                  >
                     <input
-                      name="presentMinutes"
+                      name="enrollmentId"
                       type="hidden"
-                      value={session.presentMinutes}
+                      value={enrollmentId}
                     />
-                  ) : null}
-                  <span className={styles.sessionName}>
-                    <strong>{session.title}</strong>
-                    <time dateTime={session.startsAt}>
-                      {dateFormatter.format(new Date(session.startsAt))}
-                    </time>
-                  </span>
-                  <span
-                    className={styles.sessionDuration}
-                    title={`Varighet: ${plannedHours} hele timer`}
-                  >
-                    {plannedHours} t
-                  </span>
-                  <label className={styles.absenceChoice}>
+                    <input name="sessionId" type="hidden" value={session.id} />
                     <input
-                      checked={draft.absenceSelected}
-                      onChange={(event) =>
-                        selectAbsence(session.id, event.target.checked)
-                      }
-                      type="checkbox"
+                      name="plannedMinutes"
+                      type="hidden"
+                      value={session.plannedMinutes}
                     />
-                    <span>Registrer fravær</span>
-                  </label>
-                  {draft.absenceSelected ? (
-                    <label className={styles.absenceHours}>
+                    {session.recorded && !draft.touched ? (
+                      // Timene er urørt (f.eks. lagring av kun notat):
+                      // behold eksakte minutter i stedet for avrundede timer.
                       <input
-                        aria-label="Timer fravær"
-                        inputMode="numeric"
-                        max={plannedHours}
-                        min="0"
-                        name="absenceHours"
-                        onChange={(event) =>
-                          changeAbsenceHours(session.id, event.target.value)
-                        }
-                        required
-                        step="1"
-                        type="number"
-                        value={draft.absenceHours}
+                        name="presentMinutes"
+                        type="hidden"
+                        value={session.presentMinutes}
                       />
-                      <span aria-hidden="true">t fravær</span>
+                    ) : null}
+                    <span className={styles.sessionName}>
+                      <strong>{session.title}</strong>
+                      <time dateTime={session.startsAt}>
+                        {dateFormatter.format(new Date(session.startsAt))}
+                      </time>
+                    </span>
+                    <span
+                      className={styles.sessionDuration}
+                      title={`Varighet: ${plannedHours} hele timer`}
+                    >
+                      {plannedHours} t
+                    </span>
+                    <label className={styles.absenceChoice}>
+                      <input
+                        checked={draft.absenceSelected}
+                        onChange={(event) =>
+                          selectAbsence(session.id, event.target.checked)
+                        }
+                        type="checkbox"
+                      />
+                      <span>Registrer fravær</span>
                     </label>
-                  ) : (
-                    <input name="absenceHours" type="hidden" value="0" />
-                  )}
-                  <span
-                    className={styles.sessionStatus}
-                    data-recorded={session.recorded || undefined}
-                  >
-                    {session.recorded ? "Registrert" : "Ikke registrert"}
-                  </span>
-                  <input
-                    name="reason"
-                    type="hidden"
-                    value="Registrert etter samling"
-                  />
-                  <button
-                    aria-label={`Lagre oppmøte for ${session.title}`}
-                    className={`nivaa-button nivaa-button--secondary ${styles.sessionSave}`}
-                    type="submit"
-                  >
-                    Lagre
-                  </button>
-                  {cell && cell.state !== "present" ? (
-                    <p className={styles.absenceSummary}>
-                      {cell.symbol} {cell.label}
-                      {session.absenceNote
-                        ? ` · Når: ${session.absenceNote}`
-                        : ""}
-                    </p>
-                  ) : null}
-                  {draft.absenceSelected ? (
-                    <AbsenceNoteField
-                      note={session.absenceNote ?? ""}
-                      schedule={{
-                        startsAt: session.startsAt,
-                        plannedHours,
-                        onHoursChange: (hours) =>
-                          changeAbsenceHours(session.id, String(hours)),
-                      }}
+                    {draft.absenceSelected ? (
+                      <label className={styles.absenceHours}>
+                        <input
+                          aria-label="Timer fravær"
+                          inputMode="numeric"
+                          max={plannedHours}
+                          min="0"
+                          name="absenceHours"
+                          onChange={(event) =>
+                            changeAbsenceHours(session.id, event.target.value)
+                          }
+                          required
+                          step="1"
+                          type="number"
+                          value={draft.absenceHours}
+                        />
+                        <span aria-hidden="true">t fravær</span>
+                      </label>
+                    ) : (
+                      <input name="absenceHours" type="hidden" value="0" />
+                    )}
+                    <span
+                      className={styles.sessionStatus}
+                      data-recorded={session.recorded || undefined}
+                    >
+                      {session.recorded ? "Registrert" : "Ikke registrert"}
+                    </span>
+                    <input
+                      name="reason"
+                      type="hidden"
+                      value="Registrert etter samling"
                     />
-                  ) : (
-                    <input name="absenceNote" type="hidden" value="" />
-                  )}
-                </form>
+                    <button
+                      aria-label={`Lagre oppmøte for ${session.title}`}
+                      className={`nivaa-button nivaa-button--secondary ${styles.sessionSave}`}
+                      type="submit"
+                    >
+                      Lagre
+                    </button>
+                    {cell && cell.state !== "present" ? (
+                      <p className={styles.absenceSummary}>
+                        {cell.symbol} {cell.label}
+                        {session.absenceNote
+                          ? ` · Når: ${session.absenceNote}`
+                          : ""}
+                      </p>
+                    ) : null}
+                    {draft.absenceSelected ? (
+                      <AbsenceNoteField
+                        note={session.absenceNote ?? ""}
+                        schedule={{
+                          startsAt: session.startsAt,
+                          plannedHours,
+                          onHoursChange: (hours) =>
+                            changeAbsenceHours(session.id, String(hours)),
+                        }}
+                      />
+                    ) : (
+                      <input name="absenceNote" type="hidden" value="" />
+                    )}
+                  </form>
+                </article>
               </li>
             );
           })}
