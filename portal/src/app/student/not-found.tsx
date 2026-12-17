@@ -4,7 +4,7 @@ import { MY_COURSES_PATH } from "@/features/courses/my-courses";
 import styles from "@/components/ui/SegmentError.module.css";
 
 export const metadata = {
-  title: "Fant ikke kurset · Trenerløftet",
+  title: "Fant ikke kurset · Trenerutdanning",
 };
 
 /**

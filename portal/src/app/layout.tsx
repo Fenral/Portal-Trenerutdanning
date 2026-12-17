@@ -15,7 +15,7 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: {
-    // Sidene setter selv «Formål · Trenerløftet» via pageTitle(), så malen
+    // Sidene setter selv «Formål · Trenerutdanning» via pageTitle(), så malen
     // legger ikke på merkenavnet en gang til.
     default: `${BRAND_NAME} · trenerutdanning i norsk golf`,
     template: "%s",

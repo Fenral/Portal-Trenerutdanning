@@ -94,8 +94,8 @@ export default function Home() {
               Én portal.
             </h1>
             <p className={styles.lede}>
-              Trenerløftet samler kurs, praksis og vurdering på ett sted. Golf,
-              innebandy og svømming følger det samme løpet — med sitt eget
+              Trenerutdanning samler kurs, praksis og vurdering på ett sted.
+              Golf, innebandy og svømming følger det samme løpet — med sitt eget
               fagstoff.
             </p>
             <div className={styles.actions}>

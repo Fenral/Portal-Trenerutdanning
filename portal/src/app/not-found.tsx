@@ -3,7 +3,7 @@ import Link from "next/link";
 import styles from "@/components/ui/SegmentError.module.css";
 
 export const metadata = {
-  title: "Fant ikke siden · Trenerløftet",
+  title: "Fant ikke siden · Trenerutdanning",
 };
 
 export default function NotFound() {

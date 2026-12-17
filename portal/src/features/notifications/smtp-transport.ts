@@ -39,15 +39,15 @@ export class JsonSmtpTransport implements NotificationTransport {
   ): Promise<SendResult> {
     return this.sendEmail({
       to: notification.recipientEmail,
-      subject: "Invitasjon til Trenerutdanningsportalen",
+      subject: "Invitasjon til Trenerutdanning",
       text: [
         "Hei,",
         "",
-        "du er invitert til Trenerutdanningsportalen.",
+        "du er invitert til Trenerutdanning.",
         `Aktiver tilgangen din her: ${notification.activationUrl}`,
         "",
         "Vennlig hilsen",
-        "Trenerutdanningsportalen",
+        "Trenerutdanning",
       ].join("\n"),
       correlationId: notification.correlationId,
     });
