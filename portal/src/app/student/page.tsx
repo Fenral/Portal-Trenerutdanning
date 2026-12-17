@@ -8,15 +8,16 @@ import {
 import { CourseNotPublished } from "@/features/courses/MyCourses";
 import { countActiveEnrollments } from "@/features/courses/my-courses-data";
 import {
+  COURSE_SCOPE_PARAM,
   MY_COURSES_PATH,
   studentHomeRedirect,
 } from "@/features/courses/my-courses";
 import { loadStudentIdentity } from "@/features/content/student-data";
-import { LearningOverview } from "@/features/learning/LearningOverview";
-import { loadCourseSchedule } from "@/features/learning/course-timeline-data";
+import { StudentDashboard } from "@/features/home/StudentDashboard";
+import { buildStudentDashboard } from "@/features/home/student-dashboard";
+import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
-import { StudentHomeUpdates } from "@/features/notifications/StudentHomeUpdates";
 import { loadStudentNotifications } from "@/features/notifications/student-notifications";
 import { loadStudentPace } from "@/features/pace/student-pace";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -25,8 +26,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
-  title: pageTitle("Min læring"),
+  title: pageTitle("Hjem"),
 };
+
+export const dynamic = "force-dynamic";
 
 async function loadDiploma(
   client: Awaited<ReturnType<typeof createSupabaseServerClient>>,
@@ -71,42 +74,61 @@ async function loadDiploma(
   };
 }
 
-export default async function StudentPage() {
-  const client = await createSupabaseServerClient();
+type PageProps = Readonly<{
+  searchParams: Promise<Record<string, string | undefined>>;
+}>;
+
+export default async function StudentPage({ searchParams }: PageProps) {
+  const [client, query] = await Promise.all([
+    createSupabaseServerClient(),
+    searchParams,
+  ]);
   const identity = await loadStudentIdentity(client);
   if (!identity.profileId) redirect(MY_COURSES_PATH);
 
-  // Nøyaktig ett aktivt kurs: hjem viser kurset som før. Ellers eier
-  // kursvelgeren både valget (flere kurs) og forklaringen (ingen kurs).
-  // Kursvelgeren omdirigerer aldri tilbake hit, så løkke er utelukket.
-  const target = studentHomeRedirect(
-    await countActiveEnrollments(client, identity.profileId),
-  );
-  if (target) redirect(target);
+  // Kursvalget ligger et nivå over Hjem (Sivert 17.12.2026): Hjem viser
+  // kurset i ?kurs=. Uten valgt kurs vises kurset direkte når det bare er
+  // ett; ellers velger studenten først i «Mine kurs». Kursvelgeren
+  // omdirigerer aldri tilbake hit, så løkke er utelukket.
+  const scopedCourseId = query[COURSE_SCOPE_PARAM];
+  if (!scopedCourseId) {
+    const target = studentHomeRedirect(
+      await countActiveEnrollments(client, identity.profileId),
+    );
+    if (target) redirect(target);
+  }
 
-  const learningPath = await loadStudentLearningPath(client);
+  const learningPath = await loadStudentLearningPath(client, scopedCourseId);
+  // Et kurs i URL-en som ikke er studentens (eller ikke er publisert): kursets
+  // egen side eier forklaringen og 404-en.
+  if (!learningPath && scopedCourseId) {
+    redirect(`${MY_COURSES_PATH}/${encodeURIComponent(scopedCourseId)}`);
+  }
 
   if (learningPath) {
-    const [schedule, diploma, track, pace] = await Promise.all([
-      loadCourseSchedule(client, learningPath),
+    const now = new Date();
+    const [diploma, track, sessions, pace, notifications] = await Promise.all([
       loadDiploma(client, learningPath.courseRunId),
-      loadStudentStudyTrack(client, learningPath),
+      loadStudentStudyTrack(client, learningPath, now),
+      loadCourseSessionInfos(client, learningPath.courseRunId, now),
       loadStudentPace(learningPath),
+      loadStudentNotifications(client, {
+        learningPath,
+        viewerProfileId: identity.profileId,
+      }),
     ]);
-    const notifications = await loadStudentNotifications(client, {
-      learningPath,
-      viewerProfileId: identity.profileId,
-    });
+
+    const firstName =
+      identity.displayName.trim().split(/\s+/)[0] || identity.displayName;
 
     return (
-      <LearningOverview
+      <StudentDashboard
         diploma={diploma}
+        firstName={firstName}
         learningPath={learningPath}
-        schedule={schedule}
-        track={track}
-        updates={
-          <StudentHomeUpdates notifications={notifications} pace={pace} />
-        }
+        notifications={notifications}
+        pace={pace}
+        view={buildStudentDashboard({ learningPath, track, sessions, now })}
       />
     );
   }

@@ -42,6 +42,8 @@ const COURSE_SCOPED_SECTIONS = [
  * læringsløp.
  */
 export function switchCourseHref(pathname: string, courseRunId: string) {
+  // Hjem viser valgt kurs; byttet skal bli stående på Hjem.
+  if (pathname === "/student") return withCourseScope("/student", courseRunId);
   const section = COURSE_SCOPED_SECTIONS.find(
     (base) => pathname === base || pathname.startsWith(`${base}/`),
   );
@@ -200,16 +202,8 @@ export function StudentShell({
     {
       label: "Hjem",
       icon: "home",
-      href: "/student",
-      crumb: "Min læring",
+      href: withCourseScope("/student", courseRunId),
       isCurrent: (path) => path === "/student",
-    },
-    {
-      label: "Mine kurs",
-      icon: "courses",
-      href: MY_COURSES_PATH,
-      // Kun selve velgeren; kursvisningen under den tilhører «Læringsløp».
-      isCurrent: (path) => path === MY_COURSES_PATH,
     },
     {
       label: "Studieløpet",
@@ -266,12 +260,17 @@ export function StudentShell({
   );
   const breadcrumb = currentItem
     ? (currentItem.crumb ?? currentItem.label)
-    : "Min læring";
+    : pathname === MY_COURSES_PATH
+      ? "Mine kurs"
+      : "Min læring";
 
   return (
     <div className={styles.frame}>
       <aside className={styles.sidebar}>
-        <Link className={styles.brand} href="/student">
+        <Link
+          className={styles.brand}
+          href={withCourseScope("/student", courseRunId)}
+        >
           <Image
             alt=""
             aria-hidden="true"
@@ -285,6 +284,20 @@ export function StudentShell({
         </Link>
 
         {demoMode ? <DemoRoleSwitcher currentRole="student" /> : null}
+
+        {/* Kursvalget ligger et nivå over menyen (Sivert 17.12.2026): først
+            velges kurset, så gjelder Hjem og resten av menyen det kurset. */}
+        <nav aria-label="Kursvalg" className={styles.navigation}>
+          <Link
+            aria-current={pathname === MY_COURSES_PATH ? "page" : undefined}
+            className={styles.navigationItem}
+            data-active={pathname === MY_COURSES_PATH || undefined}
+            href={MY_COURSES_PATH}
+          >
+            <Icon name="courses" />
+            <span>Mine kurs</span>
+          </Link>
+        </nav>
 
         {activeCourse && courses.length > 1 ? (
           <details className={styles.activeCourse}>

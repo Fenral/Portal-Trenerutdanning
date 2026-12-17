@@ -35,6 +35,8 @@ export type TrackFlag = Readonly<{
   /** F.eks. «45 timer» — kravets omfang, når det finnes i databasen. */
   detail: string | null;
   dateLabel: string;
+  /** Fristen som ISO-tid (null = uten frist). Hjem regner «haster» av den. */
+  dateIso: string | null;
   href: string;
   state: TrackState;
   /** Indeks på noden flagget henger etter; -1 = før første samling. */
@@ -195,6 +197,7 @@ export function buildStudyTrack(
       title: requirement.title,
       detail: requirement.detail ?? null,
       dateLabel: dateLabel(date, now),
+      dateIso: date.toISOString(),
       href: requirement.href,
       state: requirement.state,
       afterNodeIndex,
@@ -269,6 +272,7 @@ export function buildStudyTrack(
       title: requirement.title,
       detail: requirement.detail ?? null,
       dateLabel: "Uten frist",
+      dateIso: null,
       href: requirement.href,
       state: requirement.state,
       afterNodeIndex: -1,

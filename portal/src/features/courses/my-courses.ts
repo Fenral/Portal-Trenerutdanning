@@ -283,7 +283,8 @@ export function buildMyCourses(
       title: run.title,
       meta: courseMeta(run, now),
       status: enrollment.status,
-      href: `${MY_COURSES_PATH}/${run.id}`,
+      // Kortet åpner kursets Hjem: kursvalget ligger et nivå over Hjem.
+      href: withCourseScope("/student", run.id),
       nextEvent,
       progress: {
         percentage: clampPercentage(progressRow?.percentage ?? 0),

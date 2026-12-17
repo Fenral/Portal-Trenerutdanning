@@ -78,12 +78,15 @@ test("B1b: kursvalget følger med til innleveringer, praksis og studieløpet", a
   const firstHref = await page
     .getByRole("link", { name: `Fortsett i ${firstCourse}` })
     .getAttribute("href");
-  const courseRunId = firstHref!.split("/").pop();
+  // Kortet åpner kursets Hjem (/student?kurs=…); kursvalget ligger over Hjem.
+  const courseRunId = new URL(firstHref!, "http://x").searchParams.get("kurs");
+  expect(courseRunId).toBeTruthy();
 
   await page.getByRole("link", { name: `Fortsett i ${firstCourse}` }).click();
+  // Et kurs uten publisert løp sendes videre til kursets egen side.
   await expect
-    .poll(() => new URL(page.url()).pathname, { timeout: 30_000 })
-    .toBe(firstHref);
+    .poll(() => page.url(), { timeout: 30_000 })
+    .toContain(courseRunId!);
 
   // Uten kurs-scope i URL-en plukket loaderen en vilkårlig av påmeldingene,
   // og det andre kursets innleveringer var ikke nåbare i det hele tatt.
@@ -111,7 +114,7 @@ test("B2: student med ett aktivt kurs går rett inn og finner «Mine kurs» i me
   await page.goto("/test-login?as=student");
 
   await expect(page).toHaveURL(/\/student$/);
-  await expect(page.getByRole("heading", { name: "Temaer" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Haster" })).toBeVisible();
 
   await page
     .getByRole("navigation")
