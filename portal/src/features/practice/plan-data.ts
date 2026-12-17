@@ -217,3 +217,80 @@ export async function reviewPracticeRequirement(
   });
   if (error) throw new Error(`PRACTICE_REVIEW_FAILED:${error.message}`);
 }
+
+export type PracticeRosterItem = Readonly<{
+  enrollmentId: string;
+  activityId: string;
+  plan: PracticePlan;
+}>;
+
+/**
+ * Alle deltakerne på kursgjennomføringen med praksis i klubb, med planen
+ * deres. Brukes til kurslærerens oversikt, slik at praksisrapporten kan åpnes
+ * også før noe er sendt inn.
+ */
+export async function loadPracticeRoster(
+  client: SupabaseClient,
+  courseRunId: string,
+): Promise<readonly PracticeRosterItem[]> {
+  const runId = DatabaseId.parse(courseRunId);
+  const paths = await client
+    .from("learning_paths")
+    .select("id")
+    .eq("course_run_id", runId);
+  if (paths.error)
+    throw new Error(`PRACTICE_ROSTER_FAILED:${paths.error.message}`);
+  const pathIds = (paths.data ?? []).map((row) => row.id as string);
+  if (pathIds.length === 0) return [];
+
+  const activities = await client
+    .from("activities")
+    .select("id")
+    .in("learning_path_id", pathIds);
+  if (activities.error) {
+    throw new Error(`PRACTICE_ROSTER_FAILED:${activities.error.message}`);
+  }
+  const activityIds = (activities.data ?? []).map((row) => row.id as string);
+  if (activityIds.length === 0) return [];
+
+  const definitions = await client
+    .from("practice_definitions")
+    .select("activity_id")
+    .in("activity_id", activityIds)
+    .limit(1);
+  if (definitions.error) {
+    throw new Error(`PRACTICE_ROSTER_FAILED:${definitions.error.message}`);
+  }
+  const activityId = definitions.data?.[0]?.activity_id as string | undefined;
+  if (!activityId) return [];
+
+  const enrollments = await client
+    .from("enrollments")
+    .select("id")
+    .eq("course_run_id", runId)
+    .neq("status", "withdrawn");
+  if (enrollments.error) {
+    throw new Error(`PRACTICE_ROSTER_FAILED:${enrollments.error.message}`);
+  }
+
+  const items = await Promise.all(
+    (enrollments.data ?? []).map(async (row) => {
+      try {
+        const plan = await loadPracticePlanForStaff(
+          client,
+          row.id as string,
+          activityId,
+        );
+        return { enrollmentId: row.id as string, activityId, plan };
+      } catch {
+        // En plan som ikke kan leses (for eksempel uten krav) hoppes over.
+        return null;
+      }
+    }),
+  );
+  return items
+    .filter((item): item is PracticeRosterItem => item !== null)
+    .sort((a, b) =>
+      (a.plan.studentName ?? "").localeCompare(b.plan.studentName ?? "", "nb"),
+    );
+}

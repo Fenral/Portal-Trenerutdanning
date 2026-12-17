@@ -1,0 +1,496 @@
+.report {
+  display: grid;
+  gap: var(--nivaa-space-default);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-default);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.head h1 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-h1);
+  line-height: 1.1;
+}
+
+.eyebrow {
+  margin: 0 0 var(--nivaa-space-micro);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-micro) var(--nivaa-space-comfortable);
+  margin: var(--nivaa-space-tight) 0 0;
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.meta > div {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.meta dt {
+  color: var(--nivaa-text-muted);
+  font-weight: 700;
+}
+
+.meta dt::after {
+  content: ":";
+}
+
+.meta dd {
+  margin: 0;
+}
+
+.meta > div[data-state="passed"] dd {
+  color: var(--nivaa-warning);
+  font-weight: 700;
+}
+
+.print {
+  flex: none;
+}
+
+/* Status: én linje om hvor praksisen står, nøkkeltall og timestolpe */
+.status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
+  padding: var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border-strong);
+  border-left-width: 6px;
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+}
+
+.status[data-tone="review"] {
+  border-left-color: var(--nivaa-info);
+}
+
+.status[data-tone="open"] {
+  border-left-color: var(--nivaa-warning);
+}
+
+.status[data-tone="ready"],
+.status[data-tone="done"] {
+  border-left-color: var(--nivaa-primary);
+}
+
+.statusText h2 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.statusText p {
+  margin: var(--nivaa-space-micro) 0 0;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 0 var(--nivaa-space-comfortable);
+  margin: 0;
+}
+
+.figures dt {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.figures dd {
+  margin: 0;
+  white-space: nowrap;
+  color: var(--nivaa-text-subtle);
+}
+
+.figures dd strong {
+  color: var(--nivaa-on-surface);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.barWrap {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--nivaa-space-tight);
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  height: 0.75rem;
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-surface-subtle);
+}
+
+.barMinimum {
+  background: var(--nivaa-primary);
+  border-radius: var(--nivaa-radius-pill) 0 0 var(--nivaa-radius-pill);
+}
+
+.barOther {
+  background: #7fb595;
+}
+
+.marker {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  width: 3px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--nivaa-on-surface);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-micro) var(--nivaa-space-default);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.swatchMinimum,
+.swatchOther,
+.swatchMarker {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+}
+
+.swatchMinimum {
+  background: var(--nivaa-primary);
+}
+
+.swatchOther {
+  background: #7fb595;
+}
+
+.swatchMarker {
+  width: 3px;
+  background: var(--nivaa-on-surface);
+}
+
+/* Seksjoner */
+.block {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+}
+
+.block > h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--nivaa-space-compact);
+  margin: var(--nivaa-space-tight) 0 0;
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.count {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+/* Tabeller */
+.table {
+  width: 100%;
+  border: 1px solid var(--nivaa-border-strong);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  font-size: var(--nivaa-font-size-body-sm);
+  overflow: hidden;
+}
+
+.table th,
+.table td {
+  padding: 0.4375rem 0.75rem;
+  border-bottom: 1px solid var(--nivaa-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table thead th {
+  background: var(--nivaa-surface-subtle);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.table tbody th {
+  font-weight: 700;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table tbody th a {
+  color: var(--nivaa-info);
+}
+
+.groupRow th {
+  padding-top: 0.625rem;
+  background: var(--nivaa-canvas);
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700 !important;
+}
+
+.table tr[data-state="submitted"] > * {
+  background: var(--nivaa-info-soft);
+}
+
+.table tr[data-state="not_started"] > th,
+.table tr[data-state="not_started"] > td {
+  color: var(--nivaa-text-muted);
+}
+
+.amount {
+  display: block;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.amountSub {
+  display: block;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.when {
+  color: var(--nivaa-text-subtle);
+  white-space: nowrap;
+}
+
+.emptyCell {
+  color: var(--nivaa-text-muted);
+}
+
+.num {
+  text-align: right !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.log tbody tr:nth-child(even) > * {
+  background: var(--nivaa-canvas);
+}
+
+.log tfoot th,
+.log tfoot td {
+  border-top: 1px solid var(--nivaa-border-strong);
+  border-bottom: 0;
+  background: var(--nivaa-surface-subtle);
+  font-weight: 700;
+}
+
+.planning {
+  margin-left: 0.5rem;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-surface-subtle);
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+}
+
+.pill {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-surface-subtle);
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pill[data-state="approved"] {
+  background: var(--nivaa-primary);
+  color: var(--nivaa-on-primary);
+}
+
+.pill[data-state="submitted"] {
+  background: var(--nivaa-info);
+  color: #fff;
+}
+
+.pill[data-state="revision_required"] {
+  background: var(--nivaa-warning-soft);
+  color: var(--nivaa-warning);
+}
+
+/* Til vurdering */
+.review {
+  display: grid;
+  gap: var(--nivaa-space-compact);
+  padding: var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-info);
+  border-left-width: 6px;
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  scroll-margin-top: var(--nivaa-space-default);
+}
+
+.reviewHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.reviewHead h3 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--nivaa-space-tight);
+  margin: 0;
+  font-size: var(--nivaa-font-size-body-lg);
+}
+
+.kind {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.criteria {
+  margin: 0;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.studentNote {
+  margin: 0;
+  padding: var(--nivaa-space-compact);
+  border-left: 3px solid var(--nivaa-info);
+  border-radius: 0 var(--nivaa-radius-control) var(--nivaa-radius-control) 0;
+  background: var(--nivaa-info-soft);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.reviewEntries {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-control);
+  list-style: none;
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.reviewEntries li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) auto;
+  gap: var(--nivaa-space-compact);
+  align-items: baseline;
+  padding: 0.4375rem 0.75rem;
+}
+
+.reviewEntries li + li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.reviewEntries small {
+  display: block;
+  color: var(--nivaa-text-muted);
+}
+
+.decision {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+  padding-top: var(--nivaa-space-compact);
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.decision label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.decision textarea {
+  min-height: 4.5rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  font: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 400;
+  resize: vertical;
+}
+
+.decisionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight);
+  align-items: center;
+}
+
+.decisionHint {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+@media (max-width: 52rem) {
+  .status {
+    grid-template-columns: 1fr;
+  }
+
+  .figures {
+    grid-template-columns: repeat(2, auto);
+    gap: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
+    justify-content: start;
+  }
+
+  .log th:nth-child(3),
+  .log td:nth-child(3) {
+    display: none;
+  }
+
+  .reviewEntries li {
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  }
+}
+
+@media print {
+  .print,
+  .decision {
+    display: none;
+  }
+
+  .report {
+    gap: 0.75rem;
+  }
+}
