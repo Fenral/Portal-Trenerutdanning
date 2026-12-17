@@ -26,12 +26,24 @@ export default async function StudentCoursePage({ params }: PageProps) {
     // Skill «ikke mitt kurs» fra «mitt kurs, ikke publisert ennå». Uten
     // skillet lander «Fortsett» fra kursvelgeren på 404 for et kull som bare
     // venter på redaktøren.
+    //
+    // `enrollments`-policyen gir SELECT også til kursstab og administratorer,
+    // så uten profilfilteret får en admin flere rader og maybeSingle() kaster.
+    const profileResult = await client.rpc("current_profile");
+    if (profileResult.error) throw new Error(profileResult.error.message);
+    const profileId = (
+      (profileResult.data ?? []) as ReadonlyArray<{ profile_id: string }>
+    )[0]?.profile_id;
+    if (!profileId) notFound();
+
     const [enrollment, course] = await Promise.all([
       client
         .from("enrollments")
         .select("id")
         .eq("course_run_id", courseRunId)
+        .eq("profile_id", profileId)
         .in("status", ["active", "completed"])
+        .limit(1)
         .maybeSingle(),
       client
         .from("course_runs")
