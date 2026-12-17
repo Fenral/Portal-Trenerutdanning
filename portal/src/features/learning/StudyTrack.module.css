@@ -93,7 +93,7 @@
 .nodeDate {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .nodeMark {
@@ -145,7 +145,7 @@
 }
 
 .nodeState {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* Gjennomført: fylt punkt og fylt linje bak seg. */
@@ -294,7 +294,7 @@
   overflow-wrap: anywhere;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.35;
 }
 
@@ -306,7 +306,7 @@
 .flagState {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .flag[data-state="overdue"] .flagState {

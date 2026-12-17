@@ -14,10 +14,10 @@ export default function GlobalError({
       <body
         style={{
           margin: 0,
-          background: "#f7f9f8",
-          color: "#10221b",
+          background: "#e9f2f4",
+          color: "#242322",
           fontFamily:
-            '"Manrope", "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif',
+            '"Titillium Web", "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif',
         }}
       >
         <title>Portalen er utilgjengelig · Trenerutdanning</title>

@@ -51,7 +51,7 @@
 .passMark strong {
   color: var(--nivaa-on-surface);
   font-size: 2.25rem;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
   line-height: 1;
 }
 
@@ -87,7 +87,7 @@
   background: var(--nivaa-surface);
   color: var(--nivaa-warning);
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .result[data-passed="true"] .resultIcon {
@@ -150,14 +150,14 @@
   grid-template-columns: 2.5rem minmax(0, 1fr);
   color: var(--nivaa-on-surface);
   font-size: var(--nivaa-font-size-body-lg);
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.45;
 }
 
 .questionNumber {
   color: var(--nivaa-primary);
   font-size: var(--nivaa-font-size-caption);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
 }
 
@@ -290,7 +290,7 @@
 .aside dd {
   margin: 0;
   color: var(--nivaa-on-surface);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .attemptStatus {

@@ -30,7 +30,7 @@
 .page h1 {
   font-size: var(--nivaa-font-size-h2);
   line-height: 1.16;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 
 .page p {
@@ -57,5 +57,5 @@
 
 .reference code {
   font-family: inherit;
-  font-weight: 650;
+  font-weight: 600;
 }

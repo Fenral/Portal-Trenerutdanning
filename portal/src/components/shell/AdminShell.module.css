@@ -42,8 +42,8 @@
   gap: var(--nivaa-space-compact);
   color: var(--nivaa-on-surface);
   font-size: 0.9rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 
@@ -55,7 +55,7 @@
   background: var(--nivaa-on-surface);
   color: var(--nivaa-surface);
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   clip-path: polygon(
     0 0,
@@ -100,7 +100,7 @@
   grid-template-columns: 1.25rem minmax(0, 1fr) auto;
   color: var(--nivaa-text-subtle);
   font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
   transition: background-color var(--nivaa-transition-fast);
 }
@@ -137,7 +137,7 @@
 .navigationItem small {
   color: var(--nivaa-on-disabled);
   font-size: 0.625rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -182,7 +182,7 @@
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
   font-size: var(--nivaa-font-size-label);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .avatar {
@@ -244,7 +244,7 @@
 .topbarMeta > span:first-child {
   gap: var(--nivaa-space-tight);
   font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 

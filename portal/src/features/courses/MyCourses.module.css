@@ -85,7 +85,7 @@
 .event time {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -249,7 +249,7 @@
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
   font-size: var(--nivaa-font-size-caption);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .steps strong {
@@ -302,7 +302,7 @@
 
 .contact a {
   color: var(--nivaa-primary);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* Mobil: kortet blir én kolonne, handlingen legger seg under innholdet. */

@@ -59,7 +59,7 @@
 
 .queueCount strong {
   font-size: 2.5rem;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.01em;
   line-height: 1;
 }
 
@@ -130,7 +130,7 @@
 .index {
   color: var(--nivaa-primary);
   font-size: var(--nivaa-font-size-caption);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .student,
@@ -560,7 +560,7 @@
 /* Passert frist: tekst og symbol, aldri farge alene. */
 .deadline[data-overdue="true"] {
   color: var(--nivaa-warning);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* Bekreftelse når vurderingskøen er tømt. */
@@ -574,7 +574,7 @@
   background: var(--nivaa-success-soft);
   gap: var(--nivaa-space-tight);
   color: var(--nivaa-success);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .notice[data-ok="true"] {
@@ -594,7 +594,7 @@
 .reviewDecision small {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* ------------------------------------------------------------------------

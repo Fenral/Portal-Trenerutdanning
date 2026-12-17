@@ -62,7 +62,7 @@
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
   font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -138,7 +138,7 @@
   display: grid;
   gap: var(--nivaa-space-tight);
   font-size: var(--nivaa-font-size-label);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .composer textarea {
@@ -192,7 +192,7 @@
   border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-success-soft);
   color: var(--nivaa-success);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .notice[data-tone="error"] {

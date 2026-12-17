@@ -145,7 +145,7 @@
   background: var(--nivaa-error-soft);
   gap: var(--nivaa-space-tight);
   color: var(--nivaa-error);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .notice[data-ok] {
@@ -173,7 +173,7 @@
 
 .grantForm label {
   font-size: var(--nivaa-font-size-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .grantForm select {
@@ -217,5 +217,5 @@
    administratoren slipper å finne det igjen i en liste på elleve. */
 .grantShortcut {
   color: var(--nivaa-primary);
-  font-weight: 650;
+  font-weight: 600;
 }

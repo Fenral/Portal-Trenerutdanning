@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { Titillium_Web } from "next/font/google";
 import type { ReactNode } from "react";
 
 import "@/components/ui/tokens.css";
@@ -7,10 +7,11 @@ import "./globals.css";
 import "@/components/ui/ui.css";
 import { BRAND_NAME } from "@/lib/brand";
 
-const manrope = Manrope({
+const titillium = Titillium_Web({
   display: "swap",
   subsets: ["latin"],
-  variable: "--font-manrope",
+  weight: ["400", "600", "700"],
+  variable: "--font-titillium",
 });
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html className={manrope.variable} data-scroll-behavior="smooth" lang="nb">
+    <html className={titillium.variable} data-scroll-behavior="smooth" lang="nb">
       <body>
         <a className="nivaa-skip-link" href="#main-content">
           Hopp til hovedinnhold
