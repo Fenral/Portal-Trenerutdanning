@@ -8,22 +8,31 @@ test("student sees one next action and an exact reason for a locked test", async
   await page.goto("/test-login?as=student");
 
   await expect(page).toHaveURL(/\/student$/);
+  const themes = page.getByRole("region", { name: "Temaer" });
+  await expect(themes).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Fortsett der du slapp" }),
-  ).toBeVisible();
-  await expect(page.getByText("40 %", { exact: true })).toBeVisible();
+    page.getByRole("progressbar", { name: "Total progresjon i pensumet" }),
+  ).toHaveAttribute("aria-valuenow", "40");
   await expect(
     page.getByRole("link", {
       name: "Fortsett aktiviteten: Ballfluktslover og balltreff",
     }),
   ).toBeVisible();
+  // Ferdige temaer har haken; den leses opp som «Fullført».
   await expect(
-    page
-      .getByRole("navigation", { name: "Moduler" })
-      .getByText("2 av 2", { exact: true }),
+    themes.getByRole("link", { name: /^Fullført / }).first(),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: "Åpne Kunnskapsprøve" }).click();
+  // Temaene ligger først; den låste prøven finnes inne i sitt tema, med
+  // begrunnelsen ved siden av.
+  await themes.getByRole("link", { name: /Avslutning/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Avslutning" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Fullfør Ballfluktslover og balltreff først"),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Åpne: Kunnskapsprøve" }).click();
   await expect(
     page.getByRole("heading", { name: "Kunnskapsprøve" }),
   ).toBeVisible();
@@ -43,9 +52,7 @@ test("learning path and lesson stay usable on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/test-login?as=student");
 
-  await expect(
-    page.getByRole("heading", { name: "Fortsett der du slapp" }),
-  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Temaer" })).toBeVisible();
   await page
     .getByRole("link", {
       name: "Fortsett aktiviteten: Ballfluktslover og balltreff",
@@ -60,6 +67,23 @@ test("learning path and lesson stay usable on mobile", async ({ page }) => {
     () => document.documentElement.scrollWidth,
   );
   expect(documentWidth).toBeLessThanOrEqual(390);
+
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(
+    results.violations.filter(
+      ({ impact }) => impact === "serious" || impact === "critical",
+    ),
+  ).toEqual([]);
+});
+
+test("studentens startside med varsler og planstatus består axe", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Selma ligger bak planen, så både varselflaten og planstatusen rendres.
+  await page.goto("/test-login?as=student-selma");
+  await expect(page).toHaveURL(/\/student$/);
+  await expect(page.getByText("Litt bak", { exact: true })).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(

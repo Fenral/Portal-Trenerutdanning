@@ -1,0 +1,235 @@
+import { describe, expect, it } from "vitest";
+
+import { planCheckinImport } from "@/features/import/checkin-plan";
+
+const header = ["Fornavn", "Etternavn", "E-post", "Klubb", "Fødselsår"];
+
+const existing = [
+  {
+    email: "kari@klubb.no",
+    displayName: "Kari Nordmann",
+    clubName: "Losby GK",
+    birthYear: 1990,
+    enrolled: true,
+  },
+];
+
+describe("planCheckinImport", () => {
+  it("markerer en ukjent deltaker som ny", () => {
+    const plan = planCheckinImport(
+      [header, ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"]],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("ny");
+    expect(plan.counts.ny).toBe(1);
+  });
+
+  it("markerer identisk rad som uendret", () => {
+    const plan = planCheckinImport(
+      [header, ["Kari", "Nordmann", "kari@klubb.no", "Losby GK", "1990"]],
+      existing,
+    );
+
+    expect(plan.rows[0].status).toBe("uendret");
+  });
+
+  it("markerer endret felt som oppdater", () => {
+    const plan = planCheckinImport(
+      [header, ["Kari", "Nordmann", "kari@klubb.no", "Oslo GK", "1990"]],
+      existing,
+    );
+
+    expect(plan.rows[0].status).toBe("oppdater");
+    expect(plan.rows[0].changes).toContain("klubb");
+  });
+
+  it("markerer likt navn i samme klubb med ny e-post som mulig duplikat", () => {
+    const plan = planCheckinImport(
+      [header, ["Kari", "Nordmann", "kari.n@annen.no", "Losby GK", "1990"]],
+      existing,
+    );
+
+    expect(plan.rows[0].status).toBe("mulig_duplikat");
+  });
+
+  it("avviser rad med ugyldig e-post, uten å stoppe resten", () => {
+    const plan = planCheckinImport(
+      [
+        header,
+        ["Feil", "Person", "ikke-en-epost", "Oslo GK", "1985"],
+        ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"],
+      ],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("avvist");
+    expect(plan.rows[0].reason).toMatch(/e-post/i);
+    expect(plan.rows[1].status).toBe("ny");
+  });
+
+  it("avviser rad uten navn", () => {
+    const plan = planCheckinImport(
+      [header, ["", "", "tom@klubb.no", "Oslo GK", "1985"]],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("avvist");
+  });
+
+  it("avviser hele filen når en kolonne ikke er kjent", () => {
+    expect(() =>
+      planCheckinImport(
+        [
+          [...header, "Hemmelig kolonne"],
+          ["Ola", "H", "o@k.no", "GK", "1985"],
+        ],
+        [],
+      ),
+    ).toThrowError(/ukjent kolonne/i);
+  });
+
+  it("avviser fil uten de påkrevde kolonnene", () => {
+    expect(() =>
+      planCheckinImport(
+        [
+          ["Fornavn", "Klubb"],
+          ["Ola", "GK"],
+        ],
+        [],
+      ),
+    ).toThrowError(/mangler/i);
+  });
+
+  it("er idempotent: samme fil to ganger gir null endringer andre gang", () => {
+    const rows = [
+      header,
+      ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"],
+      ["Kari", "Nordmann", "kari@klubb.no", "Losby GK", "1990"],
+    ];
+
+    const first = planCheckinImport(rows, existing);
+    expect(first.counts.ny + first.counts.oppdater).toBeGreaterThan(0);
+
+    // Slik basen ser ut etter at første kjøring er utført.
+    const afterApply = first.rows
+      .filter((row) => row.person)
+      .map((row) => ({ ...row.person!, enrolled: true }));
+
+    const second = planCheckinImport(rows, afterApply);
+    expect(second.counts.ny).toBe(0);
+    expect(second.counts.oppdater).toBe(0);
+    expect(second.counts.uendret).toBe(2);
+  });
+
+  it("avviser senere rad med samme e-post i filen — også når dataene strider", () => {
+    const plan = planCheckinImport(
+      [
+        header,
+        ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"],
+        ["Per", "Olsen", "ola@klubb.no", "Borre GK", "1979"],
+      ],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("ny");
+    expect(plan.rows[1].status).toBe("avvist");
+    expect(plan.rows[1].reason).toMatch(/rad 2/i);
+    expect(plan.counts.ny).toBe(1);
+  });
+
+  it("avviser identisk gjentatt rad i samme fil, så bare én skrives", () => {
+    const plan = planCheckinImport(
+      [
+        header,
+        ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"],
+        ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"],
+      ],
+      [],
+    );
+
+    expect(plan.counts.ny).toBe(1);
+    expect(plan.rows[1].status).toBe("avvist");
+  });
+
+  it("markerer likt navn og klubb med ulik e-post INNEN filen som mulig duplikat", () => {
+    const plan = planCheckinImport(
+      [
+        header,
+        ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"],
+        ["Ola", "Hansen", "ola.hansen@annen.no", "Oslo GK", "1985"],
+      ],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("ny");
+    expect(plan.rows[1].status).toBe("mulig_duplikat");
+    expect(plan.rows[1].reason).toMatch(/rad 2/i);
+  });
+
+  it("lover ikke påmeldingsendring lagringen aldri gjør", () => {
+    // commit_checkin_import oppretter bare MANGLENDE påmeldinger; en trukket
+    // deltaker gjenåpnes ikke. Da skal ikke forhåndsvisningen si «oppdater».
+    const plan = planCheckinImport(
+      [header, ["Kari", "Nordmann", "kari@klubb.no", "Losby GK", "1990"]],
+      [{ ...existing[0], enrolled: false }],
+    );
+
+    expect(plan.rows[0].status).toBe("uendret");
+    expect(plan.rows[0].changes).not.toContain("påmelding");
+    expect(plan.rows[0].reason).toMatch(/påmelding/i);
+  });
+
+  it("markerer profil som finnes globalt, men ikke på kurset, som oppdater", () => {
+    // Lagringen matcher globalt på e-post og oppretter påmeldingen — «ny»
+    // ville lovet en ny profil, «uendret» ville skjult at noe skrives.
+    const plan = planCheckinImport(
+      [header, ["Kari", "Nordmann", "kari@klubb.no", "Bergen GK", "1990"]],
+      [{ ...existing[0], enrolled: false, onCourse: false }],
+    );
+
+    expect(plan.rows[0].status).toBe("oppdater");
+    expect(plan.rows[0].changes).toContain("klubb");
+    expect(plan.rows[0].reason).toMatch(/meldes på kurset/i);
+  });
+
+  it("ignorerer fødselsår utenfor 1900–2100 med synlig anmerkning", () => {
+    // Excel-datoserienummer (31048) ville ellers veltet hele committen på
+    // profiles_birth_year_range.
+    const plan = planCheckinImport(
+      [header, ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "31048"]],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("ny");
+    expect(plan.rows[0].person?.birthYear).toBeNull();
+    expect(plan.rows[0].reason).toMatch(/fødselsår/i);
+  });
+
+  it("avviser navn utenfor databasens lengdegrenser", () => {
+    const plan = planCheckinImport(
+      [
+        header,
+        ["A", "", "kort@klubb.no", "Oslo GK", "1985"],
+        ["X".repeat(121), "", "lang@klubb.no", "Oslo GK", "1985"],
+      ],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("avvist");
+    expect(plan.rows[1].status).toBe("avvist");
+  });
+
+  it("ignorerer tomme rader nederst i arket", () => {
+    const plan = planCheckinImport(
+      [
+        header,
+        ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"],
+        ["", "", "", "", ""],
+      ],
+      [],
+    );
+
+    expect(plan.rows).toHaveLength(1);
+  });
+});

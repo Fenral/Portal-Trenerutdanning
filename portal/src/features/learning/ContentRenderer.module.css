@@ -7,7 +7,7 @@
 
 .blocks > p {
   margin-bottom: 0;
-  color: #2d3e36;
+  color: var(--nivaa-text-subtle);
   font-size: var(--nivaa-font-size-body-lg);
   line-height: 1.75;
 }
@@ -65,12 +65,10 @@
   font-size: var(--nivaa-font-size-body-sm);
 }
 
+/* Samme idiom som resten av portalen: composes fra den globale eyebrow-en
+   i stedet for klassekonkatenasjon i TSX. */
 .blockLabel {
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  composes: nivaa-eyebrow from global;
 }
 
 .playIcon {
@@ -79,8 +77,8 @@
   height: 3rem;
   place-items: center;
   border-radius: 50%;
-  background: var(--nivaa-on-surface);
-  color: var(--nivaa-surface);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-primary);
   font-size: 1.5rem;
 }
 
@@ -90,7 +88,7 @@
   max-width: 100%;
   border: 0;
   border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-on-surface);
+  background: var(--nivaa-surface-subtle);
   aspect-ratio: 16 / 9;
 }
 
@@ -143,8 +141,8 @@
 .sequence {
   padding: var(--nivaa-space-comfortable);
   border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-on-surface);
-  color: var(--nivaa-surface);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
 }
 
 .sequence ol {
@@ -156,7 +154,7 @@
 
 .sequence p {
   margin: var(--nivaa-space-micro) 0 0;
-  color: #d9e4dd;
+  color: var(--nivaa-on-primary-soft);
 }
 
 @media (max-width: 32rem) {
@@ -165,4 +163,38 @@
   .sequence {
     padding: var(--nivaa-space-default);
   }
+}
+
+/* Tekstalternativ til video: åpent for alle som heller vil lese. */
+.transcript {
+  margin-top: var(--nivaa-space-compact);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface-subtle);
+}
+
+.transcript summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 650;
+}
+
+.transcript p {
+  margin-top: var(--nivaa-space-tight);
+  line-height: 1.6;
+}
+
+/* Ekstern video: teksting ligger hos leverandøren, ikke hos oss. Da sier vi
+   det, i stedet for å la et felt i databasen se ut som en garanti. */
+.captionNote {
+  display: flex;
+  align-items: center;
+  margin-top: var(--nivaa-space-tight);
+  gap: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
 }

@@ -1,11 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
-import { loadStudentAssignment } from "@/features/assessment/assignments/submit";
+import type { StatusTone } from "@/components/ui/Status";
+import { describeReviewDecision } from "@/features/assessment/assignments/review-decision";
+import {
+  loadStudentAssignment,
+  type StudentAssignment,
+} from "@/features/assessment/assignments/submit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { submitAssignmentAction } from "./actions";
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Innlevering"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -20,20 +31,53 @@ const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
 });
 
-const statusCopy = {
-  draft: { title: "Kladd", tone: "neutral" },
-  submitted: { title: "Sendt til vurdering", tone: "info" },
-  revision_required: { title: "Må utbedres", tone: "warning" },
-  approved: { title: "Godkjent", tone: "success" },
-  graded: { title: "Vurdert", tone: "success" },
-} as const;
+/**
+ * STU-08: statusen her må si det samme som lista (`student/assignments/
+ * page.tsx`) og bruke samme uttømmende vedtaksmapping som lærerens
+ * vurderingsside — ellers kan en F-vurdering vises som fullført ett sted og
+ * "Vurdert" uten karakter et annet. Siste vurdering (reviews[0]) er faktisk
+ * vedtak; status alene vet ikke om en "graded" er A eller F.
+ */
+function assignmentStatusDisplay(
+  status: StudentAssignment["status"],
+  latestReview: StudentAssignment["reviews"][number] | undefined,
+): Readonly<{ title: string; tone: StatusTone }> | null {
+  if (!status) return null;
+  if (status === "draft") return { title: "Kladd", tone: "neutral" };
+  if (status === "submitted")
+    return { title: "Sendt til vurdering", tone: "info" };
+  if (latestReview) {
+    const decision = describeReviewDecision(
+      latestReview.action,
+      latestReview.scale,
+      latestReview.resultValue,
+    );
+    return { title: decision.label, tone: decision.tone };
+  }
+  // Sikkerhetsnett: status sier utbedring/godkjent/vurdert, men historikken
+  // mangler raden. Vis en nøytral variant av faktisk status i stedet for å
+  // late som ingenting er bestemt.
+  if (status === "revision_required")
+    return { title: "Må utbedres", tone: "warning" };
+  if (status === "approved") return { title: "Godkjent", tone: "success" };
+  return { title: "Vurdert", tone: "info" };
+}
 
-function noticeCopy(notice: string | undefined): string | null {
+function noticeCopy(notice: string | undefined): ReactNode | null {
   if (notice === "file-required") return "Velg et dokument før du sender inn.";
   if (notice === "file-type")
     return "Filtypen samsvarer ikke med innholdet i filen.";
+  // STU-03: «be kurslæreren» må være en vei, ikke bare en oppfordring.
   if (notice === "deadline")
-    return "Fristen er utløpt. Be kurslæreren om en ny frist.";
+    return (
+      <>
+        Fristen er utløpt.{" "}
+        <Link className={styles.noticeLink} href="/student/messages#ny-samtale">
+          Be kurslæreren om en ny frist
+        </Link>
+        .
+      </>
+    );
   if (notice === "error")
     return "Innleveringen kunne ikke registreres. Prøv igjen.";
   if (notice === "submitted") return "Ny versjon er sendt til kurslæreren.";
@@ -55,21 +99,21 @@ export default async function StudentAssignmentPage({
     notFound();
   }
 
-  const status = assignment.status ? statusCopy[assignment.status] : null;
   const canSubmit =
     assignment.status === null ||
     assignment.status === "draft" ||
     assignment.status === "revision_required";
   const notice = noticeCopy(query.notice);
   const latestReview = assignment.reviews[0];
+  const status = assignmentStatusDisplay(assignment.status, latestReview);
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link
         className={styles.backLink}
         href={`/student/courses/${assignment.courseRunId}`}
       >
-        ← Til læringsløpet
+        ← Til pensumet
       </Link>
 
       <header className={styles.hero}>
@@ -89,7 +133,11 @@ export default async function StudentAssignmentPage({
       {status ? (
         <section className={styles.statusCard} data-tone={status.tone}>
           <span aria-hidden="true">
-            {assignment.status === "approved" ? "✓" : "→"}
+            {status.tone === "success"
+              ? "✓"
+              : status.tone === "error"
+                ? "!"
+                : "→"}
           </span>
           <div>
             <p className={styles.eyebrow}>Status</p>
@@ -101,7 +149,11 @@ export default async function StudentAssignmentPage({
                   ? "Les tilbakemeldingen, utbedre dokumentet og send inn en ny versjon."
                   : assignment.status === "approved"
                     ? "Arbeidskravet er godkjent og progresjonen er oppdatert."
-                    : "Siste status for innleveringen din."}
+                    : assignment.status === "graded"
+                      ? status.tone === "error"
+                        ? "Arbeidskravet er vurdert til stryk. Les tilbakemeldingen for hva som må gjøres videre."
+                        : "Arbeidskravet er vurdert og karakteren er satt."
+                      : "Siste status for innleveringen din."}
             </p>
           </div>
         </section>

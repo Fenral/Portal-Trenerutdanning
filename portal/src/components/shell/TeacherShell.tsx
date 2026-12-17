@@ -6,18 +6,38 @@ import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import styles from "./StudentShell.module.css";
+import { BRAND_WORDMARK } from "@/lib/brand";
 
 type IconName =
-  "learning" | "sessions" | "practice" | "people" | "submissions" | "inbox";
+  | "courses"
+  | "learning"
+  | "sessions"
+  | "practice"
+  | "people"
+  | "attendance"
+  | "submissions"
+  | "inbox";
 
 type NavigationItem = Readonly<{
   label: string;
   icon: IconName;
-  href?: string;
+  /** Påkrevd: et nav-punkt uten mål ble tidligere vist som «Senere»,
+   *  altså en lovnad i menyen. Typen hindrer at mønsteret kommer tilbake. */
+  href: string;
   isCurrent?: (pathname: string) => boolean;
 }>;
 
 function Icon({ name }: Readonly<{ name: IconName }>) {
+  if (name === "courses") {
+    // Stablede lag: flere kursgjennomføringer på samme konto.
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 3.5 3.5 7.75 12 12l8.5-4.25L12 3.5Z" />
+        <path d="m3.5 12 8.5 4.25L20.5 12M3.5 16.25 12 20.5l8.5-4.25" />
+      </svg>
+    );
+  }
+
   if (name === "learning") {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -50,6 +70,17 @@ function Icon({ name }: Readonly<{ name: IconName }>) {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <circle cx="12" cy="7.5" r="3" />
         <path d="M5.5 20.5v-1.75a6.5 6.5 0 0 1 13 0v1.75" />
+      </svg>
+    );
+  }
+
+  if (name === "attendance") {
+    // Kalender med hake: oppmøteføring per samling.
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <rect height="15" rx="1.5" width="16" x="4" y="5.5" />
+        <path d="M4 10.5h16M8.5 3v2.5M15.5 3v2.5" />
+        <path d="m8.75 14.5 2.25 2.25 4.25-4.25" />
       </svg>
     );
   }
@@ -93,10 +124,24 @@ export function TeacherShell({
 }>) {
   const pathname = usePathname();
   const navigation: readonly NavigationItem[] = [
-    { label: "Læringsløp", icon: "learning", href: "/teacher/course" },
+    {
+      label: "Mine kurs",
+      icon: "courses",
+      href: "/teacher/courses",
+      isCurrent: (path) => path === "/teacher/courses",
+    },
+    {
+      label: "Pensum",
+      icon: "learning",
+      href: "/teacher/course",
+      // «/teacher/courses» starter også med «/teacher/course».
+      isCurrent: (path) =>
+        path === "/teacher/course" || path.startsWith("/teacher/course/"),
+    },
     { label: "Samlinger", icon: "sessions", href: "/teacher/sessions" },
     { label: "Praksis", icon: "practice", href: "/teacher/practice" },
     { label: "Deltakere", icon: "people", href: "/teacher/participants" },
+    { label: "Oppmøte", icon: "attendance", href: "/teacher/attendance" },
     {
       label: "Innleveringer",
       icon: "submissions",
@@ -104,7 +149,7 @@ export function TeacherShell({
       isCurrent: (path) =>
         path === "/teacher" || path.startsWith("/teacher/assignments"),
     },
-    { label: "Inbox", icon: "inbox", href: "/teacher/inbox" },
+    { label: "Meldinger", icon: "inbox", href: "/teacher/inbox" },
   ];
 
   return (
@@ -114,7 +159,7 @@ export function TeacherShell({
           <span aria-hidden="true" className={styles.brandMark}>
             T
           </span>
-          <span>TRENERLØFTET</span>
+          <span>{BRAND_WORDMARK}</span>
         </Link>
 
         {demoMode ? <DemoRoleSwitcher currentRole="teacher" /> : null}
@@ -133,27 +178,15 @@ export function TeacherShell({
 
               return (
                 <li key={item.label}>
-                  {item.href ? (
-                    <Link
-                      aria-current={current ? "page" : undefined}
-                      className={styles.navigationItem}
-                      data-active={current || undefined}
-                      href={item.href}
-                    >
-                      <Icon name={item.icon} />
-                      <span>{item.label}</span>
-                    </Link>
-                  ) : (
-                    <span
-                      aria-disabled="true"
-                      className={styles.navigationItem}
-                      data-disabled="true"
-                    >
-                      <Icon name={item.icon} />
-                      <span>{item.label}</span>
-                      <small>Senere</small>
-                    </span>
-                  )}
+                  <Link
+                    aria-current={current ? "page" : undefined}
+                    className={styles.navigationItem}
+                    data-active={current || undefined}
+                    href={item.href}
+                  >
+                    <Icon name={item.icon} />
+                    <span>{item.label}</span>
+                  </Link>
                 </li>
               );
             })}
@@ -177,7 +210,9 @@ export function TeacherShell({
             <span>Trenerutdanning</span>
             <span aria-hidden="true">/</span>
             <strong>Lærer</strong>
-            <span className={styles.demoBadge}>DEMO · fiktive data</span>
+            {demoMode ? (
+              <span className={styles.demoBadge}>DEMO · fiktive data</span>
+            ) : null}
           </div>
           <div className={styles.courseContext}>
             <Icon name="submissions" />

@@ -22,6 +22,7 @@ type VersionRow = Readonly<{
 
 type ReviewRow = Readonly<{
   id: string;
+  submission_version_id: string;
   action: "request_revision" | "approve" | "grade" | "reopen";
   scale: "pass_fail" | "letter" | null;
   result_value: string | null;
@@ -38,6 +39,9 @@ export type TeacherAssignmentQueueItem = Readonly<{
   status: SubmissionRow["status"];
   versionNumber: number;
   updatedAt: string;
+  /** Individuell overstyring hvis den finnes, ellers standardfristen. */
+  effectiveDeadline: string | null;
+  isOverdue: boolean;
 }>;
 
 export type TeacherAssignmentView = Readonly<{
@@ -68,6 +72,8 @@ export type TeacherAssignmentView = Readonly<{
     resultValue: string | null;
     comment: string;
     reviewedAt: string;
+    /** Versjonen vurderingen faktisk gjaldt (LÆR-07). */
+    versionNumber: number | null;
   }>[];
 }>;
 
@@ -152,6 +158,11 @@ export async function loadTeacherAssignmentQueue(
     const profile = enrollment
       ? profileById.get(enrollment.profile_id)
       : undefined;
+    const deadline = deadlines.effectiveDeadline(
+      submission.enrollment_id,
+      submission.activity_id,
+    );
+    const isOverdue = deadline !== null && new Date(deadline).getTime() < now;
     const item: TeacherAssignmentQueueItem = {
       submissionId: submission.id,
       studentName: profile?.display_name ?? "Ukjent deltaker",
@@ -163,12 +174,9 @@ export async function loadTeacherAssignmentQueue(
       status: submission.status,
       versionNumber: submission.current_version_number,
       updatedAt: submission.updated_at,
+      effectiveDeadline: deadline,
+      isOverdue,
     };
-    const deadline = deadlines.effectiveDeadline(
-      submission.enrollment_id,
-      submission.activity_id,
-    );
-    const isOverdue = deadline !== null && new Date(deadline).getTime() < now;
     (isOverdue ? overdue : rest).push(item);
   }
 
@@ -227,7 +235,9 @@ export async function loadTeacherAssignment(
       .order("version_number", { ascending: false }),
     client
       .from("assignment_reviews")
-      .select("id,action,scale,result_value,comment,reviewed_at")
+      .select(
+        "id,submission_version_id,action,scale,result_value,comment,reviewed_at",
+      )
       .eq("submission_id", submission.id)
       .order("reviewed_at", { ascending: false }),
     client
@@ -271,6 +281,9 @@ export async function loadTeacherAssignment(
     throw new Error("TEACHER_ASSIGNMENT_PROFILE_MISSING");
   }
   const versions = (versionsResult.data ?? []) as VersionRow[];
+  const versionNumberById = new Map(
+    versions.map((version) => [version.id, version.version_number]),
+  );
   const attachmentsResult = versions.length
     ? await client
         .from("assignment_attachments")
@@ -334,6 +347,9 @@ export async function loadTeacherAssignment(
       resultValue: review.result_value,
       comment: review.comment,
       reviewedAt: review.reviewed_at,
+      // Versjonene er allerede hentet; oppslaget koster ingen ny spørring.
+      versionNumber:
+        versionNumberById.get(review.submission_version_id) ?? null,
     })),
   };
 }

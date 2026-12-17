@@ -1,253 +1,283 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import {
   DiplomaCard,
   type DiplomaCardData,
 } from "@/features/completion/DiplomaCard";
+import { clampPercentage } from "@/components/ui/Progress";
 
-import { CourseTimeline } from "./CourseTimeline";
+import { PensumLink } from "./PensumLink";
+import { SessionRoute, hasSessionRoute } from "./SessionRoute";
+import { StudyTrack } from "./StudyTrack";
+import { Tick } from "./Tick";
+import {
+  activityHref,
+  moduleDone,
+  opensExternally,
+  themeHref,
+} from "./activity-links";
 import type { CourseScheduleView } from "./course-timeline-data";
-import type {
-  StudentLearningActivity,
-  StudentLearningPathView,
-} from "./student-learning-data";
+import { ChevronIcon, ExternalIcon } from "./icons";
+import type { StudyTrackView } from "./study-track";
+import type { StudentLearningPathView } from "./student-learning-data";
+import { submissionOutcome } from "./submission-state";
 
 import styles from "./LearningOverview.module.css";
 
-const activityTypeLabels: Readonly<
-  Record<StudentLearningActivity["activityType"], string>
-> = {
-  lesson: "Pensum",
-  quiz: "Quiz",
-  knowledge_test: "Kunnskapsprøve",
-  assignment: "Innlevering",
-  practice: "Praksis",
-  attendance: "Oppmøte",
-};
-
-function activityStatus(activity: StudentLearningActivity): Readonly<{
-  label: string;
-  state: "completed" | "locked" | "open";
-}> {
-  if (activity.completed) return { label: "Fullført", state: "completed" };
-  if (activity.access.state === "locked") {
-    return { label: "Låst", state: "locked" };
-  }
-  return { label: "Klar", state: "open" };
-}
-
-function activityHref(
-  learningPath: StudentLearningPathView,
-  activity: StudentLearningActivity,
-): string {
-  if (
-    activity.completionMode === "quiz_pass" &&
-    activity.access.state === "open"
-  ) {
-    return `/student/quiz/${activity.id}`;
-  }
-
-  if (
-    activity.activityType === "assignment" &&
-    activity.access.state === "open"
-  ) {
-    return `/student/assignments/${activity.id}`;
-  }
-
-  if (
-    activity.activityType === "practice" &&
-    activity.access.state === "open"
-  ) {
-    return "/student/practice";
-  }
-
-  return `/student/courses/${learningPath.courseRunId}/activities/${activity.id}`;
-}
-
+/**
+ * Forsiden i læringsløpet: kurset, ett neste steg og temaene. Hvert tema har
+ * én hake (ferdig eller ikke) og åpnes på en egen side med innholdet sitt.
+ */
 export function LearningOverview({
+  updates,
   diploma,
   learningPath,
   schedule,
+  track,
 }: Readonly<{
   diploma?: DiplomaCardData | null;
   learningPath: StudentLearningPathView;
   schedule?: CourseScheduleView | null;
+  track?: StudyTrackView | null;
+  /**
+   * Varsellista. Den ligger INNE i <main> og etter <h1>: som søsken før
+   * hovedinnholdet hoppet hoppelenka over hele lista, og «Varsler» ble sidens
+   * første overskrift — en <h2> før <h1>.
+   */
+  updates?: ReactNode;
 }>) {
   const nextActivity = learningPath.nextActivity;
+  const totalPercentage = clampPercentage(learningPath.percentage);
+
+  // Uten dette ville «ingen neste aktivitet» blitt lest som «alt er fullført»,
+  // også når det eneste som gjenstår ligger til vurdering hos læreren.
+  const awaitingReview = learningPath.activities.filter(
+    (activity) =>
+      activity.required &&
+      !activity.completed &&
+      activity.submissionState === "submitted",
+  );
+
+  // Strøkne arbeidskrav («graded» uten fullføring) er heller ikke ferdige.
+  const failedRequired = learningPath.activities.filter(
+    (activity) =>
+      activity.required &&
+      !activity.completed &&
+      activity.submissionState === "graded",
+  );
+
+  // Et obligatorisk krav kan være LÅST av en ikke-obligatorisk forutsetning.
+  // `nextActivity` ser bare obligatoriske kandidater, så det ga null uten at
+  // noe var fullført.
+  const blockedRequired = learningPath.activities.filter(
+    (activity) =>
+      activity.required &&
+      !activity.completed &&
+      submissionOutcome(activity.completed, activity.submissionState) ===
+        null &&
+      activity.access.state === "locked",
+  );
+  const blockingTitles = [
+    ...new Set(
+      blockedRequired.flatMap((activity) =>
+        activity.access.state === "locked"
+          ? activity.access.missing.map((missing) => missing.title)
+          : [],
+      ),
+    ),
+  ];
+
+  // Fristen finnes allerede i tidslinja, med individuell overstyring lagt inn.
+  const nextDeadlineLabel = nextActivity
+    ? (schedule?.timeline.events.find(
+        (event) => event.id === `deadline-${nextActivity.id}`,
+      )?.dateLabel ?? null)
+    : null;
+
+  // Når neste steg er kontrollspørsmål til et pensumtema, vises temaet: både
+  // lenken til pensumet og veien til spørsmålene.
+  const nextPensum =
+    nextActivity?.pensumActivityId && nextActivity.access.state === "open"
+      ? (learningPath.activities.find(
+          (activity) => activity.id === nextActivity.pensumActivityId,
+        ) ?? null)
+      : null;
 
   return (
-    <main className={styles.page} id="main-content">
-      <header className={styles.hero}>
-        <div>
-          <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
-          <h1>Fortsett der du slapp</h1>
-          <p>
-            Se hva som er ferdig, hva som er anbefalt nå, og hvorfor enkelte
-            aktiviteter fortsatt er låst.
-          </p>
-        </div>
-        <div className={styles.accessConfirmed}>
-          <span aria-hidden="true">✓</span>
-          <div>
-            <h2>Tilgangen er aktivert</h2>
-            <p>Publisert pensum og delte filer er klare.</p>
+    <main className={styles.page} id="main-content" tabIndex={-1}>
+      <header className={styles.header}>
+        <h1>{learningPath.courseTitle}</h1>
+        <div className={styles.total}>
+          <span>
+            <strong>{learningPath.completedRequiredCount}</strong> av{" "}
+            {learningPath.totalRequiredCount} fullført
+          </span>
+          {/* Verdien kommer fra enrollment_progress i databasen. Klamringen
+              hindrer at en stale rad gir et fyll som renner over sporet. */}
+          <div
+            aria-label="Total progresjon i pensumet"
+            aria-valuemax={100}
+            aria-valuemin={0}
+            aria-valuenow={totalPercentage}
+            aria-valuetext={`${totalPercentage} prosent fullført`}
+            className="nivaa-progress__track"
+            role="progressbar"
+          >
+            <span style={{ width: `${totalPercentage}%` }} />
           </div>
         </div>
       </header>
 
-      {schedule ? (
-        <CourseTimeline
-          courseTitle={learningPath.courseTitle}
-          timeline={schedule.timeline}
-        />
+      {updates}
+
+      {track ? (
+        <section
+          aria-labelledby="home-track-title"
+          className={styles.trackCard}
+        >
+          <header className={styles.trackHead}>
+            <h2 id="home-track-title">Studieløpet</h2>
+            <Link href="/student/studielop">
+              Se hele løpet <span aria-hidden="true">→</span>
+            </Link>
+          </header>
+          <StudyTrack headingId="home-track-title" track={track} />
+        </section>
       ) : null}
 
       {diploma ? <DiplomaCard diploma={diploma} /> : null}
 
       {nextActivity ? (
-        <section className={styles.nextAction} aria-labelledby="next-title">
-          <div>
-            <p className={styles.eyebrow}>Anbefalt neste steg</p>
-            <h2 id="next-title">{nextActivity.title}</h2>
-            <p>
-              {nextActivity.description ??
-                `Fortsett med ${nextActivity.moduleTitle.toLocaleLowerCase("nb-NO")}.`}
+        <section className={styles.next} aria-labelledby="next-title">
+          <div className={styles.nextCopy}>
+            <h2 id="next-title">{nextPensum?.title ?? nextActivity.title}</h2>
+            <p className={styles.nextMeta}>
+              <span>Neste steg</span>
+              <Link
+                href={themeHref(
+                  learningPath.courseRunId,
+                  nextActivity.moduleId,
+                )}
+              >
+                {nextActivity.moduleTitle}
+              </Link>
+              {nextDeadlineLabel ? (
+                <span data-deadline="true">Frist {nextDeadlineLabel}</span>
+              ) : null}
             </p>
-            <div className={styles.nextMeta}>
-              <span>{nextActivity.moduleTitle}</span>
-              <span>{activityTypeLabels[nextActivity.activityType]}</span>
-            </div>
           </div>
-          <Link
-            aria-label={`Fortsett aktiviteten: ${nextActivity.title}`}
-            className="nivaa-button nivaa-button--primary"
-            href={activityHref(learningPath, nextActivity)}
-          >
-            Fortsett aktiviteten <span aria-hidden="true">→</span>
-          </Link>
+          <div className={styles.nextButtons}>
+            {nextPensum ? (
+              <>
+                <PensumLink
+                  className="nivaa-button nivaa-button--secondary"
+                  href={activityHref(learningPath, nextPensum)}
+                >
+                  Åpne pensum
+                  <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
+                  <ExternalIcon className={styles.buttonIcon} />
+                </PensumLink>
+                <Link
+                  className="nivaa-button nivaa-button--primary"
+                  href={activityHref(learningPath, nextActivity)}
+                >
+                  Kontrollspørsmål
+                </Link>
+              </>
+            ) : opensExternally(nextActivity) ? (
+              <PensumLink
+                className="nivaa-button nivaa-button--primary"
+                href={activityHref(learningPath, nextActivity)}
+              >
+                Åpne pensum
+                <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
+                <ExternalIcon className={styles.buttonIcon} />
+              </PensumLink>
+            ) : (
+              <Link
+                aria-label={`Fortsett aktiviteten: ${nextActivity.title}`}
+                className="nivaa-button nivaa-button--primary"
+                href={activityHref(learningPath, nextActivity)}
+              >
+                Fortsett
+              </Link>
+            )}
+          </div>
         </section>
       ) : (
-        <section className={styles.completedPath} aria-labelledby="done-title">
-          <span aria-hidden="true">✓</span>
-          <div>
-            <p className={styles.eyebrow}>Læringsløpet</p>
-            <h2 id="done-title">Alle obligatoriske aktiviteter er fullført</h2>
+        <section className={styles.next} aria-labelledby="done-title">
+          <div className={styles.nextCopy}>
+            {failedRequired.length > 0 ? (
+              <>
+                <h2 id="done-title">Et arbeidskrav er vurdert til stryk</h2>
+                <p>
+                  {failedRequired.length === 1
+                    ? `${failedRequired[0].title} er ikke bestått. Kurslæreren må åpne innleveringen igjen før du kan levere på nytt.`
+                    : `${failedRequired.length} arbeidskrav er ikke bestått. Kurslæreren må åpne innleveringene igjen før du kan levere på nytt.`}
+                </p>
+              </>
+            ) : awaitingReview.length > 0 ? (
+              <>
+                <h2 id="done-title">Du har levert alt som venter på deg</h2>
+                <p>
+                  {awaitingReview.length === 1
+                    ? `${awaitingReview[0].title} ligger til vurdering hos kurslæreren. Du får beskjed når den er vurdert.`
+                    : `${awaitingReview.length} aktiviteter ligger til vurdering hos kurslæreren. Du får beskjed når de er vurdert.`}
+                </p>
+              </>
+            ) : blockedRequired.length > 0 ? (
+              <>
+                <h2 id="done-title">Neste arbeidskrav er låst</h2>
+                <p>
+                  {blockingTitles.length > 0
+                    ? `${blockedRequired[0].title} åpnes når du har gjort ${blockingTitles.join(", ")}.`
+                    : `${blockedRequired[0].title} åpnes når forutsetningene er gjort.`}
+                </p>
+              </>
+            ) : (
+              <h2 id="done-title">
+                Alle obligatoriske aktiviteter er fullført
+              </h2>
+            )}
           </div>
         </section>
       )}
 
-      <section
-        className={styles.progressSection}
-        aria-labelledby="progress-title"
-      >
-        <div className={styles.sectionHeading}>
-          <div>
-            <p className={styles.eyebrow}>Din progresjon</p>
-            <h2 id="progress-title">Hele læringsløpet</h2>
-          </div>
-          <span>Prosent på totalen · brøktall per modul</span>
-        </div>
-
-        <div className={styles.progressRail}>
-          <div className={styles.totalProgress}>
-            <strong>{learningPath.percentage} %</strong>
-            <span>Total progresjon</span>
-            <div
-              aria-label={`${learningPath.percentage} prosent fullført`}
-              aria-valuemax={100}
-              aria-valuemin={0}
-              aria-valuenow={learningPath.percentage}
-              className={styles.progressTrack}
-              role="progressbar"
-            >
-              <span style={{ width: `${learningPath.percentage}%` }} />
-            </div>
-          </div>
-
-          <nav aria-label="Moduler" className={styles.moduleRail}>
-            {learningPath.modules.map((module, index) => (
-              <a href={`#module-${module.id}`} key={module.id}>
-                <span className={styles.moduleIndex} aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <strong>{module.title}</strong>
-                <span>
-                  {module.completedCount} av {module.totalCount}
-                </span>
-              </a>
-            ))}
-          </nav>
-        </div>
-      </section>
-
-      <section
-        className={styles.modules}
-        aria-label="Aktiviteter i læringsløpet"
-      >
-        {learningPath.modules.map((module, moduleIndex) => (
-          <article
-            className={styles.module}
-            id={`module-${module.id}`}
-            key={module.id}
-          >
-            <header className={styles.moduleHeader}>
-              <div className={styles.moduleNumber} aria-hidden="true">
-                {String(moduleIndex + 1).padStart(2, "0")}
-              </div>
-              <div>
-                <h2>{module.title}</h2>
-                {module.description ? <p>{module.description}</p> : null}
-              </div>
-              <strong>
-                {module.completedCount} av {module.totalCount}
-              </strong>
-            </header>
-
-            <ul className={styles.activityList}>
-              {module.activities.map((activity) => {
-                const status = activityStatus(activity);
-
-                return (
-                  <li key={activity.id}>
-                    <Link
-                      aria-label={`Åpne ${activity.title}, ${activityTypeLabels[activity.activityType]}${!activity.required ? ", valgfri" : ""}, ${status.label}`}
-                      href={activityHref(learningPath, activity)}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={styles.statusIcon}
-                        data-state={status.state}
-                      >
-                        {status.state === "completed"
-                          ? "✓"
-                          : status.state === "locked"
-                            ? "⌑"
-                            : "→"}
-                      </span>
-                      <span className={styles.activityCopy}>
-                        <strong>{activity.title}</strong>
-                        <small>
-                          {activityTypeLabels[activity.activityType]}
-                          {!activity.required ? " · Valgfri" : ""}
-                        </small>
-                      </span>
-                      <span
-                        className={styles.statusLabel}
-                        data-state={status.state}
-                      >
-                        {status.label}
-                      </span>
-                      <span aria-hidden="true" className={styles.arrow}>
-                        →
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </article>
-        ))}
-      </section>
+      {/* Løp der temaene er knyttet til samlinger vises som en rute fram til
+          hver samling; andre løp som en ren temaliste. */}
+      {hasSessionRoute(learningPath) ? (
+        <SessionRoute learningPath={learningPath} schedule={schedule} />
+      ) : (
+        <section className={styles.themes} aria-labelledby="themes-title">
+          <h2 id="themes-title">Temaer</h2>
+          <ol className={styles.themeList}>
+            {learningPath.modules.map((module) => {
+              const done = moduleDone(module);
+              return (
+                <li key={module.id}>
+                  <Link
+                    className={styles.theme}
+                    href={themeHref(learningPath.courseRunId, module.id)}
+                  >
+                    <Tick done={done} />
+                    <span className={styles.themeCopy}>
+                      <strong>{module.title}</strong>
+                      {module.description ? (
+                        <span>{module.description}</span>
+                      ) : null}
+                    </span>
+                    <span className={styles.themeCount}>
+                      {module.completedCount} av {module.totalCount}
+                    </span>
+                    <ChevronIcon className={styles.chevron} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
     </main>
   );
 }

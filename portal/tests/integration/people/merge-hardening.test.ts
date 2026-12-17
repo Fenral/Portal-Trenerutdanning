@@ -65,6 +65,22 @@ async function enroll(profileId: string, courseRunId: string): Promise<string> {
   return enrollmentId;
 }
 
+// SIK-01: anonymisering krever en ukonsumert godkjenningsrad fra godkjenneren.
+// Service role brukes her som teststand-in for godkjennerens egen sesjon.
+async function grantApproval(
+  targetProfileId: string,
+  caseReference: string,
+): Promise<void> {
+  const result = await adminClient
+    .from("person_anonymization_approvals")
+    .insert({
+      target_profile_id: targetProfileId,
+      approver_profile_id: approverProfileId,
+      case_reference: caseReference,
+    });
+  assertNoError(result.error);
+}
+
 async function recordAttendance(
   enrollmentId: string,
   courseRunId: string,
@@ -278,9 +294,10 @@ describe("merge hardening: anonymization chain (finding 3)", () => {
     });
     assertNoError(second.error);
 
+    await grantApproval(pId, "HARD-2026-3");
     const anonymize = await adminSession.rpc("anonymize_person", {
       target_profile_id: pId,
-      case_reference: `SAK-HARD-${suffix}-3`,
+      case_reference: "HARD-2026-3",
       approver_profile_id: approverProfileId,
     });
     assertNoError(anonymize.error);
@@ -355,7 +372,7 @@ describe("merge hardening: merged-away sources (finding 5)", () => {
     // så en «vellykket» anonymisering ville latt kursbeviset stå i klartekst.
     const shellAttempt = await adminSession.rpc("anonymize_person", {
       target_profile_id: sourceId,
-      case_reference: `SAK-HARD-${suffix}-5A`,
+      case_reference: "HARD-2026-51",
       approver_profile_id: approverProfileId,
     });
     expect(shellAttempt.error?.message).toBe("ANONYMIZE_MERGED_SOURCE");
@@ -373,9 +390,10 @@ describe("merge hardening: merged-away sources (finding 5)", () => {
 
     // Riktig vei: anonymiser den overlevende profilen — kjeden dekker skallet
     // og kursbeviset på den flyttede enrollmenten.
+    await grantApproval(targetId, "HARD-2026-52");
     const survivor = await adminSession.rpc("anonymize_person", {
       target_profile_id: targetId,
-      case_reference: `SAK-HARD-${suffix}-5B`,
+      case_reference: "HARD-2026-52",
       approver_profile_id: approverProfileId,
     });
     assertNoError(survivor.error);
@@ -407,14 +425,14 @@ describe("merge hardening: approver and target guards (finding 4)", () => {
 
     const selfApproved = await adminSession.rpc("anonymize_person", {
       target_profile_id: adminTargetId,
-      case_reference: `SAK-HARD-${suffix}-4A`,
+      case_reference: "HARD-2026-41",
       approver_profile_id: adminTargetId,
     });
     expect(selfApproved.error?.message).toBe("ANONYMIZE_APPROVER_MUST_DIFFER");
 
     const privileged = await adminSession.rpc("anonymize_person", {
       target_profile_id: adminTargetId,
-      case_reference: `SAK-HARD-${suffix}-4B`,
+      case_reference: "HARD-2026-42",
       approver_profile_id: approverProfileId,
     });
     expect(privileged.error?.message).toBe("ANONYMIZE_TARGET_PRIVILEGED");
@@ -444,9 +462,10 @@ describe("merge hardening: approver and target guards (finding 4)", () => {
     });
     assertNoError(role.error);
 
+    await grantApproval(studentId, "HARD-2026-43");
     const anonymize = await adminSession.rpc("anonymize_person", {
       target_profile_id: studentId,
-      case_reference: `SAK-HARD-${suffix}-4C`,
+      case_reference: "HARD-2026-43",
       approver_profile_id: approverProfileId,
     });
     assertNoError(anonymize.error);
@@ -463,7 +482,7 @@ describe("merge hardening: approver and target guards (finding 4)", () => {
   it("refuses self-anonymization by the acting administrator", async () => {
     const result = await adminSession.rpc("anonymize_person", {
       target_profile_id: seededAdminProfileId,
-      case_reference: `SAK-HARD-${suffix}-4D`,
+      case_reference: "HARD-2026-44",
       approver_profile_id: approverProfileId,
     });
     expect(result.error?.message).toBe("ANONYMIZE_SELF_FORBIDDEN");

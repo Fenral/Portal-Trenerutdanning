@@ -12,10 +12,16 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import {
   anonymizePersonAction,
+  approveAnonymizationAction,
   mergePeopleAction,
   reverseMergeAction,
 } from "./actions";
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Dubletter og personvern"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +92,30 @@ const notices: Readonly<
   "anonymize-merged-source": {
     text: "Profilen er slått sammen inn i en annen profil. Anonymiser den profilen som ble beholdt, eller reverser sammenslåingen først.",
     ok: false,
+  },
+  "anonymize-case-format": {
+    ok: false,
+    text: "Saksreferansen må ha formen NGF-2026-123 (bokstaver, årstall, løpenummer). Fritekst med navn er ikke tillatt.",
+  },
+  "anonymize-approval-missing": {
+    ok: false,
+    text: "Den valgte administratoren har ikke godkjent denne anonymiseringen i sin egen innlogging ennå.",
+  },
+  "approval-recorded": {
+    ok: true,
+    text: "Godkjenningen er registrert. En annen administrator kan nå fullføre anonymiseringen.",
+  },
+  "approval-self": {
+    ok: false,
+    text: "Du kan ikke godkjenne anonymisering av deg selv.",
+  },
+  "approval-confirm-required": {
+    ok: false,
+    text: "Kryss av for at du godkjenner anonymiseringen.",
+  },
+  "approval-error": {
+    ok: false,
+    text: "Vi fikk ikke registrert godkjenningen. Prøv igjen.",
   },
   "anonymize-error": {
     text: "Anonymiseringen kunne ikke gjennomføres.",
@@ -216,7 +246,7 @@ export default async function AdminDuplicatesPage({
   const notice = query.notice ? notices[query.notice] : undefined;
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <p className={styles.eyebrow}>Administrator · deltakere</p>
         <h1>Duplikater og identitet</h1>
@@ -376,6 +406,57 @@ export default async function AdminDuplicatesPage({
             )}
           </section>
 
+          <section aria-labelledby="approval-title" className={styles.card}>
+            <h2 id="approval-title">Godkjenn anonymisering</h2>
+            <div className={styles.warning} role="note">
+              <strong>To personer må stå bak.</strong>
+              <p>
+                Anonymisering kan ikke fullføres av én administrator alene. Her
+                registrerer <em>du</em> din egen godkjenning, i din egen
+                innlogging. En annen administrator utfører selve slettingen.
+              </p>
+            </div>
+            <form
+              action={approveAnonymizationAction}
+              className={styles.anonymize}
+            >
+              <label htmlFor="approval-profile">Deltaker</label>
+              <select id="approval-profile" name="profileId" required>
+                <option value="">Velg deltaker</option>
+                {anonymizableProfiles.map((profile) => (
+                  <option key={profile.id} value={profile.id}>
+                    {profile.display_name} ({profile.normalized_email})
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="approval-case">Saksreferanse</label>
+              <input
+                id="approval-case"
+                name="caseReference"
+                pattern="[A-ZÆØÅ]{2,10}-[0-9]{4}-[0-9]{1,6}"
+                placeholder="F.eks. NGF-2026-14"
+                required
+                title="Bokstaver, årstall og løpenummer, for eksempel NGF-2026-14"
+                type="text"
+              />
+
+              <label className={styles.confirmCheck}>
+                <input name="confirm" required type="checkbox" value="yes" />
+                <span>
+                  Jeg godkjenner at denne deltakeren anonymiseres varig.
+                </span>
+              </label>
+
+              <button
+                className="nivaa-button nivaa-button--secondary"
+                type="submit"
+              >
+                Registrer min godkjenning
+              </button>
+            </form>
+          </section>
+
           <section aria-labelledby="anonymize-title" className={styles.card}>
             <h2 id="anonymize-title">Anonymisering (personvern)</h2>
             <div className={styles.warning} role="note">
@@ -402,8 +483,10 @@ export default async function AdminDuplicatesPage({
               <input
                 id="anonymize-case"
                 name="caseReference"
-                placeholder="F.eks. SAK-2026-014"
+                pattern="[A-ZÆØÅ]{2,10}-[0-9]{4}-[0-9]{1,6}"
+                placeholder="F.eks. NGF-2026-14"
                 required
+                title="Bokstaver, årstall og løpenummer, for eksempel NGF-2026-14"
                 type="text"
               />
 

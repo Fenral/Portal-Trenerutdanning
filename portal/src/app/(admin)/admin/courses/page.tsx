@@ -13,6 +13,12 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+import { countLabel } from "@/lib/plural";
+
+export const metadata = {
+  title: pageTitle("Kursportefølje"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -97,7 +103,7 @@ function SingleCourseGroup({
         </div>
         <div className={styles.groupMeta}>
           <strong>{run.displayYear}</strong>
-          <span>{run.sessions.length} samlinger</span>
+          <span>{countLabel(run.sessions.length, "samling", "samlinger")}</span>
           <Link href={`/admin/courses/${run.id}`}>Åpne {run.title}</Link>
         </div>
       </div>
@@ -127,7 +133,7 @@ export default async function AdminCoursesPage() {
   const t3Run = portfolio.find((run) => run.templateCode === "T3");
 
   return (
-    <main className={styles.shell} id="main-content">
+    <main className={styles.shell} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Administrator · kursportefølje</p>
@@ -155,7 +161,9 @@ export default async function AdminCoursesPage() {
         </div>
       </header>
 
-      <details className={styles.t1Details} data-testid="t1-course-group">
+      {/* ADM-08: administratoren skal se porteføljen ved landing, ikke måtte
+          klikke seg til den. Detaljelementet lar den fortsatt kollapses. */}
+      <details className={styles.t1Details} data-testid="t1-course-group" open>
         <summary>
           <span>
             <span className={styles.kicker}>T1</span>

@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { calculateAttendance } from "@/features/attendance/percentage";
+import {
+  emptyAttendance,
+  loadAttendanceGate,
+  type EnrollmentAttendance,
+} from "@/features/attendance/gate-data";
 import { evaluateCompletion } from "@/features/completion/evaluate-completion";
 import {
   calculatePracticeTotals,
@@ -236,34 +240,108 @@ async function latestPracticeStatusByEnrollment(
   return latest;
 }
 
-async function attendancePercentageByEnrollment(
+/**
+ * Praksisporten slik DB-en definerer den: alle OBLIGATORISKE praksisaktiviteter
+ * i det publiserte løpet må ha en AKTIV fullføring. Rapporten leste tidligere
+ * siste rad i `practice_submissions` i stedet — en deltaker som DB-en allerede
+ * har utstedt diplom til, men som ikke har en innsendingsrad, ble da meldt som
+ * «Fullført: Nei» i fullføringsrapporten.
+ */
+async function practiceMetByEnrollment(
   adminClient: SupabaseClient,
+  courseRunId: string,
   enrollmentIds: readonly string[],
-): Promise<Map<string, number>> {
-  if (enrollmentIds.length === 0) return new Map();
-  const result = await adminClient
-    .from("attendance_records")
-    .select("enrollment_id,planned_minutes,present_minutes")
-    .in("enrollment_id", enrollmentIds);
-  assertNoQueryError(result.error);
+): Promise<Map<string, boolean>> {
+  const met = new Map<string, boolean>(enrollmentIds.map((id) => [id, false]));
+  if (enrollmentIds.length === 0) return met;
 
-  const recordsByEnrollment = new Map<
-    string,
-    { plannedMinutes: number; presentMinutes: number }[]
-  >();
-  for (const row of result.data ?? []) {
-    const records = recordsByEnrollment.get(row.enrollment_id) ?? [];
-    records.push({
-      plannedMinutes: row.planned_minutes,
-      presentMinutes: row.present_minutes,
-    });
-    recordsByEnrollment.set(row.enrollment_id, records);
+  const pathsResult = await adminClient
+    .from("learning_paths")
+    .select("id")
+    .eq("course_run_id", courseRunId)
+    .eq("status", "published");
+  assertNoQueryError(pathsResult.error);
+  const pathIds = (pathsResult.data ?? []).map((row) => row.id as string);
+  if (pathIds.length === 0) return met;
+
+  const activitiesResult = await adminClient
+    .from("activities")
+    .select("id")
+    .in("learning_path_id", pathIds)
+    .eq("activity_type", "practice")
+    .eq("required", true);
+  assertNoQueryError(activitiesResult.error);
+  const activityIds = (activitiesResult.data ?? []).map(
+    (row) => row.id as string,
+  );
+  if (activityIds.length === 0) return met;
+
+  const completionsResult = await adminClient
+    .from("activity_completions")
+    .select("id,enrollment_id,activity_id")
+    .in("enrollment_id", enrollmentIds)
+    .in("activity_id", activityIds);
+  assertNoQueryError(completionsResult.error);
+  const completions = (completionsResult.data ?? []) as ReadonlyArray<{
+    id: string;
+    enrollment_id: string;
+    activity_id: string;
+  }>;
+  if (completions.length === 0) return met;
+
+  // En gjenåpnet fullføring er ikke en fullføring — samme `is_active`-krav som
+  // private.course_completion_evaluation.
+  const statesResult = await adminClient
+    .from("activity_completion_states")
+    .select("completion_id,is_active")
+    .in(
+      "completion_id",
+      completions.map((row) => row.id),
+    );
+  assertNoQueryError(statesResult.error);
+  const activeCompletionIds = new Set(
+    (
+      (statesResult.data ?? []) as ReadonlyArray<{
+        completion_id: string;
+        is_active: boolean;
+      }>
+    )
+      .filter((row) => row.is_active)
+      .map((row) => row.completion_id),
+  );
+
+  const doneByEnrollment = new Map<string, Set<string>>();
+  for (const completion of completions) {
+    if (!activeCompletionIds.has(completion.id)) continue;
+    const done =
+      doneByEnrollment.get(completion.enrollment_id) ?? new Set<string>();
+    done.add(completion.activity_id);
+    doneByEnrollment.set(completion.enrollment_id, done);
   }
-  return new Map(
-    [...recordsByEnrollment].map(([enrollmentId, records]) => [
+
+  for (const enrollmentId of enrollmentIds) {
+    met.set(
       enrollmentId,
-      calculateAttendance(records).displayPercentage,
-    ]),
+      (doneByEnrollment.get(enrollmentId)?.size ?? 0) === activityIds.length,
+    );
+  }
+  return met;
+}
+
+/**
+ * Oppmøte for hele kullet, hentet gjennom den delte porten slik at rapportene
+ * regner på nøyaktig de samme samlingene som DB-porten og studentflaten.
+ */
+async function attendanceByEnrollmentFor(
+  adminClient: SupabaseClient,
+  base: ParticipantBase,
+): Promise<Map<string, EnrollmentAttendance>> {
+  return loadAttendanceGate(
+    adminClient,
+    base.enrollments.map((enrollment) => ({
+      id: enrollment.id,
+      courseRunId: base.run.id,
+    })),
   );
 }
 
@@ -317,7 +395,7 @@ async function buildCourseProgressReport(
           .select("enrollment_id,status")
           .in("enrollment_id", enrollmentIds)
       : Promise.resolve({ data: [], error: null }),
-    attendancePercentageByEnrollment(adminClient, enrollmentIds),
+    attendanceByEnrollmentFor(adminClient, base),
     latestPracticeStatusByEnrollment(adminClient, enrollmentIds),
     loadAssignmentActivities(adminClient, courseRunId),
   ]);
@@ -357,7 +435,8 @@ async function buildCourseProgressReport(
       progress?.completed_required_count ?? 0,
       progress?.total_required_count ?? 0,
       `${approvedAssignments.get(enrollment.id) ?? 0} av ${totalAssignmentCount}`,
-      attendanceByEnrollment.get(enrollment.id) ?? 0,
+      (attendanceByEnrollment.get(enrollment.id) ?? emptyAttendance())
+        .displayPercentage,
       PRACTICE_STATUS_LABELS[practice.get(enrollment.id) ?? ""] ??
         "Ikke innsendt",
       ENROLLMENT_STATUS_LABELS[enrollment.status],
@@ -465,34 +544,16 @@ async function buildAttendanceReport(
   generatedAt: Date,
 ): Promise<ReportTable> {
   const base = await loadParticipantBase(adminClient, courseRunId);
-  const enrollmentIds = base.enrollments.map((enrollment) => enrollment.id);
-  const recordsResult = enrollmentIds.length
-    ? await adminClient
-        .from("attendance_records")
-        .select("enrollment_id,planned_minutes,present_minutes")
-        .in("enrollment_id", enrollmentIds)
-    : { data: [], error: null };
-  assertNoQueryError(recordsResult.error);
-
-  const recordsByEnrollment = new Map<
-    string,
-    { plannedMinutes: number; presentMinutes: number }[]
-  >();
-  for (const row of recordsResult.data ?? []) {
-    const records = recordsByEnrollment.get(row.enrollment_id) ?? [];
-    records.push({
-      plannedMinutes: row.planned_minutes,
-      presentMinutes: row.present_minutes,
-    });
-    recordsByEnrollment.set(row.enrollment_id, records);
-  }
+  const attendanceByEnrollment = await attendanceByEnrollmentFor(
+    adminClient,
+    base,
+  );
 
   const percentageByEnrollment = new Map<string, number>();
   const rows = base.enrollments.map((enrollment) => {
     const identity = participantIdentity(base, enrollment.profile_id);
-    const totals = calculateAttendance(
-      recordsByEnrollment.get(enrollment.id) ?? [],
-    );
+    const totals =
+      attendanceByEnrollment.get(enrollment.id) ?? emptyAttendance();
     percentageByEnrollment.set(enrollment.id, totals.displayPercentage);
     return [
       identity.name,
@@ -501,6 +562,7 @@ async function buildAttendanceReport(
       Math.round((totals.presentMinutes / 60) * 10) / 10,
       totals.displayPercentage,
       totals.meetsRequirement ? "Ja" : "Nei",
+      `${totals.recordedSessionCount} av ${totals.requiredSessionCount}`,
       ENROLLMENT_STATUS_LABELS[enrollment.status],
     ];
   });
@@ -516,6 +578,7 @@ async function buildAttendanceReport(
       "Oppmøtte timer",
       "Oppmøte (%)",
       "Krav oppfylt",
+      "Samlinger ført",
       "Status",
     ],
     rows,
@@ -666,23 +729,27 @@ async function buildCompletionReport(
 ): Promise<ReportTable> {
   const base = await loadParticipantBase(adminClient, courseRunId);
   const enrollmentIds = base.enrollments.map((enrollment) => enrollment.id);
-  const [progressResult, universityResult, attendanceByEnrollment, practice] =
-    await Promise.all([
-      enrollmentIds.length
-        ? adminClient
-            .from("enrollment_progress")
-            .select("enrollment_id,percentage")
-            .in("enrollment_id", enrollmentIds)
-        : Promise.resolve({ data: [], error: null }),
-      enrollmentIds.length
-        ? adminClient
-            .from("university_requirements")
-            .select("enrollment_id,completed")
-            .in("enrollment_id", enrollmentIds)
-        : Promise.resolve({ data: [], error: null }),
-      attendancePercentageByEnrollment(adminClient, enrollmentIds),
-      latestPracticeStatusByEnrollment(adminClient, enrollmentIds),
-    ]);
+  const [
+    progressResult,
+    universityResult,
+    attendanceByEnrollment,
+    practiceMet,
+  ] = await Promise.all([
+    enrollmentIds.length
+      ? adminClient
+          .from("enrollment_progress")
+          .select("enrollment_id,percentage")
+          .in("enrollment_id", enrollmentIds)
+      : Promise.resolve({ data: [], error: null }),
+    enrollmentIds.length
+      ? adminClient
+          .from("university_requirements")
+          .select("enrollment_id,completed")
+          .in("enrollment_id", enrollmentIds)
+      : Promise.resolve({ data: [], error: null }),
+    attendanceByEnrollmentFor(adminClient, base),
+    practiceMetByEnrollment(adminClient, courseRunId, enrollmentIds),
+  ]);
   assertNoQueryError(progressResult.error);
   assertNoQueryError(universityResult.error);
 
@@ -708,14 +775,12 @@ async function buildCompletionReport(
   let completedCount = 0;
   const rows = base.enrollments.map((enrollment) => {
     const identity = participantIdentity(base, enrollment.profile_id);
-    const practiceStatus = practice.get(enrollment.id) ?? "";
-    const practiceApproved =
-      practiceStatus === "approved_manual" ||
-      practiceStatus === "approved_auto";
+    const practiceApproved = practiceMet.get(enrollment.id) ?? false;
     const evaluation = evaluateCompletion({
       level: base.template.level as 1 | 2 | 3,
       progress: progressByEnrollment.get(enrollment.id) ?? 0,
-      attendance: (attendanceByEnrollment.get(enrollment.id) ?? 0) / 100,
+      attendance:
+        attendanceByEnrollment.get(enrollment.id) ?? emptyAttendance(),
       practiceApproved,
       universityCompleted: universityByEnrollment.get(enrollment.id) ?? null,
     });
@@ -726,7 +791,8 @@ async function buildCompletionReport(
       identity.name,
       identity.email,
       progressByEnrollment.get(enrollment.id) ?? 0,
-      attendanceByEnrollment.get(enrollment.id) ?? 0,
+      (attendanceByEnrollment.get(enrollment.id) ?? emptyAttendance())
+        .displayPercentage,
       practiceApproved ? "Ja" : "Nei",
       evaluation.complete ? "Ja" : "Nei",
       evaluation.missing.map((gate) => gateLabels[gate] ?? gate).join(", ") ||

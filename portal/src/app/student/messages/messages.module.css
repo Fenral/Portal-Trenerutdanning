@@ -20,13 +20,9 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   display: block;
   margin-bottom: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .backLink {
@@ -38,4 +34,32 @@
   font-size: var(--nivaa-font-size-body-sm);
   font-weight: 700;
   text-underline-offset: 0.25rem;
+}
+
+/* STU-03: skjema for å starte en samtale uten eksisterende tråd. */
+.newThreadTitle {
+  margin: var(--nivaa-space-section) 0 var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.newThreadIntro {
+  max-width: 38rem;
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.recipientSelect {
+  min-height: 3rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--nivaa-border-strong);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  font: inherit;
+}
+
+.recipientSelect:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 1px;
 }

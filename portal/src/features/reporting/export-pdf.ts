@@ -65,8 +65,8 @@ export async function generateReportPdf(
 
   pdf.setTitle(`${table.definition.label} - ${table.courseTitle}`);
   pdf.setAuthor("Norges Golfforbund");
-  pdf.setCreator("Trenerløftet");
-  pdf.setProducer("Trenerløftet rapportgenerator");
+  pdf.setCreator("Trenerutdanning");
+  pdf.setProducer("Trenerutdanning rapportgenerator");
   pdf.setCreationDate(generatedAt);
   pdf.setModificationDate(generatedAt);
 

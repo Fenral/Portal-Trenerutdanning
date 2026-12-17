@@ -323,9 +323,7 @@ test("private email completes passwordless activation exactly once", async ({
   expect(
     cookiesAfterActivation.some((cookie) => cookie.name.endsWith("auth-token")),
   ).toBe(true);
-  await expect(
-    page.getByRole("heading", { name: "Tilgangen er aktivert" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Temaer" })).toBeVisible();
   expect(
     (await page.context().cookies()).some(
       (cookie) => cookie.name === "nivaa_invitation_token",

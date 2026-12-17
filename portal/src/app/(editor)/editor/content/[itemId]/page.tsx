@@ -10,6 +10,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ResourcePanel } from "./ResourcePanel";
 import { publishContentAction, saveContentDraftAction } from "./actions";
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Rediger innhold"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -30,10 +35,8 @@ export default async function ContentEditorPage({
 }: PageProps) {
   const { itemId } = await params;
   const query = await searchParams;
-  const content = await loadContentEditor(
-    await createSupabaseServerClient(),
-    itemId,
-  );
+  const client = await createSupabaseServerClient();
+  const content = await loadContentEditor(client, itemId);
 
   if (!content) {
     notFound();
@@ -43,8 +46,30 @@ export default async function ContentEditorPage({
   const saveAction = saveContentDraftAction.bind(null, content.item.id);
   const publishAction = publishContentAction.bind(null, content.item.id);
 
+  // UU-01: videoblokkene i kladden med tilhørende tilgjengelighetsfelt.
+  // Uten disse kontrollene var publiseringsporten en blindvei — «legg til
+  // teksting» uten noe sted å gjøre det.
+  const videoBlocks = content.draft.document.blocks.flatMap((block, index) =>
+    block.type === "video" ? [{ block, index }] : [],
+  );
+  const hasUploadedVideo = videoBlocks.some(
+    ({ block }) => block.provider === "uploaded",
+  );
+  const vttAssets = hasUploadedVideo
+    ? await client
+        .from("media_assets")
+        .select("id,original_filename")
+        .eq("mime_type", "text/vtt")
+        .eq("scan_status", "clean")
+        .order("original_filename")
+    : { data: [], error: null };
+  const vttOptions = (vttAssets.data ?? []) as {
+    id: string;
+    original_filename: string;
+  }[];
+
   return (
-    <main className={styles.shell} id="main-content">
+    <main className={styles.shell} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/editor/content">
         ← Til innhold
       </Link>
@@ -84,7 +109,12 @@ export default async function ContentEditorPage({
       ) : null}
       {query.error ? (
         <p className={styles.errorBanner} role="alert">
-          Handlingen kunne ikke fullføres. Kontroller feltene og prøv igjen.
+          {/* UU-01: publiseringsporten sender den konkrete feltfeilen i
+              `melding`. Teksten kommer fra vår egen validering og rendres
+              som ren tekst. */}
+          {query.error === "document" && typeof query.melding === "string"
+            ? `Kladden kan ikke publiseres: ${query.melding} Rett kladden og prøv igjen.`
+            : "Handlingen kunne ikke fullføres. Kontroller feltene og prøv igjen."}
         </p>
       ) : null}
 
@@ -131,6 +161,71 @@ export default async function ContentEditorPage({
                 <option value="scroll_story">Scrollfortelling</option>
               </select>
             </label>
+
+            {videoBlocks.map(({ block, index }, position) => (
+              <fieldset className={styles.videoAccess} key={index}>
+                <legend>
+                  Fagvideo {position + 1} ·{" "}
+                  {block.provider === "uploaded"
+                    ? "opplastet"
+                    : block.provider === "trackman"
+                      ? "TrackMan"
+                      : "YouTube"}
+                </legend>
+                <input
+                  name={`video-${index}-present`}
+                  type="hidden"
+                  value="1"
+                />
+                {block.provider === "uploaded" ? (
+                  <label>
+                    <span>Teksting (VTT-fil)</span>
+                    <select
+                      defaultValue={block.captionsAssetId ?? ""}
+                      name={`video-${index}-captions`}
+                    >
+                      <option value="">Ingen teksting valgt</option>
+                      {vttOptions.map((asset) => (
+                        <option key={asset.id} value={asset.id}>
+                          {asset.original_filename}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <label className={styles.videoCheck}>
+                    <input
+                      defaultChecked={
+                        block.captionsConfirmedAtProvider === true
+                      }
+                      name={`video-${index}-captions-confirmed`}
+                      type="checkbox"
+                    />
+                    <span>
+                      Jeg bekrefter at videoen er tekstet hos leverandøren
+                    </span>
+                  </label>
+                )}
+                <label className={styles.videoCheck}>
+                  <input
+                    defaultChecked={block.hasAudio === false}
+                    name={`video-${index}-silent`}
+                    type="checkbox"
+                  />
+                  <span>Videoen er uten tale/lyd</span>
+                </label>
+                <label>
+                  <span>Tekstalternativ (minst 20 tegn)</span>
+                  <textarea
+                    defaultValue={block.transcript ?? ""}
+                    maxLength={10000}
+                    name={`video-${index}-transcript`}
+                    rows={3}
+                  />
+                </label>
+              </fieldset>
+            ))}
+
             <div className={styles.formFooter}>
               <button
                 className="nivaa-button nivaa-button--primary"

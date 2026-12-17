@@ -43,7 +43,7 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
   // Trådlisten viser samtalen; axe på lærerflaten.
   await teacherPage.goto("/teacher/inbox");
   await expect(
-    teacherPage.getByRole("heading", { level: 1, name: "Inbox" }),
+    teacherPage.getByRole("heading", { level: 1, name: "Meldinger" }),
   ).toBeVisible();
   await expect(
     teacherPage.getByRole("link").filter({ hasText: "Emil Berg" }),
@@ -55,7 +55,7 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
   const studentPage = await studentContext.newPage();
   await studentPage.goto("/test-login?as=student-emil");
   const messagesNav = studentPage.getByRole("link", { name: /Meldinger/ });
-  await expect(messagesNav).toContainText(/\d+ uleste/);
+  await expect(messagesNav).toContainText(/\d+ ulest/);
   await messagesNav.click();
   await expect(studentPage).toHaveURL(/\/student\/messages$/);
   await expect(
@@ -65,7 +65,7 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
     .getByRole("link")
     .filter({ hasText: "Liv Trener 3" })
     .first();
-  await expect(teacherThreadRow).toContainText("uleste");
+  await expect(teacherThreadRow).toContainText(/\d+ ulest/);
   await expectNoSeriousViolations(studentPage);
 
   await teacherThreadRow.click();
@@ -78,7 +78,7 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
   // Tråden er lest: menymerket er borte.
   await expect(
     studentPage.getByRole("link", { name: /Meldinger/ }),
-  ).not.toContainText("uleste");
+  ).not.toContainText(/\d+ ulest/);
 
   // Læreren ser svaret med uleste-markering; åpning kvitterer ut.
   await teacherPage.goto("/teacher/inbox");
@@ -86,7 +86,7 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
     .getByRole("link")
     .filter({ hasText: "Emil Berg" })
     .first();
-  await expect(emilRow).toContainText("uleste");
+  await expect(emilRow).toContainText(/\d+ ulest/);
   await emilRow.click();
   // Vent til trådsiden faktisk er lastet: åpningen markerer som lest.
   await expect(teacherPage).toHaveURL(/\/teacher\/inbox\/[0-9a-f-]+$/);
@@ -98,6 +98,6 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
     .getByRole("link")
     .filter({ hasText: "Emil Berg" })
     .first();
-  await expect(emilRowAfter).not.toContainText("uleste");
+  await expect(emilRowAfter).not.toContainText(/\d+ ulest/);
   await expect(emilRowAfter).toContainText("Lest");
 });

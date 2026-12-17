@@ -1,0 +1,144 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import nextConfig from "../../../next.config";
+
+/**
+ * SIK-08: de tre rollflatene skal serveres med CSP (inkludert
+ * frame-ancestors), X-Content-Type-Options og HSTS. Testen leser den faktiske
+ * konfigurasjonen, ikke en kopi av forventningen.
+ */
+async function headersFor(path: string): Promise<Map<string, string>> {
+  const rules = await nextConfig.headers!();
+  const found = new Map<string, string>();
+
+  for (const rule of rules) {
+    const pattern = rule.source
+      .replace(/\/:path\*$/, "(?:/.*)?")
+      .replace(/\/$/, "");
+    if (new RegExp(`^${pattern}$`).test(path)) {
+      for (const header of rule.headers) found.set(header.key, header.value);
+    }
+  }
+
+  return found;
+}
+
+describe("SIK-08: sikkerhetsheadere på rollflatene", () => {
+  for (const path of ["/student", "/teacher", "/admin"]) {
+    it(`${path} har CSP med frame-ancestors, nosniff og HSTS`, async () => {
+      const headers = await headersFor(path);
+
+      const csp = headers.get("Content-Security-Policy");
+      expect(csp, `${path} mangler CSP`).toBeDefined();
+      expect(csp).toContain("frame-ancestors");
+      expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
+      expect(headers.get("Strict-Transport-Security")).toContain("max-age=");
+    });
+
+    it(`${path} arver også dypere ruter`, async () => {
+      const headers = await headersFor(`${path}/noe/dypere`);
+      expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
+    });
+  }
+});
+
+/**
+ * /resources/[assetId] svarer 307 til en signert Supabase Storage-URL, og CSP
+ * kontrollerer også redirect-målet. img-src (signerte bilder) og media-src
+ * (video + VTT-tekstspor) må derfor tillate Supabase-origin-en — utledet fra
+ * NEXT_PUBLIC_SUPABASE_URL, aldri hardkodet. Config-en leses på nytt per test
+ * fordi CSP-strengen bygges ved modul-lasting.
+ */
+async function cspWithEnv(url: string | undefined): Promise<string> {
+  vi.resetModules();
+  if (url === undefined) {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  } else {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", url);
+  }
+
+  const { default: config } = await import("../../../next.config");
+  const rules = await config.headers!();
+  const rule = rules.find((r) => r.source === "/student/:path*");
+  const header = rule?.headers.find((h) => h.key === "Content-Security-Policy");
+
+  expect(header, "CSP mangler for /student/:path*").toBeDefined();
+  return header!.value;
+}
+
+function directive(csp: string, name: string): string {
+  const found = csp
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name} `) || part === name);
+
+  expect(found, `${name} mangler i CSP`).toBeDefined();
+  return found!;
+}
+
+describe("CSP: signert Supabase-media etter /resources-redirect", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("img-src og media-src tillater origin-en fra NEXT_PUBLIC_SUPABASE_URL", async () => {
+    const csp = await cspWithEnv("https://demo.supabase.co");
+
+    expect(directive(csp, "img-src")).toBe(
+      "img-src 'self' data: blob: https://demo.supabase.co",
+    );
+    expect(directive(csp, "media-src")).toBe(
+      "media-src 'self' blob: https://demo.supabase.co",
+    );
+  });
+
+  it("bruker origin, ikke hele URL-en, også for lokal Supabase med port", async () => {
+    const csp = await cspWithEnv("http://127.0.0.1:54321/whatever?x=1");
+
+    expect(directive(csp, "img-src")).toContain("http://127.0.0.1:54321");
+    expect(directive(csp, "media-src")).toContain("http://127.0.0.1:54321");
+    expect(directive(csp, "media-src")).not.toContain("/whatever");
+  });
+
+  it("åpner ikke andre direktiver, og strammer ikke inn eksisterende vern", async () => {
+    const csp = await cspWithEnv("https://demo.supabase.co");
+
+    expect(directive(csp, "frame-ancestors")).toBe("frame-ancestors 'none'");
+    expect(directive(csp, "object-src")).toBe("object-src 'none'");
+    expect(directive(csp, "default-src")).toBe("default-src 'self'");
+    expect(directive(csp, "form-action")).toBe("form-action 'self'");
+    expect(directive(csp, "script-src")).not.toContain("supabase");
+    expect(directive(csp, "style-src")).not.toContain("supabase");
+    expect(directive(csp, "font-src")).not.toContain("supabase");
+    expect(directive(csp, "frame-src")).not.toContain("supabase");
+  });
+
+  /**
+   * connect-src var `'self' https://*.supabase.co https://*.supabase.in` —
+   * en wildcard-kanal ingen klientkode bruker (all Supabase-trafikk går
+   * server-side). Sammen med `'unsafe-inline'` på script-src var det gratis
+   * eksfiltrering til et hvilket som helst angriperkontrollert prosjekt.
+   */
+  it("connect-src er kun 'self' — ingen wildcard, heller ikke Supabase-origin-en", async () => {
+    const csp = await cspWithEnv("https://demo.supabase.co");
+
+    expect(directive(csp, "connect-src")).toBe("connect-src 'self'");
+  });
+
+  it("ingen host-wildcard noe sted i CSP-en", async () => {
+    const csp = await cspWithEnv("https://demo.supabase.co");
+
+    expect(csp).not.toContain("*.");
+  });
+
+  it("manglende eller ugyldig variabel gir uendret CSP uten å kaste", async () => {
+    for (const value of [undefined, "ikke-en-url", "ftp://x.supabase.co"]) {
+      const csp = await cspWithEnv(value);
+
+      expect(directive(csp, "img-src")).toBe("img-src 'self' data: blob:");
+      expect(directive(csp, "media-src")).toBe("media-src 'self' blob:");
+    }
+  });
+});

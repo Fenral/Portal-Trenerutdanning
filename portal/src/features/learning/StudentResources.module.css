@@ -9,12 +9,8 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .resources h2 {

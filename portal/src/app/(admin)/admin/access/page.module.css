@@ -20,12 +20,8 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-default);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .note {
@@ -104,27 +100,122 @@
   font-size: var(--nivaa-font-size-caption);
 }
 
+/* En rolle er ikke en status. Nøytral flate med kant, så statustonene
+   forblir forbeholdt faktiske tilstander (VIS-01). */
 .rolePill {
   padding: 0.25rem 0.75rem;
+  border: 1px solid var(--nivaa-border-strong);
   border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-primary-soft);
-  color: var(--nivaa-on-primary-soft);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-text-subtle);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 700;
   white-space: nowrap;
 }
 
-.rolePill[data-role="course_teacher"] {
-  background: var(--nivaa-info-soft);
-  color: var(--nivaa-info);
-}
-
-.rolePill[data-role="administrator"] {
-  background: var(--nivaa-surface-subtle);
-  color: var(--nivaa-on-surface);
-}
-
-.rolePill[data-role="editor"] {
+.warningCount {
+  display: grid;
+  align-content: center;
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-warning);
+  border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-warning-soft);
+  gap: var(--nivaa-space-micro);
+  text-align: center;
+}
+
+.warningCount strong {
   color: var(--nivaa-warning);
+  font-size: var(--nivaa-font-size-h2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.warningCount span {
+  color: var(--nivaa-warning);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-error);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-error-soft);
+  gap: var(--nivaa-space-tight);
+  color: var(--nivaa-error);
+  font-weight: 650;
+}
+
+.notice[data-ok] {
+  border-color: var(--nivaa-success);
+  background: var(--nivaa-success-soft);
+  color: var(--nivaa-success);
+}
+
+/* Etikett og felt hører sammen. Å legge dem i to faste rader tvang fram nye
+   kolonner på smal skjerm i stedet for å stable; nå er hvert par sin egen
+   celle som wrapper naturlig. */
+.grantForm {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-compact);
+}
+
+.grantField {
+  display: grid;
+  min-width: 12rem;
+  flex: 1 1 12rem;
+  gap: var(--nivaa-space-micro);
+}
+
+.grantForm label {
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 650;
+}
+
+.grantForm select {
+  min-height: 3rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+}
+
+/* «Mangler kurslærer» er tekst + symbol, aldri farge alene. */
+.missing {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--nivaa-space-tight);
+  padding: var(--nivaa-space-micro) var(--nivaa-space-tight);
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-warning-soft);
+  gap: var(--nivaa-space-micro);
+  color: var(--nivaa-warning);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+}
+
+.revokeForm {
+  display: flex;
+  align-items: center;
+  gap: var(--nivaa-space-tight);
+}
+
+.confirmCheck {
+  display: flex;
+  align-items: center;
+  gap: var(--nivaa-space-micro);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+/* Snarvei fra et ubemannet kurs: kurset er allerede valgt i skjemaet, så
+   administratoren slipper å finne det igjen i en liste på elleve. */
+.grantShortcut {
+  color: var(--nivaa-primary);
+  font-weight: 650;
 }

@@ -144,7 +144,7 @@
 .composer textarea {
   min-height: 7rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--nivaa-border-strong);
+  border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-surface);
   color: var(--nivaa-on-surface);

@@ -17,6 +17,7 @@ function participantWith(presentMinutes: number) {
         plannedMinutes: 600,
         presentMinutes,
         recorded: true,
+        absenceNote: null,
       },
     ],
     modules: [],

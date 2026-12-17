@@ -1,0 +1,133 @@
+.panel {
+  width: min(100%, var(--nivaa-content-max));
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3.5rem) 0;
+}
+
+.card {
+  display: grid;
+  padding: var(--nivaa-space-comfortable) var(--nivaa-space-spacious);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-card);
+  gap: var(--nivaa-space-default);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.eyebrow {
+  composes: nivaa-eyebrow from global;
+  margin-bottom: var(--nivaa-space-micro);
+}
+
+.plan {
+  display: flex;
+  align-items: center;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-surface-subtle);
+  gap: var(--nivaa-space-default);
+}
+
+.plan p {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.plan strong {
+  color: var(--nivaa-on-surface);
+}
+
+.empty {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: var(--nivaa-space-tight);
+  list-style: none;
+}
+
+.list a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+  color: inherit;
+  gap: var(--nivaa-space-default);
+  text-decoration: none;
+}
+
+.list a:hover {
+  border-color: var(--nivaa-border-strong);
+  background: var(--nivaa-surface-subtle);
+}
+
+.itemCopy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.125rem;
+}
+
+.itemLabel {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+/* Tittelen brytes over flere linjer i stedet for å kappes: to varsler om
+   «Refleksjonsnotat om …» ble ellers identiske på 390 px og ved 200 % zoom,
+   og studenten kunne ikke se hvilket som fikk hvilken vurdering (WCAG 1.4.10). */
+.itemCopy strong {
+  overflow-wrap: anywhere;
+  font-size: var(--nivaa-font-size-body);
+}
+
+.itemCopy time {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.arrow {
+  color: var(--nivaa-text-muted);
+}
+
+@media (max-width: 34rem) {
+  .list a {
+    flex-wrap: wrap;
+  }
+
+  .plan {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--nivaa-space-tight);
+  }
+}
+
+/* Tett dashbordstil på skrivebord (15.12.2026): samme bredde og marg som
+   resten av forsiden. */
+@media (min-width: 60.0625rem) {
+  .panel {
+    padding: var(--nivaa-space-default) clamp(1rem, 3vw, 2rem) 0;
+  }
+
+  .card {
+    padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  }
+}

@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { BRAND_NAME } from "@/lib/brand";
 
 type RouteContext = Readonly<{
   params: Promise<{ assetId: string }>;
@@ -16,8 +17,7 @@ function safeFilename(filename: string): string {
 }
 
 function buildDemoPdf(): Uint8Array {
-  const stream =
-    "BT /F1 22 Tf 72 760 Td (Ballfluktslover og balltreff) Tj 0 -38 Td /F1 12 Tf (Demoressurs fra Trenerloftet) Tj ET";
+  const stream = `BT /F1 22 Tf 72 760 Td (Ballfluktslover og balltreff) Tj 0 -38 Td /F1 12 Tf (Demoressurs fra ${BRAND_NAME}) Tj ET`;
   const objects = [
     "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
     "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
@@ -47,6 +47,23 @@ function buildDemoPdf(): Uint8Array {
 
 function demoFile(asset: AssetRow): Uint8Array {
   if (asset.mime_type === "application/pdf") return buildDemoPdf();
+
+  // Gyldig WebVTT — uten WEBVTT-headeren forkaster nettleseren sporet
+  // stille (0 cues), og tekstingskravet lar seg ikke demonstrere.
+  if (asset.mime_type === "text/vtt") {
+    return new TextEncoder().encode(
+      [
+        "WEBVTT",
+        "",
+        "00:00:00.000 --> 00:00:04.000",
+        `Demoteksting: ${asset.original_filename}`,
+        "",
+        "00:00:04.000 --> 00:00:08.000",
+        "Den endelige tekstingen lastes opp av redaktøren i produksjon.",
+        "",
+      ].join("\n"),
+    );
+  }
 
   return new TextEncoder().encode(
     `Demoressurs: ${asset.original_filename}\nDen endelige filen lastes opp av redaktøren i produksjon.\n`,

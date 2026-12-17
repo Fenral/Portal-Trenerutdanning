@@ -45,12 +45,8 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .queueCount {
@@ -150,29 +146,11 @@
   font-size: var(--nivaa-font-size-body-sm);
 }
 
+/* Selve pillen kommer fra Status-komponenten (ikon + tekst). Her ligger
+   bare plasseringen i raden. */
 .status,
 .detailStatus {
-  padding: 0.4rem 0.7rem;
-  border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-info-soft);
-  color: var(--nivaa-info);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
   white-space: nowrap;
-}
-
-.status[data-status="revision_required"],
-.detailStatus[data-status="revision_required"] {
-  background: var(--nivaa-warning-soft);
-  color: var(--nivaa-warning);
-}
-
-.status[data-status="approved_manual"],
-.detailStatus[data-status="approved"],
-.detailStatus[data-status="approved_manual"],
-.detailStatus[data-status="approved_auto"] {
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
 }
 
 .arrow {
@@ -307,7 +285,7 @@
 .reviewForm input {
   width: 100%;
   padding: var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border-strong);
+  border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-canvas);
   color: var(--nivaa-on-surface);
@@ -476,5 +454,290 @@
 
   .reviewActions {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Attestanter på praksisvurderingen: kontaktinfo læreren kan handle på. */
+.attestors {
+  display: grid;
+  margin: var(--nivaa-space-tight) 0 0;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface-subtle);
+  gap: var(--nivaa-space-micro);
+  list-style: none;
+}
+
+.attestors li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.attestors a {
+  color: var(--nivaa-primary);
+}
+
+.noAttestors {
+  margin: var(--nivaa-space-tight) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+/* LÆR-01: de fire signalene. Klikkbare, fordi et tall uten vei videre bare
+   flytter arbeidet til å lete etter riktig side. */
+.signals {
+  display: grid;
+  margin-bottom: var(--nivaa-space-spacious);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+.signal {
+  display: grid;
+  min-height: 6.5rem;
+  align-content: start;
+  padding: var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-card);
+  gap: var(--nivaa-space-micro);
+  color: inherit;
+  text-decoration: none;
+}
+
+.signal:hover {
+  border-color: var(--nivaa-border-strong);
+}
+
+.signal strong {
+  color: var(--nivaa-primary);
+  font-size: var(--nivaa-font-size-h2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.signal span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+/* Ingenting å gjøre er en rolig tilstand, ikke en tom celle som roper. */
+.signal[data-empty="true"] strong {
+  color: var(--nivaa-text-muted);
+}
+
+.signal[data-warning] {
+  border-color: var(--nivaa-warning);
+  background: var(--nivaa-warning-soft);
+}
+
+.signal[data-warning] strong,
+.signal[data-warning] span {
+  color: var(--nivaa-warning);
+}
+
+.queueTitle {
+  margin-bottom: var(--nivaa-space-default);
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.queueNote {
+  margin-bottom: var(--nivaa-space-default);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.deadline {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  white-space: nowrap;
+}
+
+/* Passert frist: tekst og symbol, aldri farge alene. */
+.deadline[data-overdue="true"] {
+  color: var(--nivaa-warning);
+  font-weight: 650;
+}
+
+/* Bekreftelse når vurderingskøen er tømt. */
+.queueDone {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--nivaa-space-default);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-success);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-success-soft);
+  gap: var(--nivaa-space-tight);
+  color: var(--nivaa-success);
+  font-weight: 650;
+}
+
+.notice[data-ok="true"] {
+  border-color: var(--nivaa-success);
+  background: var(--nivaa-success-soft);
+  color: var(--nivaa-success);
+}
+
+/* Vedtak + versjon over selve tilbakemeldingen (LÆR-07). */
+.reviewDecision {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--nivaa-space-micro);
+  gap: var(--nivaa-space-tight);
+}
+
+.reviewDecision small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 650;
+}
+
+/* ------------------------------------------------------------------------
+   Tett dashbordstil (15.12.2026): samme tetthet som administratorens
+   oversikt. Overstyrer mål og avstander over; ingen endring i innhold.
+   ------------------------------------------------------------------------ */
+.page {
+  padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem)
+    var(--nivaa-space-section);
+}
+
+.hero {
+  align-items: center;
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border-radius: var(--nivaa-radius-inner);
+  box-shadow: none;
+  gap: var(--nivaa-space-comfortable);
+}
+
+.hero h1 {
+  max-width: none;
+  margin-bottom: var(--nivaa-space-micro);
+  font-size: var(--nivaa-font-size-h2);
+}
+
+.hero > div > p:last-child {
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.queueCount {
+  min-width: 0;
+  align-items: center;
+  column-gap: var(--nivaa-space-default);
+  grid-template-columns: auto auto;
+}
+
+.queueCount strong {
+  font-size: 1.75rem;
+  grid-row: span 2;
+}
+
+.queueCount span {
+  margin-top: 0;
+}
+
+.queueCount :global(.nivaa-button) {
+  min-height: 2.25rem;
+  margin-top: var(--nivaa-space-micro);
+  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.signals {
+  margin-top: var(--nivaa-space-default);
+  gap: var(--nivaa-space-default);
+}
+
+.signal {
+  min-height: 0;
+  padding: var(--nivaa-space-default);
+  border-radius: var(--nivaa-radius-inner);
+  box-shadow: none;
+}
+
+.signal strong {
+  font-size: 1.75rem;
+}
+
+.queue {
+  margin-top: var(--nivaa-space-default);
+  border-radius: var(--nivaa-radius-inner);
+  box-shadow: none;
+}
+
+.queueTitle {
+  margin: 0;
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable)
+    var(--nivaa-space-compact);
+  font-size: var(--nivaa-font-size-body);
+}
+
+.queueNote {
+  margin: 0;
+  padding: 0 var(--nivaa-space-comfortable) var(--nivaa-space-compact);
+}
+
+.queue ol {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+/* Raden har sju celler (nr., deltaker, oppgave, frist, status, sist endret,
+   pil). Malen hadde seks kolonner, så pilen falt ned på egen linje. */
+.queue li a {
+  min-height: 3.25rem;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
+  font-size: var(--nivaa-font-size-body-sm);
+  grid-template-columns:
+    1.5rem minmax(8rem, 0.8fr) minmax(12rem, 1.4fr)
+    auto auto auto 1.25rem;
+}
+
+.student,
+.assignment {
+  gap: 0;
+}
+
+.student small,
+.assignment small,
+.queue time {
+  font-size: var(--nivaa-font-size-label);
+}
+
+.queue time {
+  white-space: nowrap;
+}
+
+@media (max-width: 72rem) {
+  /* «Sist endret» skjules her, så raden har seks celler. */
+  .queue li a {
+    grid-template-columns:
+      1.5rem minmax(8rem, 1fr) minmax(10rem, 1.3fr)
+      auto auto 1.25rem;
+  }
+}
+
+@media (max-width: 48rem) {
+  .queue li a {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 1.25rem;
+    row-gap: var(--nivaa-space-micro);
+  }
+
+  .queue li a > .assignment,
+  .queue li a > .deadline,
+  .queue li a > .status {
+    grid-column: 2;
+  }
+
+  .queue li a > .arrow {
+    grid-row: 1 / span 4;
+    grid-column: 3;
+  }
+
+  .queueCount {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 }

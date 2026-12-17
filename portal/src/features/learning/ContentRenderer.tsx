@@ -90,14 +90,51 @@ export function ContentRenderer({
                   </div>
                 </div>
 
+                {block.provider !== "uploaded" &&
+                block.captionsConfirmedAtProvider ? (
+                  <p className={styles.captionNote}>
+                    <span aria-hidden="true">⌨</span> Videoen er tekstet hos{" "}
+                    {providerName}. Slå på teksting i avspilleren.
+                  </p>
+                ) : null}
+
+                {block.provider === "uploaded" && block.captionsAssetId ? (
+                  <p className={styles.captionNote}>
+                    <span aria-hidden="true">⌨</span> Videoen har norsk
+                    teksting. Slå den på i avspilleren om den ikke vises.
+                  </p>
+                ) : null}
+
+                {block.transcript ? (
+                  <details className={styles.transcript}>
+                    <summary>Tekstalternativ til videoen</summary>
+                    <p>{block.transcript}</p>
+                  </details>
+                ) : null}
+
                 {block.provider === "uploaded" ? (
                   <video
                     aria-label="Opplastet fagvideo"
                     className={styles.video}
                     controls
+                    // R3: /resources svarer 307 til storage-origin; uten CORS-
+                    // modus aborter nettleseren <track>-VTT-en etter
+                    // redirecten, og tekstingen laster aldri.
+                    crossOrigin="anonymous"
                     preload="metadata"
                   >
                     <source src={videoUrl} />
+                    {/* UU-01: tekstingen lastes fra samme signerte ressursrute
+                        som videoen, så studenten faktisk får tak i den. */}
+                    {block.captionsAssetId ? (
+                      <track
+                        default
+                        kind="captions"
+                        label="Norsk teksting"
+                        src={`/resources/${block.captionsAssetId}`}
+                        srcLang="nb"
+                      />
+                    ) : null}
                     Nettleseren din støtter ikke videoavspilling.
                   </video>
                 ) : (
@@ -139,6 +176,7 @@ export function ContentRenderer({
                 target="_blank"
               >
                 {block.label} <span aria-hidden="true">↗</span>
+                <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
               </a>
             );
 

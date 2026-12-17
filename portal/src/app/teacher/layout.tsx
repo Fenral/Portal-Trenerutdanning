@@ -16,13 +16,20 @@ export default async function TeacherLayout({
 
   if (!user) notFound();
 
-  const [profileResult, access] = await Promise.all([
-    client.from("profiles").select("display_name").limit(1).maybeSingle(),
-    resolveTeacherCourseAccess(client),
-  ]);
+  const access = await resolveTeacherCourseAccess(client);
+  if (!access.isTeacher) notFound();
+
+  // Læreren kan lese profilene til alle deltakerne sine, så en ufiltrert
+  // `limit(1)` plukket en tilfeldig deltaker og viste navnet hennes som
+  // innlogget bruker. `access.profileId` kommer nå fra `current_profile()`,
+  // som svarer på «meg» også når RLS eksponerer mange rader (administrator).
+  const profileResult = await client
+    .from("profiles")
+    .select("display_name")
+    .eq("id", access.profileId)
+    .maybeSingle();
 
   if (profileResult.error) notFound();
-  if (!access.isTeacher) notFound();
 
   return (
     <TeacherShell

@@ -1,0 +1,97 @@
+.wrapper {
+  grid-column: 1 / -1;
+  margin-top: var(--nivaa-space-tight);
+  padding-top: var(--nivaa-space-tight);
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.wrapper summary {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  cursor: pointer;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 650;
+}
+
+.count {
+  padding: var(--nivaa-space-micro) var(--nivaa-space-tight);
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-surface-subtle);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 650;
+}
+
+.list {
+  display: grid;
+  margin: 0 0 var(--nivaa-space-default);
+  padding: 0;
+  gap: var(--nivaa-space-tight);
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-compact);
+}
+
+.list li span {
+  display: grid;
+  min-width: 0;
+}
+
+.list li small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.empty {
+  margin: 0 0 var(--nivaa-space-default);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.form {
+  display: grid;
+  gap: var(--nivaa-space-compact);
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  align-items: end;
+}
+
+.form label {
+  display: grid;
+  gap: var(--nivaa-space-micro);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 650;
+}
+
+.form input {
+  min-height: 3rem;
+  padding: 0 var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.form input[aria-invalid="true"] {
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error-soft);
+}
+
+.error {
+  margin: 0;
+  grid-column: 1 / -1;
+  color: var(--nivaa-error);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 650;
+}

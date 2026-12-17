@@ -100,6 +100,12 @@ export async function loadPaceByEnrollment(
     const plan = planByCourseRun.get(participant.courseRunId);
     if (!plan) continue;
 
+    // En plan uten milepæler gir anbefalt progresjon 0 — alle ville blitt
+    // «I rute» på et kurs ingen har lagt en plan for ennå. Ingen milepæler =
+    // ingen påstand, samme som ingen plan.
+    const milestones = milestonesByPlan.get(plan.id) ?? [];
+    if (milestones.length === 0) continue;
+
     const hardDeadlineOverdue = participant.modules.some((learningModule) =>
       learningModule.activities.some((activity) => {
         if (!activity.required || activity.completed) return false;
@@ -118,10 +124,7 @@ export async function loadPaceByEnrollment(
 
     pace[participant.enrollmentId] = classifyPace({
       actual: participant.progressPercentage,
-      recommended: recommendedProgress(
-        milestonesByPlan.get(plan.id) ?? [],
-        now,
-      ),
+      recommended: recommendedProgress(milestones, now),
       hardDeadlineOverdue,
       greenLag: plan.green_lag,
       redLag: plan.red_lag,

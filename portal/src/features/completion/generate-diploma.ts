@@ -151,11 +151,11 @@ export async function generateDiploma(input: DiplomaInput) {
   pdf.setSubject(
     `${content.recipient} har fullført ${content.course}. Diplomnummer ${content.certificateNumber}.`,
   );
-  pdf.setCreator("Trenerløftet");
-  pdf.setProducer("Trenerløftet diploma generator");
+  pdf.setCreator("Trenerutdanning");
+  pdf.setProducer("Trenerutdanning diploma generator");
   pdf.setKeywords([
     "Norges Golfforbund",
-    "Trenerløftet",
+    "Trenerutdanning",
     `Trener ${template.level}`,
     content.certificateNumber,
   ]);

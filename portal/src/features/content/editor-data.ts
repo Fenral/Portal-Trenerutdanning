@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
-  ContentDocument,
+  ContentDocumentDraft,
   type ContentDocument as ContentDocumentValue,
 } from "./document-schema";
 import type { ContentKind, ResourceAudience, RevisionStatus } from "./types";
@@ -161,7 +161,9 @@ function toRevisionView(row: ContentRevisionRow): ContentRevisionView {
     id: row.id,
     revisionNumber: row.revision_number,
     status: row.status,
-    document: ContentDocument.parse(row.document),
+    // UU-01: kladdschemaet, slik at en mangelfull kladd kan åpnes og rettes
+    // i stedet for å bli en sidefeil. Publiseringsporten er fortsatt streng.
+    document: ContentDocumentDraft.parse(row.document),
     changeNote: row.change_note,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -173,7 +175,7 @@ export function summarizeContentDocument(document: unknown): Readonly<{
   heading: string;
   introduction: string;
 }> {
-  const parsed = ContentDocument.parse(document);
+  const parsed = ContentDocumentDraft.parse(document);
   const heading = parsed.blocks.find((block) => block.type === "heading");
   const introduction = parsed.blocks.find(
     (block) => block.type === "paragraph",

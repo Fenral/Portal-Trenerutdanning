@@ -5,12 +5,8 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 
 .hero,
@@ -46,8 +42,18 @@
   box-shadow: var(--nivaa-shadow-card);
 }
 
+.kravNotice {
+  margin-bottom: var(--nivaa-space-compact);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface-subtle);
+  color: var(--nivaa-on-surface);
+}
+
 .listControls {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   padding: var(--nivaa-space-default);
   border: 1px solid var(--nivaa-border);
@@ -68,10 +74,11 @@
   font-weight: 700;
 }
 
-.listControls select {
+.listControls select,
+.listControls input {
   min-height: 2.75rem;
   padding: 0 var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border-strong);
+  border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-control);
   background: var(--nivaa-surface);
   color: var(--nivaa-on-surface);
@@ -107,7 +114,7 @@
 .participantRow:focus-visible {
   position: relative;
   z-index: 1;
-  outline: 3px solid var(--nivaa-primary);
+  outline: 3px solid var(--nivaa-focus);
   outline-offset: -3px;
 }
 
@@ -121,30 +128,6 @@
 .metric small,
 .profileMetrics small {
   color: var(--nivaa-text-muted);
-}
-
-.participantRow > span {
-  padding: 0.3rem 0.65rem;
-  border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-primary-soft);
-  color: var(--nivaa-on-primary-soft);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 700;
-}
-
-.participantRow > span[data-tone="success"] {
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
-}
-
-.participantRow > span[data-tone="attention"] {
-  background: var(--nivaa-warning-soft);
-  color: var(--nivaa-warning);
-}
-
-.participantRow > span[data-tone="danger"] {
-  background: var(--nivaa-error-soft);
-  color: var(--nivaa-error);
 }
 
 .participantRow > .rowArrow {
@@ -237,39 +220,18 @@
   background: var(--nivaa-surface-subtle);
 }
 
+/* Én kolonne: tittelen over den delte Progress-komponenten, som selv legger
+   etiketten og prosenten på hver sin side av samme linje. */
 .moduleCard summary {
   display: grid;
   padding: var(--nivaa-space-default);
   cursor: pointer;
   gap: var(--nivaa-space-compact);
-  grid-template-columns: 1fr auto;
   list-style: none;
 }
 
 .moduleCard summary::-webkit-details-marker {
   display: none;
-}
-
-.moduleCard summary > span:first-child {
-  display: grid;
-}
-
-.moduleCard summary small {
-  color: var(--nivaa-text-muted);
-}
-
-.moduleCard progress {
-  width: 100%;
-  height: 0.45rem;
-  border: 0;
-  border-radius: var(--nivaa-radius-pill);
-  accent-color: var(--nivaa-primary);
-  grid-column: 1 / -1;
-}
-
-.modulePercentage {
-  color: var(--nivaa-primary);
-  font-weight: 800;
 }
 
 .activityList {
@@ -306,47 +268,144 @@
   box-shadow: var(--nivaa-shadow-card);
 }
 
+.sessionSection > h2,
+.sessionSection > div h2 {
+  margin: 0;
+}
+
 .sessionSection > ol {
   display: grid;
-  margin: var(--nivaa-space-comfortable) 0 0;
+  margin: var(--nivaa-space-compact) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .sessionSection > ol > li {
-  padding: var(--nivaa-space-default) 0;
+  padding: var(--nivaa-space-tight) 0;
   border-top: 1px solid var(--nivaa-border);
 }
 
-.sessionSection article {
+/* Én linje per samling: navn og dato, varighet, fravær, status, lagre. */
+.sessionRow {
   display: grid;
+  align-items: center;
+  column-gap: var(--nivaa-space-default);
+  row-gap: var(--nivaa-space-tight);
+  grid-template-columns:
+    minmax(12rem, 1.6fr) 3rem minmax(9.5rem, auto) 7.5rem 6.5rem
+    auto;
 }
 
-.sessionHeading {
+.sessionName {
   display: flex;
-  align-items: start;
-  justify-content: space-between;
-  margin-bottom: var(--nivaa-space-default);
-  gap: var(--nivaa-space-default);
+  min-width: 0;
+  align-items: baseline;
+  gap: var(--nivaa-space-compact);
+  grid-column: 1;
 }
 
-.sessionHeading > span:first-child {
-  display: grid;
-}
-
-.sessionHeading time {
+.sessionName time {
   color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  white-space: nowrap;
+}
+
+.sessionRow > .sessionDuration {
+  grid-column: 2;
+}
+
+.sessionRow > .absenceChoice {
+  min-height: 2.25rem;
+  grid-column: 3;
   font-size: var(--nivaa-font-size-body-sm);
 }
 
-.sessionHeading > span:last-child {
+.sessionRow > .absenceHours {
+  display: flex;
+  align-items: center;
+  gap: var(--nivaa-space-micro);
+  grid-column: 4;
+}
+
+.sessionRow > .absenceHours > span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  white-space: nowrap;
+}
+
+.sessionRow input[type="number"] {
+  width: 3.5rem;
+  min-height: 2.25rem;
+  padding: 0 var(--nivaa-space-tight);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-control);
+}
+
+.sessionStatus {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 700;
+  grid-column: 5;
+  text-align: right;
 }
 
-.sessionHeading > span[data-recorded] {
+.sessionStatus[data-recorded] {
   color: var(--nivaa-primary);
+}
+
+.sessionSave.sessionSave {
+  min-height: 2.25rem;
+  padding: 0.375rem 1rem;
+  grid-column: 6;
+}
+
+.sessionRow > .absenceSummary,
+.sessionRow > .absenceNoteDetails {
+  margin: 0;
+  grid-column: 1 / -1;
+}
+
+.sessionRow .absenceNoteToggle {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.absenceSlots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nivaa-space-micro);
+}
+
+.absenceSlot {
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--nivaa-font-size-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.absenceSlot[aria-pressed="true"] {
+  border-color: var(--nivaa-danger);
+  background: var(--nivaa-danger-soft);
+  color: var(--nivaa-danger);
+}
+
+.absenceSlot:focus-visible {
+  outline: 2px solid var(--nivaa-primary);
+  outline-offset: 2px;
+}
+
+.absenceSlotLegacy {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
 }
 
 .attendanceForm {
@@ -371,7 +430,7 @@
 .attendanceForm input[type="number"] {
   min-height: 2.75rem;
   padding: 0 var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border-strong);
+  border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-control);
 }
 
@@ -399,6 +458,44 @@
   min-width: 8rem;
 }
 
+.absenceSummary {
+  margin: 0 0 var(--nivaa-space-compact);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 650;
+}
+
+.absenceNoteDetails {
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+
+.absenceNoteToggle {
+  display: inline-flex;
+  width: fit-content;
+  list-style: none;
+}
+
+.absenceNoteToggle::-webkit-details-marker {
+  display: none;
+}
+
+.absenceNoteDetails[open] > .absenceNoteToggle {
+  margin-bottom: var(--nivaa-space-tight);
+}
+
+.absenceNote {
+  min-width: 0;
+  max-width: 28rem;
+}
+
+.absenceNote input {
+  min-height: 2.75rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+}
+
 @media (max-width: 60rem) {
   .participantRow {
     grid-template-columns: minmax(12rem, 1fr) auto auto auto;
@@ -421,6 +518,21 @@
   .attendanceForm {
     align-items: stretch;
     grid-template-columns: 1fr;
+  }
+
+  .sessionRow {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .sessionName,
+  .sessionRow > .absenceSummary,
+  .sessionRow > .absenceNoteDetails {
+    flex-basis: 100%;
+  }
+
+  .sessionRow > .sessionStatus {
+    margin-left: auto;
   }
 
   .participantRow > span {

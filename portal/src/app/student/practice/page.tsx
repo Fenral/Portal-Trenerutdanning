@@ -1,18 +1,36 @@
 import { randomUUID } from "node:crypto";
 
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { clampPercentage } from "@/components/ui/Progress";
+import { COURSE_SCOPE_PARAM, osloIsoDate } from "@/features/courses/my-courses";
+import { loadPracticePlan } from "@/features/practice/plan-data";
+import type { PracticePlan } from "@/features/practice/plan-model";
+import { PracticePlanView } from "@/features/practice/PracticePlanView";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
+import { loadAttestorsByEntry } from "@/features/practice/attestor-data";
 import { loadStudentPractice } from "@/features/practice/data";
+import { PracticeAttestors } from "@/features/practice/PracticeAttestors";
 import styles from "@/features/practice/practice.module.css";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { addPracticeEntryAction, submitPracticeAction } from "./actions";
+import { pageTitle } from "@/lib/brand";
+import { countLabel } from "@/lib/plural";
+
+export const metadata = {
+  title: pageTitle("Praksistimer"),
+};
 
 export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{
+    notice?: string;
+    krav?: string;
+    [COURSE_SCOPE_PARAM]?: string;
+  }>;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -28,6 +46,10 @@ function formatDuration(minutes: number): string {
 
 function noticeCopy(notice: string | undefined): string | null {
   if (notice === "entry-added") return "Praksistimene er lagt til.";
+  if (notice === "attestor-added") return "Attestanten er lagt til.";
+  if (notice === "attestor-removed") return "Attestanten er fjernet.";
+  if (notice === "attestor-error")
+    return "Vi fikk ikke lagret attestanten. Prøv igjen.";
   if (notice === "submitted") return "Praksisen er sendt til godkjenning.";
   if (notice === "planning-limit")
     return "Planlegging kan utgjøre maksimalt 9 av 45 timer.";
@@ -47,11 +69,66 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
     createSupabaseServerClient(),
     searchParams,
   ]);
-  const learningPath = await loadStudentLearningPath(client);
+  const learningPath = await loadStudentLearningPath(
+    client,
+    query[COURSE_SCOPE_PARAM],
+  );
   const activity = learningPath?.activities.find(
     (candidate) => candidate.activityType === "practice",
   );
-  if (!learningPath || !activity) notFound();
+  if (!learningPath) notFound();
+
+  // Kurset finnes og deltakeren er påmeldt, men løpet har ingen praksislogg
+  // (som Trener 2 · 2026). «Ingen tilgang» ville vært feil beskjed.
+  if (!activity) {
+    const scope = query[COURSE_SCOPE_PARAM];
+    return (
+      <main className={styles.page} id="main-content" tabIndex={-1}>
+        <header className={styles.hero}>
+          <div>
+            <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
+            <h1>Praksis</h1>
+            <p>
+              Dette kurset har ingen praksislogg med timer. Praksisen leveres
+              som et arbeidskrav under Innleveringer.
+            </p>
+            <p>
+              <Link
+                className="nivaa-button nivaa-button--primary"
+                href={
+                  scope
+                    ? `/student/assignments?${COURSE_SCOPE_PARAM}=${encodeURIComponent(scope)}`
+                    : "/student/assignments"
+                }
+              >
+                Til Innleveringer
+              </Link>
+            </p>
+          </div>
+        </header>
+      </main>
+    );
+  }
+
+  // Praksis med arbeidskrav (Trener 1 og 2) har egen side. Løp uten krav
+  // (som Trener 3) beholder den enkle timelisten under.
+  let plan: PracticePlan | null = null;
+  try {
+    plan = await loadPracticePlan(client, activity.id);
+  } catch {
+    plan = null;
+  }
+  if (plan && plan.requirements.length > 0) {
+    return (
+      <PracticePlanView
+        courseTitle={learningPath.courseTitle}
+        notice={query.notice}
+        plan={plan}
+        preselectRequirementId={query.krav}
+        today={osloIsoDate(new Date())}
+      />
+    );
+  }
 
   let practice;
   try {
@@ -62,18 +139,24 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
 
   const requiredHours = practice.requiredMinutes / 60;
   const totalHours = practice.totalMinutes / 60;
-  const progress = Math.min(
-    100,
-    Math.round((practice.totalMinutes / practice.requiredMinutes) * 100),
+  // Delt klamring: et praksiskrav med 0 påkrevde minutter gir 0/0 = NaN, og
+  // Math.min(100, NaN) er NaN — da havner «NaN %» i teksten, i aria-valuenow
+  // og i bredden på fyllet.
+  const progress = clampPercentage(
+    (practice.totalMinutes / practice.requiredMinutes) * 100,
   );
   const canLog =
     practice.status === null || practice.status === "revision_required";
   const latestSubmission = practice.submissions[0];
   const latestFeedback = latestSubmission?.events.find((event) => event.reason);
   const notice = noticeCopy(query.notice);
+  const attestorsByEntry = await loadAttestorsByEntry(
+    client,
+    practice.entries.map((entry) => entry.id),
+  );
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
@@ -149,7 +232,7 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
           aria-valuemax={100}
           aria-valuemin={0}
           aria-valuenow={progress}
-          className={styles.progressTrack}
+          className="nivaa-progress__track"
           role="progressbar"
         >
           <span style={{ width: `${progress}%` }} />
@@ -196,6 +279,13 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
                   name="enrollmentId"
                   type="hidden"
                   value={practice.enrollmentId}
+                />
+                {/* Kursvalget må overleve server-actionen; ellers lander
+                    redirecten på et annet kurs enn studenten sto i. */}
+                <input
+                  name="courseRunId"
+                  type="hidden"
+                  value={learningPath.courseRunId}
                 />
                 <input
                   name="idempotencyKey"
@@ -256,7 +346,13 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
                 <p className={styles.eyebrow}>Timeliste</p>
                 <h2>Registrerte aktiviteter</h2>
               </div>
-              <span>{practice.entries.length} registreringer</span>
+              <span>
+                {countLabel(
+                  practice.entries.length,
+                  "registrering",
+                  "registreringer",
+                )}
+              </span>
             </div>
             {practice.entries.length === 0 ? (
               <p>Ingen timer er registrert ennå.</p>
@@ -278,6 +374,12 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
                       </small>
                     </span>
                     <strong>{formatDuration(entry.minutes)}</strong>
+                    <PracticeAttestors
+                      attestors={attestorsByEntry.get(entry.id) ?? []}
+                      courseRunId={practice.courseRunId}
+                      enrollmentId={practice.enrollmentId}
+                      practiceEntryId={entry.id}
+                    />
                   </li>
                 ))}
               </ol>
@@ -303,6 +405,11 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
                 name="enrollmentId"
                 type="hidden"
                 value={practice.enrollmentId}
+              />
+              <input
+                name="courseRunId"
+                type="hidden"
+                value={learningPath.courseRunId}
               />
               <button
                 className="nivaa-button nivaa-button--primary"

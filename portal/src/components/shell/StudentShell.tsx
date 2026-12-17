@@ -1,14 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import styles from "./StudentShell.module.css";
+import type { StudentCourseRef } from "@/features/content/student-data";
+import {
+  COURSE_SCOPE_PARAM,
+  MY_COURSES_PATH,
+  withCourseScope,
+} from "@/features/courses/my-courses";
+import { BRAND_WORDMARK } from "@/lib/brand";
+import { countLabel } from "@/lib/plural";
 
 type IconName =
   | "home"
+  | "courses"
+  | "track"
   | "learning"
   | "sessions"
   | "practice"
@@ -17,11 +27,39 @@ type IconName =
   | "certificates"
   | "help";
 
+/** Sidene som viser ett kurs via ?kurs=; der bytter velgeren kurs på stedet. */
+const COURSE_SCOPED_SECTIONS = [
+  "/student/studielop",
+  "/student/sessions",
+  "/student/practice",
+  "/student/assignments",
+] as const;
+
+/**
+ * Hvor kursbytteren i sidefeltet sender studenten: samme del av portalen,
+ * men for det andre kurset. Fra sider uten kurskontekst går den til kursets
+ * læringsløp.
+ */
+export function switchCourseHref(pathname: string, courseRunId: string) {
+  const section = COURSE_SCOPED_SECTIONS.find(
+    (base) => pathname === base || pathname.startsWith(`${base}/`),
+  );
+  return section
+    ? withCourseScope(section, courseRunId)
+    : `${MY_COURSES_PATH}/${courseRunId}`;
+}
+
 type NavigationItem = Readonly<{
   label: string;
   icon: IconName;
-  href?: string;
+  /** Påkrevd: et nav-punkt uten mål ble tidligere vist som «Senere»,
+   *  altså en lovnad i menyen. Typen hindrer at mønsteret kommer tilbake. */
+  href: string;
   badge?: number;
+  /** Overstyrer «stien starter med href» der to punkter deler prefiks. */
+  isCurrent?: (pathname: string) => boolean;
+  /** Brødsmulen når punktet er aktivt; ellers brukes etiketten. */
+  crumb?: string;
 }>;
 
 function Icon({ name }: { name: IconName }) {
@@ -38,6 +76,28 @@ function Icon({ name }: { name: IconName }) {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M4 5.5A3.5 3.5 0 0 1 7.5 4H12v16H7.5A3.5 3.5 0 0 0 4 21.5v-16ZM20 5.5A3.5 3.5 0 0 0 16.5 4H12v16h4.5a3.5 3.5 0 0 1 3.5 1.5v-16Z" />
+      </svg>
+    );
+  }
+
+  if (name === "courses") {
+    // Stablede lag: flere kurs på samme konto.
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 3.5 3.5 7.75 12 12l8.5-4.25L12 3.5Z" />
+        <path d="m3.5 12 8.5 4.25L20.5 12M3.5 16.25 12 20.5l8.5-4.25" />
+      </svg>
+    );
+  }
+
+  if (name === "track") {
+    // Tidslinje: en akse med milepæler.
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M3 12h18" />
+        <circle cx="7.5" cy="12" r="2.25" />
+        <circle cx="16.5" cy="12" r="2.25" />
+        <path d="M7.5 14.25v3M16.5 6.75v-3" />
       </svg>
     );
   }
@@ -107,35 +167,83 @@ function initialsFor(name: string): string {
 
 export function StudentShell({
   children,
-  courseRunId,
-  courseTitle,
+  courses,
   demoMode = false,
   unreadMessages = 0,
   userName,
 }: Readonly<{
   children: ReactNode;
-  courseRunId: string | null;
-  courseTitle: string;
+  /** Studentens egne kurs, aktivt først. Tom liste = ikke tatt opp ennå. */
+  courses: readonly StudentCourseRef[];
   demoMode?: boolean;
   unreadMessages?: number;
   userName: string;
 }>) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // Kurskonteksten leses av SIDEN, ikke gjettes. Uten dette kunne sidefeltet,
+  // brukerkortet og topbaren navngi et annet kurs enn innholdet på skjermen —
+  // og «Læringsløp» kunne stå med aria-current="page" mens lenka pekte til et
+  // annet kull.
+  const pathCourseId = pathname.startsWith(`${MY_COURSES_PATH}/`)
+    ? (pathname.slice(MY_COURSES_PATH.length + 1).split("/")[0] ?? null)
+    : null;
+  const scopeId = pathCourseId ?? searchParams.get(COURSE_SCOPE_PARAM);
+  const activeCourse =
+    courses.find((course) => course.id === scopeId) ?? courses[0] ?? null;
+  const courseRunId = activeCourse?.id ?? null;
+  const courseTitle = activeCourse?.title ?? "Ingen aktive kurs";
+
   const navigation: readonly NavigationItem[] = [
-    { label: "Hjem", icon: "home", href: "/student" },
     {
-      label: "Læringsløp",
+      label: "Hjem",
+      icon: "home",
+      href: "/student",
+      crumb: "Min læring",
+      isCurrent: (path) => path === "/student",
+    },
+    {
+      label: "Mine kurs",
+      icon: "courses",
+      href: MY_COURSES_PATH,
+      // Kun selve velgeren; kursvisningen under den tilhører «Læringsløp».
+      isCurrent: (path) => path === MY_COURSES_PATH,
+    },
+    {
+      label: "Studieløpet",
+      icon: "track",
+      href: withCourseScope("/student/studielop", courseRunId),
+      isCurrent: (path) => path.startsWith("/student/studielop"),
+    },
+    {
+      label: "Pensum",
       icon: "learning",
       href: courseRunId
-        ? `/student/courses/${courseRunId}`
+        ? `${MY_COURSES_PATH}/${courseRunId}`
         : "/student/content",
+      isCurrent: (path) =>
+        path.startsWith(`${MY_COURSES_PATH}/`) ||
+        path.startsWith("/student/content") ||
+        path.startsWith("/student/quiz"),
     },
-    { label: "Samlinger", icon: "sessions", href: "/student/sessions" },
-    { label: "Praksis", icon: "practice", href: "/student/practice" },
+    {
+      label: "Samlinger",
+      icon: "sessions",
+      href: withCourseScope("/student/sessions", courseRunId),
+      isCurrent: (path) => path.startsWith("/student/sessions"),
+    },
+    {
+      label: "Praksis",
+      icon: "practice",
+      href: withCourseScope("/student/practice", courseRunId),
+      isCurrent: (path) => path.startsWith("/student/practice"),
+    },
     {
       label: "Innleveringer",
       icon: "submissions",
-      href: "/student/assignments",
+      href: withCourseScope("/student/assignments", courseRunId),
+      isCurrent: (path) => path.startsWith("/student/assignments"),
     },
     {
       label: "Meldinger",
@@ -148,8 +256,16 @@ export function StudentShell({
       icon: "certificates",
       href: "/student/certificates",
     },
-    { label: "Hjelp", icon: "help" },
   ];
+
+  // Ett oppslag brukes både til aktivt menypunkt og til brødsmula, slik at de
+  // to aldri kan si forskjellige ting om hvor brukeren er.
+  const currentItem = navigation.find((item) =>
+    item.isCurrent ? item.isCurrent(pathname) : pathname.startsWith(item.href),
+  );
+  const breadcrumb = currentItem
+    ? (currentItem.crumb ?? currentItem.label)
+    : "Min læring";
 
   return (
     <div className={styles.frame}>
@@ -158,56 +274,57 @@ export function StudentShell({
           <span aria-hidden="true" className={styles.brandMark}>
             T
           </span>
-          <span>TRENERLØFTET</span>
+          <span>{BRAND_WORDMARK}</span>
         </Link>
 
         {demoMode ? <DemoRoleSwitcher currentRole="student" /> : null}
 
-        <div className={styles.activeCourse}>
-          <small>Aktivt kurs</small>
-          <strong>{courseTitle}</strong>
-        </div>
+        {activeCourse && courses.length > 1 ? (
+          <details className={styles.activeCourse}>
+            <summary>
+              <small>Aktivt kurs · bytt</small>
+              <strong>{activeCourse.title}</strong>
+            </summary>
+            <ul className={styles.courseSwitch}>
+              {courses
+                .filter((course) => course.id !== activeCourse.id)
+                .map((course) => (
+                  <li key={course.id}>
+                    <Link href={switchCourseHref(pathname, course.id)}>
+                      {course.title}
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </details>
+        ) : activeCourse ? (
+          <div className={styles.activeCourse}>
+            <small>Aktivt kurs</small>
+            <strong>{activeCourse.title}</strong>
+          </div>
+        ) : null}
 
         <nav aria-label="Hovedmeny" className={styles.navigation}>
           <ul>
             {navigation.map((item) => {
-              const isCurrent =
-                item.href === "/student"
-                  ? pathname === item.href
-                  : item.label === "Læringsløp"
-                    ? pathname.startsWith("/student/courses") ||
-                      pathname.startsWith("/student/content") ||
-                      pathname.startsWith("/student/quiz")
-                    : Boolean(item.href && pathname.startsWith(item.href));
+              const isCurrent = currentItem?.label === item.label;
 
               return (
                 <li key={item.label}>
-                  {item.href ? (
-                    <Link
-                      aria-current={isCurrent ? "page" : undefined}
-                      className={styles.navigationItem}
-                      data-active={isCurrent || undefined}
-                      href={item.href}
-                    >
-                      <Icon name={item.icon} />
-                      <span>{item.label}</span>
-                      {item.badge ? (
-                        <span className={styles.navBadge}>
-                          {item.badge} uleste
-                        </span>
-                      ) : null}
-                    </Link>
-                  ) : (
-                    <span
-                      aria-disabled="true"
-                      className={styles.navigationItem}
-                      data-disabled="true"
-                    >
-                      <Icon name={item.icon} />
-                      <span>{item.label}</span>
-                      <small>Senere</small>
-                    </span>
-                  )}
+                  <Link
+                    aria-current={isCurrent ? "page" : undefined}
+                    className={styles.navigationItem}
+                    data-active={isCurrent || undefined}
+                    href={item.href}
+                  >
+                    <Icon name={item.icon} />
+                    <span>{item.label}</span>
+                    {item.badge ? (
+                      <span className={styles.navBadge}>
+                        {countLabel(item.badge, "ulest", "uleste")}
+                      </span>
+                    ) : null}
+                  </Link>
                 </li>
               );
             })}
@@ -230,13 +347,17 @@ export function StudentShell({
           <div className={styles.context}>
             <span>Trenerutdanning</span>
             <span aria-hidden="true">/</span>
-            <strong>Min læring</strong>
-            <span className={styles.demoBadge}>DEMO · fiktive data</span>
+            <strong>{breadcrumb}</strong>
+            {demoMode ? (
+              <span className={styles.demoBadge}>DEMO · fiktive data</span>
+            ) : null}
           </div>
-          <div className={styles.courseContext}>
-            <Icon name="learning" />
-            <span>{courseTitle}</span>
-          </div>
+          {activeCourse ? (
+            <div className={styles.courseContext}>
+              <Icon name="learning" />
+              <span>{activeCourse.title}</span>
+            </div>
+          ) : null}
         </header>
         <div className={styles.content}>{children}</div>
       </div>

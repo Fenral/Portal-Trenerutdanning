@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { ContentDocument } from "@/features/content/document-schema";
 import { ContentRenderer } from "@/features/learning/ContentRenderer";
 
 describe("ContentRenderer", () => {
@@ -21,6 +22,8 @@ describe("ContentRenderer", () => {
               provider: "youtube",
               url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
               required: true,
+              captionsConfirmedAtProvider: true,
+              hasAudio: true,
             },
           ],
         }}
@@ -49,6 +52,8 @@ describe("ContentRenderer", () => {
               provider: "uploaded",
               assetId: "a2300000-0000-0000-0000-000000000001",
               required: true,
+              captionsAssetId: "a2400000-0000-0000-0000-000000000001",
+              hasAudio: true,
             },
           ],
         }}
@@ -66,6 +71,43 @@ describe("ContentRenderer", () => {
     ).toHaveAttribute(
       "href",
       "/resources/a2300000-0000-0000-0000-000000000001",
+    );
+  });
+});
+
+describe("UU-01: teksting i avspilleren", () => {
+  it('rendrer <track kind="captions"> for opplastet video med teksting', () => {
+    const { container } = render(
+      <ContentRenderer
+        document={ContentDocument.parse({
+          locale: "nb-NO",
+          format: "short_page",
+          blocks: [
+            { type: "heading", level: 2, text: "Fagvideo" },
+            {
+              type: "paragraph",
+              text: "Videoen viser gjennomføringen av øvelsen steg for steg.",
+            },
+            {
+              type: "video",
+              provider: "uploaded",
+              assetId: "a2300000-0000-0000-0000-000000000001",
+              required: true,
+              captionsAssetId: "a2400000-0000-0000-0000-000000000001",
+              hasAudio: true,
+            },
+          ],
+        })}
+      />,
+    );
+
+    const track = container.querySelector("track");
+    expect(track).not.toBeNull();
+    expect(track?.getAttribute("kind")).toBe("captions");
+    expect(track?.getAttribute("srclang")).toBe("nb");
+    // Studenten må kunne HENTE tekstingen, ikke bare se at den er referert.
+    expect(track?.getAttribute("src")).toBe(
+      "/resources/a2400000-0000-0000-0000-000000000001",
     );
   });
 });

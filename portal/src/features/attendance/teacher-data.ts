@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sortDemoParticipants } from "@/features/demo/participants";
 
-import { calculateAttendance } from "./percentage";
+import { DEFAULT_PLANNED_MINUTES } from "./hours";
+import { loadAttendanceGate } from "./gate-data";
 
 type EnrollmentRow = Readonly<{
   id: string;
@@ -73,6 +74,7 @@ export type TeacherParticipantView = TeacherParticipantListItem &
       plannedMinutes: number;
       presentMinutes: number;
       recorded: boolean;
+      absenceNote: string | null;
     }>[];
   }>;
 
@@ -106,10 +108,14 @@ async function loadParticipantsForEnrollments(
       .from("enrollment_progress")
       .select("enrollment_id,percentage")
       .in("enrollment_id", enrollmentIds),
-    client
-      .from("attendance_records")
-      .select("enrollment_id,planned_minutes,present_minutes")
-      .in("enrollment_id", enrollmentIds),
+    // Delt port: samme obligatoriske `regular`-samlinger som DB-porten.
+    loadAttendanceGate(
+      client,
+      enrollments.map((enrollment) => ({
+        id: enrollment.id,
+        courseRunId: enrollment.course_run_id,
+      })),
+    ),
     client
       .from("learning_paths")
       .select("id,course_run_id")
@@ -119,7 +125,7 @@ async function loadParticipantsForEnrollments(
       )
       .eq("status", "published"),
   ]);
-  for (const result of [profiles, courses, progress, attendance, paths]) {
+  for (const result of [profiles, courses, progress, paths]) {
     assertNoQueryError(result.error);
   }
 
@@ -192,14 +198,6 @@ async function loadParticipantsForEnrollments(
       const pathId = pathByCourseRun.get(enrollment.course_run_id);
       const completedIds =
         completedByEnrollment.get(enrollment.id) ?? new Set<string>();
-      const attendanceSummary = calculateAttendance(
-        (attendance.data ?? [])
-          .filter((row) => row.enrollment_id === enrollment.id)
-          .map((row) => ({
-            plannedMinutes: row.planned_minutes,
-            presentMinutes: row.present_minutes,
-          })),
-      );
       const moduleProgress = (pathId ? (modulesByPath.get(pathId) ?? []) : [])
         .sort((left, right) => left.sort_order - right.sort_order)
         .map<TeacherParticipantModuleProgress>((learningModule) => {
@@ -246,7 +244,8 @@ async function loadParticipantsForEnrollments(
           courseById.get(enrollment.course_run_id)?.title ?? "Ukjent kurs",
         status: enrollment.status,
         progressPercentage: progressByEnrollment.get(enrollment.id) ?? 0,
-        attendancePercentage: attendanceSummary.displayPercentage,
+        attendancePercentage:
+          attendance.get(enrollment.id)?.displayPercentage ?? 0,
         modules: moduleProgress,
       };
     }),
@@ -296,7 +295,7 @@ export async function loadTeacherParticipant(
       .order("sort_order"),
     client
       .from("attendance_records")
-      .select("session_id,planned_minutes,present_minutes")
+      .select("session_id,planned_minutes,present_minutes,absence_note")
       .eq("enrollment_id", enrollment.id),
     client
       .from("university_requirements")
@@ -320,9 +319,10 @@ export async function loadTeacherParticipant(
         id: session.id,
         title: session.title,
         startsAt: session.starts_at,
-        plannedMinutes: record?.planned_minutes ?? 420,
-        presentMinutes: record?.present_minutes ?? 420,
+        plannedMinutes: record?.planned_minutes ?? DEFAULT_PLANNED_MINUTES,
+        presentMinutes: record?.present_minutes ?? DEFAULT_PLANNED_MINUTES,
         recorded: Boolean(record),
+        absenceNote: record?.absence_note ?? null,
       };
     }),
   };

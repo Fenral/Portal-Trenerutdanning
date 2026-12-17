@@ -432,6 +432,17 @@ describe("anonymize_person", () => {
     });
     assertNoError(approverRole.error);
 
+    // SIK-01: anonymisering krever en ukonsumert godkjenningsrad fra
+    // godkjenneren (service role som teststand-in for dennes sesjon).
+    const approval = await adminClient
+      .from("person_anonymization_approvals")
+      .insert({
+        target_profile_id: sourceProfileId,
+        approver_profile_id: approverProfileId,
+        case_reference: "SAK-2026-002",
+      });
+    assertNoError(approval.error);
+
     const result = await adminSession.rpc("anonymize_person", {
       target_profile_id: sourceProfileId,
       case_reference: "SAK-2026-002",

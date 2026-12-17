@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+
+import { kravActivityFor } from "@/app/teacher/participants/participant-list";
+import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
+
+function participant(
+  enrollmentId: string,
+  activities: readonly { id: string; completed: boolean }[],
+): TeacherParticipantListItem {
+  return {
+    enrollmentId,
+    courseRunId: "run-1",
+    studentName: "Selma Dahl",
+    clubName: "Klubb",
+    courseTitle: "Trener 1",
+    status: "active",
+    progressPercentage: 50,
+    attendancePercentage: 80,
+    modules: [
+      {
+        id: "mod-1",
+        title: "Modul 1",
+        sortOrder: 1,
+        completedCount: 0,
+        totalCount: activities.length,
+        percentage: 0,
+        activities: activities.map((activity, index) => ({
+          id: activity.id,
+          title: `Krav ${activity.id}`,
+          completed: activity.completed,
+          required: true,
+          sortOrder: index,
+        })),
+      },
+    ],
+  };
+}
+
+describe("kravActivityFor (?krav=-filteret i deltakerlista)", () => {
+  it("finner kravet med fullføringsstatus for deltakere som har det i løpet", () => {
+    const withKrav = participant("enr-1", [
+      { id: "act-1", completed: false },
+      { id: "act-2", completed: true },
+    ]);
+
+    expect(kravActivityFor(withKrav, "act-2")).toMatchObject({
+      id: "act-2",
+      completed: true,
+    });
+    expect(kravActivityFor(withKrav, "act-1")).toMatchObject({
+      completed: false,
+    });
+  });
+
+  it("gir null for deltakere i andre kull, så lista kan filtreres på kravet", () => {
+    const otherCohort = participant("enr-2", [
+      { id: "annet-krav", completed: true },
+    ]);
+
+    expect(kravActivityFor(otherCohort, "act-2")).toBeNull();
+  });
+});

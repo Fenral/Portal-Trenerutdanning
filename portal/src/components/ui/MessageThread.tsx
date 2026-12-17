@@ -4,6 +4,7 @@ import type { ThreadListItem } from "@/features/messaging/data";
 import type { MessageRow } from "@/features/messaging/threads";
 
 import styles from "./MessageThread.module.css";
+import { countLabel } from "@/lib/plural";
 
 const timestampFormatter = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
@@ -54,7 +55,8 @@ export function ThreadList({
               </p>
               {thread.unreadCount > 0 ? (
                 <span className={styles.unread}>
-                  <span aria-hidden="true">●</span> {thread.unreadCount} uleste
+                  <span aria-hidden="true">●</span>{" "}
+                  {countLabel(thread.unreadCount, "ulest", "uleste")}
                 </span>
               ) : (
                 <span className={styles.readState}>

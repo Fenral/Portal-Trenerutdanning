@@ -1,0 +1,473 @@
+.track {
+  display: grid;
+  gap: var(--nivaa-space-default);
+}
+
+.today {
+  display: flex;
+  align-items: center;
+  gap: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.today strong {
+  color: var(--nivaa-on-surface);
+}
+
+.todayDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--nivaa-primary);
+}
+
+.scroller {
+  /* Hele løpet skal ses på én gang: tidslinjen skaleres til bredden av
+     kortet i stedet for å scrolle (Sivert 17.12.2026). */
+  padding: var(--nivaa-space-tight) 0 var(--nivaa-space-default);
+}
+
+.rail {
+  /* Midten av linjen, målt fra toppen av en kolonne: dato + halve punktet. */
+  --rail-center: 3.05rem;
+  --flag-drop: 6.75rem;
+  --flag-row: 6.5rem;
+
+  display: grid;
+  margin: 0;
+  padding: 0;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  list-style: none;
+}
+
+.column {
+  position: relative;
+  display: grid;
+  align-content: start;
+  /* Plass til flaggradene under linjen (de er absolutt plassert). */
+  min-height: calc(var(--rows, 0) * var(--flag-row) + 8.8rem);
+  padding: 0 var(--nivaa-space-micro);
+}
+
+/* Selve linjen: én strek per kolonne, fylt frem til «du er her». */
+.railLine {
+  position: absolute;
+  z-index: 0;
+  top: calc(var(--rail-center) - 3px);
+  right: 0;
+  left: 0;
+  height: 6px;
+  background: var(--nivaa-primary-soft);
+}
+
+.column:first-child .railLine {
+  left: 50%;
+  border-radius: 3px 0 0 3px;
+}
+
+.column:last-child .railLine {
+  right: 50%;
+  border-radius: 0 3px 3px 0;
+}
+
+.node {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  padding: 0 var(--nivaa-space-micro) var(--nivaa-space-tight);
+  border-radius: var(--nivaa-radius-field);
+  gap: var(--nivaa-space-micro);
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.node:hover {
+  background: var(--nivaa-surface-subtle);
+}
+
+.nodeDate {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 650;
+}
+
+.nodeMark {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 3px solid var(--nivaa-border-strong);
+  border-radius: 50%;
+  background: var(--nivaa-surface);
+}
+
+.nodeMark svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: var(--nivaa-text-muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+
+.nodeBody {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.nodeBody {
+  max-width: 11rem;
+  overflow-wrap: anywhere;
+  /* Når kolonnene er smale kan en flaggstilk gå forbi teksten under en
+     samling. Bakgrunnen dekker stilken så teksten forblir lesbar. */
+  background: var(--nivaa-surface);
+}
+
+.node:hover .nodeBody {
+  background: var(--nivaa-surface-subtle);
+}
+
+.nodeBody strong {
+  font-size: var(--nivaa-font-size-body-sm);
+  line-height: 1.25;
+}
+
+.nodeBody small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  line-height: 1.3;
+}
+
+.nodeState {
+  font-weight: 650;
+}
+
+/* Gjennomført: fylt punkt og fylt linje bak seg. */
+.node[data-state="done"] .nodeMark {
+  border-color: var(--nivaa-primary);
+  background: var(--nivaa-primary);
+}
+
+.node[data-state="done"] .nodeMark svg {
+  stroke: var(--nivaa-on-primary);
+}
+
+.node[data-state="done"] ~ .railLine,
+.column:has(.node[data-state="done"]) .railLine {
+  background: var(--nivaa-primary);
+}
+
+/* «Du er her»: fremhevet ring, aldri farge alene — teksten sier «Nå».
+   Ringen tegnes som pseudoelement, ikke outline: outline tilhører
+   fokusmarkøren, og to ringer i samme egenskap ville skjult hverandre for
+   den som tabber seg fram til nettopp denne noden. */
+.node[data-state="current"] .nodeMark {
+  position: relative;
+  border-color: var(--nivaa-primary);
+}
+
+.node[data-state="current"] .nodeMark::before {
+  position: absolute;
+  border: 4px solid var(--nivaa-primary-soft);
+  border-radius: 50%;
+  content: "";
+  inset: -7px;
+}
+
+.node[data-state="current"] .nodeMark svg {
+  stroke: var(--nivaa-primary);
+}
+
+.node[data-state="current"] .nodeState {
+  color: var(--nivaa-primary);
+}
+
+.node[data-kind="goal"] .nodeMark {
+  border-style: dashed;
+}
+
+.node[data-kind="goal"][data-state="done"] .nodeMark {
+  border-style: solid;
+}
+
+/* ---- Flagg: viktige datoer utenfor samlingene ----
+   En tynn stilk går fra linjen ned til en vimpel, som i referansen. Flagget
+   står mellom samlingene der datoen faktisk hører hjemme (--at, 0–1), og
+   flere flagg i samme mellomrom legges på hver sin rad (--lane). */
+.flags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.placed {
+  /* Uten z-index: stilkene (0), flaggene (1) og samlingene (2) lagdeles
+     på tvers av alle kolonnene, så en stilk alltid går bak tekst. */
+  position: absolute;
+  top: var(--rail-center);
+  left: calc(50% + var(--at, 0.5) * 100%);
+  display: grid;
+  /* Én kolonne bred (prosent av kolonnen), maks 9 rem. Radene i
+     study-track.ts holder flagg på samme rad minst én kolonne fra hverandre. */
+  width: min(9rem, 100%);
+  margin-left: max(-4.5rem, -50%);
+  justify-items: center;
+}
+
+/* Rad 0 starter under teksten til samlingene; hver ny rad 6,5 rem lenger ned. */
+.stick {
+  position: relative;
+  z-index: 0;
+  width: 1px;
+  height: calc(var(--flag-drop) + var(--lane, 0) * var(--flag-row));
+  background: var(--nivaa-border-strong);
+}
+
+.flag {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  background: var(--nivaa-surface);
+  padding: 0 var(--nivaa-space-micro) var(--nivaa-space-micro);
+  border-radius: var(--nivaa-radius-control);
+  justify-items: center;
+  gap: 0.125rem;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.flag:hover {
+  background: var(--nivaa-surface-subtle);
+}
+
+.flag:hover .flagTitle {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Vimpelen henger i toppen av stilken: venstre kant mot stilken. */
+.placed .pennant {
+  margin-bottom: var(--nivaa-space-micro);
+  transform: translateX(50%);
+}
+
+.pennant {
+  width: 0.875rem;
+  height: 0.625rem;
+  flex: none;
+  fill: var(--flag-color, var(--nivaa-text-muted));
+}
+
+/* Farge per type krav. Alltid sammen med tekst (legenden og skjult etikett). */
+.pennant[data-kind="deadline"] {
+  --flag-color: #1d6fb8;
+}
+
+.pennant[data-kind="practice"] {
+  --flag-color: var(--nivaa-primary);
+}
+
+.pennant[data-kind="milestone"] {
+  --flag-color: #c4512a;
+}
+
+.pennant[data-kind="completion"] {
+  --flag-color: #6b4fa3;
+}
+
+.flagDate {
+  color: var(--nivaa-on-surface);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.flagTitle {
+  overflow-wrap: anywhere;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.flagDetail {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.flagState {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 650;
+}
+
+.flag[data-state="overdue"] .flagState {
+  color: var(--nivaa-warning);
+}
+
+.flag[data-state="revision_required"] .flagState,
+.flag[data-state="failed"] .flagState {
+  color: var(--nivaa-error);
+}
+
+.flag[data-state="pending_review"] .flagState {
+  color: var(--nivaa-info);
+}
+
+.flag[data-state="done"] .flagState {
+  color: var(--nivaa-success);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0;
+  padding: var(--nivaa-space-compact) 0 0;
+  border-top: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.undated {
+  padding-top: var(--nivaa-space-default);
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.undated h3 {
+  margin-bottom: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+}
+
+.undated ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight);
+  list-style: none;
+}
+
+.undated .flag {
+  width: auto;
+  max-width: 12rem;
+}
+
+/* Mobil: tidslinjen står loddrett. En horisontal tidslinje på 390 px blir
+   enten uleselig eller en scrollfelle — briefen krever vertikal. */
+@media (max-width: 48rem) {
+  .scroller {
+    overflow-x: visible;
+    padding-inline: 0;
+  }
+
+  .rail {
+    min-width: 0;
+    gap: var(--nivaa-space-default);
+    grid-auto-columns: auto;
+    grid-auto-flow: row;
+  }
+
+  .column {
+    min-height: 0;
+    padding: 0 0 0 2.75rem;
+  }
+
+  /* Linjen løper loddrett gjennom punktene. */
+  .railLine {
+    top: 0;
+    right: auto;
+    bottom: -1rem;
+    left: 1.25rem;
+    width: 3px;
+    height: auto;
+  }
+
+  .column:first-child .railLine,
+  .column:last-child .railLine {
+    right: auto;
+    left: 1.25rem;
+  }
+
+  .column:last-child .railLine {
+    bottom: 50%;
+  }
+
+  .node {
+    justify-items: start;
+    grid-template-areas:
+      "mark date"
+      "mark body";
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--nivaa-space-compact);
+    text-align: left;
+  }
+
+  .nodeMark {
+    margin-left: -2.75rem;
+    grid-area: mark;
+  }
+
+  .nodeDate {
+    grid-area: date;
+  }
+
+  .nodeBody {
+    grid-area: body;
+  }
+
+  .flags {
+    display: grid;
+    margin-top: var(--nivaa-space-tight);
+    gap: var(--nivaa-space-tight);
+  }
+
+  /* Loddrett: flaggene står som rader under samlingen, uten stilk. */
+  .placed {
+    position: static;
+    width: auto;
+    margin: 0;
+    justify-items: stretch;
+  }
+
+  .stick {
+    display: none;
+  }
+
+  .placed .pennant {
+    margin: 0;
+    transform: none;
+  }
+
+  .flag {
+    align-items: baseline;
+    justify-items: start;
+    gap: 0 var(--nivaa-space-tight);
+    grid-template-columns: auto minmax(0, 1fr);
+    text-align: left;
+  }
+
+  .flag > :not(.pennant) {
+    grid-column: 2;
+  }
+
+  .nodeBody {
+    max-width: none;
+  }
+}

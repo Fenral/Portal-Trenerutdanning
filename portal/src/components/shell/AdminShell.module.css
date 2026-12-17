@@ -12,9 +12,26 @@
   height: 100vh;
   min-height: 36rem;
   flex-direction: column;
+  /* Lav skjerm: innholdet skal rulle inne i menyen, ikke renne ut under den. */
+  overflow-y: auto;
   padding: var(--nivaa-space-comfortable) var(--nivaa-space-default);
-  border-right: 1px solid var(--nivaa-border);
-  background: var(--nivaa-surface);
+  border-right: 1px solid var(--nivaa-sidebar);
+  background: var(--nivaa-sidebar);
+  color: var(--nivaa-on-sidebar);
+
+  /* Mørk meny: alt innhold i sidefeltet arver et eget sett med flater og tekst. */
+  --nivaa-surface: var(--nivaa-sidebar);
+  --nivaa-surface-subtle: var(--nivaa-sidebar-raised);
+  --nivaa-on-surface: var(--nivaa-on-sidebar);
+  --nivaa-text-muted: var(--nivaa-on-sidebar-muted);
+  --nivaa-text-subtle: var(--nivaa-on-sidebar-subtle);
+  --nivaa-on-disabled: var(--nivaa-on-sidebar-muted);
+  --nivaa-border: var(--nivaa-sidebar-border);
+  --nivaa-primary: #ffffff;
+  --nivaa-on-primary: var(--nivaa-sidebar);
+  --nivaa-primary-soft: #ffffff;
+  --nivaa-on-primary-soft: var(--nivaa-sidebar);
+  --nivaa-focus: #ffffff;
 }
 
 .brand {
@@ -187,9 +204,8 @@
   justify-content: space-between;
   padding: 0 clamp(1rem, 3vw, 2rem);
   border-bottom: 1px solid var(--nivaa-border);
-  background: color-mix(in srgb, var(--nivaa-surface) 96%, transparent);
+  background: var(--nivaa-surface);
   gap: var(--nivaa-space-default);
-  backdrop-filter: blur(12px);
 }
 
 .context,

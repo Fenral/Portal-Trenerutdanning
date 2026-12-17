@@ -45,7 +45,7 @@
 }
 
 .switcher a:focus-visible {
-  outline: 2px solid var(--nivaa-primary);
+  outline: 3px solid var(--nivaa-focus);
   outline-offset: 2px;
 }
 

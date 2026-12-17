@@ -12,6 +12,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { AiQueryPanel } from "./AiQueryPanel";
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Datapilot"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +38,7 @@ export default async function AdminAiQueryPage() {
   }));
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Administrator · innsikt</p>

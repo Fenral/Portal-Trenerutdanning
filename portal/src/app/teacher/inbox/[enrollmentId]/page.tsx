@@ -9,6 +9,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "../../teacher.module.css";
 import { sendTeacherMessageAction } from "../actions";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Samtale med deltaker"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +46,7 @@ export default async function TeacherThreadPage({
   const notice = query.notice ? NOTICES[query.notice] : undefined;
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/teacher/inbox">
         ← Alle samtaler
       </Link>

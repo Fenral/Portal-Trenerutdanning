@@ -7,10 +7,16 @@ import {
   loadLatestStudentQuizAttempt,
   loadStudentQuiz,
 } from "@/features/assessment/quiz";
+import { themeHref } from "@/features/learning/activity-links";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { submitQuizAction } from "./actions";
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Kunnskapsprøve"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -57,21 +63,36 @@ export default async function StudentQuizPage({
   const retryDelayed = Boolean(
     retryAt && Number.isFinite(retryAt.getTime()) && retryAt > new Date(),
   );
-  const backHref = `/student/courses/${quiz.courseRunId}`;
+  // Kontrollspørsmål til et pensumtema er ikke kursets avsluttende prøve.
+  const activityType = await client
+    .from("activities")
+    .select("activity_type, module_id")
+    .eq("id", activityId)
+    .maybeSingle();
+  const isTopicQuiz = activityType.data?.activity_type === "quiz";
+  // Tilbake går til temaet quizen hører til, ikke til toppen av løpet.
+  const moduleId = activityType.data?.module_id as string | undefined;
+  const backHref = moduleId
+    ? themeHref(quiz.courseRunId, moduleId)
+    : `/student/courses/${quiz.courseRunId}`;
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href={backHref}>
-        ← Til læringsløpet
+        {moduleId ? "← Til temaet" : "← Til pensumet"}
       </Link>
 
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Avslutning · kunnskapsprøve</p>
+          <p className={styles.eyebrow}>
+            {isTopicQuiz
+              ? "Pensum · kontrollspørsmål"
+              : "Avslutning · kunnskapsprøve"}
+          </p>
           <h1>{quiz.title}</h1>
           <p>
             Svar på alle spørsmålene og lever samlet. Resultatet registreres
-            automatisk i læringsløpet.
+            automatisk i pensumet.
           </p>
         </div>
         <div className={styles.passMark}>

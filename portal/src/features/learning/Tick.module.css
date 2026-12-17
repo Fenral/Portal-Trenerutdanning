@@ -1,0 +1,22 @@
+.tick {
+  display: inline-grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1.5px solid var(--nivaa-border-control);
+  border-radius: 50%;
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-primary);
+}
+
+.tick[data-done="true"] {
+  border-color: var(--nivaa-primary);
+  background: var(--nivaa-primary);
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2.25;
+}

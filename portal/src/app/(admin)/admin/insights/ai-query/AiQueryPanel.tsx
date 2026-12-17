@@ -187,7 +187,14 @@ export function AiQueryPanel({
             </dl>
 
             {state.answer.result.rows.length > 0 ? (
-              <div className={styles.tableScroll} tabIndex={0}>
+              <div
+                // Navn kreves: en fokuserbar scroller uten navn annonseres
+                // bare som «gruppe» naar man tabber inn i den.
+                aria-label="Resultatrader"
+                className={styles.tableScroll}
+                role="region"
+                tabIndex={0}
+              >
                 <table>
                   <thead>
                     <tr>

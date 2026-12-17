@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
-import { calculateAttendance } from "@/features/attendance/percentage";
+import { loadAttendanceGate } from "@/features/attendance/gate-data";
 import { sortDemoParticipants } from "@/features/demo/participants";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -12,9 +12,27 @@ import {
   setUniversityCompletionAction,
   withdrawEnrollmentAction,
 } from "./actions";
+import { Status, type StatusTone } from "@/components/ui/Status";
+
+import { ConsumeNotice } from "@/components/ui/ConsumeNotice";
+import { countLabel } from "@/lib/plural";
+
 import styles from "./page.module.css";
+import { pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Kursdetaljer"),
+};
 
 export const dynamic = "force-dynamic";
+
+/* Kursdetaljens tone-vokabular er eldre enn Status-komponenten. Symbolet
+   ligger igjen fordi lister andre steder på siden fortsatt bruker det. */
+function statusTone(tone: string): StatusTone {
+  if (tone === "success") return "success";
+  if (tone === "attention") return "warning";
+  return "neutral";
+}
 
 const statusSignals: Readonly<
   Record<string, Readonly<{ symbol: string; label: string; tone: string }>>
@@ -89,33 +107,36 @@ export default async function AdminCourseDetailPage({
   const enrollmentRows = enrollments.data ?? [];
   const enrollmentIds = enrollmentRows.map((enrollment) => enrollment.id);
   const profileIds = enrollmentRows.map((enrollment) => enrollment.profile_id);
-  const [profiles, progress, attendance, university] = await Promise.all([
-    profileIds.length
-      ? admin
-          .from("profiles")
-          .select("id,display_name,club_name,normalized_email")
-          .in("id", profileIds)
-      : Promise.resolve({ data: [], error: null }),
-    enrollmentIds.length
-      ? admin
-          .from("enrollment_progress")
-          .select("enrollment_id,percentage")
-          .in("enrollment_id", enrollmentIds)
-      : Promise.resolve({ data: [], error: null }),
-    enrollmentIds.length
-      ? admin
-          .from("attendance_records")
-          .select("enrollment_id,planned_minutes,present_minutes")
-          .in("enrollment_id", enrollmentIds)
-      : Promise.resolve({ data: [], error: null }),
-    enrollmentIds.length
-      ? admin
-          .from("university_requirements")
-          .select("enrollment_id,completed")
-          .in("enrollment_id", enrollmentIds)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  for (const result of [profiles, progress, attendance, university]) {
+  const [profiles, progress, attendanceByEnrollment, university] =
+    await Promise.all([
+      profileIds.length
+        ? admin
+            .from("profiles")
+            .select("id,display_name,club_name,normalized_email")
+            .in("id", profileIds)
+        : Promise.resolve({ data: [], error: null }),
+      enrollmentIds.length
+        ? admin
+            .from("enrollment_progress")
+            .select("enrollment_id,percentage")
+            .in("enrollment_id", enrollmentIds)
+        : Promise.resolve({ data: [], error: null }),
+      // Samme samlingsutvalg som DB-porten og studentens egen flate.
+      loadAttendanceGate(
+        admin,
+        enrollmentRows.map((enrollment) => ({
+          id: enrollment.id,
+          courseRunId,
+        })),
+      ),
+      enrollmentIds.length
+        ? admin
+            .from("university_requirements")
+            .select("enrollment_id,completed")
+            .in("enrollment_id", enrollmentIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+  for (const result of [profiles, progress, university]) {
     if (result.error) throw new Error(result.error.message);
   }
 
@@ -131,14 +152,7 @@ export default async function AdminCourseDetailPage({
   const participants = sortDemoParticipants(
     enrollmentRows.map((enrollment) => {
       const profile = profileById.get(enrollment.profile_id);
-      const attendanceSummary = calculateAttendance(
-        (attendance.data ?? [])
-          .filter((row) => row.enrollment_id === enrollment.id)
-          .map((row) => ({
-            plannedMinutes: row.planned_minutes,
-            presentMinutes: row.present_minutes,
-          })),
-      );
+      const attendanceSummary = attendanceByEnrollment.get(enrollment.id);
       return {
         ...enrollment,
         statusReason: enrollment.status_reason,
@@ -146,7 +160,7 @@ export default async function AdminCourseDetailPage({
         club: profile?.club_name ?? "Ukjent klubb",
         email: profile?.normalized_email ?? "",
         progress: progressByEnrollment.get(enrollment.id) ?? 0,
-        attendance: attendanceSummary.displayPercentage,
+        attendance: attendanceSummary?.displayPercentage ?? 0,
         universityCompleted: universityByEnrollment.get(enrollment.id) ?? false,
       };
     }),
@@ -155,7 +169,7 @@ export default async function AdminCourseDetailPage({
   const notice = query.notice ? notices[query.notice] : undefined;
 
   return (
-    <main className={styles.page} id="main-content">
+    <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/admin/courses">
         ← Kursgjennomføringer
       </Link>
@@ -166,8 +180,11 @@ export default async function AdminCourseDetailPage({
           <p>Progresjon, oppmøte og manuelt kontrollert universitetskrav.</p>
         </div>
         <strong>
-          {participants.filter((p) => p.status !== "withdrawn").length}{" "}
-          deltakere
+          {countLabel(
+            participants.filter((p) => p.status !== "withdrawn").length,
+            "deltaker",
+            "deltakere",
+          )}
           {participants.some((p) => p.status === "withdrawn")
             ? ` · ${participants.filter((p) => p.status === "withdrawn").length} trukket`
             : ""}
@@ -179,6 +196,7 @@ export default async function AdminCourseDetailPage({
           {notice.text}
         </p>
       ) : null}
+      {notice ? <ConsumeNotice /> : null}
 
       <section aria-label="Deltakere i kullet" className={styles.participants}>
         {participants.map((participant) => {
@@ -204,10 +222,9 @@ export default async function AdminCourseDetailPage({
                 <div>
                   <dt>Status</dt>
                   <dd>
-                    <span className={styles.statusPill} data-tone={signal.tone}>
-                      <span aria-hidden="true">{signal.symbol}</span>
-                      <span>{signal.label}</span>
-                    </span>
+                    <Status tone={statusTone(signal.tone)}>
+                      {signal.label}
+                    </Status>
                   </dd>
                 </div>
               </dl>

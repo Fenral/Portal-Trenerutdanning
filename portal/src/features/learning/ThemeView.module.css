@@ -1,0 +1,301 @@
+/* Ett tema: tilbake, tittel, delene som en liste med hake og handlinger. */
+.page {
+  width: min(100%, 60rem);
+  margin-inline: auto;
+  padding: var(--nivaa-space-comfortable) clamp(1rem, 4vw, 2rem)
+    var(--nivaa-space-page);
+}
+
+.back {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-left: -0.25rem;
+  padding-inline: 0.25rem;
+  border-radius: var(--nivaa-radius-control);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 650;
+  gap: 0.375rem;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--nivaa-primary);
+}
+
+.backIcon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  margin-top: var(--nivaa-space-compact);
+  padding-bottom: var(--nivaa-space-comfortable);
+  border-bottom: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-default) var(--nivaa-space-spacious);
+}
+
+.header > div {
+  min-width: 0;
+  flex: 1 1 24rem;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, var(--nivaa-font-size-h1));
+  text-wrap: balance;
+}
+
+.header > div > p {
+  max-width: 62ch;
+  margin: var(--nivaa-space-tight) 0 0;
+  color: var(--nivaa-text-muted);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+  gap: var(--nivaa-space-tight);
+  white-space: nowrap;
+}
+
+.count strong {
+  color: var(--nivaa-on-surface);
+}
+
+/* ---- Delene ---- */
+.items {
+  overflow: hidden;
+  margin: var(--nivaa-space-comfortable) 0 0;
+  padding: 0;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  align-items: start;
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  scroll-margin-top: var(--nivaa-space-page);
+}
+
+.item + .item {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+/* Haken står på linje med tittelens første linje. */
+.item > :first-child {
+  margin-top: 0.125rem;
+}
+
+.copy {
+  min-width: 0;
+}
+
+.copy h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.copy > p {
+  max-width: 62ch;
+  margin: var(--nivaa-space-micro) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  line-height: 1.5;
+}
+
+.copy > p.note {
+  color: var(--nivaa-warning);
+  font-weight: 650;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--nivaa-space-tight);
+}
+
+.actions :global(.nivaa-button) {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  font-size: var(--nivaa-font-size-body-sm);
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+/* Hovedknappen har fast bredde, så «Åpne pensum» står i samme kolonne på
+   alle rader. */
+.actions > :last-child {
+  min-width: 9.5rem;
+}
+
+.buttonIcon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.objectives {
+  margin-top: var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.objectives summary {
+  display: inline-flex;
+  min-height: 1.75rem;
+  align-items: center;
+  color: var(--nivaa-text-muted);
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.objectives summary:hover,
+.objectives[open] summary {
+  color: var(--nivaa-on-surface);
+}
+
+.objectives ul {
+  display: grid;
+  max-width: 62ch;
+  margin: var(--nivaa-space-micro) 0 0;
+  padding-left: 1.1rem;
+  color: var(--nivaa-text-subtle);
+  gap: var(--nivaa-space-micro);
+}
+
+/* ---- Neste tema ---- */
+.nextTheme {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: var(--nivaa-space-comfortable);
+  color: var(--nivaa-on-surface);
+  gap: var(--nivaa-space-tight);
+  text-decoration: none;
+}
+
+.nextTheme span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.nextTheme:hover strong {
+  color: var(--nivaa-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.nextIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--nivaa-primary);
+}
+
+@media (max-width: 40rem) {
+  .item {
+    padding-inline: var(--nivaa-space-default);
+    gap: var(--nivaa-space-compact);
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    grid-column: 2;
+  }
+
+  .actions :global(.nivaa-button) {
+    padding-inline: 0.875rem;
+  }
+
+  .actions > :last-child {
+    min-width: 0;
+  }
+
+  /* Den stille lenken står først; teksten skal flukte med beskrivelsen. */
+  .actions > :global(.nivaa-button--quiet):first-child {
+    margin-left: -0.875rem;
+  }
+}
+
+/* Arbeidskravene i praksis i klubb: én hake per krav. */
+.subGroups {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+  margin-top: var(--nivaa-space-tight);
+}
+
+.subGroup {
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border);
+  border-left-width: 4px;
+  border-radius: var(--nivaa-radius-field);
+}
+
+.subGroup[data-kind="mandatory"] {
+  border-left-color: var(--nivaa-on-surface);
+}
+
+.subGroup[data-kind="elective"] {
+  border-left-color: var(--nivaa-border-strong);
+  border-left-style: dashed;
+}
+
+.subGroup header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--nivaa-space-tight);
+}
+
+.subGroup h3 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-body);
+}
+
+.subGroup header span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.subTicks {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subTicks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--nivaa-space-tight);
+  min-height: 2.75rem;
+}
+
+.subTicks a {
+  color: var(--nivaa-on-surface);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.subNote {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}

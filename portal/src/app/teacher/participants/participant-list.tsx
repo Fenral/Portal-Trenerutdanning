@@ -4,13 +4,24 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
+import { matchesName } from "@/features/courses/name-search";
+import { countLabel } from "@/lib/plural";
 import type { Pace } from "@/features/courses/pace";
 import { participantProgressSignal } from "@/features/demo/participants";
+
+import { Status, type StatusTone } from "@/components/ui/Status";
 
 import styles from "./participants.module.css";
 
 type SortMode = "recommended" | "progress-desc" | "progress-asc";
 type PaceFilter = "all" | Pace;
+
+/* Deltakerlistas eget tone-vokabular er eldre enn Status-komponenten. */
+function statusTone(tone: string): StatusTone {
+  if (tone === "success") return "success";
+  if (tone === "attention") return "warning";
+  return "error";
+}
 
 const paceSignals: Readonly<
   Record<Pace, Readonly<{ label: string; symbol: string; tone: string }>>
@@ -20,13 +31,63 @@ const paceSignals: Readonly<
   red: { label: "Må følges opp", symbol: "!!", tone: "danger" },
 };
 
+/**
+ * Arbeidskravet (aktiviteten) fra løpsoversiktens ?krav=-lenke, slik denne
+ * deltakeren har det — eller null når deltakeren ikke har kravet i sitt løp
+ * (annet kull). Eksportert for fil-skopet test av filterlogikken.
+ */
+export function kravActivityFor(
+  participant: TeacherParticipantListItem,
+  kravId: string,
+): Readonly<{ id: string; title: string; completed: boolean }> | null {
+  for (const learningModule of participant.modules) {
+    for (const activity of learningModule.activities) {
+      if (activity.id === kravId) return activity;
+    }
+  }
+  return null;
+}
+
+/**
+ * UU-03: radens tilgjengelige navn må inneholde det raden faktisk viser.
+ *
+ * Tidligere sto det bare «Vis profil for Amalie Solberg». Et aria-label
+ * OVERSTYRER innholdet, så alt det seende ser — tempo, progresjon, oppmøte —
+ * forsvant for skjermleseren. Læreren skanner nettopp de tallene for å finne
+ * hvem som trenger oppfølging.
+ */
+function rowLabel(
+  row: Readonly<{
+    attendancePercentage: number;
+    kravLabel: string | null;
+    paceLabel: string;
+    percentage: number;
+    studentName: string;
+  }>,
+): string {
+  const progress =
+    row.kravLabel === null
+      ? `progresjon ${row.percentage} prosent`
+      : `arbeidskrav ${row.kravLabel.toLowerCase()}`;
+  return [
+    row.studentName,
+    row.paceLabel.toLowerCase(),
+    progress,
+    `oppmøte ${row.attendancePercentage} prosent`,
+  ].join(", ");
+}
+
 export function ParticipantList({
+  kravId = null,
   paceByEnrollment,
   participants,
 }: Readonly<{
+  /** Aktivitets-id fra ?krav= — filtrerer lista til kullet med kravet. */
+  kravId?: string | null;
   paceByEnrollment: Readonly<Record<string, Pace>>;
   participants: readonly TeacherParticipantListItem[];
 }>) {
+  const [nameQuery, setNameQuery] = useState("");
   const [selectedModuleId, setSelectedModuleId] = useState("all");
   const [paceFilter, setPaceFilter] = useState<PaceFilter>("all");
   const [sortMode, setSortMode] = useState<SortMode>("recommended");
@@ -41,6 +102,18 @@ export function ParticipantList({
     return [...options].map(([id, title]) => ({ id, title }));
   }, [participants]);
 
+  // Billig lineærskann; React Compiler memoiserer komponenten som helhet.
+  let krav: Readonly<{ id: string; title: string }> | null = null;
+  if (kravId) {
+    for (const participant of participants) {
+      const activity = kravActivityFor(participant, kravId);
+      if (activity) {
+        krav = { id: kravId, title: activity.title };
+        break;
+      }
+    }
+  }
+
   const rows = useMemo(() => {
     const visible = participants
       .map((participant) => {
@@ -53,10 +126,13 @@ export function ParticipantList({
         return {
           participant,
           selectedModule,
+          kravActivity: krav ? kravActivityFor(participant, krav.id) : null,
           percentage:
             selectedModule?.percentage ?? participant.progressPercentage,
         };
       })
+      // ?krav= avgrenser til deltakerne som faktisk har kravet i sitt løp.
+      .filter((row) => krav === null || row.kravActivity !== null)
       .filter(
         (row) => selectedModuleId === "all" || row.selectedModule !== null,
       )
@@ -64,9 +140,19 @@ export function ParticipantList({
         (row) =>
           paceFilter === "all" ||
           paceByEnrollment[row.participant.enrollmentId] === paceFilter,
-      );
+      )
+      .filter((row) => matchesName(row.participant.studentName, nameQuery));
 
-    if (sortMode === "recommended") return visible;
+    if (sortMode === "recommended") {
+      // Læreren følger opp et krav for å se hvem som mangler det.
+      return krav
+        ? [...visible].sort(
+            (left, right) =>
+              Number(left.kravActivity?.completed ?? false) -
+              Number(right.kravActivity?.completed ?? false),
+          )
+        : visible;
+    }
     return visible.sort((left, right) => {
       const difference = left.percentage - right.percentage;
       if (difference !== 0) {
@@ -77,11 +163,43 @@ export function ParticipantList({
         "nb-NO",
       );
     });
-  }, [paceByEnrollment, paceFilter, participants, selectedModuleId, sortMode]);
+  }, [
+    krav,
+    nameQuery,
+    paceByEnrollment,
+    paceFilter,
+    participants,
+    selectedModuleId,
+    sortMode,
+  ]);
 
   return (
     <>
+      {kravId ? (
+        <p className={styles.kravNotice}>
+          {krav ? (
+            <>
+              Viser status for arbeidskravet <strong>{krav.title}</strong>,
+              sortert med de som mangler det først.
+            </>
+          ) : (
+            <>Fant ikke arbeidskravet lenken pekte på — viser alle deltakere.</>
+          )}{" "}
+          <Link href="/teacher/participants">Vis uten kravfilter</Link>
+        </p>
+      ) : null}
+
       <section aria-label="Filtrer deltakere" className={styles.listControls}>
+        <label>
+          <span>Søk på navn</span>
+          <input
+            autoComplete="off"
+            onChange={(event) => setNameQuery(event.target.value)}
+            placeholder="For eksempel Amalie"
+            type="search"
+            value={nameQuery}
+          />
+        </label>
         <label>
           <span>Vis modul</span>
           <select
@@ -123,56 +241,78 @@ export function ParticipantList({
             <option value="progress-asc">Minst gjennomført først</option>
           </select>
         </label>
-        <strong>{rows.length} vist</strong>
+        {/* UU-06: filtrering uten tilbakemelding er usynlig for den som
+            ikke ser lista endre seg. Telleren er derfor en live-region. */}
+        <strong aria-live="polite" role="status">
+          {countLabel(rows.length, "deltaker", "deltakere")} vist
+        </strong>
       </section>
 
       <section aria-label="Deltakerliste" className={styles.participantList}>
-        {rows.map(({ participant, percentage, selectedModule }) => {
-          const pace = paceByEnrollment[participant.enrollmentId];
-          const signal = pace
-            ? paceSignals[pace]
-            : participantProgressSignal(percentage);
+        {rows.map(
+          ({ kravActivity, participant, percentage, selectedModule }) => {
+            const pace = paceByEnrollment[participant.enrollmentId];
+            const signal = pace
+              ? paceSignals[pace]
+              : participantProgressSignal(percentage);
 
-          return (
-            <Link
-              aria-label={`Vis profil for ${participant.studentName}`}
-              className={styles.participantRow}
-              data-sort-percentage={percentage}
-              href={`/teacher/participants/${participant.enrollmentId}`}
-              key={participant.enrollmentId}
-            >
-              <div className={styles.participantIdentity}>
-                <strong>{participant.studentName}</strong>
-                <small>
-                  {participant.clubName} · {participant.courseTitle}
-                </small>
-              </div>
-              <span data-tone={signal.tone}>
-                {"symbol" in signal ? (
-                  <span aria-hidden="true">{signal.symbol} </span>
-                ) : null}
-                {signal.label}
-              </span>
-              <div className={styles.metric}>
-                <small>{selectedModule?.title ?? "Progresjon"}</small>
-                <strong>{percentage} %</strong>
-                {selectedModule ? (
+            return (
+              <Link
+                aria-label={rowLabel({
+                  attendancePercentage: participant.attendancePercentage,
+                  kravLabel: kravActivity
+                    ? `${kravActivity.completed ? "Fullført" : "Gjenstår"}`
+                    : null,
+                  paceLabel: signal.label,
+                  percentage,
+                  studentName: participant.studentName,
+                })}
+                className={styles.participantRow}
+                data-sort-percentage={percentage}
+                href={`/teacher/participants/${participant.enrollmentId}`}
+                key={participant.enrollmentId}
+              >
+                <div className={styles.participantIdentity}>
+                  <strong>{participant.studentName}</strong>
                   <small>
-                    {selectedModule.completedCount} av{" "}
-                    {selectedModule.totalCount}
+                    {participant.clubName} · {participant.courseTitle}
                   </small>
-                ) : null}
-              </div>
-              <div className={styles.metric}>
-                <small>Oppmøte</small>
-                <strong>{participant.attendancePercentage} %</strong>
-              </div>
-              <span className={styles.rowArrow} aria-hidden="true">
-                →
-              </span>
-            </Link>
-          );
-        })}
+                </div>
+                <Status tone={statusTone(signal.tone)}>{signal.label}</Status>
+                {kravActivity ? (
+                  /* Kravfilteret svarer på «hvem mangler dette?», så kolonnen
+                   viser kravstatus i stedet for total progresjon. */
+                  <div className={styles.metric}>
+                    <small>Arbeidskrav</small>
+                    <Status
+                      tone={kravActivity.completed ? "success" : "warning"}
+                    >
+                      {kravActivity.completed ? "Fullført" : "Gjenstår"}
+                    </Status>
+                  </div>
+                ) : (
+                  <div className={styles.metric}>
+                    <small>{selectedModule?.title ?? "Progresjon"}</small>
+                    <strong>{percentage} %</strong>
+                    {selectedModule ? (
+                      <small>
+                        {selectedModule.completedCount} av{" "}
+                        {selectedModule.totalCount}
+                      </small>
+                    ) : null}
+                  </div>
+                )}
+                <div className={styles.metric}>
+                  <small>Oppmøte</small>
+                  <strong>{participant.attendancePercentage} %</strong>
+                </div>
+                <span className={styles.rowArrow} aria-hidden="true">
+                  →
+                </span>
+              </Link>
+            );
+          },
+        )}
       </section>
     </>
   );

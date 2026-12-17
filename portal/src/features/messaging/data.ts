@@ -180,6 +180,41 @@ export async function loadStudentThreads(
   };
 }
 
+export type StudentMessageRecipient = Readonly<{
+  enrollmentId: string;
+  courseRunId: string;
+  courseTitle: string;
+  profileId: string;
+  displayName: string;
+}>;
+
+/**
+ * STU-03: kurslærerne studenten kan STARTE en samtale med. Definer-RPC-en
+ * speiler autorisasjonen i send_message sin studentleg, så lista aldri kan
+ * tilby en mottaker databasen ville avvist.
+ */
+export async function loadStudentMessageRecipients(
+  client: SupabaseClient,
+): Promise<readonly StudentMessageRecipient[]> {
+  const result = await client.rpc("student_message_recipients");
+  assertNoQueryError(result.error);
+  const rows = (result.data ?? []) as ReadonlyArray<{
+    enrollment_id: string;
+    course_run_id: string;
+    course_title: string;
+    profile_id: string;
+    display_name: string;
+  }>;
+
+  return rows.map((row) => ({
+    enrollmentId: row.enrollment_id,
+    courseRunId: row.course_run_id,
+    courseTitle: row.course_title,
+    profileId: row.profile_id,
+    displayName: row.display_name,
+  }));
+}
+
 export type StudentThreadView = Readonly<{
   enrollmentId: string;
   viewerProfileId: string;

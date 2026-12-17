@@ -1,0 +1,324 @@
+.page {
+  width: min(100%, var(--nivaa-content-max));
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3.5rem) 5rem;
+}
+
+.hero {
+  padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.hero > p:first-child {
+  margin-bottom: var(--nivaa-space-tight);
+}
+
+.hero h1 {
+  margin-bottom: var(--nivaa-space-compact);
+}
+
+.hero > p:last-child {
+  max-width: 60ch;
+  margin-bottom: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-lg);
+}
+
+.list {
+  display: grid;
+  gap: var(--nivaa-space-default);
+}
+
+.card {
+  display: grid;
+  align-items: center;
+  gap: var(--nivaa-space-comfortable) var(--nivaa-space-spacious);
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.main {
+  min-width: 0;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: var(--nivaa-space-compact);
+  gap: var(--nivaa-space-tight);
+}
+
+.title {
+  margin-bottom: 0;
+  font-size: 1.375rem;
+}
+
+.meta {
+  margin-top: 0.125rem;
+  margin-bottom: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: var(--nivaa-space-default);
+  margin-bottom: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface-subtle);
+  gap: 0.625rem;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.event > span {
+  min-width: 0;
+}
+
+.event strong {
+  color: var(--nivaa-on-surface);
+  font-weight: 700;
+}
+
+.event time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* Full 1 px statuskant og soft flate — aldri tykk sidekant som aksent. */
+.event[data-tone="warning"] {
+  border-color: var(--nivaa-warning);
+  background: var(--nivaa-warning-soft);
+  color: var(--nivaa-warning);
+}
+
+.event[data-tone="warning"] strong {
+  color: var(--nivaa-warning);
+}
+
+.event svg,
+.callout svg,
+.diplomaLink svg {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.progress {
+  margin-top: var(--nivaa-space-default);
+}
+
+.callout {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-info);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-info-soft);
+  gap: 0.625rem;
+  color: var(--nivaa-info);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.callout svg {
+  margin-top: 0.25rem;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  margin: var(--nivaa-space-spacious) 0 var(--nivaa-space-default);
+  gap: var(--nivaa-space-default);
+}
+
+.divider span {
+  color: var(--nivaa-text-muted);
+  white-space: nowrap;
+}
+
+.divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--nivaa-border);
+  content: "";
+}
+
+.card[data-completed] {
+  padding: var(--nivaa-space-comfortable) var(--nivaa-space-spacious);
+}
+
+.card[data-completed] .title {
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.diplomaLink {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: var(--nivaa-space-tight);
+  color: var(--nivaa-primary);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.diplomaLink:hover {
+  color: var(--nivaa-primary-hover);
+}
+
+.empty {
+  max-width: 36rem;
+  margin-inline: auto;
+  padding: var(--nivaa-space-section) var(--nivaa-space-spacious);
+  text-align: center;
+}
+
+.emptyIcon {
+  display: inline-grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: var(--nivaa-space-default);
+  place-items: center;
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+}
+
+.emptyIcon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+}
+
+.empty h2 {
+  margin-bottom: var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.empty > p {
+  margin-bottom: 0;
+  color: var(--nivaa-text-subtle);
+  font-size: 0.9375rem;
+}
+
+.steps {
+  display: grid;
+  margin: var(--nivaa-space-comfortable) 0;
+  padding: 0;
+  gap: 0.625rem;
+  list-style: none;
+  text-align: left;
+}
+
+.steps li {
+  display: flex;
+  align-items: flex-start;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface-subtle);
+  gap: var(--nivaa-space-compact);
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.steps li > span:first-child {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  margin-top: 0.125rem;
+  place-items: center;
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 800;
+}
+
+.steps strong {
+  color: var(--nivaa-on-surface);
+  font-weight: 700;
+}
+
+.pendingList {
+  display: grid;
+  margin: var(--nivaa-space-comfortable) 0;
+  padding: 0;
+  gap: 0.625rem;
+  list-style: none;
+  text-align: left;
+}
+
+.pendingList li {
+  display: flex;
+  align-items: flex-start;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface-subtle);
+  gap: var(--nivaa-space-compact);
+}
+
+.pendingList li > span {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.pendingList strong {
+  color: var(--nivaa-on-surface);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+}
+
+.pendingList em {
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-label);
+  font-style: normal;
+}
+
+.contact {
+  margin-top: var(--nivaa-space-default);
+  margin-bottom: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+}
+
+.contact a {
+  color: var(--nivaa-primary);
+  font-weight: 650;
+}
+
+/* Mobil: kortet blir én kolonne, handlingen legger seg under innholdet. */
+@media (max-width: 38rem) {
+  .page .card {
+    align-items: start;
+    padding: var(--nivaa-space-comfortable) var(--nivaa-space-default);
+    gap: var(--nivaa-space-default);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event time {
+    margin-left: 0;
+  }
+
+  .empty {
+    padding: var(--nivaa-space-spacious) var(--nivaa-space-default);
+  }
+}

@@ -6,6 +6,11 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 import { requestInvitationSignIn } from "./actions";
 import styles from "./page.module.css";
+import { BRAND_NAME, pageTitle } from "@/lib/brand";
+
+export const metadata = {
+  title: pageTitle("Aktiver tilgangen din"),
+};
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +21,8 @@ type ActivatePageProps = Readonly<{
 }>;
 
 const errorMessages: Readonly<Record<string, string>> = {
-  invalid: "Invitasjonslenken er ugyldig. Be kursansvarlig sende en ny.",
-  expired: "Invitasjonslenken har utløpt. Be kursansvarlig sende en ny.",
+  invalid: "Invitasjonslenken er ugyldig. Be kurslæreren din sende en ny.",
+  expired: "Invitasjonslenken har utløpt. Be kurslæreren din sende en ny.",
   already_claimed: "Invitasjonen er allerede brukt. Logg inn med e-posten din.",
   email_mismatch:
     "E-posten som ble brukt stemmer ikke med invitasjonen. Prøv lenken på nytt.",
@@ -32,9 +37,9 @@ function firstValue(value: string | string[] | undefined): string | undefined {
 
 function MessageCard({ title, body }: { title: string; body: string }) {
   return (
-    <main className={styles.shell} id="main-content">
+    <main className={styles.shell} id="main-content" tabIndex={-1}>
       <section className={styles.card}>
-        <p className={styles.eyebrow}>Nivå · trenerutdanning</p>
+        <p className={styles.eyebrow}>{BRAND_NAME} · trenerutdanning</p>
         <h1>{title}</h1>
         <p className={styles.lead}>{body}</p>
       </section>
@@ -93,9 +98,9 @@ export default async function ActivatePage({
   }
 
   return (
-    <main className={styles.shell} id="main-content">
+    <main className={styles.shell} id="main-content" tabIndex={-1}>
       <section className={styles.card}>
-        <p className={styles.eyebrow}>Nivå · trenerutdanning</p>
+        <p className={styles.eyebrow}>{BRAND_NAME} · trenerutdanning</p>
         <h1>Aktiver tilgangen din</h1>
         <p className={styles.lead}>
           Vi sender en sikker engangslenke til{" "}

@@ -37,12 +37,8 @@
 }
 
 .eyebrow {
+  composes: nivaa-eyebrow from global;
   margin-bottom: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 750;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .deadline {
@@ -77,6 +73,11 @@
 .statusCard[data-tone="success"] {
   border-color: var(--nivaa-success);
   background: var(--nivaa-success-soft);
+}
+
+.statusCard[data-tone="error"] {
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error-soft);
 }
 
 .statusCard > span {
@@ -191,7 +192,7 @@
 
 .textField textarea {
   padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border-strong);
+  border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-canvas);
   resize: vertical;
@@ -282,4 +283,19 @@
   .uploadForm :global(.nivaa-button) {
     width: 100%;
   }
+}
+
+/* Fristen i innleveringslista står ved siden av statusen, ikke i stedet for. */
+.listDeadline {
+  margin-left: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+/* Fristutløpt-notisen lenker videre til meldingsflaten (STU-03). */
+.noticeLink {
+  color: var(--nivaa-error);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
 }
