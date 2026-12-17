@@ -216,6 +216,7 @@ export default async function TeacherSessionsPage({ searchParams }: PageProps) {
                 <SessionAttendance
                   participants={sessionParticipants}
                   sessionId={session.id}
+                  sessionStartsAt={session.startsAt}
                   sessionTitle={session.title}
                 />
               </section>

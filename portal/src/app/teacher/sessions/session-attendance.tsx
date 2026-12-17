@@ -25,6 +25,8 @@ export type SessionAttendanceParticipant = Readonly<{
 type SessionAttendanceProps = Readonly<{
   sessionId: string;
   sessionTitle: string;
+  /** Samlingens start (ISO); gir timeplan i «Legg til når». */
+  sessionStartsAt?: string;
   participants: readonly SessionAttendanceParticipant[];
 }>;
 
@@ -42,6 +44,7 @@ type AttendanceDraft = Readonly<{
 export function SessionAttendance({
   sessionId,
   sessionTitle,
+  sessionStartsAt,
   participants,
 }: SessionAttendanceProps) {
   const [drafts, setDrafts] = useState<Record<string, AttendanceDraft>>(() =>
@@ -171,7 +174,21 @@ export function SessionAttendance({
                   Lagre oppmøte for {participant.name}
                 </button>
                 {draft.absenceSelected ? (
-                  <AbsenceNoteField note={participant.absenceNote ?? ""} />
+                  <AbsenceNoteField
+                    note={participant.absenceNote ?? ""}
+                    schedule={
+                      sessionStartsAt
+                        ? {
+                            startsAt: sessionStartsAt,
+                            plannedHours,
+                            onHoursChange: (hours) =>
+                              updateDraft(participant.enrollmentId, {
+                                absenceHours: String(hours),
+                              }),
+                          }
+                        : undefined
+                    }
+                  />
                 ) : (
                   <input name="absenceNote" type="hidden" value="" />
                 )}
