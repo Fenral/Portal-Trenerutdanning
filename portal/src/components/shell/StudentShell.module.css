@@ -95,6 +95,50 @@
   white-space: nowrap;
 }
 
+details.activeCourse summary {
+  display: grid;
+  gap: 0.125rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+details.activeCourse summary::-webkit-details-marker {
+  display: none;
+}
+
+details.activeCourse summary small::after {
+  content: " ▾";
+}
+
+details.activeCourse[open] summary small::after {
+  content: " ▴";
+}
+
+.courseSwitch {
+  display: grid;
+  margin: var(--nivaa-space-compact) 0 0;
+  padding: var(--nivaa-space-compact) 0 0;
+  border-top: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-micro);
+  list-style: none;
+}
+
+.courseSwitch a {
+  display: block;
+  overflow: hidden;
+  padding: 0.25rem 0;
+  color: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.courseSwitch a:hover,
+.courseSwitch a:focus-visible {
+  color: var(--nivaa-primary);
+  text-decoration: underline;
+}
+
 .navigation {
   padding-top: var(--nivaa-space-comfortable);
 }
