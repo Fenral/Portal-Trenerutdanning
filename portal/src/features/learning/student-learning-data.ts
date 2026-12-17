@@ -137,6 +137,7 @@ export type StudentLearningActivity = Readonly<{
    * læringsløpet. Tom eller utelatt for praksis uten krav.
    */
   practiceRequirements?: readonly PracticeRequirementTick[];
+  practiceElectives?: Readonly<{ required: number; available: number }>;
 }>;
 
 export type PracticeRequirementTick = Readonly<{
@@ -372,6 +373,10 @@ export async function loadStudentLearningPath(
 
   // Praksis i klubb: kravene vises som egne haker under praksisen.
   const practiceTicks = new Map<string, readonly PracticeRequirementTick[]>();
+  const practiceElectives = new Map<
+    string,
+    Readonly<{ required: number; available: number }>
+  >();
   await Promise.all(
     activities
       .filter((activity) => activity.activity_type === "practice")
@@ -420,6 +425,12 @@ export async function loadStudentLearningPath(
             note: `${formatHours(summary.totalMinutes)} t ført`,
           });
           practiceTicks.set(activity.id, ticks);
+          practiceElectives.set(activity.id, {
+            required: plan.electivesRequired,
+            available: plan.requirements.filter(
+              (requirement) => requirement.kind === "elective",
+            ).length,
+          });
         } catch {
           // Uten plan vises praksisen som én aktivitet, som før.
         }
@@ -454,6 +465,7 @@ export async function loadStudentLearningPath(
         submissionState: submissionStatusByActivity.get(activity.id) ?? null,
         sortOrder: activity.sort_order,
         practiceRequirements: practiceTicks.get(activity.id),
+        practiceElectives: practiceElectives.get(activity.id),
       }));
     const requiredActivities = moduleActivities.filter(
       (activity) => activity.required,
