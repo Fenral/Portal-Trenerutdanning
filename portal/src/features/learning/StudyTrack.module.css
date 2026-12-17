@@ -268,19 +268,19 @@
 
 /* Farge per type krav. Alltid sammen med tekst (legenden og skjult etikett). */
 .pennant[data-kind="deadline"] {
-  --flag-color: #1d6fb8;
+  --flag-color: var(--nivaa-flag-deadline);
 }
 
 .pennant[data-kind="practice"] {
-  --flag-color: var(--nivaa-primary);
+  --flag-color: var(--nivaa-flag-practice);
 }
 
 .pennant[data-kind="milestone"] {
-  --flag-color: #c4512a;
+  --flag-color: var(--nivaa-flag-milestone);
 }
 
 .pennant[data-kind="completion"] {
-  --flag-color: #6b4fa3;
+  --flag-color: var(--nivaa-flag-completion);
 }
 
 .flagDate {

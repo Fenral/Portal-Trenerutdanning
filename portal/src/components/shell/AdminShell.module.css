@@ -27,11 +27,11 @@
   --nivaa-text-subtle: var(--nivaa-on-sidebar-subtle);
   --nivaa-on-disabled: var(--nivaa-on-sidebar-muted);
   --nivaa-border: var(--nivaa-sidebar-border);
-  --nivaa-primary: #ffffff;
-  --nivaa-on-primary: var(--nivaa-sidebar);
-  --nivaa-primary-soft: #ffffff;
-  --nivaa-on-primary-soft: var(--nivaa-sidebar);
-  --nivaa-focus: #ffffff;
+  --nivaa-primary: var(--nivaa-accent);
+  --nivaa-on-primary: var(--nivaa-on-accent);
+  --nivaa-primary-soft: var(--nivaa-accent);
+  --nivaa-on-primary-soft: var(--nivaa-on-accent);
+  --nivaa-focus: var(--nivaa-on-sidebar);
 }
 
 .brand {

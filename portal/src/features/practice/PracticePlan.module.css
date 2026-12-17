@@ -90,7 +90,7 @@
 }
 
 .stackOther {
-  background: #7fb595;
+  background: var(--nivaa-accent);
 }
 
 .marker {
@@ -134,7 +134,7 @@
 }
 
 .swatchOther {
-  background: #7fb595;
+  background: var(--nivaa-accent);
 }
 
 .swatchMarker {
