@@ -119,7 +119,7 @@ export default async function TeacherPracticeReportPage({
                 Send tilbake
               </button>
               <span className={reportStyles.decisionHint}>
-                Godkjent gir hake i læringsløpet. Send tilbake krever
+                Godkjent gir hake i pensumet. Send tilbake krever
                 tilbakemelding.
               </span>
             </div>
