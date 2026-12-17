@@ -30,7 +30,7 @@
   background: var(--nivaa-warning-soft);
   color: var(--nivaa-warning);
   font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .heroStatus[data-clear] {
@@ -73,7 +73,7 @@
 .kpi dt {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-label);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .kpi dd {
@@ -203,7 +203,7 @@
   display: inline-block;
   margin-top: var(--nivaa-space-tight);
   font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nivaa-primary);
 }
 
@@ -229,11 +229,11 @@
   border-top: 0;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .portfolioTable tbody th {
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -287,7 +287,7 @@
 
 .statusList dd {
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }

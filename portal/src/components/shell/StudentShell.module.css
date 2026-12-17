@@ -27,11 +27,11 @@
   --nivaa-text-subtle: var(--nivaa-on-sidebar-subtle);
   --nivaa-on-disabled: var(--nivaa-on-sidebar-muted);
   --nivaa-border: var(--nivaa-sidebar-border);
-  --nivaa-primary: #ffffff;
-  --nivaa-on-primary: var(--nivaa-sidebar);
-  --nivaa-primary-soft: #ffffff;
-  --nivaa-on-primary-soft: var(--nivaa-sidebar);
-  --nivaa-focus: #ffffff;
+  --nivaa-primary: var(--nivaa-accent);
+  --nivaa-on-primary: var(--nivaa-on-accent);
+  --nivaa-primary-soft: var(--nivaa-accent);
+  --nivaa-on-primary-soft: var(--nivaa-on-accent);
+  --nivaa-focus: var(--nivaa-on-sidebar);
 }
 
 .brand {
@@ -42,31 +42,17 @@
   gap: var(--nivaa-space-compact);
   color: var(--nivaa-on-surface);
   font-size: 0.9rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 
 .brandMark {
-  display: grid;
-  width: 2rem;
+  display: block;
+  width: 2.25rem;
   height: 2.25rem;
-  place-items: center;
-  background: var(--nivaa-on-surface);
-  color: var(--nivaa-surface);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    78% 22%,
-    62% 22%,
-    62% 100%,
-    20% 100%,
-    20% 22%,
-    0 22%
-  );
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1;
+  flex: none;
+  object-fit: contain;
 }
 
 .activeCourse {
@@ -82,7 +68,7 @@
 .activeCourse small {
   color: var(--nivaa-text-muted);
   font-size: 0.6875rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -161,7 +147,7 @@ details.activeCourse[open] summary small::after {
   grid-template-columns: 1.25rem minmax(0, 1fr) auto;
   color: var(--nivaa-text-subtle);
   font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
   transition: background-color var(--nivaa-transition-fast);
 }
@@ -201,7 +187,7 @@ details.activeCourse[open] summary small::after {
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
   font-size: 0.6875rem;
-  font-weight: 750;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -213,7 +199,7 @@ details.activeCourse[open] summary small::after {
 .navigationItem small {
   color: var(--nivaa-on-disabled);
   font-size: 0.625rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -259,7 +245,7 @@ details.activeCourse[open] summary small::after {
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
   font-size: var(--nivaa-font-size-label);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .workspace {
@@ -304,7 +290,7 @@ details.activeCourse[open] summary small::after {
 
 .courseContext {
   max-width: 23rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .courseContext span {

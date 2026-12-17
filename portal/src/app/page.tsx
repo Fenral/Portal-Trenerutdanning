@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -73,9 +74,15 @@ export default function Home() {
     <>
       <header className={styles.topbar}>
         <span className={styles.brand}>
-          <span aria-hidden="true" className={styles.brandMark}>
-            T
-          </span>
+          <Image
+            alt=""
+            aria-hidden="true"
+            className={styles.brandMark}
+            height={36}
+            priority
+            src="/ngf-skjold.png"
+            width={36}
+          />
           <span>{BRAND_WORDMARK}</span>
           <span className={styles.brandOwner}>{BRAND_OWNER}</span>
         </span>

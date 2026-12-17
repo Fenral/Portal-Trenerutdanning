@@ -42,7 +42,7 @@
 
 .matrix thead small {
   display: block;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
 }
@@ -69,17 +69,17 @@
 
 .rowLink small {
   color: var(--nivaa-text-muted);
-  font-weight: 450;
+  font-weight: 400;
 }
 
 .cell {
   font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .cell[data-state="unrecorded"] {
   color: var(--nivaa-text-muted);
-  font-weight: 450;
+  font-weight: 400;
 }
 
 .cell[data-state="partial"] {

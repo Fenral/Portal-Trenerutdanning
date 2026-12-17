@@ -38,13 +38,13 @@
 .groupHead h3 {
   margin: 0;
   font-size: var(--nivaa-font-size-body);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.005em;
 }
 
 .groupHead h3 span {
   color: var(--nivaa-text-muted);
-  font-weight: 550;
+  font-weight: 600;
 }
 
 .count {
@@ -86,7 +86,7 @@
 }
 
 .rowTitle {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .rowMeta {
@@ -128,7 +128,7 @@
   background: var(--nivaa-on-sidebar);
   color: var(--nivaa-sidebar);
   font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 800;
+  font-weight: 700;
   place-items: center;
 }
 
@@ -141,7 +141,7 @@
 }
 
 .sessionCopy strong {
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .sessionCopy span {

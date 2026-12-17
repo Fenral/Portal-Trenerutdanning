@@ -15,11 +15,8 @@ body {
   background: var(--nivaa-canvas);
   color: var(--nivaa-on-surface);
   font-family: var(--nivaa-font-ui);
-  font-feature-settings:
-    "tnum" 1,
-    "ss01" 1;
   font-size: var(--nivaa-font-size-body);
-  font-weight: 450;
+  font-weight: 400;
   line-height: 1.6;
   text-rendering: optimizeLegibility;
 }
@@ -50,22 +47,22 @@ h3 {
 
 h1 {
   font-size: clamp(2.25rem, 5vw, 3rem);
-  font-weight: 720;
-  letter-spacing: -0.04em;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   line-height: 1.04;
 }
 
 h2 {
   font-size: var(--nivaa-font-size-h2);
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   line-height: 1.16;
 }
 
 h3 {
   font-size: var(--nivaa-font-size-h3);
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   line-height: 1.35;
 }
 

@@ -44,16 +44,17 @@
 }
 
 .nivaa-button--primary {
-  background: var(--nivaa-primary);
-  color: var(--nivaa-on-primary);
+  border: 1.5px solid var(--nivaa-action-border);
+  background: var(--nivaa-action);
+  color: var(--nivaa-on-action);
 }
 
 .nivaa-button--primary:hover:not(:disabled) {
-  background: var(--nivaa-primary-hover);
+  background: var(--nivaa-action-hover);
 }
 
 .nivaa-button--primary:active:not(:disabled) {
-  background: var(--nivaa-primary-active);
+  background: var(--nivaa-action-active);
 }
 
 .nivaa-button--secondary {
@@ -137,7 +138,7 @@
   gap: 0.375rem;
   border-radius: var(--nivaa-radius-pill);
   font-size: var(--nivaa-font-size-label);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.35;
   white-space: nowrap;
 }
@@ -197,7 +198,7 @@
 .nivaa-progress__label strong {
   color: var(--nivaa-on-surface);
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
