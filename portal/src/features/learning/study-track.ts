@@ -203,6 +203,35 @@ export function buildStudyTrack(
     };
   });
 
+  // Flagg som havner (nesten) på samme sted i et mellomrom spres utover i
+  // datorekkefølge. Ellers går stilken til flagget på raden under rett
+  // gjennom teksten til flagget over.
+  const byGap = new Map<number, number[]>();
+  flags.forEach((flag, index) => {
+    byGap.set(flag.afterNodeIndex, [
+      ...(byGap.get(flag.afterNodeIndex) ?? []),
+      index,
+    ]);
+  });
+  for (const indexes of byGap.values()) {
+    if (indexes.length < 2) continue;
+    const crowded = indexes.some((index, i) =>
+      indexes
+        .slice(i + 1)
+        .some(
+          (other) =>
+            Math.abs(flags[index].position - flags[other].position) < 0.15,
+        ),
+    );
+    if (!crowded) continue;
+    indexes.forEach((index, i) => {
+      flags[index] = {
+        ...flags[index],
+        position: 0.3 + (0.4 * i) / (indexes.length - 1),
+      };
+    });
+  }
+
   // Flagg i samme mellomrom legges på hver sin rad, så tekstene ikke
   // dekker hverandre.
   const lanesUsed = new Map<number, number>();
