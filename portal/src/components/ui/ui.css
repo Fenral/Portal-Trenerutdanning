@@ -44,16 +44,17 @@
 }
 
 .nivaa-button--primary {
-  background: var(--nivaa-primary);
-  color: var(--nivaa-on-primary);
+  border: 1.5px solid var(--nivaa-action-border);
+  background: var(--nivaa-action);
+  color: var(--nivaa-on-action);
 }
 
 .nivaa-button--primary:hover:not(:disabled) {
-  background: var(--nivaa-primary-hover);
+  background: var(--nivaa-action-hover);
 }
 
 .nivaa-button--primary:active:not(:disabled) {
-  background: var(--nivaa-primary-active);
+  background: var(--nivaa-action-active);
 }
 
 .nivaa-button--secondary {
