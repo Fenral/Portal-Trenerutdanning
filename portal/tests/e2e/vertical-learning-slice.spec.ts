@@ -45,6 +45,9 @@ test("editor, student and staff complete one learning journey through diploma", 
       .getByLabel("Ingress")
       .fill("Syntetisk demotekst kontrollert for den vertikale E2E-reisen.");
     await page.getByRole("button", { name: "Lagre kladd" }).click();
+    // Lagringen laster siden på nytt; vent til den er ferdig, ellers tømmes
+    // publiseringsskjemaet rett etter at det er fylt ut.
+    await expect(page.getByText(/Kladden er lagret/)).toBeVisible();
     await page.getByLabel("Endringsnotat").fill("Vertikal kvalitetsport");
     await page.getByRole("checkbox", { name: /Trener 3 · 2026–2027/ }).check();
     await page.getByRole("button", { name: "Publiser kladden" }).click();
@@ -89,7 +92,10 @@ test("editor, student and staff complete one learning journey through diploma", 
     ).toBeVisible();
 
     await page.goto("/test-login?as=teacher-t3");
-    await page.getByRole("link", { name: /Vurder Selma Dahl/ }).click();
+    await page
+      .getByRole("region", { name: "Til vurdering" })
+      .getByRole("link", { name: /Selma Dahl/ })
+      .click();
     await page
       .getByLabel("Tilbakemelding")
       .fill("Beskriv tilpasningen til utøverne tydeligere.");
@@ -111,10 +117,16 @@ test("editor, student and staff complete one learning journey through diploma", 
     await page.getByRole("button", { name: "Send inn på nytt" }).click();
 
     await page.goto("/test-login?as=teacher-t3");
-    await page.getByRole("link", { name: /Vurder Selma Dahl/ }).click();
+    await page
+      .getByRole("region", { name: "Til vurdering" })
+      .getByRole("link", { name: /Selma Dahl/ })
+      .click();
     await page.getByLabel("Tilbakemelding").fill("Godkjent etter utbedring.");
     await page.getByRole("button", { name: "Godkjenn" }).click();
-    await expect(page.getByText("Godkjent", { exact: true })).toBeVisible();
+    // Etter vurderingen går læreren rett til neste innlevering i køen.
+    await expect(page.getByRole("status")).toContainText(
+      "Forrige vurdering er lagret",
+    );
   });
 
   await test.step("student logs 45 hours and teacher approves practice", async () => {
@@ -136,6 +148,7 @@ test("editor, student and staff complete one learning journey through diploma", 
     ).toBeVisible();
 
     await page.goto("/test-login?as=teacher-t3");
+    await page.getByRole("link", { name: "Praksis", exact: true }).click();
     await page.getByRole("link", { name: /Følg opp Selma Dahl/ }).click();
     await page.getByLabel("Kommentar").fill("45 timer er kontrollert.");
     await page.getByRole("button", { name: "Godkjenn praksis" }).click();
@@ -144,7 +157,7 @@ test("editor, student and staff complete one learning journey through diploma", 
 
   await test.step("teacher records every physical session", async () => {
     await page.getByRole("link", { name: "Deltakere" }).click();
-    await page.getByRole("link", { name: "Åpne Selma Dahl" }).click();
+    await page.getByRole("link", { name: /^Selma Dahl,/ }).click();
     for (const session of [
       "Samling 1",
       "Samling 2",
@@ -158,7 +171,7 @@ test("editor, student and staff complete one learning journey through diploma", 
         .click();
     }
     await expect(
-      page.getByText("100 % oppmøte", { exact: true }),
+      page.getByText("100 % oppmøte – krav oppfylt", { exact: true }),
     ).toBeVisible();
   });
 
@@ -171,8 +184,15 @@ test("editor, student and staff complete one learning journey through diploma", 
         name: "Lagre universitetsstatus for Selma Dahl",
       })
       .click();
+    // Vent på at lagringen er ferdig; teksten under finnes også før den.
     await expect(
-      page.getByText("Universitet fullført", { exact: true }),
+      page.getByText("Universitetsstatusen er lagret."),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("article")
+        .filter({ hasText: "Selma Dahl" })
+        .getByText("Universitet fullført", { exact: true }),
     ).toBeVisible();
 
     loadLocalEnvironment();

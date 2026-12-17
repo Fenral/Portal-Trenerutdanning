@@ -28,7 +28,7 @@ test("teacher sees a clearly marked 20-person demo cohort", async ({
 
   await page.goto("/teacher");
   await expect(
-    page.getByRole("heading", { name: "Innleveringer til vurdering" }),
+    page.getByRole("heading", { name: "Til vurdering", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Jonas «henger etter»", { exact: true }),

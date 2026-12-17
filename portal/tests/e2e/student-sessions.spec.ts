@@ -8,7 +8,7 @@ test("student finds session files and shared course files", async ({
   await expect(page).toHaveURL(/\/student$/);
 
   await page.getByRole("link", { name: "Samlinger", exact: true }).click();
-  await expect(page).toHaveURL(/\/student\/sessions$/);
+  await expect(page).toHaveURL(/\/student\/sessions(\?kurs=[0-9a-f-]+)?$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Samlinger" }),
   ).toBeVisible();
