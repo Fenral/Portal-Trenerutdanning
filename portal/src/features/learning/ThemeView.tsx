@@ -16,6 +16,7 @@ import { BackIcon, ChevronIcon, ExternalIcon } from "./icons";
 import type {
   StudentLearningActivity,
   StudentLearningModule,
+  PracticeRequirementTick,
   StudentLearningPathView,
 } from "./student-learning-data";
 import { itemDone, itemLocked, itemsFor } from "./theme-items";
@@ -164,32 +165,11 @@ export function ThemeView({
                 ) : null}
                 <Objectives activity={activity} />
                 {activity.practiceRequirements?.length ? (
-                  <ul
-                    aria-label={`Krav i ${activity.title}`}
-                    className={styles.subTicks}
-                  >
-                    {activity.practiceRequirements.map((tick) => (
-                      <li key={tick.id}>
-                        <Tick done={tick.done} />
-                        <Link
-                          href={practiceHref(
-                            learningPath.courseRunId,
-                            practiceTickAnchor(tick.id),
-                          )}
-                        >
-                          {tick.kind === "mandatory" ? (
-                            <span className={styles.subKind}>Obligatorisk</span>
-                          ) : tick.kind === "elective" ? (
-                            <span className={styles.subKind}>Valgt</span>
-                          ) : null}
-                          {tick.title}
-                        </Link>
-                        {tick.note ? (
-                          <span className={styles.subNote}>{tick.note}</span>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
+                  <PracticeTicks
+                    courseRunId={learningPath.courseRunId}
+                    electives={activity.practiceElectives}
+                    ticks={activity.practiceRequirements}
+                  />
                 ) : null}
               </div>
               <div className={styles.actions}>
@@ -228,5 +208,67 @@ export function ThemeView({
         </Link>
       ) : null}
     </main>
+  );
+}
+
+function PracticeTicks({
+  courseRunId,
+  electives,
+  ticks,
+}: Readonly<{
+  courseRunId: string;
+  electives?: Readonly<{ required: number; available: number }>;
+  ticks: readonly PracticeRequirementTick[];
+}>) {
+  const mandatory = ticks.filter((tick) => tick.kind !== "elective");
+  const elective = ticks.filter((tick) => tick.kind === "elective");
+  const electivesDone = elective.filter((tick) => tick.done).length;
+  const mandatoryDone = mandatory.filter((tick) => tick.done).length;
+
+  const list = (items: readonly PracticeRequirementTick[], label: string) => (
+    <ul aria-label={label} className={styles.subTicks}>
+      {items.map((tick) => (
+        <li key={tick.id}>
+          <Tick done={tick.done} />
+          <Link href={practiceHref(courseRunId, practiceTickAnchor(tick.id))}>
+            {tick.title}
+          </Link>
+          {tick.note ? (
+            <span className={styles.subNote}>{tick.note}</span>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+
+  return (
+    <div className={styles.subGroups}>
+      <section className={styles.subGroup} data-kind="mandatory">
+        <header>
+          <h3>Obligatorisk</h3>
+          <span>
+            Må gjøres, kan ikke velges bort · {mandatoryDone} av{" "}
+            {mandatory.length}
+          </span>
+        </header>
+        {list(mandatory, "Obligatoriske krav")}
+      </section>
+      {elective.length ? (
+        <section className={styles.subGroup} data-kind="elective">
+          <header>
+            <h3>
+              {electives
+                ? `Velg minst ${electives.required} av ${electives.available}`
+                : "Valgfrie krav"}
+            </h3>
+            <span>
+              Du velger selv hvilke · {electivesDone} av{" "}
+              {electives?.required ?? elective.length} godkjent
+            </span>
+          </header>
+          {list(elective, "Valgfrie krav")}
+        </section>
+      ) : null}
+    </div>
   );
 }

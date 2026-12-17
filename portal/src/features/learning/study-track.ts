@@ -44,7 +44,7 @@ export type TrackFlag = Readonly<{
    * 0,3 og 0,7 så stilken aldri krysser teksten under en samling.
    */
   position: number;
-  /** Rad under linjen, når flere flagg deler samme mellomrom. */
+  /** Rad under linjen, når flagg står så tett at tekstene ville kollidert. */
   lane: number;
 }>;
 
@@ -232,14 +232,34 @@ export function buildStudyTrack(
     });
   }
 
-  // Flagg i samme mellomrom legges på hver sin rad, så tekstene ikke
-  // dekker hverandre.
-  const lanesUsed = new Map<number, number>();
-  flags.forEach((flag, index) => {
-    const lane = lanesUsed.get(flag.afterNodeIndex) ?? 0;
-    lanesUsed.set(flag.afterNodeIndex, lane + 1);
-    flags[index] = { ...flag, lane };
-  });
+  // Tidslinjen skaleres til bredden av kortet, så et flagg er omtrent én
+  // kolonne bredt. Rader fordeles derfor over hele løpet, ikke bare innenfor
+  // ett mellomrom: to flagg på samme rad må stå minst én kolonne fra
+  // hverandre, ellers kolliderer tekstene. Og et flagg på en dypere rad må
+  // stå et stykke unna flaggene over, ellers går stilken gjennom teksten.
+  const placed: { x: number; lane: number }[] = [];
+  flags
+    .map((flag, index) => ({ index, x: flag.afterNodeIndex + flag.position }))
+    .sort((a, b) => a.x - b.x)
+    .forEach(({ index, x }) => {
+      const free = (lane: number, avoidStems: boolean) =>
+        placed.every((other) =>
+          other.lane === lane
+            ? Math.abs(other.x - x) >= 1
+            : !avoidStems || Math.abs(other.x - x) >= 0.45,
+        );
+      // Én rad mer enn det som er brukt er alltid ledig på samme rad.
+      const lanes = Array.from(
+        { length: placed.length + 1 },
+        (_, lane) => lane,
+      );
+      const lane =
+        lanes.find((candidate) => free(candidate, true)) ??
+        lanes.find((candidate) => free(candidate, false)) ??
+        placed.length;
+      placed.push({ x, lane });
+      flags[index] = { ...flags[index], lane };
+    });
 
   const undated: TrackFlag[] = requirements
     .filter((requirement) => requirement.date === null)

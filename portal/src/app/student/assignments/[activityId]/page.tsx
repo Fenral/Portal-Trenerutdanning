@@ -113,7 +113,7 @@ export default async function StudentAssignmentPage({
         className={styles.backLink}
         href={`/student/courses/${assignment.courseRunId}`}
       >
-        ← Til læringsløpet
+        ← Til pensumet
       </Link>
 
       <header className={styles.hero}>

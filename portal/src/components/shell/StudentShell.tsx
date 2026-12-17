@@ -27,6 +27,28 @@ type IconName =
   | "certificates"
   | "help";
 
+/** Sidene som viser ett kurs via ?kurs=; der bytter velgeren kurs på stedet. */
+const COURSE_SCOPED_SECTIONS = [
+  "/student/studielop",
+  "/student/sessions",
+  "/student/practice",
+  "/student/assignments",
+] as const;
+
+/**
+ * Hvor kursbytteren i sidefeltet sender studenten: samme del av portalen,
+ * men for det andre kurset. Fra sider uten kurskontekst går den til kursets
+ * læringsløp.
+ */
+export function switchCourseHref(pathname: string, courseRunId: string) {
+  const section = COURSE_SCOPED_SECTIONS.find(
+    (base) => pathname === base || pathname.startsWith(`${base}/`),
+  );
+  return section
+    ? withCourseScope(section, courseRunId)
+    : `${MY_COURSES_PATH}/${courseRunId}`;
+}
+
 type NavigationItem = Readonly<{
   label: string;
   icon: IconName;
@@ -195,7 +217,7 @@ export function StudentShell({
       isCurrent: (path) => path.startsWith("/student/studielop"),
     },
     {
-      label: "Læringsløp",
+      label: "Pensum",
       icon: "learning",
       href: courseRunId
         ? `${MY_COURSES_PATH}/${courseRunId}`
@@ -257,7 +279,25 @@ export function StudentShell({
 
         {demoMode ? <DemoRoleSwitcher currentRole="student" /> : null}
 
-        {activeCourse ? (
+        {activeCourse && courses.length > 1 ? (
+          <details className={styles.activeCourse}>
+            <summary>
+              <small>Aktivt kurs · bytt</small>
+              <strong>{activeCourse.title}</strong>
+            </summary>
+            <ul className={styles.courseSwitch}>
+              {courses
+                .filter((course) => course.id !== activeCourse.id)
+                .map((course) => (
+                  <li key={course.id}>
+                    <Link href={switchCourseHref(pathname, course.id)}>
+                      {course.title}
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </details>
+        ) : activeCourse ? (
           <div className={styles.activeCourse}>
             <small>Aktivt kurs</small>
             <strong>{activeCourse.title}</strong>

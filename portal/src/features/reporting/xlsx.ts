@@ -87,7 +87,7 @@ const WORKBOOK_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 </Relationships>`;
 
 const APP_PROPERTIES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Trenerløftet</Application></Properties>`;
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Trenerutdanning</Application></Properties>`;
 
 export type WorkbookInput = Readonly<{
   sheetName: string;
@@ -105,7 +105,7 @@ export function packageWorkbook(input: WorkbookInput): Uint8Array<ArrayBuffer> {
 </workbook>`;
   const coreProperties = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <dc:title>${escapeXml(input.title)}</dc:title><dc:creator>Trenerløftet</dc:creator><cp:lastModifiedBy>Trenerløftet</cp:lastModifiedBy>
+  <dc:title>${escapeXml(input.title)}</dc:title><dc:creator>Trenerutdanning</dc:creator><cp:lastModifiedBy>Trenerutdanning</cp:lastModifiedBy>
   <dcterms:created xsi:type="dcterms:W3CDTF">2026-01-01T00:00:00Z</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">2026-01-01T00:00:00Z</dcterms:modified>
 </cp:coreProperties>`;
 

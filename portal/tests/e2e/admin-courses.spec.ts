@@ -8,7 +8,9 @@ test("administrator sees collapsible T1 and the two-year T3 plan", async ({
   await expect(
     page.getByRole("heading", { name: "Kursgjennomføringer" }),
   ).toBeVisible();
-  await expect(page.getByText("TRENERLØFTET", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("TRENERUTDANNING", { exact: true }),
+  ).toBeVisible();
   const primaryNavigation = page.getByRole("navigation", {
     name: "Hovedmeny",
   });

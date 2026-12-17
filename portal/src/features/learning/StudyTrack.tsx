@@ -24,7 +24,7 @@ const flagKindLabels: Readonly<Record<TrackFlag["kind"], string>> = {
   deadline: "Innlevering",
   practice: "Praksis",
   milestone: "Prøve",
-  completion: "Læringsløp",
+  completion: "Pensum",
 };
 
 /** Vimpelen. Fargen sier hva slags krav det er; tilstanden står i tekst. */
@@ -111,7 +111,8 @@ function PlacedFlag({ flag }: { flag: TrackFlag }) {
 }
 
 /**
- * Hele studieløpet som én tidslinje. Horisontal på desktop; under 48rem
+ * Hele studieløpet som én tidslinje. Horisontal på desktop, skalert til
+ * bredden av kortet; under 48rem
  * legger CSS-en den om til en vertikal liste — en horisontal tidslinje på
  * mobil blir enten uleselig eller en scrollfelle.
  */
@@ -143,15 +144,9 @@ export function StudyTrack({
         ) : null}
       </p>
 
-      {/* Tidslinjen scroller horisontalt på desktop. Uten tabIndex kan en
-          tastaturbruker ikke scrolle den i det hele tatt, og uten navn
-          annonseres den navnløst når hen kommer dit. */}
-      <div
-        aria-label="Studieløpet, tidslinje"
-        className={styles.scroller}
-        role="region"
-        tabIndex={0}
-      >
+      {/* Tidslinjen skaleres til bredden av kortet, så hele løpet ses uten
+          å scrolle. */}
+      <div className={styles.scroller}>
         <ol
           aria-labelledby={headingId}
           className={styles.rail}

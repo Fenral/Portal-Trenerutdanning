@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import styles from "./StudentShell.module.css";
+import { BRAND_WORDMARK } from "@/lib/brand";
 
 type IconName =
   | "courses"
@@ -130,7 +131,7 @@ export function TeacherShell({
       isCurrent: (path) => path === "/teacher/courses",
     },
     {
-      label: "Læringsløp",
+      label: "Pensum",
       icon: "learning",
       href: "/teacher/course",
       // «/teacher/courses» starter også med «/teacher/course».
@@ -158,7 +159,7 @@ export function TeacherShell({
           <span aria-hidden="true" className={styles.brandMark}>
             T
           </span>
-          <span>TRENERLØFTET</span>
+          <span>{BRAND_WORDMARK}</span>
         </Link>
 
         {demoMode ? <DemoRoleSwitcher currentRole="teacher" /> : null}

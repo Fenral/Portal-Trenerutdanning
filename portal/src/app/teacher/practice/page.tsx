@@ -1,6 +1,11 @@
 import Link from "next/link";
 
-import { loadPracticeRequirementQueue } from "@/features/practice/plan-data";
+import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import {
+  loadPracticeRequirementQueue,
+  loadPracticeRoster,
+} from "@/features/practice/plan-data";
+import { PracticeRoster } from "@/features/practice/PracticeRoster";
 import { loadTeacherPracticeQueue } from "@/features/practice/teacher-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -35,10 +40,14 @@ function formatDuration(minutes: number): string {
 
 export default async function TeacherPracticeQueuePage() {
   const client = await createSupabaseServerClient();
-  const [practiceQueue, requirementQueue] = await Promise.all([
+  const [practiceQueue, requirementQueue, access] = await Promise.all([
     loadTeacherPracticeQueue(client),
     loadPracticeRequirementQueue(client),
+    resolveTeacherCourseAccess(client),
   ]);
+  const roster = access.run
+    ? await loadPracticeRoster(client, access.run.id)
+    : [];
   // LÆR-02 gjelder begge sider: telleren skal telle det læreren faktisk kan
   // gjøre noe med. Rader som venter på studenten hører ikke hjemme i tallet.
   const awaitingTeacher = practiceQueue.filter(
@@ -76,7 +85,7 @@ export default async function TeacherPracticeQueuePage() {
       </header>
 
       {/* Praksis i klubb (Trener 1 og 2): hvert arbeidskrav godkjennes for seg
-          og gir hake i deltakerens læringsløp. */}
+          og gir hake i deltakerens pensum. */}
       <section className={styles.queue} aria-labelledby="krav-tittel">
         <h2 className={styles.queueTitle} id="krav-tittel">
           Arbeidskrav til godkjenning
@@ -118,6 +127,19 @@ export default async function TeacherPracticeQueuePage() {
           </ol>
         )}
       </section>
+
+      {roster.length > 0 ? (
+        <section className={styles.queue} aria-labelledby="deltakere-tittel">
+          <h2 className={styles.queueTitle} id="deltakere-tittel">
+            Praksisrapporter · {access.run?.title}
+          </h2>
+          <p className={styles.queueNote}>
+            Én rad per deltaker. Åpne rapporten for å se kravene, hele
+            praksisloggen og vurdere det som er sendt inn.
+          </p>
+          <PracticeRoster items={roster} />
+        </section>
+      ) : null}
 
       <section className={styles.queue} aria-label="Praksis til oppfølging">
         {awaitingTeacher.length === 0 ? (

@@ -24,10 +24,9 @@
 }
 
 .scroller {
-  overflow-x: auto;
-  /* Fokusringen er 3 px med 3 px offset; uten luft klipper overflow den bort. */
-  padding: var(--nivaa-space-tight) 0.5rem var(--nivaa-space-default);
-  scrollbar-width: thin;
+  /* Hele løpet skal ses på én gang: tidslinjen skaleres til bredden av
+     kortet i stedet for å scrolle (Sivert 17.12.2026). */
+  padding: var(--nivaa-space-tight) 0 var(--nivaa-space-default);
 }
 
 .rail {
@@ -37,10 +36,9 @@
   --flag-row: 6.5rem;
 
   display: grid;
-  min-width: max-content;
   margin: 0;
   padding: 0;
-  grid-auto-columns: minmax(9.5rem, 1fr);
+  grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   list-style: none;
 }
@@ -51,7 +49,7 @@
   align-content: start;
   /* Plass til flaggradene under linjen (de er absolutt plassert). */
   min-height: calc(var(--rows, 0) * var(--flag-row) + 8.8rem);
-  padding: 0 var(--nivaa-space-tight);
+  padding: 0 var(--nivaa-space-micro);
 }
 
 /* Selve linjen: én strek per kolonne, fylt frem til «du er her». */
@@ -77,7 +75,7 @@
 
 .node {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: grid;
   justify-items: center;
   padding: 0 var(--nivaa-space-micro) var(--nivaa-space-tight);
@@ -125,6 +123,14 @@
 
 .nodeBody {
   max-width: 11rem;
+  overflow-wrap: anywhere;
+  /* Når kolonnene er smale kan en flaggstilk gå forbi teksten under en
+     samling. Bakgrunnen dekker stilken så teksten forblir lesbar. */
+  background: var(--nivaa-surface);
+}
+
+.node:hover .nodeBody {
+  background: var(--nivaa-surface-subtle);
 }
 
 .nodeBody strong {
@@ -201,26 +207,34 @@
 }
 
 .placed {
+  /* Uten z-index: stilkene (0), flaggene (1) og samlingene (2) lagdeles
+     på tvers av alle kolonnene, så en stilk alltid går bak tekst. */
   position: absolute;
-  z-index: 1;
   top: var(--rail-center);
   left: calc(50% + var(--at, 0.5) * 100%);
   display: grid;
-  width: 9rem;
-  margin-left: -4.5rem;
+  /* Én kolonne bred (prosent av kolonnen), maks 9 rem. Radene i
+     study-track.ts holder flagg på samme rad minst én kolonne fra hverandre. */
+  width: min(9rem, 100%);
+  margin-left: max(-4.5rem, -50%);
   justify-items: center;
 }
 
 /* Rad 0 starter under teksten til samlingene; hver ny rad 6,5 rem lenger ned. */
 .stick {
+  position: relative;
+  z-index: 0;
   width: 1px;
   height: calc(var(--flag-drop) + var(--lane, 0) * var(--flag-row));
   background: var(--nivaa-border-strong);
 }
 
 .flag {
+  position: relative;
+  z-index: 1;
   display: grid;
   width: 100%;
+  background: var(--nivaa-surface);
   padding: 0 var(--nivaa-space-micro) var(--nivaa-space-micro);
   border-radius: var(--nivaa-radius-control);
   justify-items: center;
@@ -277,6 +291,7 @@
 }
 
 .flagTitle {
+  overflow-wrap: anywhere;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 500;

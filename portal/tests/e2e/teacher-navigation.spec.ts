@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const menuItems = [
-  { label: "Læringsløp", heading: "Læringsløp" },
+  { label: "Pensum", heading: "Pensum" },
   { label: "Samlinger", heading: "Samlinger" },
   { label: "Praksis", heading: "Praksis til oppfølging" },
   { label: "Deltakere", heading: "Deltakere" },

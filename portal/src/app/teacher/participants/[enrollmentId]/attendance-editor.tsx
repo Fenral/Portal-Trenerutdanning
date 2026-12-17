@@ -285,28 +285,9 @@ export function ParticipantAttendanceView({
             return (
               <li key={session.id}>
                 <article>
-                  <div className={styles.sessionHeading}>
-                    <span>
-                      <strong>{session.title}</strong>
-                      <time dateTime={session.startsAt}>
-                        {dateFormatter.format(new Date(session.startsAt))}
-                      </time>
-                    </span>
-                    <span data-recorded={session.recorded || undefined}>
-                      {session.recorded ? "Registrert" : "Ikke registrert"}
-                    </span>
-                  </div>
-                  {cell && cell.state !== "present" ? (
-                    <p className={styles.absenceSummary}>
-                      {cell.symbol} {cell.label}
-                      {session.absenceNote
-                        ? ` · Når: ${session.absenceNote}`
-                        : ""}
-                    </p>
-                  ) : null}
                   <form
                     action={recordAttendanceAction}
-                    className={styles.attendanceForm}
+                    className={styles.sessionRow}
                   >
                     <input
                       name="enrollmentId"
@@ -328,9 +309,18 @@ export function ParticipantAttendanceView({
                         value={session.presentMinutes}
                       />
                     ) : null}
-                    <p className={styles.sessionDuration}>
-                      Varighet: {plannedHours} hele timer
-                    </p>
+                    <span className={styles.sessionName}>
+                      <strong>{session.title}</strong>
+                      <time dateTime={session.startsAt}>
+                        {dateFormatter.format(new Date(session.startsAt))}
+                      </time>
+                    </span>
+                    <span
+                      className={styles.sessionDuration}
+                      title={`Varighet: ${plannedHours} hele timer`}
+                    >
+                      {plannedHours} t
+                    </span>
                     <label className={styles.absenceChoice}>
                       <input
                         checked={draft.absenceSelected}
@@ -343,8 +333,8 @@ export function ParticipantAttendanceView({
                     </label>
                     {draft.absenceSelected ? (
                       <label className={styles.absenceHours}>
-                        <span>Timer fravær</span>
                         <input
+                          aria-label="Timer fravær"
                           inputMode="numeric"
                           max={plannedHours}
                           min="0"
@@ -357,23 +347,47 @@ export function ParticipantAttendanceView({
                           type="number"
                           value={draft.absenceHours}
                         />
+                        <span aria-hidden="true">t fravær</span>
                       </label>
                     ) : (
                       <input name="absenceHours" type="hidden" value="0" />
                     )}
+                    <span
+                      className={styles.sessionStatus}
+                      data-recorded={session.recorded || undefined}
+                    >
+                      {session.recorded ? "Registrert" : "Ikke registrert"}
+                    </span>
                     <input
                       name="reason"
                       type="hidden"
                       value="Registrert etter samling"
                     />
                     <button
-                      className="nivaa-button nivaa-button--secondary"
+                      aria-label={`Lagre oppmøte for ${session.title}`}
+                      className={`nivaa-button nivaa-button--secondary ${styles.sessionSave}`}
                       type="submit"
                     >
-                      Lagre oppmøte for {session.title}
+                      Lagre
                     </button>
+                    {cell && cell.state !== "present" ? (
+                      <p className={styles.absenceSummary}>
+                        {cell.symbol} {cell.label}
+                        {session.absenceNote
+                          ? ` · Når: ${session.absenceNote}`
+                          : ""}
+                      </p>
+                    ) : null}
                     {draft.absenceSelected ? (
-                      <AbsenceNoteField note={session.absenceNote ?? ""} />
+                      <AbsenceNoteField
+                        note={session.absenceNote ?? ""}
+                        schedule={{
+                          startsAt: session.startsAt,
+                          plannedHours,
+                          onHoursChange: (hours) =>
+                            changeAbsenceHours(session.id, String(hours)),
+                        }}
+                      />
                     ) : (
                       <input name="absenceNote" type="hidden" value="" />
                     )}

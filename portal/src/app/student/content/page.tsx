@@ -4,7 +4,7 @@ import { pageTitle } from "@/lib/brand";
 // Innholdet er studentens startside; tittelen sier hva ruten er, så ingen to
 // ruter deler tittel (UU-02).
 export const metadata = {
-  title: pageTitle("Læringsløpet"),
+  title: pageTitle("Pensumet"),
 };
 
 export { default } from "../page";

@@ -43,7 +43,7 @@ const COPY: Record<NotificationTemplate, TemplateCopy> = {
   invitation: {
     subject: (course) => `Invitasjon til ${course}`,
     body: (course) =>
-      `du er invitert til ${course} i Trenerutdanningsportalen. Bruk lenken under for å aktivere tilgangen din.`,
+      `du er invitert til ${course} i Trenerutdanning. Bruk lenken under for å aktivere tilgangen din.`,
   },
   due_reminder: {
     subject: (course) => `Påminnelse fra ${course}`,
@@ -99,7 +99,7 @@ export function renderEmail(
   if (actionUrl) {
     lines.push("", `Gå til portalen: ${actionUrl}`);
   }
-  lines.push("", "Vennlig hilsen", "Trenerutdanningsportalen");
+  lines.push("", "Vennlig hilsen", "Trenerutdanning");
 
   return { subject: copy.subject(courseTitle), text: lines.join("\n") };
 }

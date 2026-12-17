@@ -20,7 +20,7 @@ export default function GlobalError({
             '"Manrope", "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif',
         }}
       >
-        <title>Portalen er utilgjengelig · Trenerløftet</title>
+        <title>Portalen er utilgjengelig · Trenerutdanning</title>
         <main
           style={{
             display: "grid",

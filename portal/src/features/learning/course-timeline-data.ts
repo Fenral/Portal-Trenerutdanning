@@ -35,6 +35,8 @@ export type CourseSessionInfo = Readonly<{
   dateLabel: string;
   /** Dato med klokkeslett, f.eks. «søn 20. sep. · 09:00–16:00». */
   scheduleLabel: string;
+  /** Starttidspunkt (ISO), brukes til timeplanen i fraværsføringen. */
+  startsAt?: string;
   locationText: string | null;
   isYouthDrive: boolean;
 }>;
@@ -48,6 +50,7 @@ function toSessionInfo(session: SessionRow, now: Date): CourseSessionInfo {
   return {
     id: session.id,
     title: session.title,
+    startsAt: session.starts_at,
     dateLabel: sessionDateLabel(
       new Date(session.starts_at),
       new Date(session.ends_at),

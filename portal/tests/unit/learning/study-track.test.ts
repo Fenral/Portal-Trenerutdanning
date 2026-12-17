@@ -90,6 +90,42 @@ describe("buildStudyTrack", () => {
     expect(track.flags.map((item) => item.lane)).toEqual([0, 1]);
   });
 
+  it("legger flagg i nabomellomrom på hver sin rad når de står tett", () => {
+    // Tidslinjen skaleres til kortets bredde, så et flagg er omtrent én
+    // kolonne bredt. To flagg under én kolonne fra hverandre ville kollidert
+    // selv om de hører til hvert sitt mellomrom.
+    const flag = (id: string, date: string) => ({
+      id,
+      title: id,
+      kind: "deadline" as const,
+      date: new Date(date),
+      href: `/student/assignments/${id}`,
+      state: "upcoming" as const,
+    });
+    const track = buildStudyTrack({
+      sessions: [
+        ...sessions,
+        {
+          id: "s3",
+          title: "Samling 3",
+          startsAt: new Date("2027-03-10T08:00:00Z"),
+          endsAt: new Date("2027-03-10T16:00:00Z"),
+          locationText: null,
+        },
+      ],
+      requirements: [
+        flag("sent", "2026-11-01T22:00:00Z"),
+        flag("tidlig", "2026-11-20T22:00:00Z"),
+        flag("langt-unna", "2027-02-20T22:00:00Z"),
+      ],
+      now,
+    });
+
+    expect(track.flags.map((item) => item.afterNodeIndex)).toEqual([0, 1, 1]);
+    // 0,7 og 1,3: for tett, egen rad. 1,7 er en hel kolonne fra 0,7.
+    expect(track.flags.map((item) => item.lane)).toEqual([0, 1, 0]);
+  });
+
   it("sprer flagg som ellers ville stått oppå hverandre", () => {
     const flag = (id: string, date: string) => ({
       id,

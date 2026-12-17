@@ -20,7 +20,7 @@ const syntheticAliases: Readonly<Record<string, TestLoginIdentity>> = {
     email: "student.demo@nivaa.invalid",
     destination: "/student",
   },
-  // Trener 2: læringsløpet med pensum som lenker til Trenerløypa.
+  // Henrik Aas: påmeldt Trener 1, 2 og 3 (demo/20261217_demostudent_alle_nivaer.sql).
   "student-t2": {
     email: "henrik.aas@nivaa.invalid",
     destination: "/student",
