@@ -48,25 +48,11 @@
 }
 
 .brandMark {
-  display: grid;
-  width: 2rem;
+  display: block;
+  width: 2.25rem;
   height: 2.25rem;
-  place-items: center;
-  background: var(--nivaa-on-surface);
-  color: var(--nivaa-surface);
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    78% 22%,
-    62% 22%,
-    62% 100%,
-    20% 100%,
-    20% 22%,
-    0 22%
-  );
+  flex: none;
+  object-fit: contain;
 }
 
 .navigationBlock {
@@ -286,9 +272,8 @@
   }
 
   .brandMark {
-    width: 1.75rem;
+    width: 1.875rem;
     height: 1.875rem;
-    font-size: 1.25rem;
   }
 
   .navigationBlock {

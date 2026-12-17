@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -155,9 +156,15 @@ export function AdminShell({
     <div className={styles.frame}>
       <aside className={styles.sidebar}>
         <Link className={styles.brand} href="/admin/courses">
-          <span aria-hidden="true" className={styles.brandMark}>
-            T
-          </span>
+          <Image
+            alt=""
+            aria-hidden="true"
+            className={styles.brandMark}
+            height={36}
+            priority
+            src="/ngf-skjold.png"
+            width={36}
+          />
           <span>{BRAND_WORDMARK}</span>
         </Link>
 
