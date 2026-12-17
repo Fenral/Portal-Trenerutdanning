@@ -520,6 +520,7 @@
 
 .sessionForm label {
   display: grid;
+  min-width: 0;
   gap: 0.25rem;
   font-size: var(--nivaa-font-size-label);
   font-weight: 700;
@@ -527,6 +528,8 @@
 
 .sessionForm input,
 .sessionForm select {
+  width: 100%;
+  min-width: 0;
   min-height: 2.75rem;
   padding: 0 var(--nivaa-space-tight);
   border: 1px solid var(--nivaa-border-control);
