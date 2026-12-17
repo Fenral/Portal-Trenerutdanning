@@ -66,22 +66,24 @@
   gap: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
   padding: var(--nivaa-space-default);
   border: 1px solid var(--nivaa-border-strong);
-  border-left-width: 6px;
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-surface);
 }
 
 .status[data-tone="review"] {
-  border-left-color: var(--nivaa-info);
+  border-color: var(--nivaa-info);
+  background: var(--nivaa-info-soft);
 }
 
 .status[data-tone="open"] {
-  border-left-color: var(--nivaa-warning);
+  border-color: var(--nivaa-warning);
+  background: var(--nivaa-warning-soft);
 }
 
 .status[data-tone="ready"],
 .status[data-tone="done"] {
-  border-left-color: var(--nivaa-primary);
+  border-color: var(--nivaa-primary);
+  background: var(--nivaa-success-soft);
 }
 
 .statusText h2 {
@@ -355,8 +357,7 @@
   display: grid;
   gap: var(--nivaa-space-compact);
   padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-info);
-  border-left-width: 6px;
+  border: 2px solid var(--nivaa-info);
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-surface);
   scroll-margin-top: var(--nivaa-space-default);
@@ -393,8 +394,7 @@
 .studentNote {
   margin: 0;
   padding: var(--nivaa-space-compact);
-  border-left: 3px solid var(--nivaa-info);
-  border-radius: 0 var(--nivaa-radius-control) var(--nivaa-radius-control) 0;
+  border-radius: var(--nivaa-radius-control);
   background: var(--nivaa-info-soft);
   font-size: var(--nivaa-font-size-body-sm);
 }
