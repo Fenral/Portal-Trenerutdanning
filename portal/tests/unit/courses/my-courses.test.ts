@@ -113,7 +113,7 @@ describe("buildMyCourses", () => {
     expect(cards[0]).toMatchObject({
       levelLabel: "Trener 2",
       title: "Trener 2 — Bergen høst 2026",
-      href: "/student/courses/run-2",
+      href: "/student?kurs=run-2",
       status: "active",
     });
     expect(cards[0].nextEvent).toMatchObject({

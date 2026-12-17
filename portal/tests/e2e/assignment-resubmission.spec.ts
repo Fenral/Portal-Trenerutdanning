@@ -8,7 +8,12 @@ test("student improves an assignment after teacher feedback", async ({
   page,
 }) => {
   await page.goto("/test-login?as=student-selma");
-  // Hjem viser temaene; innleveringen ligger inne i temaet «Innlevering».
+  // Hjem er et dashbord; temaene ligger på Pensum.
+  await page
+    .getByRole("navigation", { name: "Hovedmeny" })
+    .getByRole("link", { name: "Pensum" })
+    .click();
+  // Innleveringen ligger inne i temaet «Innlevering».
   await page
     .getByRole("region", { name: "Temaer" })
     .getByRole("link", { name: /^(Fullført|Ikke fullført) Innlevering/ })

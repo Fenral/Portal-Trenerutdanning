@@ -125,6 +125,11 @@ test("editor moves a shared file to a session and back", async ({
 
 test("timeline session click lands on the session card", async ({ page }) => {
   await page.goto("/test-login?as=student");
+  // Tidslinja ligger på Studieløpet, ikke på Hjem.
+  await page
+    .getByRole("navigation", { name: "Hovedmeny" })
+    .getByRole("link", { name: "Studieløpet" })
+    .click();
   await page
     .getByRole("link", { name: /Samling 1/ })
     .first()
