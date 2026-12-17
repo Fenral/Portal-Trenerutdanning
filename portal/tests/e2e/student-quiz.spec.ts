@@ -6,13 +6,19 @@ test("a student passes the knowledge test and updates the learning path", async 
 }) => {
   await page.goto("/test-login?as=student-selma");
 
+  // Hjem er et dashbord; temalista og totalprogresjonen ligger på Pensum.
+  const pensum = page
+    .getByRole("navigation", { name: "Hovedmeny" })
+    .getByRole("link", { name: "Pensum" });
+  await pensum.click();
+
   // Andre tester bruker også Selma, så tallet sammenlignes med seg selv.
   const progress = page.getByRole("progressbar", {
     name: "Total progresjon i pensumet",
   });
   const before = Number(await progress.getAttribute("aria-valuenow"));
 
-  // Temaene ligger først på Hjem; prøven åpnes inne i temaet sitt.
+  // Prøven åpnes inne i temaet sitt.
   await page
     .getByRole("region", { name: "Temaer" })
     .getByRole("link", { name: /Avslutning/ })
@@ -48,8 +54,8 @@ test("a student passes the knowledge test and updates the learning path", async 
     page.getByRole("heading", { level: 1, name: "Avslutning" }),
   ).toBeVisible();
 
-  await page.goto("/student");
-  // Bestått prøve skal flytte progresjonen på Hjem.
+  await pensum.click();
+  // Bestått prøve skal flytte progresjonen i pensumet.
   await expect
     .poll(async () => Number(await progress.getAttribute("aria-valuenow")))
     .toBeGreaterThan(before);

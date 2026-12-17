@@ -41,7 +41,7 @@ test("B1: student med to aktive kurs møter velgeren og «Fortsett» lander i ri
   // enhetstestene (my-courses, my-courses-view); her holder kurstype og periode.
 
   // Kullene må skilles fra hverandre: en regresjon som lander «Fortsett» på
-  // FEIL kurs passerte tidligere, fordi /student/courses/<uuid> matcher begge
+  // FEIL kurs passerte tidligere, fordi mønsteret matcher begge kursene
   // og skallet skrev kursnavnet uansett hvilken side man sto på.
   const firstHref = await page
     .getByRole("link", { name: `Fortsett i ${firstCourse}` })
@@ -49,14 +49,21 @@ test("B1: student med to aktive kurs møter velgeren og «Fortsett» lander i ri
   const secondHref = await page
     .getByRole("link", { name: `Fortsett i ${secondCourse}` })
     .getAttribute("href");
-  expect(firstHref).toMatch(/^\/student\/courses\/[0-9a-f-]+$/);
-  expect(secondHref).toMatch(/^\/student\/courses\/[0-9a-f-]+$/);
+  // «Fortsett» går til Hjem-dashbordet for det valgte kurset.
+  expect(firstHref).toMatch(/^\/student\?kurs=[0-9a-f-]+$/);
+  expect(secondHref).toMatch(/^\/student\?kurs=[0-9a-f-]+$/);
   expect(secondHref).not.toBe(firstHref);
 
   await page.getByRole("link", { name: `Fortsett i ${secondCourse}` }).click();
   // Ruten kompileres først ved første treff i dev; gi den litt slingringsmonn.
   await expect
-    .poll(() => new URL(page.url()).pathname, { timeout: 30_000 })
+    .poll(
+      () => {
+        const url = new URL(page.url());
+        return url.pathname + url.search;
+      },
+      { timeout: 30_000 },
+    )
     .toBe(secondHref);
 
   // Skallet er sti-avledet: sidefeltets kurskontekst må navngi kurset vi
