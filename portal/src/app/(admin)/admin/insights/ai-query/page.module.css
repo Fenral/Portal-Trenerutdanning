@@ -225,7 +225,7 @@
   display: flex;
   align-items: baseline;
   color: var(--nivaa-error);
-  font-weight: 650;
+  font-weight: 600;
   gap: var(--nivaa-space-tight);
 }
 
@@ -264,9 +264,6 @@
   color: var(--nivaa-on-surface);
   font-size: var(--nivaa-font-size-h3);
   font-weight: 700;
-  font-feature-settings:
-    "tnum" 1,
-    "ss01" 1;
 }
 
 .answerMeta {

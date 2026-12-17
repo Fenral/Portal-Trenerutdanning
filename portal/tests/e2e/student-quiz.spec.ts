@@ -6,12 +6,18 @@ test("a student passes the knowledge test and updates the learning path", async 
 }) => {
   await page.goto("/test-login?as=student-selma");
 
-  // Aktivitetslenkene bærer status i navnet («Kunnskapsprøve … Klar»).
-  const quizLink = page.getByRole("link", {
-    name: /^Kunnskapsprøve Kunnskapsprøve/,
+  // Andre tester bruker også Selma, så tallet sammenlignes med seg selv.
+  const progress = page.getByRole("progressbar", {
+    name: "Total progresjon i pensumet",
   });
-  await expect(quizLink).toBeVisible();
-  await quizLink.click();
+  const before = Number(await progress.getAttribute("aria-valuenow"));
+
+  // Temaene ligger først på Hjem; prøven åpnes inne i temaet sitt.
+  await page
+    .getByRole("region", { name: "Temaer" })
+    .getByRole("link", { name: /Avslutning/ })
+    .click();
+  await page.getByRole("link", { name: "Åpne: Kunnskapsprøve" }).click();
 
   await expect(
     page.getByRole("heading", { name: "Kunnskapsprøve" }),
@@ -37,9 +43,14 @@ test("a student passes the knowledge test and updates the learning path", async 
     ),
   ).toEqual([]);
 
-  await page.getByRole("link", { name: "Til pensumet" }).click();
-  // Progress-komponenten navngir seg selv og bærer tallet i aria-valuetext.
+  await page.getByRole("link", { name: "Til temaet" }).click();
   await expect(
-    page.getByRole("progressbar", { name: "Total progresjon i pensumet" }),
-  ).toHaveAttribute("aria-valuetext", "70 prosent fullført");
+    page.getByRole("heading", { level: 1, name: "Avslutning" }),
+  ).toBeVisible();
+
+  await page.goto("/student");
+  // Bestått prøve skal flytte progresjonen på Hjem.
+  await expect
+    .poll(async () => Number(await progress.getAttribute("aria-valuenow")))
+    .toBeGreaterThan(before);
 });

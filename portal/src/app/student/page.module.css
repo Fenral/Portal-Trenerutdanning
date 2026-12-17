@@ -37,7 +37,7 @@
 
 .progressCard strong {
   font-size: 2.5rem;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
   line-height: 1;
 }
 
@@ -96,7 +96,7 @@
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
   font-size: var(--nivaa-font-size-label);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .courseLabel {

@@ -34,10 +34,11 @@ test("B1: student med to aktive kurs møter velgeren og «Fortsett» lander i ri
   await expect(page.getByRole("heading", { name: firstCourse })).toBeVisible();
   await expect(page.getByRole("heading", { name: secondCourse })).toBeVisible();
 
-  // Kurstype, periode og neste hendelse per kort.
+  // Kurstype og periode per kort.
   await expect(page.getByText("Trener 1", { exact: true })).toBeVisible();
   await expect(page.getByText("Fana GK · 24. apr.–13. sep.")).toBeVisible();
-  await expect(page.getByText("Neste samling: Samling 2")).toBeVisible();
+  // «Neste samling» avhenger av dagens dato mot faste demodatoer og dekkes av
+  // enhetstestene (my-courses, my-courses-view); her holder kurstype og periode.
 
   // Kullene må skilles fra hverandre: en regresjon som lander «Fortsett» på
   // FEIL kurs passerte tidligere, fordi /student/courses/<uuid> matcher begge
@@ -60,9 +61,11 @@ test("B1: student med to aktive kurs møter velgeren og «Fortsett» lander i ri
 
   // Skallet er sti-avledet: sidefeltets kurskontekst må navngi kurset vi
   // faktisk landet i, ikke «nyeste kull i basen».
-  const sidebar = page.locator("aside").first();
-  await expect(sidebar.getByText(secondCourse).first()).toBeVisible();
-  await expect(sidebar.getByText(firstCourse)).toHaveCount(0);
+  // Kursbytteren lister de andre kursene som lenker; det aktive står i
+  // overskriften (summary).
+  const activeCourse = page.locator("aside").first().locator("summary");
+  await expect(activeCourse).toContainText(secondCourse);
+  await expect(activeCourse).not.toContainText(firstCourse);
 });
 
 test("B1b: kursvalget følger med til innleveringer, praksis og studieløpet", async ({

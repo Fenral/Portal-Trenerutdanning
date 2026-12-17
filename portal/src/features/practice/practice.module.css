@@ -39,7 +39,7 @@
 
 .heroProgress strong {
   font-size: 1.5rem;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 
 .heroProgress span {
@@ -68,7 +68,7 @@
   background: var(--nivaa-surface);
   color: var(--nivaa-info);
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .statusCard h2,
@@ -142,7 +142,7 @@
 .progressHeading > strong {
   color: var(--nivaa-primary);
   font-size: 2rem;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
 }
 
 .totals {
@@ -167,7 +167,7 @@
 
 .totals dd {
   margin: 0;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .layout {

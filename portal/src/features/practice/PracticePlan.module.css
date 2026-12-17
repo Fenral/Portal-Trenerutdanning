@@ -60,7 +60,7 @@
 .counterValue {
   margin: 0;
   font-size: 2.75rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -90,7 +90,7 @@
 }
 
 .stackOther {
-  background: #7fb595;
+  background: var(--nivaa-accent);
 }
 
 .marker {
@@ -134,7 +134,7 @@
 }
 
 .swatchOther {
-  background: #7fb595;
+  background: var(--nivaa-accent);
 }
 
 .swatchMarker {

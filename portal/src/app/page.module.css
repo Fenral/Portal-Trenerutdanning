@@ -1,6 +1,6 @@
 /*
  * Landingssiden følger Nivå-systemet som alle andre flater: samme toppfelt som
- * skallene, samme tokens, samme Manrope. Ingen lokale farge- eller
+ * skallene, samme tokens, samme Titillium Web. Ingen lokale farge- eller
  * fonttokens — endres systemet, endres landingssiden med det.
  */
 .topbar {
@@ -20,36 +20,22 @@
   gap: var(--nivaa-space-compact);
   color: var(--nivaa-on-surface);
   font-size: 0.9rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .brandMark {
-  display: grid;
-  width: 2rem;
+  display: block;
+  width: 2.25rem;
   height: 2.25rem;
-  place-items: center;
-  background: var(--nivaa-on-surface);
-  color: var(--nivaa-surface);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    78% 22%,
-    62% 22%,
-    62% 100%,
-    20% 100%,
-    20% 22%,
-    0 22%
-  );
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1;
+  flex: none;
+  object-fit: contain;
 }
 
 .brandOwner {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 450;
+  font-weight: 400;
   letter-spacing: normal;
 }
 
@@ -81,8 +67,8 @@
 .hero h1 {
   margin: var(--nivaa-space-compact) 0 var(--nivaa-space-default);
   font-size: clamp(2.25rem, 4.6vw, 3rem);
-  font-weight: 720;
-  letter-spacing: -0.055em;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   line-height: 1.05;
 }
 
@@ -135,7 +121,7 @@
 .sectionHead h2 {
   font-size: var(--nivaa-font-size-h2);
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   line-height: 1.16;
 }
 
@@ -226,7 +212,7 @@
 .roleCard h3 {
   font-size: var(--nivaa-font-size-h3);
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   line-height: 1.35;
 }
 
@@ -234,7 +220,7 @@
   margin: calc(var(--nivaa-space-compact) * -1) 0 0;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .roleCard p {

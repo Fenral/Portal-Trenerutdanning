@@ -60,7 +60,7 @@
   border-radius: var(--nivaa-radius-inner);
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-primary);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .activityStatus[data-completed="true"] > span {
@@ -172,7 +172,7 @@
   margin-bottom: var(--nivaa-space-tight);
   color: var(--nivaa-on-surface) !important;
   font-size: var(--nivaa-font-size-body-lg);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .locked :global(.nivaa-button) {

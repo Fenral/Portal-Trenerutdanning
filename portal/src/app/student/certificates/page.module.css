@@ -80,7 +80,7 @@
 .wordmark {
   color: var(--nivaa-primary);
   font-size: 0.7rem;
-  font-weight: 850;
+  font-weight: 700;
   letter-spacing: 0.16em;
 }
 
@@ -107,7 +107,7 @@
 
 .details small,
 .number {
-  color: color-mix(in srgb, var(--nivaa-on-surface) 72%, transparent);
+  color: color-mix(in srgb, var(--nivaa-on-surface) 80%, transparent);
 }
 
 .number {
