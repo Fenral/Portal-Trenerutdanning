@@ -107,7 +107,7 @@
 
 .details small,
 .number {
-  color: color-mix(in srgb, var(--nivaa-on-surface) 72%, transparent);
+  color: color-mix(in srgb, var(--nivaa-on-surface) 80%, transparent);
 }
 
 .number {

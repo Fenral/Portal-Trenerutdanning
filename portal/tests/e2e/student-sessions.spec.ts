@@ -110,8 +110,14 @@ test("editor moves a shared file to a session and back", async ({
     .click();
   await expect(adminPage.getByText(/Samlingsvalget er lagret/)).toBeVisible();
 
-  await studentPage.reload();
-  await expect(shared.getByText("Observasjonsskjema")).toBeVisible();
+  // Kvitteringen fra første lagring står fortsatt på skjermen, så den sier
+  // ikke at den andre er ferdig: last studentsiden til fila er tilbake.
+  await expect(async () => {
+    await studentPage.reload();
+    await expect(shared.getByText("Observasjonsskjema")).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 20_000 });
 
   await adminPage.close();
   await studentPage.close();

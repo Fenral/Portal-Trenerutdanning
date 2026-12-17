@@ -20,6 +20,16 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: /vertical-learning-slice\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Læringsreisen fører samme demostudent gjennom prøve, innlevering,
+      // praksis og oppmøte som enkelttestene bruker. Den kjøres derfor alene
+      // til slutt, så testene ikke endrer hverandres data underveis.
+      name: "journey",
+      testMatch: /vertical-learning-slice\.spec\.ts/,
+      dependencies: ["chromium"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],
