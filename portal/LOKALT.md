@@ -31,12 +31,12 @@ den lokale databasen. Slett filen for å gå mot skydatabasen igjen.
 
 Å kjøre skriptet på nytt nullstiller den lokale databasen til samme utgangspunkt.
 
-| Hva | Adresse |
-| --- | --- |
-| Appen | http://127.0.0.1:3100 |
-| Logg inn som en rolle | http://127.0.0.1:3100/test-login |
-| Supabase Studio (tabeller, SQL) | http://127.0.0.1:54323 |
-| E-post sendt lokalt | http://127.0.0.1:54324 |
+| Hva                             | Adresse                          |
+| ------------------------------- | -------------------------------- |
+| Appen                           | http://127.0.0.1:3100            |
+| Logg inn som en rolle           | http://127.0.0.1:3100/test-login |
+| Supabase Studio (tabeller, SQL) | http://127.0.0.1:54323           |
+| E-post sendt lokalt             | http://127.0.0.1:54324           |
 
 Stopp containerne: `powershell -ExecutionPolicy Bypass -File scripts\lokal-db.ps1 -Stopp`
 
