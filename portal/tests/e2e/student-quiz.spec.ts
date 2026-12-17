@@ -37,9 +37,9 @@ test("a student passes the knowledge test and updates the learning path", async 
     ),
   ).toEqual([]);
 
-  await page.getByRole("link", { name: "Til læringsløpet" }).click();
+  await page.getByRole("link", { name: "Til pensumet" }).click();
   // Progress-komponenten navngir seg selv og bærer tallet i aria-valuetext.
   await expect(
-    page.getByRole("progressbar", { name: "Total progresjon i læringsløpet" }),
+    page.getByRole("progressbar", { name: "Total progresjon i pensumet" }),
   ).toHaveAttribute("aria-valuetext", "70 prosent fullført");
 });

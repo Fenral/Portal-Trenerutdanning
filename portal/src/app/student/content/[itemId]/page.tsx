@@ -50,7 +50,7 @@ export default async function StudentContentPage({ params }: PageProps) {
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/student">
-        ← Til læringsløpet
+        ← Til pensumet
       </Link>
 
       <header className={styles.hero}>

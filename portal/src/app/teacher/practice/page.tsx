@@ -76,7 +76,7 @@ export default async function TeacherPracticeQueuePage() {
       </header>
 
       {/* Praksis i klubb (Trener 1 og 2): hvert arbeidskrav godkjennes for seg
-          og gir hake i deltakerens læringsløp. */}
+          og gir hake i deltakerens pensum. */}
       <section className={styles.queue} aria-labelledby="krav-tittel">
         <h2 className={styles.queueTitle} id="krav-tittel">
           Arbeidskrav til godkjenning

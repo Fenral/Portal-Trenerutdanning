@@ -130,7 +130,7 @@ export function TeacherShell({
       isCurrent: (path) => path === "/teacher/courses",
     },
     {
-      label: "Læringsløp",
+      label: "Pensum",
       icon: "learning",
       href: "/teacher/course",
       // «/teacher/courses» starter også med «/teacher/course».

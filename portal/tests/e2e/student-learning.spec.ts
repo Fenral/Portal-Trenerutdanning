@@ -11,7 +11,7 @@ test("student sees one next action and an exact reason for a locked test", async
   const themes = page.getByRole("region", { name: "Temaer" });
   await expect(themes).toBeVisible();
   await expect(
-    page.getByRole("progressbar", { name: "Total progresjon i læringsløpet" }),
+    page.getByRole("progressbar", { name: "Total progresjon i pensumet" }),
   ).toHaveAttribute("aria-valuenow", "40");
   await expect(
     page.getByRole("link", {
