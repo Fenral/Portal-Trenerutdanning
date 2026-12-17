@@ -280,15 +280,17 @@ export function StudentShell({
 
         {/* Kursvalget ligger et nivå over menyen (Sivert 17.12.2026): først
             velges kurset, så gjelder Hjem og resten av menyen det kurset. */}
-        <Link
-          aria-current={pathname === MY_COURSES_PATH ? "page" : undefined}
-          className={styles.navigationItem}
-          data-active={pathname === MY_COURSES_PATH || undefined}
-          href={MY_COURSES_PATH}
-        >
-          <Icon name="courses" />
-          <span>Mine kurs</span>
-        </Link>
+        <nav aria-label="Kursvalg" className={styles.navigation}>
+          <Link
+            aria-current={pathname === MY_COURSES_PATH ? "page" : undefined}
+            className={styles.navigationItem}
+            data-active={pathname === MY_COURSES_PATH || undefined}
+            href={MY_COURSES_PATH}
+          >
+            <Icon name="courses" />
+            <span>Mine kurs</span>
+          </Link>
+        </nav>
 
         {activeCourse && courses.length > 1 ? (
           <details className={styles.activeCourse}>
