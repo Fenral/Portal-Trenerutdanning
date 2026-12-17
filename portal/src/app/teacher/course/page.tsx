@@ -12,7 +12,7 @@ import styles from "../teacher.module.css";
 import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
-  title: pageTitle("Læringsløpet for kullet"),
+  title: pageTitle("Pensum for kullet"),
 };
 
 export const dynamic = "force-dynamic";
@@ -114,10 +114,10 @@ export default async function TeacherCoursePage() {
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>{run.title}</p>
-          <h1>Læringsløp</h1>
+          <h1>Pensum</h1>
           <p>
-            Lesevisning av det publiserte læringsløpet slik deltakerne møter det
-            – moduler, aktiviteter og publisert innhold.
+            Lesevisning av det publiserte pensumet slik deltakerne møter det –
+            moduler, aktiviteter og publisert innhold.
           </p>
         </div>
         <div className={styles.queueCount}>
@@ -137,10 +137,10 @@ export default async function TeacherCoursePage() {
       ) : null}
 
       {modules.length === 0 ? (
-        <section className={styles.queue} aria-label="Læringsløp">
+        <section className={styles.queue} aria-label="Pensum">
           <div className={styles.empty}>
-            <h2>Ingen publisert læringsløp ennå</h2>
-            <p>Læringsløpet vises her når det er publisert for kurset.</p>
+            <h2>Ikke publisert pensum ennå</h2>
+            <p>Pensumet vises her når det er publisert for kurset.</p>
           </div>
         </section>
       ) : (

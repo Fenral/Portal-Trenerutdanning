@@ -79,7 +79,7 @@ export default async function StudentQuizPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href={backHref}>
-        {moduleId ? "← Til temaet" : "← Til læringsløpet"}
+        {moduleId ? "← Til temaet" : "← Til pensumet"}
       </Link>
 
       <header className={styles.hero}>
@@ -92,7 +92,7 @@ export default async function StudentQuizPage({
           <h1>{quiz.title}</h1>
           <p>
             Svar på alle spørsmålene og lever samlet. Resultatet registreres
-            automatisk i læringsløpet.
+            automatisk i pensumet.
           </p>
         </div>
         <div className={styles.passMark}>

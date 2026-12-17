@@ -217,7 +217,7 @@ export function StudentShell({
       isCurrent: (path) => path.startsWith("/student/studielop"),
     },
     {
-      label: "Læringsløp",
+      label: "Pensum",
       icon: "learning",
       href: courseRunId
         ? `${MY_COURSES_PATH}/${courseRunId}`

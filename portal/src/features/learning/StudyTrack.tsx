@@ -24,7 +24,7 @@ const flagKindLabels: Readonly<Record<TrackFlag["kind"], string>> = {
   deadline: "Innlevering",
   practice: "Praksis",
   milestone: "Prøve",
-  completion: "Læringsløp",
+  completion: "Pensum",
 };
 
 /** Vimpelen. Fargen sier hva slags krav det er; tilstanden står i tekst. */

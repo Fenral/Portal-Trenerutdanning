@@ -217,7 +217,7 @@ export async function loadStudentStudyTrack(
       learningPath.completedRequiredCount >= learningPath.totalRequiredCount;
     requirements.push({
       id: `learning-path-${learningPath.id}`,
-      title: "Fullført læringsløp",
+      title: "Fullført pensum",
       kind: "completion",
       detail: `${learningPath.completedRequiredCount} av ${learningPath.totalRequiredCount} steg`,
       date: deadline,

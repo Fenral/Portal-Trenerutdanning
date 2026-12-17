@@ -116,7 +116,7 @@ export function LearningOverview({
           {/* Verdien kommer fra enrollment_progress i databasen. Klamringen
               hindrer at en stale rad gir et fyll som renner over sporet. */}
           <div
-            aria-label="Total progresjon i læringsløpet"
+            aria-label="Total progresjon i pensumet"
             aria-valuemax={100}
             aria-valuemin={0}
             aria-valuenow={totalPercentage}

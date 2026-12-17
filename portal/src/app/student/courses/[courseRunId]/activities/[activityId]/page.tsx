@@ -75,8 +75,7 @@ export default async function StudentActivityPage({
           <h1 id="activity-title">{activity.title}</h1>
           <p className={styles.lockReason}>{message}</p>
           <p>
-            Når kravet er oppfylt, åpnes aktiviteten automatisk i læringsløpet
-            ditt.
+            Når kravet er oppfylt, åpnes aktiviteten automatisk i pensumet ditt.
           </p>
           <Link className="nivaa-button nivaa-button--primary" href={backHref}>
             Se hva som gjenstår
@@ -208,7 +207,7 @@ export default async function StudentActivityPage({
               </h2>
               <p>
                 {activity.completed
-                  ? "Progresjonen er oppdatert i hele læringsløpet."
+                  ? "Progresjonen er oppdatert i hele pensumet."
                   : canSelfComplete
                     ? "Registrer aktiviteten når du har gått gjennom hele innholdet."
                     : verifiedCopy}
