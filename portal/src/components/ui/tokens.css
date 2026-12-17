@@ -1,31 +1,43 @@
 :root {
   color-scheme: light;
 
-  --nivaa-canvas: #f2f4f3;
+  --nivaa-canvas: #e9f2f4;
   --nivaa-surface: #ffffff;
-  --nivaa-surface-subtle: #e9eeeb;
-  --nivaa-on-surface: #0d1511;
-  --nivaa-text-muted: #444f49;
-  --nivaa-text-subtle: #26332c;
-  --nivaa-primary: #176b3a;
+  --nivaa-surface-subtle: #dceaef;
+  --nivaa-on-surface: #242322;
+  --nivaa-text-muted: #4a5761;
+  --nivaa-text-subtle: #333f48;
+  --nivaa-primary: #333f48;
   --nivaa-on-primary: #ffffff;
-  --nivaa-primary-hover: #125a30;
-  --nivaa-primary-active: #0e4a27;
-  --nivaa-primary-soft: #d9eadf;
-  --nivaa-on-primary-soft: #0f4a2a;
-  --nivaa-border: #b4c0b8;
-  --nivaa-border-strong: #9aa69f;
+  --nivaa-primary-hover: #25303b;
+  --nivaa-primary-active: #1b242d;
+  --nivaa-primary-soft: #c9dee4;
+  --nivaa-on-primary-soft: #242322;
+  /* Himmelblå (Pantone 630) fra golfforbundet.no. Kun som flate med mørk
+     tekst: 1.71:1 mot hvit og 1.23:1 mot --nivaa-primary-soft, så den kan
+     aldri være tekst, lenke eller ikon på lys flate. */
+  --nivaa-accent: #8cd0e5;
+  --nivaa-on-accent: #242322;
+  --nivaa-accent-hover: #74c2da;
+  --nivaa-accent-active: #5fb3cd;
+  /* Hovedhandling (button--primary). Peker på accent med skiferkant. Skal
+     knappen heller være skifer, byttes disse fem linjene og ingenting annet. */
+  --nivaa-action: var(--nivaa-accent);
+  --nivaa-on-action: var(--nivaa-on-accent);
+  --nivaa-action-hover: var(--nivaa-accent-hover);
+  --nivaa-action-active: var(--nivaa-accent-active);
+  --nivaa-action-border: var(--nivaa-primary);
+  --nivaa-border: #acbfc6;
+  --nivaa-border-strong: #9aaab3;
   /* UU-04 / WCAG 1.4.11: kanten på et skjemafelt er det som forteller hvor
-     feltet er. --nivaa-border-strong gir bare 1.58:1 mot hvit flate — altså
-     nesten usynlig for svaksynte. Denne er målt til 3.35:1 mot --nivaa-surface,
-     3.17:1 mot --nivaa-canvas og 3.02:1 mot --nivaa-surface-subtle, og er det
-     LYSESTE punktet mellom border-strong og text-muted som klarer kravet mot
-     alle tre. Gjelder kun kontrollkanter; dekorative kanter beholder
-     --nivaa-border/-strong. */
-  --nivaa-border-control: #77837c;
+     feltet er. --nivaa-border-strong gir bare 2.39:1 mot hvit flate. Denne er
+     målt til 3.95:1 mot --nivaa-surface, 3.48:1 mot --nivaa-canvas og 3.21:1
+     mot --nivaa-surface-subtle. Gjelder kun kontrollkanter; dekorative kanter
+     beholder --nivaa-border/-strong. */
+  --nivaa-border-control: #74828c;
   --nivaa-focus: #315bce;
-  --nivaa-disabled: #e8ece9;
-  --nivaa-on-disabled: #7a847f;
+  --nivaa-disabled: #e4ebee;
+  --nivaa-on-disabled: #76838c;
   --nivaa-success: #1d6a3e;
   --nivaa-success-soft: #e5f1e9;
   --nivaa-warning: #8a5a13;
@@ -42,20 +54,30 @@
   --nivaa-ai-soft: #e9ecff;
   --nivaa-on-ai-soft: #2f43bd;
 
-  /* Sidemeny: mørk skoggrønn flate som rammer inn arbeidsområdet. */
-  --nivaa-sidebar: #0f4a2a;
-  --nivaa-sidebar-raised: #1b5b39;
-  --nivaa-sidebar-border: #3a7354;
+  /* Sidemeny: skifer fra golfforbundet.no rammer inn arbeidsområdet. */
+  --nivaa-sidebar: #333f48;
+  --nivaa-sidebar-raised: #414e59;
+  --nivaa-sidebar-border: #5b6873;
   --nivaa-on-sidebar: #ffffff;
-  --nivaa-on-sidebar-muted: #c5dccf;
-  --nivaa-on-sidebar-subtle: #e3efe7;
+  --nivaa-on-sidebar-muted: #c9dee4;
+  --nivaa-on-sidebar-subtle: #e9f2f4;
   /* Nivåmerker (samme farger som pensumsiden). Brukes alltid sammen med tekst. */
   --nivaa-level-1: #30b566;
   --nivaa-level-2: #1d9bd7;
   --nivaa-level-3: #e0592a;
+  /* Flagg i studieløpet, én farge per type krav. Verdiene er de samme som lå
+     hardkodet i StudyTrack.module.css. Praksis pekte på --nivaa-primary og
+     har fått egen verdi fordi primary ikke lenger er grønn. */
+  --nivaa-flag-deadline: #1d6fb8;
+  --nivaa-flag-practice: #176b3a;
+  --nivaa-flag-milestone: #c4512a;
+  --nivaa-flag-completion: #6b4fa3;
 
+  /* Titillium Web 400/600/700, samme skrift som golfforbundet.no. Tallene er
+     like brede i alle tre vekter, så tabeller trenger ikke "tnum". */
   --nivaa-font-ui:
-    var(--font-manrope), "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
+    var(--font-titillium), "Avenir Next", "Segoe UI", Helvetica, Arial,
+    sans-serif;
   --nivaa-font-size-display: 3rem;
   --nivaa-font-size-h1: 2.25rem;
   --nivaa-font-size-h2: 1.75rem;
@@ -64,7 +86,7 @@
   --nivaa-font-size-body: 1rem;
   --nivaa-font-size-body-sm: 0.875rem;
   --nivaa-font-size-label: 0.8125rem;
-  --nivaa-font-size-caption: 0.75rem;
+  --nivaa-font-size-caption: 0.8125rem;
 
   --nivaa-space-micro: 0.25rem;
   --nivaa-space-tight: 0.5rem;
@@ -82,17 +104,17 @@
   --nivaa-radius-surface: 0.75rem;
   --nivaa-radius-pill: 999px;
 
-  --nivaa-shadow-card: 0 1px 2px rgba(13, 21, 17, 0.08);
+  --nivaa-shadow-card: 0 1px 2px rgba(36, 35, 34, 0.08);
   --nivaa-shadow-lift:
-    0 2px 4px rgba(16, 34, 27, 0.05), 0 12px 32px rgba(16, 34, 27, 0.08);
-  --nivaa-shadow-menu: 0 16px 40px rgba(16, 34, 27, 0.08);
+    0 2px 4px rgba(36, 35, 34, 0.05), 0 12px 32px rgba(36, 35, 34, 0.08);
+  --nivaa-shadow-menu: 0 16px 40px rgba(36, 35, 34, 0.08);
   --nivaa-content-max: 80rem;
   --nivaa-sidebar-width: 15rem;
   /* Diplom: eneste flate der gull er hjemlet (se DESIGN.md · diploma-card). */
-  --nivaa-diploma-frame: #294737;
+  --nivaa-diploma-frame: #333f48;
   --nivaa-diploma-gold: #d3b57c;
   --nivaa-shadow-diploma:
-    0 1.25rem 2.5rem rgba(16, 34, 27, 0.14),
+    0 1.25rem 2.5rem rgba(36, 35, 34, 0.14),
     inset 0 0 0 1px rgba(255, 255, 255, 0.38);
 
   --nivaa-transition-fast: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
