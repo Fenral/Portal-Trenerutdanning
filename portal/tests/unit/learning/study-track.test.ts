@@ -90,6 +90,29 @@ describe("buildStudyTrack", () => {
     expect(track.flags.map((item) => item.lane)).toEqual([0, 1]);
   });
 
+  it("sprer flagg som ellers ville stått oppå hverandre", () => {
+    const flag = (id: string, date: string) => ({
+      id,
+      title: id,
+      kind: "deadline" as const,
+      date: new Date(date),
+      href: `/student/assignments/${id}`,
+      state: "upcoming" as const,
+    });
+    // Etter siste samling finnes ingen neste dato å regne mot, så begge
+    // ville fått 0,5 og stilken til det nederste gått gjennom teksten.
+    const track = buildStudyTrack({
+      sessions,
+      requirements: [
+        flag("sent-1", "2027-09-30T22:00:00Z"),
+        flag("sent-2", "2027-11-01T22:00:00Z"),
+      ],
+      now,
+    });
+
+    expect(track.flags.map((item) => item.position)).toEqual([0.3, 0.7]);
+  });
+
   it("plasserer et krav før første samling utenfor linjen", () => {
     const track = buildStudyTrack({
       sessions,

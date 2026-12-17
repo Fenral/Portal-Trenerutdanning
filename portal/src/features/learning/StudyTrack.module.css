@@ -265,6 +265,10 @@
   --flag-color: #c4512a;
 }
 
+.pennant[data-kind="completion"] {
+  --flag-color: #6b4fa3;
+}
+
 .flagDate {
   color: var(--nivaa-on-surface);
   font-size: var(--nivaa-font-size-body-sm);

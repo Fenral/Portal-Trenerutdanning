@@ -28,6 +28,16 @@ type OverrideRow = Readonly<{
   deadline: string;
 }>;
 
+/**
+ * Læringsløpet skal være fullført innen 1. november i kursåret, samme frist
+ * som praksisen. Etter fristen er neste godkjenning 1. februar året etter.
+ */
+export function learningPathDeadline(startYear: number): Date {
+  // Slutten av dagen i norsk tid (CET i november), så fristen ikke står som
+  // forfalt allerede om morgenen 1. november.
+  return new Date(Date.UTC(startYear, 10, 1, 22, 59, 59));
+}
+
 /** Praksis er et løpende krav; quiz og prøver er milepæler før en samling. */
 function flagKind(activityType: string): TrackRequirementInput["kind"] {
   if (activityType === "practice") return "practice";
@@ -198,6 +208,27 @@ export async function loadStudentStudyTrack(
       };
     },
   );
+
+  // Sivert 17.12.2026: «Fullført læringsløp» som egen frist i studieløpet.
+  // Hake når alle obligatoriske steg i læringsløpet er fullført.
+  if (learningPath.totalRequiredCount > 0) {
+    const deadline = learningPathDeadline(learningPath.startYear);
+    const pathDone =
+      learningPath.completedRequiredCount >= learningPath.totalRequiredCount;
+    requirements.push({
+      id: `learning-path-${learningPath.id}`,
+      title: "Fullført læringsløp",
+      kind: "completion",
+      detail: `${learningPath.completedRequiredCount} av ${learningPath.totalRequiredCount} steg`,
+      date: deadline,
+      href: `/student/courses/${learningPath.courseRunId}`,
+      state: pathDone
+        ? "done"
+        : deadline.getTime() < now.getTime()
+          ? "overdue"
+          : "upcoming",
+    });
+  }
 
   const enrollmentStatus =
     (enrollmentResult.data as { status?: string } | null)?.status ?? null;
