@@ -24,6 +24,7 @@ const flagKindLabels: Readonly<Record<TrackFlag["kind"], string>> = {
   deadline: "Innlevering",
   practice: "Praksis",
   milestone: "Prøve",
+  completion: "Læringsløp",
 };
 
 /** Vimpelen. Fargen sier hva slags krav det er; tilstanden står i tekst. */
@@ -123,9 +124,10 @@ export function StudyTrack({
     (most, flag) => Math.max(most, flag.lane + 1),
     0,
   );
-  const kinds = (["deadline", "practice", "milestone"] as const).filter(
-    (kind) =>
-      [...track.flags, ...track.undated].some((flag) => flag.kind === kind),
+  const kinds = (
+    ["deadline", "practice", "milestone", "completion"] as const
+  ).filter((kind) =>
+    [...track.flags, ...track.undated].some((flag) => flag.kind === kind),
   );
 
   return (

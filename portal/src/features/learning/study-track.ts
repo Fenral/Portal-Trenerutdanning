@@ -30,7 +30,7 @@ export type TrackNode = Readonly<{
 
 export type TrackFlag = Readonly<{
   id: string;
-  kind: "deadline" | "practice" | "milestone";
+  kind: "deadline" | "practice" | "milestone" | "completion";
   title: string;
   /** F.eks. «45 timer» — kravets omfang, når det finnes i databasen. */
   detail: string | null;
