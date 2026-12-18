@@ -39,16 +39,23 @@ test("B0: student med to aktive kurs lander på Hjem og bytter kurs i menyen", a
   await expect(
     chooser.getByRole("link", { name: "Trener 2 · 2027" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Mine kurs" })).toHaveCount(0);
+  // «Mine kurs» står ikke lenger i menyen. (Et kurs uten publisert løp kan
+  // lande på kursets egen side, som selv lenker tilbake dit; det er innhold.)
+  await expect(
+    page.locator("aside").first().getByRole("link", { name: "Mine kurs" }),
+  ).toHaveCount(0);
 
   const other = chooser.locator("a:not([aria-current])").first();
+  const otherTitle = (await other.textContent())?.trim() ?? "";
   const otherHref = await other.getAttribute("href");
-  expect(otherHref).toMatch(/^\/student\?kurs=[0-9a-f-]+$/);
+  // Fra Hjem blir byttet stående på Hjem; fra kursets egen side (kurs uten
+  // publisert løp) går det til det andre kursets side.
+  expect(otherHref).toMatch(/^\/student(\?kurs=|\/courses\/)[0-9a-f-]+$/);
   await other.click();
   await expect.poll(() => page.url(), { timeout: 30_000 }).not.toBe(firstUrl);
-  await expect(chooser.locator('a[aria-current="true"]')).toHaveAttribute(
-    "href",
-    otherHref!,
+  // Kurset vi trykket på er nå markert som valgt.
+  await expect(chooser.locator('a[aria-current="true"]')).toHaveText(
+    otherTitle,
   );
 });
 
