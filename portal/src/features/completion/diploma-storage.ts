@@ -22,7 +22,7 @@ export type StoredDiploma = Readonly<{
   created: boolean;
 }>;
 
-export const CURRENT_DIPLOMA_TEMPLATE_VERSION = "ngf-official-v1";
+export const CURRENT_DIPLOMA_TEMPLATE_VERSION = "ngf-official-v2";
 
 export function diplomaStoragePath(certificate: CertificateRecord) {
   return `${certificate.course_run_id}/${certificate.id}/diplom-${CURRENT_DIPLOMA_TEMPLATE_VERSION}.pdf`;

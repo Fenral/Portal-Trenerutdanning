@@ -49,19 +49,19 @@ const TEMPLATES: Readonly<Record<1 | 2 | 3, DiplomaTemplate>> = {
   1: {
     level: 1,
     filename: "trener-1.jpg",
-    recipientY: 458,
+    recipientY: 466,
     completedDateY: 344,
   },
   2: {
     level: 2,
     filename: "trener-2.jpg",
-    recipientY: 458,
+    recipientY: 466,
     completedDateY: 344,
   },
   3: {
     level: 3,
     filename: "trener-3.jpg",
-    recipientY: 426,
+    recipientY: 434,
     completedDateY: 317,
   },
 };

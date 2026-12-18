@@ -4,6 +4,17 @@
   grid-template-columns: var(--nivaa-sidebar-width) minmax(0, 1fr);
 }
 
+/* Skjoldlinjen: en tynn rød linje over hele skallet. Dekor uten betydning. */
+.frame::before {
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 auto;
+  height: var(--nivaa-brand-line);
+  background: var(--nivaa-brand-red);
+  content: "";
+  pointer-events: none;
+}
+
 .sidebar {
   position: sticky;
   z-index: 20;
@@ -45,6 +56,9 @@
   font-weight: 700;
   letter-spacing: -0.01em;
   text-decoration: none;
+  /* Gullrammen fra skjoldet, alltid på skifer. */
+  padding-bottom: var(--nivaa-space-compact);
+  border-bottom: 1px solid var(--nivaa-brand-gold);
 }
 
 .brandMark {
