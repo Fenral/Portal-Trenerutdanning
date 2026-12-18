@@ -1,0 +1,288 @@
+.page {
+  display: grid;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem)
+    var(--nivaa-space-page);
+  gap: var(--nivaa-space-comfortable);
+}
+
+.hero {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+}
+
+.hero h1 {
+  font-size: var(--nivaa-font-size-h1);
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+}
+
+.hero p {
+  max-width: 48rem;
+  color: var(--nivaa-text-muted);
+  line-height: 1.6;
+}
+
+/* Kortene følger samlingsruta: tynn ramme, lys topplinje, rader med skille. */
+.card {
+  overflow: hidden;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  background: var(--nivaa-surface-subtle);
+  gap: var(--nivaa-space-default);
+}
+
+.cardHead h2 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-h3, 1.125rem);
+  font-weight: 700;
+}
+
+.count {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.count strong {
+  color: var(--nivaa-on-surface);
+}
+
+.count[data-done="true"] strong {
+  color: var(--nivaa-success);
+}
+
+.headLink {
+  color: var(--nivaa-on-surface);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gates,
+.reqList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gates > li,
+.reqList > li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.gate,
+.req {
+  display: grid;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  color: var(--nivaa-on-surface);
+  gap: var(--nivaa-space-compact) var(--nivaa-space-default);
+  text-decoration: none;
+  transition: background-color var(--nivaa-transition-fast);
+}
+
+.gate {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
+}
+
+.req {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+a.gate:hover,
+a.req:hover {
+  background: var(--nivaa-canvas);
+}
+
+.gate:focus-visible,
+.req:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
+}
+
+.gateCopy,
+.reqCopy {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.gateCopy strong,
+.reqCopy strong {
+  font-weight: 700;
+}
+
+.gateCopy > span,
+.reqCopy > span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  line-height: 1.45;
+}
+
+.gateProgress {
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.gateLink {
+  display: inline-flex;
+  align-items: center;
+  min-width: 7.5rem;
+  justify-content: flex-end;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  gap: 0.25rem;
+}
+
+.chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  color: var(--nivaa-border-control);
+}
+
+a:hover .chevron {
+  color: var(--nivaa-primary);
+}
+
+.reqState {
+  margin-left: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+}
+
+.reqState[data-state="revision_required"] {
+  color: var(--nivaa-warning);
+}
+
+.lead,
+.note,
+.muted {
+  max-width: 56rem;
+  margin: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  line-height: 1.55;
+}
+
+.note,
+.muted {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.reqGroups {
+  display: grid;
+  align-items: start;
+  padding: 0 var(--nivaa-space-default) var(--nivaa-space-tight);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Obligatorisk med heltrukken kant, valgfritt med stiplet: samme språk som
+   praksisboksen i læringsløpet. */
+.reqGroup {
+  overflow: hidden;
+  border: 1px solid var(--nivaa-border);
+  border-left: 4px solid var(--nivaa-on-surface);
+  border-radius: var(--nivaa-radius-surface);
+}
+
+.reqGroup[data-kind="elective"] {
+  border-left-style: dashed;
+  border-left-color: var(--nivaa-border-control);
+}
+
+.reqGroup > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  gap: var(--nivaa-space-default);
+}
+
+.reqGroup > header h3 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-body);
+  font-weight: 700;
+}
+
+.reqGroup > header span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: grid;
+  margin: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  gap: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.facts dt {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.rulesTitle {
+  margin: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default) 0;
+  border-top: 1px solid var(--nivaa-border);
+  font-size: var(--nivaa-font-size-body);
+}
+
+.rules {
+  display: grid;
+  margin: 0;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-default)
+    var(--nivaa-space-default) calc(var(--nivaa-space-default) + 1.25rem);
+  gap: var(--nivaa-space-tight);
+  line-height: 1.5;
+}
+
+@media (max-width: 52rem) {
+  .gate {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .gateProgress {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .gateLink {
+    min-width: 0;
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .gateLink {
+    font-size: 0;
+  }
+
+  .reqGroups,
+  .facts {
+    grid-template-columns: 1fr;
+  }
+}

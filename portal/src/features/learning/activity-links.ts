@@ -40,7 +40,26 @@ export function lockReason(activity: StudentLearningActivity): string | null {
  * et annet sted enn hos deltakeren, eller der noe må gjøres på nytt. «Klar»
  * og «Ikke startet» sier haken alene.
  */
+/** Eksamen: bestått, til vurdering, ikke bestått eller hvem som registrerer. */
+export function examNote(activity: StudentLearningActivity): string | null {
+  if (!activity.exam) return null;
+  const outcome = submissionOutcome(
+    activity.completed,
+    activity.submissionState,
+  );
+  if (outcome === "done") return "Bestått";
+  if (outcome === "pending_review") return "Til vurdering";
+  if (outcome === "failed" || outcome === "revision_required") {
+    return "Ikke bestått";
+  }
+  return activity.exam.registeredByTeacher ? "Registreres av kurslærer" : null;
+}
+
 export function activityNote(activity: StudentLearningActivity): string | null {
+  if (activity.exam) {
+    const note = examNote(activity);
+    return note === "Bestått" ? null : note;
+  }
   // Vedtaket avgjøres av den delte rangstigen, og rangeres før lås: studenten
   // har levert, og «Låst» ville skjult at ballen ligger hos læreren.
   const outcome = submissionOutcome(

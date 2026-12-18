@@ -6,6 +6,8 @@ import {
   type DiplomaCardData,
 } from "@/features/completion/DiplomaCard";
 import { clampPercentage } from "@/components/ui/Progress";
+import { withCourseScope } from "@/features/courses/my-courses";
+import type { RequirementGate } from "@/features/studieplan/requirements";
 
 import { PensumLink } from "./PensumLink";
 import { SessionRoute, hasSessionRoute } from "./SessionRoute";
@@ -33,11 +35,14 @@ export function LearningOverview({
   updates,
   diploma,
   learningPath,
+  requirements,
   schedule,
   track,
 }: Readonly<{
   diploma?: DiplomaCardData | null;
   learningPath: StudentLearningPathView;
+  /** Kravene i studieplanen; vises som en stripe øverst i pensumet. */
+  requirements?: readonly RequirementGate[] | null;
   schedule?: CourseScheduleView | null;
   track?: StudyTrackView | null;
   /**
@@ -130,6 +135,37 @@ export function LearningOverview({
       </header>
 
       {updates}
+
+      {requirements && requirements.length > 0 ? (
+        <nav aria-label="Krav for godkjenning" className={styles.reqStrip}>
+          <span className={styles.reqStripTitle}>
+            Krav for godkjenning{" "}
+            <strong>
+              {requirements.filter((gate) => gate.done).length} av{" "}
+              {requirements.length}
+            </strong>
+          </span>
+          <ul>
+            {requirements.map((gate) => (
+              <li key={gate.id}>
+                <Link href={gate.href} title={gate.progress}>
+                  <Tick done={gate.done} />
+                  {gate.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link
+            className={styles.reqStripLink}
+            href={withCourseScope(
+              "/student/studieplan",
+              learningPath.courseRunId,
+            )}
+          >
+            Studieplan <span aria-hidden="true">→</span>
+          </Link>
+        </nav>
+      ) : null}
 
       {track ? (
         <section

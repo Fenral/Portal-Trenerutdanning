@@ -1,3 +1,8 @@
+import {
+  isExamModuleTitle,
+  studyPlanExam,
+  studyPlanFor,
+} from "@/features/studieplan/study-plans";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
@@ -30,6 +35,11 @@ type CourseRunRow = Readonly<{
   id: string;
   title: string;
   start_year: number;
+  // PostgREST gir en enkelt rad for en fremmednøkkel, men typen kan være liste.
+  course_templates:
+    | Readonly<{ level: number }>
+    | ReadonlyArray<Readonly<{ level: number }>>
+    | null;
 }>;
 
 type LearningPathRow = Readonly<{
@@ -138,6 +148,11 @@ export type StudentLearningActivity = Readonly<{
    */
   practiceRequirements?: readonly PracticeRequirementTick[];
   practiceElectives?: Readonly<{ required: number; available: number }>;
+  /**
+   * Satt på innleveringer i temaet «Eksamen». Noen eksamener (DAT) leveres
+   * ikke, men registreres av kurslæreren.
+   */
+  exam?: Readonly<{ registeredByTeacher: boolean }>;
 }>;
 
 export type PracticeRequirementTick = Readonly<{
@@ -168,6 +183,8 @@ export type StudentLearningPathView = Readonly<{
   courseRunId: string;
   courseTitle: string;
   startYear: number;
+  /** Trener 1, 2 eller 3; null når kursmalen mangler. */
+  level: 1 | 2 | 3 | null;
   title: string;
   enrollmentId: string;
   percentage: number;
@@ -239,7 +256,7 @@ export async function loadStudentLearningPath(
   const [courseResult, pathResult] = await Promise.all([
     client
       .from("course_runs")
-      .select("id,title,start_year")
+      .select("id,title,start_year,course_templates(level)")
       .eq("id", enrollment.course_run_id)
       .maybeSingle(),
     client
@@ -256,6 +273,14 @@ export async function loadStudentLearningPath(
 
   const course = courseResult.data as CourseRunRow;
   const path = pathResult.data as LearningPathRow;
+  const template = Array.isArray(course.course_templates)
+    ? course.course_templates[0]
+    : course.course_templates;
+  const level =
+    template?.level === 1 || template?.level === 2 || template?.level === 3
+      ? template.level
+      : null;
+  const studyPlan = studyPlanFor(level);
 
   const [
     modulesResult,
@@ -466,6 +491,15 @@ export async function loadStudentLearningPath(
         sortOrder: activity.sort_order,
         practiceRequirements: practiceTicks.get(activity.id),
         practiceElectives: practiceElectives.get(activity.id),
+        exam:
+          activity.activity_type === "assignment" &&
+          isExamModuleTitle(module.title)
+            ? {
+                registeredByTeacher:
+                  studyPlanExam(studyPlan, activity.title)
+                    ?.registeredByTeacher ?? false,
+              }
+            : undefined,
       }));
     const requiredActivities = moduleActivities.filter(
       (activity) => activity.required,
@@ -514,6 +548,7 @@ export async function loadStudentLearningPath(
     courseRunId: course.id,
     courseTitle: course.title,
     startYear: course.start_year,
+    level,
     title: path.title,
     enrollmentId: enrollment.id,
     percentage: storedProgress?.percentage ?? calculatedProgress.percentage,
