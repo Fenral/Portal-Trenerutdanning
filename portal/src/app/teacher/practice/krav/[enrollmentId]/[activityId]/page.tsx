@@ -99,11 +99,17 @@ export default async function TeacherPracticeReportPage({
             <input name="requirementId" type="hidden" value={requirement.id} />
             <label>
               Tilbakemelding til deltakeren
-              <textarea maxLength={4000} name="comment" />
+              <textarea
+                aria-describedby={`hint-${requirement.id}`}
+                maxLength={4000}
+                name="comment"
+                required
+              />
             </label>
             <div className={reportStyles.decisionActions}>
               <button
                 className="nivaa-button nivaa-button--primary"
+                formNoValidate
                 name="intent"
                 type="submit"
                 value="approve"
@@ -118,9 +124,12 @@ export default async function TeacherPracticeReportPage({
               >
                 Send tilbake
               </button>
-              <span className={reportStyles.decisionHint}>
-                Godkjent gir hake i pensumet. Send tilbake krever
-                tilbakemelding.
+              <span
+                className={reportStyles.decisionHint}
+                id={`hint-${requirement.id}`}
+              >
+                Valgfri ved godkjenning, påkrevd ved Send tilbake. Godkjent krav
+                gir hake i pensumet.
               </span>
             </div>
           </form>

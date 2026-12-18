@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { Status, type StatusTone } from "@/components/ui/Status";
+
 import type { PracticeRosterItem } from "./plan-data";
 import { formatHours, summarizePlan } from "./plan-model";
 
@@ -34,14 +36,14 @@ export function PracticeRoster({
           const returned = plan.requirements.filter(
             (r) => r.status === "revision_required",
           ).length;
-          const state =
+          const tone: StatusTone =
             toReview > 0
-              ? "submitted"
+              ? "info"
               : summary.readyToSubmit
-                ? "approved"
+                ? "success"
                 : returned > 0
-                  ? "revision_required"
-                  : "in_progress";
+                  ? "warning"
+                  : "neutral";
           const label =
             toReview > 0
               ? `${toReview} til vurdering`
@@ -86,9 +88,7 @@ export function PracticeRoster({
                 {summary.electivesApproved} av {summary.electivesRequired}
               </td>
               <td>
-                <span className={styles.pill} data-state={state}>
-                  {label}
-                </span>
+                <Status tone={tone}>{label}</Status>
               </td>
             </tr>
           );
