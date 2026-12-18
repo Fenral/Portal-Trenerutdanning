@@ -1,0 +1,285 @@
+/* Tavla: skrivesiden for kurslærer/administrator, stripen og kortet på Hjem,
+   og hele tavla for deltakeren. Tette flater, ingen fargekant på kort. */
+
+.editor {
+  display: grid;
+  align-items: start;
+  margin-top: var(--nivaa-space-comfortable);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+  font-weight: 600;
+  grid-column: 1 / -1;
+}
+
+.notice[data-ok] {
+  background: var(--nivaa-success-soft);
+  color: var(--nivaa-success);
+}
+
+.compose,
+.posted {
+  display: grid;
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-default);
+}
+
+.compose h2,
+.posted h2 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.posted h2 span {
+  color: var(--nivaa-text-muted);
+  font-weight: 400;
+}
+
+.compose label {
+  display: grid;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  gap: var(--nivaa-space-micro);
+}
+
+.compose small {
+  color: var(--nivaa-text-muted);
+  font-weight: 400;
+}
+
+.compose input:not([type="checkbox"]),
+.compose textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.compose textarea {
+  resize: vertical;
+}
+
+.compose input:focus-visible,
+.compose textarea:focus-visible,
+.more summary:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.fieldRow {
+  display: grid;
+  gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.compose .check {
+  display: grid;
+  align-items: center;
+  column-gap: var(--nivaa-space-compact);
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--nivaa-primary);
+}
+
+.check small {
+  grid-column: 2;
+}
+
+.empty {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.postedList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.postedList > li {
+  padding: var(--nivaa-space-compact) 0;
+}
+
+.postedList > li + li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.postedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nivaa-space-default);
+}
+
+.postedCopy {
+  display: grid;
+  min-width: 0;
+}
+
+.postedCopy strong {
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  gap: var(--nivaa-space-micro);
+  overflow-wrap: anywhere;
+}
+
+.postedCopy small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.pinMark {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.more summary {
+  width: fit-content;
+  margin-top: var(--nivaa-space-micro);
+  color: var(--nivaa-text-muted);
+  cursor: pointer;
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.more[open] {
+  display: grid;
+  margin-top: var(--nivaa-space-compact);
+  gap: var(--nivaa-space-compact);
+}
+
+.more .compose {
+  padding: var(--nivaa-space-default);
+  background: var(--nivaa-surface-subtle);
+}
+
+.remove {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nivaa-space-compact);
+}
+
+.remove p {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+/* ---- Hjem: festet stripe ---- */
+.pinned {
+  display: flex;
+  align-items: flex-start;
+  margin-top: var(--nivaa-space-default);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+  gap: var(--nivaa-space-compact);
+}
+
+.pinned > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin-top: 0.2rem;
+}
+
+.pinnedCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.pinnedCopy strong {
+  font-weight: 700;
+}
+
+.pinnedCopy p {
+  max-width: 70ch;
+  margin: 0;
+  white-space: pre-line;
+}
+
+.meta {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.linkOut {
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+/* ---- Hele tavla for deltakeren ---- */
+.board {
+  display: grid;
+  margin: var(--nivaa-space-comfortable) 0 0;
+  padding: 0;
+  gap: var(--nivaa-space-default);
+  list-style: none;
+}
+
+.board > li {
+  display: grid;
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-micro);
+}
+
+.board > li[data-pinned] {
+  background: var(--nivaa-primary-soft);
+}
+
+.board h2 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: var(--nivaa-font-size-h3);
+  gap: var(--nivaa-space-micro);
+}
+
+.board h2 svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+
+.board p {
+  max-width: 70ch;
+  margin: 0;
+  white-space: pre-line;
+}
+
+@media (max-width: 52rem) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -13,6 +13,8 @@ import {
   studentHomeRedirect,
 } from "@/features/courses/my-courses";
 import { loadStudentIdentity } from "@/features/content/student-data";
+import { homeBoard } from "@/features/announcements/announcements";
+import { loadCourseAnnouncements } from "@/features/announcements/data";
 import { StudentDashboard } from "@/features/home/StudentDashboard";
 import { buildStudentDashboard } from "@/features/home/student-dashboard";
 import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
@@ -107,22 +109,25 @@ export default async function StudentPage({ searchParams }: PageProps) {
 
   if (learningPath) {
     const now = new Date();
-    const [diploma, track, sessions, pace, notifications] = await Promise.all([
-      loadDiploma(client, learningPath.courseRunId),
-      loadStudentStudyTrack(client, learningPath, now),
-      loadCourseSessionInfos(client, learningPath.courseRunId, now),
-      loadStudentPace(learningPath),
-      loadStudentNotifications(client, {
-        learningPath,
-        viewerProfileId: identity.profileId,
-      }),
-    ]);
+    const [diploma, track, sessions, pace, notifications, announcements] =
+      await Promise.all([
+        loadDiploma(client, learningPath.courseRunId),
+        loadStudentStudyTrack(client, learningPath, now),
+        loadCourseSessionInfos(client, learningPath.courseRunId, now),
+        loadStudentPace(learningPath),
+        loadStudentNotifications(client, {
+          learningPath,
+          viewerProfileId: identity.profileId,
+        }),
+        loadCourseAnnouncements(client, learningPath.courseRunId),
+      ]);
 
     const firstName =
       identity.displayName.trim().split(/\s+/)[0] || identity.displayName;
 
     return (
       <StudentDashboard
+        board={homeBoard(announcements, now)}
         diploma={diploma}
         firstName={firstName}
         learningPath={learningPath}
