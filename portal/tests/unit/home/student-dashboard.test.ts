@@ -150,7 +150,7 @@ describe("buildNextSession", () => {
         href: "/student/courses/run-1/temaer/m1",
       },
     ]);
-    expect(next?.href).toBe("/student/sessions?kurs=run-1#session-s2");
+    expect(next?.href).toBe("/student/sessions/s2?kurs=run-1");
   });
 
   it("gir null når alle samlingene er passert", () => {

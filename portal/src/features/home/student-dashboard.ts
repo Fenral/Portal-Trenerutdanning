@@ -5,6 +5,7 @@ import type {
 } from "@/features/learning/study-track";
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
 import { themeHref } from "@/features/learning/activity-links";
+import { sessionPageHref } from "@/features/learning/session-pages";
 
 /**
  * Hjem for deltakeren: «hva bør jeg gjøre nå?» for kurset som er valgt.
@@ -156,7 +157,7 @@ export function buildNextSession(
     scheduleLabel: session.scheduleLabel,
     locationText: session.locationText,
     daysUntil: daysBetween(now, new Date(session.startsAt as string)),
-    href: `/student/sessions?kurs=${encodeURIComponent(learningPath.courseRunId)}#session-${session.id}`,
+    href: sessionPageHref(session.id, learningPath.courseRunId),
     themes: learningPath.modules
       .filter((module) => module.beforeSessionNumber === number)
       .map((module) => ({

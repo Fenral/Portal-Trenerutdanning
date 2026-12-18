@@ -8,6 +8,8 @@
  * forskjellig.
  */
 
+import { sessionPageHref } from "./session-pages";
+
 export type TrackState =
   | "done"
   | "pending_review"
@@ -128,7 +130,7 @@ export function buildStudyTrack(
 ): StudyTrackView {
   const { sessions, requirements, now, completed = false } = input;
   const sessionHref =
-    input.sessionHref ?? ((id: string) => `/student/sessions#session-${id}`);
+    input.sessionHref ?? ((id: string) => sessionPageHref(id));
 
   const ordered = [...sessions].sort(
     (left, right) => left.startsAt.getTime() - right.startsAt.getTime(),
