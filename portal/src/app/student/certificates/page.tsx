@@ -1,17 +1,67 @@
+import Image from "next/image";
+import type { CSSProperties } from "react";
+
 import { CertificateCelebration } from "@/features/completion/CertificateCelebration";
 import {
   type CertificateRecord,
   ensureDiplomaStored,
 } from "@/features/completion/diploma-storage";
+import {
+  buildDiplomaContent,
+  diplomaTemplateForCourse,
+} from "@/features/completion/generate-diploma";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "./page.module.css";
-import { BRAND_WORDMARK, pageTitle } from "@/lib/brand";
+import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
   title: pageTitle("Mine diplomer"),
 };
+
+/* Forhåndsvisningen bruker samme mal og samme koordinater som PDF-en
+   (generate-diploma.ts), regnet om til prosent av en A4-side. */
+const A4_WIDTH = 595.28;
+const A4_HEIGHT = 841.89;
+
+function percentFromTop(baselineY: number) {
+  return `${(((A4_HEIGHT - baselineY) / A4_HEIGHT) * 100).toFixed(2)}%`;
+}
+
+function DiplomaPreview({
+  certificate,
+}: Readonly<{ certificate: CertificateRecord }>) {
+  const template = diplomaTemplateForCourse(certificate.course_title);
+  const content = buildDiplomaContent({
+    templateVersion: certificate.template_version,
+    displayName: certificate.display_name,
+    courseTitle: certificate.course_title,
+    completedOn: certificate.completed_on,
+    certificateNumber: certificate.certificate_number,
+  });
+  const style = {
+    "--diploma-name-top": percentFromTop(template.recipientY),
+    "--diploma-date-top": percentFromTop(template.completedDateY),
+    "--diploma-name-length": Math.max(content.recipient.length, 1),
+    "--diploma-page-width": A4_WIDTH,
+  } as CSSProperties;
+
+  return (
+    <figure className={styles.preview} style={style}>
+      <Image
+        alt={`NGF-diplom for Trener ${template.level}`}
+        className={styles.template}
+        height={2339}
+        sizes="(max-width: 40rem) 100vw, 22rem"
+        src={`/diplomas/${template.filename}`}
+        width={1654}
+      />
+      <span className={styles.recipient}>{content.recipient}</span>
+      <span className={styles.date}>{content.completedDate}</span>
+    </figure>
+  );
+}
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("nb-NO", {
@@ -73,26 +123,24 @@ export default async function CertificatesPage() {
       ) : (
         <section aria-label="Diplomveggen" className={styles.wall}>
           {diplomas.map(({ certificate, url }) => (
-            <article className={styles.frame} key={certificate.id}>
-              <div className={styles.diploma}>
-                <span className={styles.wordmark}>{BRAND_WORDMARK}</span>
-                <strong>DIPLOM</strong>
-                <small>tildeles</small>
-                <b>{certificate.display_name}</b>
-                <span>{certificate.course_title}</span>
-              </div>
+            <article className={styles.certificate} key={certificate.id}>
+              <DiplomaPreview certificate={certificate} />
               <div className={styles.details}>
-                <span>
-                  <strong>{certificate.course_title}</strong>
-                  <small>Fullført {formatDate(certificate.completed_on)}</small>
-                </span>
-                <a className="nivaa-button nivaa-button--secondary" href={url}>
+                <h2>{certificate.course_title}</h2>
+                <dl>
+                  <div>
+                    <dt>Fullført</dt>
+                    <dd>{formatDate(certificate.completed_on)}</dd>
+                  </div>
+                  <div>
+                    <dt>Diplomnr.</dt>
+                    <dd>{certificate.certificate_number}</dd>
+                  </div>
+                </dl>
+                <a className="nivaa-button nivaa-button--primary" href={url}>
                   Last ned PDF
                 </a>
               </div>
-              <small className={styles.number}>
-                Diplomnr. {certificate.certificate_number}
-              </small>
             </article>
           ))}
         </section>
