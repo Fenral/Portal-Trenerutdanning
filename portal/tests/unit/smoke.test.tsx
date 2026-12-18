@@ -4,20 +4,20 @@ import { describe, expect, it, vi } from "vitest";
 import Home from "@/app/page";
 
 describe("portal landing page", () => {
-  it("presents the demo and exposes the three role entrances", () => {
+  it("offers exactly four entrances: explore plus the three roles", () => {
     // Rotsiden viser rollevelgeren kun i demo-modus (redirect ellers).
     vi.stubEnv("DEMO_MODE", "true");
     render(<Home />);
 
     expect(
       screen.getByRole("heading", {
-        // <br> mellom setningene gir ingen mellomrom i det tilgjengelige navnet.
-        name: "Ett læringsløp.Tre idretter.Én portal.",
+        level: 1,
+        name: "Hvordan vil du gå inn?",
       }),
     ).toBeVisible();
     expect(screen.getByText("Demo · fiktive data")).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Utforsk læringsløpet" }),
+      screen.getByRole("link", { name: /Utforsk portalen/ }),
     ).toHaveAttribute("href", "/test-login?as=student-selma");
     expect(
       screen.getByRole("link", { name: /Start som student/ }),
@@ -29,20 +29,19 @@ describe("portal landing page", () => {
       screen.getByRole("link", { name: /Start som administrator/ }),
     ).toHaveAttribute("href", "/test-login?as=admin");
 
-    // —— UU-fiksene ——
-    // SC 2.2.2: morphen kan stanses uten å endre OS-innstilling.
+    // Bare de fire valgene står på siden.
     expect(
-      screen.getByRole("checkbox", { name: "Pause bevegelsen" }),
+      screen.getByRole("navigation", { name: "Inngang til portalen" }),
     ).toBeVisible();
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
     // Personaen skal ut av overskriften (dokumentoversikt/rotor).
     expect(
-      screen.getByRole("heading", { level: 3, name: "Student" }),
+      screen.getByRole("heading", { level: 2, name: "Student" }),
     ).toBeVisible();
-    // Fragmentmålene for hopplenken og «Velg rolle først» må kunne få fokus.
+    // Fragmentmålet for hopplenken må kunne få fokus.
     expect(document.querySelector("#main-content")).toHaveAttribute(
       "tabindex",
       "-1",
     );
-    expect(document.querySelector("#roller")).toHaveAttribute("tabindex", "-1");
   });
 });
