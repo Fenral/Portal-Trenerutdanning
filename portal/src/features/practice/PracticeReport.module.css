@@ -11,17 +11,15 @@
   justify-content: space-between;
 }
 
+.head > div {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
 .head h1 {
   margin: 0;
   font-size: var(--nivaa-font-size-h1);
   line-height: 1.1;
-}
-
-.eyebrow {
-  margin: 0 0 var(--nivaa-space-micro);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 700;
 }
 
 .meta {
@@ -97,30 +95,60 @@
   font-size: var(--nivaa-font-size-body-sm);
 }
 
-.figures {
+.conditions {
   display: grid;
-  grid-template-columns: repeat(4, auto);
-  gap: 0 var(--nivaa-space-comfortable);
+  gap: 0.25rem;
+  min-width: 19rem;
   margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--nivaa-font-size-body-sm);
 }
 
-.figures dt {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 700;
-  white-space: nowrap;
+.conditions li {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  gap: var(--nivaa-space-tight);
+  align-items: center;
 }
 
-.figures dd {
-  margin: 0;
-  white-space: nowrap;
+.criterionIcon {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: var(--nivaa-text-muted);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.conditions li[data-met="true"] .criterionIcon {
+  stroke: var(--nivaa-success);
+  stroke-width: 2.25;
+}
+
+.criterionLabel {
   color: var(--nivaa-text-subtle);
 }
 
-.figures dd strong {
+.criterionValue {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.conditions li[data-met="false"] .criterionValue {
   color: var(--nivaa-on-surface);
-  font-size: 1.5rem;
-  line-height: 1.2;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .barWrap {
@@ -280,6 +308,7 @@
 .amount {
   display: block;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -324,32 +353,6 @@
   color: var(--nivaa-text-subtle);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 700;
-}
-
-.pill {
-  display: inline-block;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-surface-subtle);
-  color: var(--nivaa-text-subtle);
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.pill[data-state="approved"] {
-  background: var(--nivaa-primary);
-  color: var(--nivaa-on-primary);
-}
-
-.pill[data-state="submitted"] {
-  background: var(--nivaa-info);
-  color: var(--nivaa-on-primary);
-}
-
-.pill[data-state="revision_required"] {
-  background: var(--nivaa-warning-soft);
-  color: var(--nivaa-warning);
 }
 
 /* Til vurdering */
@@ -451,6 +454,12 @@
   resize: vertical;
 }
 
+.decision textarea:focus-visible {
+  border-color: var(--nivaa-focus);
+  outline: 2px solid var(--nivaa-focus);
+  outline-offset: 1px;
+}
+
 .decisionActions {
   display: flex;
   flex-wrap: wrap;
@@ -468,12 +477,30 @@
     grid-template-columns: 1fr;
   }
 
-  .figures {
-    grid-template-columns: repeat(2, auto);
-    gap: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
-    justify-content: start;
+  .conditions {
+    min-width: 0;
   }
 
+  .table th,
+  .table td {
+    padding-inline: 0.5rem;
+  }
+
+  .log .when {
+    white-space: normal;
+  }
+
+  .log td {
+    overflow-wrap: anywhere;
+  }
+
+  .planning {
+    display: table;
+    margin: 0.25rem 0 0;
+  }
+
+  .requirementsTable th:nth-child(4),
+  .requirementsTable td:nth-child(4),
   .log th:nth-child(3),
   .log td:nth-child(3) {
     display: none;

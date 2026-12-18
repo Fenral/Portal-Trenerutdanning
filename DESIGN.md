@@ -23,57 +23,57 @@ Nivå er et arbeidsverktøy for studenter, kurslærere og særforbund som samler
 
 ## Colors
 
-| Token | Verdi | OKLCH | Kilde |
-|---|---:|---|---|
-| `canvas` | `#E9F2F4` | `oklch(95.5% 0.010 213)` | golfforbundet.no |
-| `surface` | `#FFFFFF` | `oklch(100.0% 0 0)` |  |
-| `surface-subtle` | `#DCEAEF` | `oklch(92.8% 0.016 221)` | utledet |
-| `on-surface` | `#242322` | `oklch(25.7% 0 0)` | koksgrå, NGF-profilen |
-| `text-muted` | `#4A5761` | `oklch(44.9% 0.023 241)` | utledet |
-| `text-subtle` | `#333F48` | `oklch(36.1% 0.022 241)` | skifer, golfforbundet.no |
-| `primary` | `#333F48` | `oklch(36.1% 0.022 241)` | skifer, golfforbundet.no |
-| `on-primary` | `#FFFFFF` | `oklch(100.0% 0 0)` |  |
-| `primary-hover` | `#25303B` | `oklch(30.4% 0.025 249)` | Pantone 432 |
-| `primary-active` | `#1B242D` | `oklch(25.6% 0.021 249)` | utledet |
-| `primary-soft` | `#C9DEE4` | `oklch(88.7% 0.024 217)` | isblå, golfforbundet.no |
-| `on-primary-soft` | `#242322` | `oklch(25.7% 0 0)` |  |
-| `accent` | `#8CD0E5` | `oklch(82.0% 0.074 219)` | himmelblå, Pantone 630 |
-| `on-accent` | `#242322` | `oklch(25.7% 0 0)` |  |
-| `accent-hover` | `#74C2DA` | `oklch(77.2% 0.084 220)` | utledet |
-| `accent-active` | `#5FB3CD` | `oklch(72.4% 0.090 220)` | utledet |
-| `border` | `#ACBFC6` | `oklch(79.2% 0.023 222)` | utledet |
-| `border-strong` | `#9AAAB3` | `oklch(72.8% 0.022 232)` | utledet |
-| `border-control` | `#74828C` | `oklch(59.9% 0.022 239)` | utledet |
-| `focus` | `#315BCE` | `oklch(51.1% 0.184 265)` | uendret |
-| `disabled` | `#E4EBEE` | `oklch(93.6% 0.009 225)` | utledet |
-| `on-disabled` | `#76838C` | `oklch(60.2% 0.021 238)` | utledet |
-| `success` | `#1D6A3E` | `oklch(46.6% 0.103 154)` | uendret |
-| `success-soft` | `#E5F1E9` | `oklch(94.7% 0.017 157)` | uendret |
-| `warning` | `#8A5A13` | `oklch(50.9% 0.102 71)` | uendret |
-| `warning-soft` | `#F8EFD9` | `oklch(95.3% 0.031 88)` | uendret |
-| `error` | `#A43E35` | `oklch(50.4% 0.137 28)` | uendret |
-| `error-soft` | `#F7E8E5` | `oklch(94.2% 0.017 31)` | uendret |
-| `info` | `#2F6973` | `oklch(48.6% 0.062 210)` | uendret |
-| `info-soft` | `#E3EFF1` | `oklch(94.4% 0.013 209)` | uendret |
-| `ai` | `#405CF5` | `oklch(55.1% 0.229 269)` | uendret |
-| `on-ai` | `#FFFFFF` | `oklch(100.0% 0 0)` | uendret |
-| `ai-soft` | `#E9ECFF` | `oklch(94.6% 0.026 279)` | uendret |
-| `on-ai-soft` | `#2F43BD` | `oklch(45.0% 0.191 270)` | uendret |
-| `sidebar` | `#333F48` | `oklch(36.1% 0.022 241)` | skifer, golfforbundet.no |
-| `sidebar-raised` | `#414E59` | `oklch(41.7% 0.025 244)` | utledet |
-| `sidebar-border` | `#5B6873` | `oklch(51.0% 0.024 244)` | utledet |
-| `on-sidebar` | `#FFFFFF` | `oklch(100.0% 0 0)` |  |
-| `on-sidebar-muted` | `#C9DEE4` | `oklch(88.7% 0.024 217)` | isblå |
-| `on-sidebar-subtle` | `#E9F2F4` | `oklch(95.5% 0.010 213)` |  |
-| `level-1` | `#30B566` | `oklch(68.4% 0.161 152)` | uendret |
-| `level-2` | `#1D9BD7` | `oklch(65.3% 0.134 236)` | uendret |
-| `level-3` | `#E0592A` | `oklch(63.3% 0.179 38)` | uendret |
-| `flag-deadline` | `#1D6FB8` | `oklch(53.2% 0.137 250)` | uendret verdi, nytt token |
-| `flag-practice` | `#176B3A` | `oklch(46.7% 0.111 153)` | uendret verdi, nytt token |
-| `flag-milestone` | `#C4512A` | `oklch(57.9% 0.157 38)` | uendret verdi, nytt token |
-| `flag-completion` | `#6B4FA3` | `oklch(49.7% 0.131 297)` | uendret verdi, nytt token |
-| `diploma-frame` | `#333F48` | `oklch(36.1% 0.022 241)` | skifer |
-| `diploma-gold` | `#D3B57C` | `oklch(78.6% 0.082 83)` | uendret |
+| Token               |     Verdi | OKLCH                    | Kilde                     |
+| ------------------- | --------: | ------------------------ | ------------------------- |
+| `canvas`            | `#E9F2F4` | `oklch(95.5% 0.010 213)` | golfforbundet.no          |
+| `surface`           | `#FFFFFF` | `oklch(100.0% 0 0)`      |                           |
+| `surface-subtle`    | `#DCEAEF` | `oklch(92.8% 0.016 221)` | utledet                   |
+| `on-surface`        | `#242322` | `oklch(25.7% 0 0)`       | koksgrå, NGF-profilen     |
+| `text-muted`        | `#4A5761` | `oklch(44.9% 0.023 241)` | utledet                   |
+| `text-subtle`       | `#333F48` | `oklch(36.1% 0.022 241)` | skifer, golfforbundet.no  |
+| `primary`           | `#333F48` | `oklch(36.1% 0.022 241)` | skifer, golfforbundet.no  |
+| `on-primary`        | `#FFFFFF` | `oklch(100.0% 0 0)`      |                           |
+| `primary-hover`     | `#25303B` | `oklch(30.4% 0.025 249)` | Pantone 432               |
+| `primary-active`    | `#1B242D` | `oklch(25.6% 0.021 249)` | utledet                   |
+| `primary-soft`      | `#C9DEE4` | `oklch(88.7% 0.024 217)` | isblå, golfforbundet.no   |
+| `on-primary-soft`   | `#242322` | `oklch(25.7% 0 0)`       |                           |
+| `accent`            | `#8CD0E5` | `oklch(82.0% 0.074 219)` | himmelblå, Pantone 630    |
+| `on-accent`         | `#242322` | `oklch(25.7% 0 0)`       |                           |
+| `accent-hover`      | `#74C2DA` | `oklch(77.2% 0.084 220)` | utledet                   |
+| `accent-active`     | `#5FB3CD` | `oklch(72.4% 0.090 220)` | utledet                   |
+| `border`            | `#ACBFC6` | `oklch(79.2% 0.023 222)` | utledet                   |
+| `border-strong`     | `#9AAAB3` | `oklch(72.8% 0.022 232)` | utledet                   |
+| `border-control`    | `#74828C` | `oklch(59.9% 0.022 239)` | utledet                   |
+| `focus`             | `#315BCE` | `oklch(51.1% 0.184 265)` | uendret                   |
+| `disabled`          | `#E4EBEE` | `oklch(93.6% 0.009 225)` | utledet                   |
+| `on-disabled`       | `#76838C` | `oklch(60.2% 0.021 238)` | utledet                   |
+| `success`           | `#1D6A3E` | `oklch(46.6% 0.103 154)` | uendret                   |
+| `success-soft`      | `#E5F1E9` | `oklch(94.7% 0.017 157)` | uendret                   |
+| `warning`           | `#8A5A13` | `oklch(50.9% 0.102 71)`  | uendret                   |
+| `warning-soft`      | `#F8EFD9` | `oklch(95.3% 0.031 88)`  | uendret                   |
+| `error`             | `#A43E35` | `oklch(50.4% 0.137 28)`  | uendret                   |
+| `error-soft`        | `#F7E8E5` | `oklch(94.2% 0.017 31)`  | uendret                   |
+| `info`              | `#2F6973` | `oklch(48.6% 0.062 210)` | uendret                   |
+| `info-soft`         | `#E3EFF1` | `oklch(94.4% 0.013 209)` | uendret                   |
+| `ai`                | `#405CF5` | `oklch(55.1% 0.229 269)` | uendret                   |
+| `on-ai`             | `#FFFFFF` | `oklch(100.0% 0 0)`      | uendret                   |
+| `ai-soft`           | `#E9ECFF` | `oklch(94.6% 0.026 279)` | uendret                   |
+| `on-ai-soft`        | `#2F43BD` | `oklch(45.0% 0.191 270)` | uendret                   |
+| `sidebar`           | `#333F48` | `oklch(36.1% 0.022 241)` | skifer, golfforbundet.no  |
+| `sidebar-raised`    | `#414E59` | `oklch(41.7% 0.025 244)` | utledet                   |
+| `sidebar-border`    | `#5B6873` | `oklch(51.0% 0.024 244)` | utledet                   |
+| `on-sidebar`        | `#FFFFFF` | `oklch(100.0% 0 0)`      |                           |
+| `on-sidebar-muted`  | `#C9DEE4` | `oklch(88.7% 0.024 217)` | isblå                     |
+| `on-sidebar-subtle` | `#E9F2F4` | `oklch(95.5% 0.010 213)` |                           |
+| `level-1`           | `#30B566` | `oklch(68.4% 0.161 152)` | uendret                   |
+| `level-2`           | `#1D9BD7` | `oklch(65.3% 0.134 236)` | uendret                   |
+| `level-3`           | `#E0592A` | `oklch(63.3% 0.179 38)`  | uendret                   |
+| `flag-deadline`     | `#1D6FB8` | `oklch(53.2% 0.137 250)` | uendret verdi, nytt token |
+| `flag-practice`     | `#176B3A` | `oklch(46.7% 0.111 153)` | uendret verdi, nytt token |
+| `flag-milestone`    | `#C4512A` | `oklch(57.9% 0.157 38)`  | uendret verdi, nytt token |
+| `flag-completion`   | `#6B4FA3` | `oklch(49.7% 0.131 297)` | uendret verdi, nytt token |
+| `brand-red`         | `#C40044` | `oklch(52.2% 0.209 14)`  | skjoldrødt, NGF-logoen    |
+| `brand-gold`        | `#B59E5C` | `oklch(70.5% 0.090 91)`  | gullrammen, NGF-logoen    |
 
 Kontrastløft 15.12.2026 (retning «skoggrønn meny»): mørkere tekst, synlige kanter (`border` 1,9:1 mot `surface`), tydelig forskjell mellom `canvas` og `surface`, og en mørk sidemeny (`sidebar`) som rammer inn arbeidsområdet. Kanter bærer strukturen; skygger er bare en svak forankring. `level-1` til `level-3` er faste nivåmerker for Trener 1, 2 og 3 og brukes alltid sammen med tekst.
 
@@ -83,7 +83,12 @@ Palett E 17.12.2026 (retning «golfforbundet.no»): skoggrønt er byttet ut med 
 
 **Himmelblå er flate, aldri tekst.** `accent` har 1,7:1 mot hvit og 1,2:1 mot `primary-soft`. Den brukes derfor bare som fylt flate med `on-accent` tekst, og hovedknappen får alltid 1,5 px kant i `primary` så den også skilles fra isblå flater.
 
-**Skjoldfargene brukes ikke.** Marine, rød og gull fra den fargede NGF-logoen finnes ikke i profilfargene og har ingen rolle i grensesnittet. Gull er fortsatt bare hjemlet på diplomet.
+**Skjoldfargene står i rammen, aldri i arbeidet** (vedtatt 18.12.2026). Rødt og gull er målt i `public/ngf-skjold.png` og brukes bare her:
+
+- `brand-red`: logoen og skjoldlinjen øverst i skallet (3 px, `brand-line`) og på forsiden (4 px).
+- `brand-gold`: 1 px strek under logoen i sidemenyen.
+
+Rødt er aldri knapp, lenke, fokusring, valgt menypunkt, status, flagg, nivå eller graf, og står aldri i samme flate som `error` (1,03:1 mellom dem, så de skilles på plass, ikke farge). Rødt har bare 1,8:1 mot skifer og legges derfor ikke som markør i sidemenyen. Gull har 4,1:1 mot skifer, men 2,7:1 mot hvit, så gull står alltid på skifer. Marine fra skjoldet brukes ikke.
 
 **Flagg og nivå deler fargefamilier.** `flag-practice` er grønn som `level-1` og `flag-milestone` oransje som `level-3`. De skilles på form: kategori er alltid et flagg, nivå er alltid et merke med tekst. `level-1` til `level-3` er uendret fordi de deles med pensumsiden.
 
@@ -95,23 +100,24 @@ Titillium Web er eneste standardfamilie, den samme skriften som golfforbundet.no
 
 **Ingen tett sperring.** Titillium Web er smal fra før. `letter-spacing` under −0,01 em brukes ikke.
 
-| Stil | Størrelse | Vekt | Linjehøyde | Bokstavavstand |
-|---|---:|---:|---:|---:|
-| `display` | 48 px | 400 | 1.0 | −0.01 em |
-| `h1` | 36 px | 400 | 1.08 | −0.01 em |
-| `h2` | 28 px | 600 | 1.16 | normal |
-| `h3` | 18 px | 600 | 1.35 | normal |
-| `body-lg` | 18 px | 400 | 1.6 | normal |
-| `body` | 16 px | 400 | 1.6 | normal |
-| `body-sm` | 14 px | 400 | 1.55 | normal |
-| `label` | 13 px | 600 | 1.35 | normal |
-| `eyebrow` | 12 px | 700 | 1.3 | +0.065 em |
-| `data` | 16 px | 600 | 1.3 | normal |
-| `button` | 15 px | 700 | 1.2 | normal |
-| `caption` | 13 px | 400 | 1.45 | normal |
+| Stil      | Størrelse | Vekt | Linjehøyde | Bokstavavstand |
+| --------- | --------: | ---: | ---------: | -------------: |
+| `display` |     48 px |  400 |        1.0 |       −0.01 em |
+| `h1`      |     36 px |  400 |       1.08 |       −0.01 em |
+| `h2`      |     28 px |  600 |       1.16 |         normal |
+| `h3`      |     18 px |  600 |       1.35 |         normal |
+| `body-lg` |     18 px |  400 |        1.6 |         normal |
+| `body`    |     16 px |  400 |        1.6 |         normal |
+| `body-sm` |     14 px |  400 |       1.55 |         normal |
+| `label`   |     13 px |  600 |       1.35 |         normal |
+| `eyebrow` |     12 px |  700 |        1.3 |      +0.065 em |
+| `data`    |     16 px |  600 |        1.3 |         normal |
+| `button`  |     15 px |  700 |        1.2 |         normal |
+| `caption` |     13 px |  400 |       1.45 |         normal |
 
 ```css
---font-ui: "Titillium Web", "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
+--font-ui:
+  "Titillium Web", "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
 ```
 
 ## Layout
@@ -120,17 +126,17 @@ Desktop bruker et fast sidefelt på 228–240 px, et verktøyfelt på 68–72 px
 
 ### Spacing
 
-| Token | Verdi |
-|---|---:|
-| `micro` | 4 px |
-| `tight` | 8 px |
-| `compact` | 12 px |
-| `default` | 16 px |
+| Token         | Verdi |
+| ------------- | ----: |
+| `micro`       |  4 px |
+| `tight`       |  8 px |
+| `compact`     | 12 px |
+| `default`     | 16 px |
 | `comfortable` | 24 px |
-| `spacious` | 32 px |
-| `section` | 48 px |
-| `page` | 64 px |
-| `hero` | 96 px |
+| `spacious`    | 32 px |
+| `section`     | 48 px |
+| `page`        | 64 px |
+| `hero`        | 96 px |
 
 ## Elevation & Depth
 
@@ -138,14 +144,14 @@ Systemet er nesten flatt og skaper dybde med hvit flate, `border` og svært myke
 
 ## Shapes
 
-| Token | Verdi | Bruk |
-|---|---:|---|
-| `none` | 0 px | tabell og strukturell kant |
-| `control` | 8 px | knapp og navigasjon |
-| `field` | 10 px | inndata |
-| `inner` | 12 px | innvendig flate og ikonflis |
-| `surface` | 16 px | hovedflate og kort |
-| `pill` | 999 px | korte statuser og progresjonslinje |
+| Token     |  Verdi | Bruk                               |
+| --------- | -----: | ---------------------------------- |
+| `none`    |   0 px | tabell og strukturell kant         |
+| `control` |   8 px | knapp og navigasjon                |
+| `field`   |  10 px | inndata                            |
+| `inner`   |  12 px | innvendig flate og ikonflis        |
+| `surface` |  16 px | hovedflate og kort                 |
+| `pill`    | 999 px | korte statuser og progresjonslinje |
 
 Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillradius er reservert for korte statuser og må aldri bli standardformen for knapper, kort eller navigasjon.
 
@@ -201,6 +207,13 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 - Hvert punkt er en lenke: frist går til aktiviteten, samling til
   samlingsraden lenger ned på siden. Overflyt ruller horisontalt med
   bevart fokusring.
+
+### `diploma`
+
+- Diplomet er NGF sin egen mal per nivå (`public/diplomas/trener-1/2/3.jpg`, A4, 200 ppi). Portalen legger bare på navn og dato. Malen redesignes ikke og får ingen portalfarger.
+- PDF-en lages automatisk av `generate-diploma.ts` når læringsløpet er fullført. Navnet står over streken (Helvetica Bold 21 pt, krymper til 14 pt), datoen under «Dato:» (13 pt).
+- «Mine diplomer» viser samme mal med navn og dato på samme sted, som en forhåndsvisning av PDF-en. Ved siden av står kurs, fullføringsdato, diplomnummer og én hovedknapp «Last ned PDF».
+- Bytter NGF malen, økes `CURRENT_DIPLOMA_TEMPLATE_VERSION` så eksisterende diplomer lages på nytt.
 
 ### `diploma-card`
 

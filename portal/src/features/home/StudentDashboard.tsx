@@ -5,6 +5,12 @@ import {
   DiplomaCard,
   type DiplomaCardData,
 } from "@/features/completion/DiplomaCard";
+import { PinIcon } from "@/features/announcements/PinIcon";
+import boardStyles from "@/features/announcements/Announcements.module.css";
+import {
+  type Announcement,
+  isRecent,
+} from "@/features/announcements/announcements";
 import type { Pace } from "@/features/courses/pace";
 import { PensumLink } from "@/features/learning/PensumLink";
 import { Tick } from "@/features/learning/Tick";
@@ -51,6 +57,7 @@ function daysUntilLabel(days: number): string {
  * bare det som krever handling.
  */
 export function StudentDashboard({
+  board,
   diploma,
   firstName,
   learningPath,
@@ -58,6 +65,11 @@ export function StudentDashboard({
   notifications,
   pace,
 }: Readonly<{
+  board: Readonly<{
+    pinned: Announcement | null;
+    latest: readonly Announcement[];
+    total: number;
+  }>;
   diploma?: DiplomaCardData | null;
   firstName: string;
   learningPath: StudentLearningPathView;
@@ -65,6 +77,7 @@ export function StudentDashboard({
   notifications: StudentNotificationList;
   pace: Pace | null;
 }>) {
+  const now = new Date();
   const scope = `kurs=${encodeURIComponent(learningPath.courseRunId)}`;
   const { urgent, nextSession, stats } = view;
   const plan = pace ? describePace(pace) : null;
@@ -85,6 +98,31 @@ export function StudentDashboard({
         </div>
         {plan ? <Status tone={plan.tone}>{plan.label}</Status> : null}
       </header>
+
+      {board.pinned ? (
+        <aside aria-label="Festet beskjed" className={boardStyles.pinned}>
+          <PinIcon />
+          <div className={boardStyles.pinnedCopy}>
+            <strong>{board.pinned.title}</strong>
+            {board.pinned.body ? <p>{board.pinned.body}</p> : null}
+            <span className={boardStyles.meta}>
+              {board.pinned.authorName} ·{" "}
+              {EVENT_FORMAT.format(new Date(board.pinned.createdAt))}
+            </span>
+            {board.pinned.linkUrl ? (
+              <a
+                className={boardStyles.linkOut}
+                href={board.pinned.linkUrl}
+                rel="noreferrer"
+                target="_blank"
+              >
+                Åpne lenken
+                <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
+              </a>
+            ) : null}
+          </div>
+        </aside>
+      ) : null}
 
       {diploma ? <DiplomaCard diploma={diploma} /> : null}
 
@@ -158,6 +196,43 @@ export function StudentDashboard({
                     <span aria-hidden="true" className={styles.arrow}>
                       →
                     </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="board-title" className={styles.card}>
+          <header className={styles.cardHead}>
+            <h2 id="board-title">Tavle</h2>
+            {board.total > 0 ? (
+              <Link href={`/student/tavle?${scope}`}>
+                Se alle ({board.total})
+              </Link>
+            ) : null}
+          </header>
+          {board.latest.length === 0 ? (
+            <p className={styles.empty}>
+              {board.pinned
+                ? "Ingen andre beskjeder fra kurslærerne."
+                : "Ingen beskjeder fra kurslærerne ennå."}
+            </p>
+          ) : (
+            <ul className={styles.list} role="list">
+              {board.latest.map((item) => (
+                <li key={item.id}>
+                  <Link className={styles.row} href={`/student/tavle?${scope}`}>
+                    <span className={styles.rowCopy}>
+                      <small>
+                        {item.authorName} ·{" "}
+                        {EVENT_FORMAT.format(new Date(item.createdAt))}
+                      </small>
+                      <strong>{item.title}</strong>
+                    </span>
+                    {isRecent(item, now) ? (
+                      <Status tone="info">Ny</Status>
+                    ) : null}
                   </Link>
                 </li>
               ))}
@@ -276,9 +351,12 @@ export function StudentDashboard({
           )}
         </section>
 
-        <section aria-labelledby="news-title" className={styles.card}>
+        <section
+          aria-labelledby="news-title"
+          className={`${styles.card} ${styles.wide}`}
+        >
           <header className={styles.cardHead}>
-            <h2 id="news-title">Nytt</h2>
+            <h2 id="news-title">Nytt for deg</h2>
             <span>Siste 30 dager</span>
           </header>
           {notifications.items.length === 0 ? (

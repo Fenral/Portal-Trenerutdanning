@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Status, type StatusTone } from "@/components/ui/Status";
+
 import {
   countedMinutes,
   deadlineState,
@@ -10,6 +12,7 @@ import {
   summarizePlan,
   type PracticePlan,
   type PracticeRequirement,
+  type RequirementState,
 } from "./plan-model";
 import { PrintButton } from "./PrintButton";
 
@@ -39,13 +42,51 @@ function asDate(value: string): Date {
   return new Date(`${value.slice(0, 10)}T12:00:00Z`);
 }
 
-function Pill({ requirement }: Readonly<{ requirement: PracticeRequirement }>) {
+const stateTones: Readonly<Record<RequirementState, StatusTone>> = {
+  approved: "success",
+  submitted: "info",
+  revision_required: "warning",
+  in_progress: "neutral",
+  not_started: "neutral",
+  not_chosen: "neutral",
+};
+
+function RequirementStatus({
+  requirement,
+}: Readonly<{ requirement: PracticeRequirement }>) {
   const state = requirementState(requirement);
   return (
-    <span className={styles.pill} data-state={state}>
-      {state === "approved" ? <span aria-hidden="true">✓ </span> : null}
-      {requirementStateLabels[state]}
-    </span>
+    <Status tone={stateTones[state]}>{requirementStateLabels[state]}</Status>
+  );
+}
+
+/** Ett vilkår for at hele praksisen kan godkjennes. */
+function Criterion({
+  met,
+  label,
+  value,
+}: Readonly<{ met: boolean; label: string; value: string }>) {
+  return (
+    <li data-met={met ? "true" : "false"}>
+      <svg
+        aria-hidden="true"
+        className={styles.criterionIcon}
+        viewBox="0 0 20 20"
+      >
+        {met ? (
+          <path d="M4.5 10.2 8 13.5 15.5 5.8" />
+        ) : (
+          <circle cx="10" cy="10" r="6.5" />
+        )}
+      </svg>
+      <span className={styles.criterionLabel}>
+        {label}
+        <span className={styles.visuallyHidden}>
+          {met ? ", oppfylt" : ", ikke oppfylt"}
+        </span>
+      </span>
+      <span className={styles.criterionValue}>{value}</span>
+    </li>
   );
 }
 
@@ -116,8 +157,16 @@ export function PracticeReport({
 
   const overall = summary.readyToSubmit
     ? plan.submissionStatus?.startsWith("approved")
-      ? { tone: "done", title: "Praksisen er godkjent" }
-      : { tone: "ready", title: "Alle krav er oppfylt" }
+      ? {
+          tone: "done",
+          title: "Praksisen er godkjent",
+          lead: "Alle vilkår er oppfylt, og praksisen er huket av i pensumet.",
+        }
+      : {
+          tone: "ready",
+          title: "Alle vilkår er oppfylt",
+          lead: "Timene er ført og alle krav er godkjent. Hele praksisen kan godkjennes.",
+        }
     : toReview.length > 0
       ? {
           tone: "review",
@@ -125,8 +174,13 @@ export function PracticeReport({
             toReview.length === 1
               ? "1 krav venter på din vurdering"
               : `${toReview.length} krav venter på din vurdering`,
+          lead: "Vurder kravet under Til vurdering.",
         }
-      : { tone: "open", title: "Praksisen er ikke ferdig" };
+      : {
+          tone: "open",
+          title: "Ingenting venter på deg",
+          lead: "Deltakeren fører fortsatt praksis.",
+        };
 
   const rows = (list: readonly PracticeRequirement[]) =>
     list.map((requirement) => {
@@ -148,7 +202,7 @@ export function PracticeReport({
             ) : null}
           </td>
           <td>
-            <Pill requirement={requirement} />
+            <RequirementStatus requirement={requirement} />
           </td>
           <td className={styles.when}>
             {requirement.statusAt
@@ -163,12 +217,15 @@ export function PracticeReport({
     <article className={styles.report}>
       <header className={styles.head}>
         <div>
-          <p className={styles.eyebrow}>
-            Praksisrapport
-            {courseLabel ? ` · ${courseLabel}` : ""} · {plan.activityTitle}
-          </p>
           <h1>{plan.studentName ?? "Deltaker"}</h1>
           <dl className={styles.meta}>
+            <div>
+              <dt>Praksisrapport</dt>
+              <dd>
+                {courseLabel ? `${courseLabel}, ` : ""}
+                {plan.activityTitle.toLowerCase()}
+              </dd>
+            </div>
             {plan.supervisor ? (
               <div>
                 <dt>Veileder</dt>
@@ -212,50 +269,35 @@ export function PracticeReport({
       >
         <div className={styles.statusText}>
           <h2 id="status-tittel">{overall.title}</h2>
-          {summary.missing.length > 0 ? (
-            <p>
-              Før praksisen kan godkjennes mangler: {summary.missing.join(", ")}
-              .
-            </p>
-          ) : (
-            <p>
-              Timene er ført og alle krav er godkjent. Hele praksisen kan
-              godkjennes.
-            </p>
-          )}
+          <p>{overall.lead}</p>
         </div>
-        <dl className={styles.figures}>
-          <div>
-            <dt>Timer totalt</dt>
-            <dd>
-              <strong>{formatHours(total)}</strong> av{" "}
-              {formatHours(plan.requiredMinutes)}
-            </dd>
-          </div>
+        <ul
+          aria-label="Vilkår for å godkjenne hele praksisen"
+          className={styles.conditions}
+        >
+          <Criterion
+            label="Timer totalt"
+            met={total >= plan.requiredMinutes}
+            value={`${formatHours(total)} av ${formatHours(plan.requiredMinutes)} t`}
+          />
           {minimum?.minMinutes ? (
-            <div>
-              <dt>{minimum.title}, minimum</dt>
-              <dd>
-                <strong>{formatHours(summary.minimumCounted)}</strong> av{" "}
-                {formatHours(minimum.minMinutes)}
-              </dd>
-            </div>
+            <Criterion
+              label={`${minimum.title}, minimum`}
+              met={summary.minimumCounted >= minimum.minMinutes}
+              value={`${formatHours(summary.minimumCounted)} av ${formatHours(minimum.minMinutes)} t`}
+            />
           ) : null}
-          <div>
-            <dt>Obligatoriske</dt>
-            <dd>
-              <strong>{summary.mandatoryApproved}</strong> av{" "}
-              {summary.mandatoryCount} godkjent
-            </dd>
-          </div>
-          <div>
-            <dt>Valgfrie</dt>
-            <dd>
-              <strong>{summary.electivesApproved}</strong> av{" "}
-              {summary.electivesRequired} godkjent
-            </dd>
-          </div>
-        </dl>
+          <Criterion
+            label="Obligatoriske krav godkjent"
+            met={summary.mandatoryApproved >= summary.mandatoryCount}
+            value={`${summary.mandatoryApproved} av ${summary.mandatoryCount}`}
+          />
+          <Criterion
+            label="Valgfrie krav godkjent"
+            met={summary.electivesApproved >= summary.electivesRequired}
+            value={`${summary.electivesApproved} av ${summary.electivesRequired}`}
+          />
+        </ul>
         <div className={styles.barWrap}>
           <div
             aria-label={`${formatHours(total)} av ${formatHours(plan.requiredMinutes)} timer ført`}
@@ -301,13 +343,13 @@ export function PracticeReport({
 
       <section aria-labelledby="krav-tittel" className={styles.block}>
         <h2 id="krav-tittel">Arbeidskrav</h2>
-        <table className={styles.table}>
+        <table className={`${styles.table} ${styles.requirementsTable}`}>
           <thead>
             <tr>
               <th scope="col">Krav</th>
               <th scope="col">Ført</th>
               <th scope="col">Status</th>
-              <th scope="col">Sist endret</th>
+              <th scope="col">Vedtak eller innsending</th>
             </tr>
           </thead>
           <tbody>
