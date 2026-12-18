@@ -38,7 +38,11 @@
   padding: var(--nivaa-space-default);
   border: 0.75rem solid var(--nivaa-diploma-frame);
   border-radius: 0.35rem;
-  background: var(--nivaa-diploma-gold);
+  /* Gull står bare på skifer: rammen er skifer hele veien, gullet er en
+     strek rundt selve diplomet. */
+  background: var(--nivaa-diploma-frame);
+  color: var(--nivaa-on-sidebar);
+  --nivaa-focus: var(--nivaa-on-sidebar);
   box-shadow: var(--nivaa-shadow-diploma);
 }
 
@@ -47,9 +51,12 @@
   min-height: 18rem;
   align-content: center;
   justify-items: center;
+  position: relative;
   padding: 2.25rem;
   border: 1px solid var(--nivaa-primary);
   background: var(--nivaa-canvas);
+  outline: 2px solid var(--nivaa-diploma-gold);
+  outline-offset: 0.375rem;
   color: var(--nivaa-on-surface);
   text-align: center;
 }
@@ -75,6 +82,22 @@
 
 .diploma > span:last-child {
   font-weight: 700;
+}
+
+/* Seglet: skjoldrødt med gullring, festet over øvre kant som et lakksegl.
+   Oppe til høyre er det ingen tekst eller knapper det kan dekke. */
+.diploma::after {
+  position: absolute;
+  top: -1.5rem;
+  right: 1.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--nivaa-brand-red);
+  box-shadow:
+    0 0 0 3px var(--nivaa-diploma-gold),
+    0 2px 6px rgba(36, 35, 34, 0.25);
+  content: "";
 }
 
 .wordmark {
@@ -107,7 +130,7 @@
 
 .details small,
 .number {
-  color: color-mix(in srgb, var(--nivaa-on-surface) 80%, transparent);
+  color: var(--nivaa-on-sidebar-muted);
 }
 
 .number {

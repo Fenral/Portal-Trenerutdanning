@@ -110,9 +110,18 @@
   --nivaa-shadow-menu: 0 16px 40px rgba(36, 35, 34, 0.08);
   --nivaa-content-max: 80rem;
   --nivaa-sidebar-width: 15rem;
-  /* Diplom: eneste flate der gull er hjemlet (se DESIGN.md · diploma-card). */
+  /* Skjoldfargene fra NGF-logoen (målt i public/ngf-skjold.png). Bare i
+     rammen rundt arbeidet, aldri som knapp, lenke, status eller flate:
+     - brand-red: skjoldlinjen øverst i skallet og seglet på diplomet.
+       1.03:1 mot --nivaa-error, så de to skal aldri stå i samme flate.
+     - brand-gold: gullrammen. 4.05:1 mot skifer, men bare 2.67:1 mot hvit,
+       så gull står alltid på skifer (sidemeny, diplomramme). */
+  --nivaa-brand-red: #c40044;
+  --nivaa-brand-gold: #b59e5c;
+  --nivaa-brand-line: 3px;
+  /* Diplom: skiferramme med gullstrek og rødt segl (se DESIGN.md · diploma). */
   --nivaa-diploma-frame: #333f48;
-  --nivaa-diploma-gold: #d3b57c;
+  --nivaa-diploma-gold: var(--nivaa-brand-gold);
   --nivaa-shadow-diploma:
     0 1.25rem 2.5rem rgba(36, 35, 34, 0.14),
     inset 0 0 0 1px rgba(255, 255, 255, 0.38);

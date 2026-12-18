@@ -73,7 +73,9 @@ Nivå er et arbeidsverktøy for studenter, kurslærere og særforbund som samler
 | `flag-milestone` | `#C4512A` | `oklch(57.9% 0.157 38)` | uendret verdi, nytt token |
 | `flag-completion` | `#6B4FA3` | `oklch(49.7% 0.131 297)` | uendret verdi, nytt token |
 | `diploma-frame` | `#333F48` | `oklch(36.1% 0.022 241)` | skifer |
-| `diploma-gold` | `#D3B57C` | `oklch(78.6% 0.082 83)` | uendret |
+| `brand-red` | `#C40044` | `oklch(52.2% 0.209 14)` | skjoldrødt, NGF-logoen |
+| `brand-gold` | `#B59E5C` | `oklch(70.5% 0.090 91)` | gullrammen, NGF-logoen |
+| `diploma-gold` | `#B59E5C` | `oklch(70.5% 0.090 91)` | peker på `brand-gold` |
 
 Kontrastløft 15.12.2026 (retning «skoggrønn meny»): mørkere tekst, synlige kanter (`border` 1,9:1 mot `surface`), tydelig forskjell mellom `canvas` og `surface`, og en mørk sidemeny (`sidebar`) som rammer inn arbeidsområdet. Kanter bærer strukturen; skygger er bare en svak forankring. `level-1` til `level-3` er faste nivåmerker for Trener 1, 2 og 3 og brukes alltid sammen med tekst.
 
@@ -83,7 +85,12 @@ Palett E 17.12.2026 (retning «golfforbundet.no»): skoggrønt er byttet ut med 
 
 **Himmelblå er flate, aldri tekst.** `accent` har 1,7:1 mot hvit og 1,2:1 mot `primary-soft`. Den brukes derfor bare som fylt flate med `on-accent` tekst, og hovedknappen får alltid 1,5 px kant i `primary` så den også skilles fra isblå flater.
 
-**Skjoldfargene brukes ikke.** Marine, rød og gull fra den fargede NGF-logoen finnes ikke i profilfargene og har ingen rolle i grensesnittet. Gull er fortsatt bare hjemlet på diplomet.
+**Skjoldfargene står i rammen, aldri i arbeidet** (vedtatt 18.12.2026). Rødt og gull er målt i `public/ngf-skjold.png` og brukes bare her:
+
+- `brand-red`: logoen, skjoldlinjen øverst i skallet (3 px, `brand-line`) og på forsiden (4 px), og seglet på diplomet.
+- `brand-gold`: 1 px strek under logoen i sidemenyen, og strek og seglring på diplomet.
+
+Rødt er aldri knapp, lenke, fokusring, valgt menypunkt, status, flagg, nivå eller graf, og står aldri i samme flate som `error` (1,03:1 mellom dem, så de skilles på plass, ikke farge). Rødt har bare 1,8:1 mot skifer og legges derfor ikke som markør i sidemenyen. Gull har 4,1:1 mot skifer, men 2,7:1 mot hvit, så gull står alltid på skifer. Marine fra skjoldet brukes ikke.
 
 **Flagg og nivå deler fargefamilier.** `flag-practice` er grønn som `level-1` og `flag-milestone` oransje som `level-3`. De skilles på form: kategori er alltid et flagg, nivå er alltid et merke med tekst. `level-1` til `level-3` er uendret fordi de deles med pensumsiden.
 
@@ -201,6 +208,12 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 - Hvert punkt er en lenke: frist går til aktiviteten, samling til
   samlingsraden lenger ned på siden. Overflyt ruller horisontalt med
   bevart fokusring.
+
+### `diploma`
+
+- Diplomsiden: skiferramme (`diploma-frame`) hele veien, 2 px `diploma-gold`-strek rundt selve diplomet og rødt segl med gullring nede til høyre.
+- Tekst i rammen er `on-sidebar` og `on-sidebar-muted` på skifer; fokusringen er `on-sidebar`.
+- Gullet er aldri en flate med tekst på.
 
 ### `diploma-card`
 
