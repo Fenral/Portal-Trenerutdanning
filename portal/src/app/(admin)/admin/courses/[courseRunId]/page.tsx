@@ -178,6 +178,11 @@ export default async function AdminCourseDetailPage({
           <p className={styles.eyebrow}>Kull {course.data.start_year}</p>
           <h1>{course.data.title}</h1>
           <p>Progresjon, oppmøte og manuelt kontrollert universitetskrav.</p>
+          <p>
+            <Link href={`/admin/courses/${courseRunId}/tavle`}>
+              Tavle for kurset
+            </Link>
+          </p>
         </div>
         <strong>
           {countLabel(
