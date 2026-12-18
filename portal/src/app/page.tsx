@@ -13,17 +13,18 @@ export const metadata = {
 
 /**
  * Forsiden har bare fire valg: utforsk portalen, eller gå inn som én av de
- * tre rollene. «Utforsk portalen» er snarveien inn i læringsløpet og står
- * først og fremhevet.
+ * tre rollene. «Utforsk portalen» går inn som demostudenten Henrik, som er
+ * tatt opp på Trener 1, 2 og 3, slik at alle nivåene kan vises fra
+ * kursvalget i menyen. Den står først og fremhevet.
  */
 const choices = [
   {
     title: "Utforsk portalen",
-    persona: "Læringsløpet · Trener 3",
+    persona: "Henrik Aas · Trener 1, 2 og 3",
     description:
-      "Gå rett inn i læringsløpet og se hvordan portalen henger sammen.",
+      "Se læringsløpet på alle tre nivåene. Bytt mellom Trener 1, 2 og 3 øverst i menyen.",
     cta: "Utforsk portalen",
-    href: "/test-login?as=student-selma",
+    href: "/test-login?as=student-t2",
     featured: true,
     icon: (
       <>

@@ -4,7 +4,7 @@ import { sessionDateLabel } from "@/features/learning/course-timeline";
 /** Kontaktveien i tomtilstanden. Endres ett sted. */
 export const COURSE_SUPPORT_EMAIL = "kurs@golfforbundet.no";
 
-/** «Mine kurs» er alltid nåbar fra menyen og omdirigerer aldri videre. */
+/** «Mine kurs» omdirigerer aldri videre; nås fra tomtilstanden og kurssidene. */
 export const MY_COURSES_PATH = "/student/courses";
 
 /** Diplomveggen eier signering og nedlasting; kursvelgeren lenker dit. */
@@ -327,12 +327,22 @@ export function buildMyCourses(
 }
 
 /**
- * Hvor studenten skal etter innlogging. Nøyaktig ett aktivt kurs beholder
- * dagens atferd (hjem viser kurset); ellers vises kursvelgeren.
+ * Hvor studenten skal etter innlogging når ingen kurs er valgt i URL-en.
+ * Nøyaktig ett aktivt kurs: Hjem viser det direkte (null). Flere: Hjem for
+ * standardkurset, og byttet gjøres i kursvalget øverst i menyen (Sivert
+ * 18.12.2026: ingen «Mine kurs»-side imellom). Ingen: «Mine kurs», som
+ * forklarer tomtilstanden.
  *
- * Returnerer ALDRI «/student» — det er siden som kaller funksjonen, og
- * kursvelgeren omdirigerer ikke videre. Dermed kan paret ikke danne en løkke.
+ * Returnerer ALDRI «/student» uten kurs — målet har enten ?kurs= eller er
+ * «Mine kurs», som ikke omdirigerer videre. Dermed kan det ikke bli løkke.
  */
-export function studentHomeRedirect(activeCourseCount: number): string | null {
-  return activeCourseCount === 1 ? null : MY_COURSES_PATH;
+export function studentHomeRedirect(
+  activeCourseCount: number,
+  defaultCourseRunId: string | null,
+): string | null {
+  if (activeCourseCount === 1) return null;
+  if (activeCourseCount > 1 && defaultCourseRunId) {
+    return withCourseScope("/student", defaultCourseRunId);
+  }
+  return MY_COURSES_PATH;
 }

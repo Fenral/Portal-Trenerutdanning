@@ -196,6 +196,10 @@ export function StudentShell({
   const activeCourse =
     courses.find((course) => course.id === scopeId) ?? courses[0] ?? null;
   const courseRunId = activeCourse?.id ?? null;
+  // Velgeren lister kursene i nivårekkefølge: Trener 1, Trener 2, Trener 3.
+  const sortedCourses = courses
+    .slice()
+    .sort((left, right) => left.title.localeCompare(right.title, "nb-NO"));
   const courseTitle = activeCourse?.title ?? "Ingen aktive kurs";
 
   const navigation: readonly NavigationItem[] = [
@@ -285,38 +289,29 @@ export function StudentShell({
 
         {demoMode ? <DemoRoleSwitcher currentRole="student" /> : null}
 
-        {/* Kursvalget ligger et nivå over menyen (Sivert 17.12.2026): først
-            velges kurset, så gjelder Hjem og resten av menyen det kurset. */}
-        <nav aria-label="Kursvalg" className={styles.navigation}>
-          <Link
-            aria-current={pathname === MY_COURSES_PATH ? "page" : undefined}
-            className={styles.navigationItem}
-            data-active={pathname === MY_COURSES_PATH || undefined}
-            href={MY_COURSES_PATH}
-          >
-            <Icon name="courses" />
-            <span>Mine kurs</span>
-          </Link>
-        </nav>
-
+        {/* Kursvalget ligger øverst i menyen (Sivert 18.12.2026): Trener 1,
+            2 og 3 står synlig som egne valg, uten en egen «Mine kurs»-side
+            imellom. Hjem og resten av menyen gjelder kurset som er valgt. */}
         {activeCourse && courses.length > 1 ? (
-          <details className={styles.activeCourse}>
-            <summary>
-              <small>Aktivt kurs · bytt</small>
-              <strong>{activeCourse.title}</strong>
-            </summary>
-            <ul className={styles.courseSwitch}>
-              {courses
-                .filter((course) => course.id !== activeCourse.id)
-                .map((course) => (
+          <nav aria-label="Kursvalg" className={styles.courseChooser}>
+            <small>Kurs</small>
+            <ul>
+              {sortedCourses.map((course) => {
+                const isActive = course.id === activeCourse.id;
+                return (
                   <li key={course.id}>
-                    <Link href={switchCourseHref(pathname, course.id)}>
+                    <Link
+                      aria-current={isActive ? "true" : undefined}
+                      data-active={isActive || undefined}
+                      href={switchCourseHref(pathname, course.id)}
+                    >
                       {course.title}
                     </Link>
                   </li>
-                ))}
+                );
+              })}
             </ul>
-          </details>
+          </nav>
         ) : activeCourse ? (
           <div className={styles.activeCourse}>
             <small>Aktivt kurs</small>

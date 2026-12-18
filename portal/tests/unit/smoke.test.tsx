@@ -18,7 +18,7 @@ describe("portal landing page", () => {
     expect(screen.getByText("Demo · fiktive data")).toBeVisible();
     expect(
       screen.getByRole("link", { name: /Utforsk portalen/ }),
-    ).toHaveAttribute("href", "/test-login?as=student-selma");
+    ).toHaveAttribute("href", "/test-login?as=student-t2");
     expect(
       screen.getByRole("link", { name: /Start som student/ }),
     ).toHaveAttribute("href", "/test-login?as=student-selma");

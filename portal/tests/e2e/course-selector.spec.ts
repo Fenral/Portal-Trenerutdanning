@@ -2,7 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Kursvelgeren «Mine kurs» (B1–B6). Demodata: Marius Kvale har to aktive kurs,
+ * Kursvalget (B0) og siden «Mine kurs» (B1–B6). Studenter med flere kurs
+ * lander på Hjem for standardkurset og bytter i kursvalget øverst i menyen;
+ * «Mine kurs» står ikke lenger i menyen, men siden finnes fortsatt for
+ * tomtilstand og fullførte kurs. Demodata: Marius Kvale har to aktive kurs,
  * Nora Nordmann har ett, Petter Uten Kurs har ingen, Kari Ferdig har et
  * fullført med diplom, og Tove Tokurs er lærer på to gjennomføringer.
  */
@@ -16,12 +19,44 @@ async function expectNoSeriousAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-test("B1: student med to aktive kurs møter velgeren og «Fortsett» lander i riktig kurs", async ({
+test("B0: student med to aktive kurs lander på Hjem og bytter kurs i menyen", async ({
   page,
 }) => {
   await page.goto("/test-login?as=student-marius");
 
-  // B2-invarianten fra motsatt kant: mer enn ett kurs ⇒ velgeren, ingen løkke.
+  // Mer enn ett kurs ⇒ Hjem for standardkurset, med kurset i URL-en.
+  await expect
+    .poll(() => new URL(page.url()).pathname + new URL(page.url()).search, {
+      timeout: 30_000,
+    })
+    .toMatch(/^\/student\?kurs=[0-9a-f-]+$/);
+  const firstUrl = page.url();
+
+  const chooser = page.getByRole("navigation", { name: "Kursvalg" });
+  await expect(
+    chooser.getByRole("link", { name: "Trener 1 · Fana GK" }),
+  ).toBeVisible();
+  await expect(
+    chooser.getByRole("link", { name: "Trener 2 · 2027" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Mine kurs" })).toHaveCount(0);
+
+  const other = chooser.locator("a:not([aria-current])").first();
+  const otherHref = await other.getAttribute("href");
+  expect(otherHref).toMatch(/^\/student\?kurs=[0-9a-f-]+$/);
+  await other.click();
+  await expect.poll(() => page.url(), { timeout: 30_000 }).not.toBe(firstUrl);
+  await expect(chooser.locator('a[aria-current="true"]')).toHaveAttribute(
+    "href",
+    otherHref!,
+  );
+});
+
+test("B1: «Mine kurs» viser begge kursene og «Fortsett» lander i riktig kurs", async ({
+  page,
+}) => {
+  await page.goto("/test-login?as=student-marius");
+  await page.goto("/student/courses");
   await expect(page).toHaveURL(/\/student\/courses$/);
   // Overskriften navngir siden (WCAG 2.4.6); hilsenen står i ingressen.
   await expect(
@@ -66,19 +101,19 @@ test("B1: student med to aktive kurs møter velgeren og «Fortsett» lander i ri
     )
     .toBe(secondHref);
 
-  // Skallet er sti-avledet: sidefeltets kurskontekst må navngi kurset vi
-  // faktisk landet i, ikke «nyeste kull i basen».
-  // Kursbytteren lister de andre kursene som lenker; det aktive står i
-  // overskriften (summary).
-  const activeCourse = page.locator("aside").first().locator("summary");
-  await expect(activeCourse).toContainText(secondCourse);
-  await expect(activeCourse).not.toContainText(firstCourse);
+  // Skallet er sti-avledet: kursvalget må markere kurset vi faktisk landet
+  // i, ikke «nyeste kull i basen».
+  const activeCourse = page
+    .getByRole("navigation", { name: "Kursvalg" })
+    .locator('a[aria-current="true"]');
+  await expect(activeCourse).toHaveText(secondCourse);
 });
 
 test("B1b: kursvalget følger med til innleveringer, praksis og studieløpet", async ({
   page,
 }) => {
   await page.goto("/test-login?as=student-marius");
+  await page.goto("/student/courses");
   await expect(page).toHaveURL(/\/student\/courses$/);
 
   const firstCourse = "Trener 1 · Fana GK";
@@ -115,18 +150,18 @@ test("B1b: kursvalget følger med til innleveringer, praksis og studieløpet", a
   await expect(sidebar.getByText(firstCourse).first()).toBeVisible();
 });
 
-test("B2: student med ett aktivt kurs går rett inn og finner «Mine kurs» i menyen", async ({
+test("B2: student med ett aktivt kurs går rett inn, uten kursvalg i menyen", async ({
   page,
 }) => {
   await page.goto("/test-login?as=student");
 
   await expect(page).toHaveURL(/\/student$/);
   await expect(page.getByRole("heading", { name: "Haster" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Kursvalg" })).toHaveCount(
+    0,
+  );
 
-  await page
-    .getByRole("navigation")
-    .getByRole("link", { name: "Mine kurs" })
-    .click();
+  await page.goto("/student/courses");
   await expect(page).toHaveURL(/\/student\/courses$/);
   await expect(page.getByText(/^Hei, Nora\./)).toBeVisible();
   await expect(
@@ -198,6 +233,7 @@ test("B6: kursvelgeren består axe og har ingen sidescroll på 390 px", async ({
   page,
 }) => {
   await page.goto("/test-login?as=student-marius");
+  await page.goto("/student/courses");
   await expect(page).toHaveURL(/\/student\/courses$/);
   await expectNoSeriousAxeViolations(page);
 
