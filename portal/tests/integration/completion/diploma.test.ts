@@ -468,7 +468,7 @@ describe.sequential("course completion and diploma", () => {
       .list(`${courseRunId}/${certificate.id}`);
     assertNoError(files.error);
     expect(files.data?.map((file) => file.name)).toEqual([
-      "diplom-ngf-official-v1.pdf",
+      "diplom-ngf-official-v2.pdf",
     ]);
 
     const ownSignedUrl = await studentClient.storage
