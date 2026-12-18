@@ -88,14 +88,14 @@ export default async function StudentPage({ searchParams }: PageProps) {
   const identity = await loadStudentIdentity(client);
   if (!identity.profileId) redirect(MY_COURSES_PATH);
 
-  // Kursvalget ligger et nivå over Hjem (Sivert 17.12.2026): Hjem viser
-  // kurset i ?kurs=. Uten valgt kurs vises kurset direkte når det bare er
-  // ett; ellers velger studenten først i «Mine kurs». Kursvelgeren
-  // omdirigerer aldri tilbake hit, så løkke er utelukket.
+  // Hjem viser kurset i ?kurs=. Uten valgt kurs vises kurset direkte når det
+  // bare er ett; med flere åpnes standardkurset (først i identitetens
+  // rekkefølge), og studenten bytter i kursvalget øverst i menyen.
   const scopedCourseId = query[COURSE_SCOPE_PARAM];
   if (!scopedCourseId) {
     const target = studentHomeRedirect(
       await countActiveEnrollments(client, identity.profileId),
+      identity.courses[0]?.id ?? null,
     );
     if (target) redirect(target);
   }

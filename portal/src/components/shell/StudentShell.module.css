@@ -95,48 +95,54 @@
   white-space: nowrap;
 }
 
-details.activeCourse summary {
+/* Kursvalget: alle kursene står synlige, det valgte er markert. */
+.courseChooser {
   display: grid;
+  margin-top: var(--nivaa-space-default);
+  gap: var(--nivaa-space-tight);
+}
+
+.courseChooser small {
+  padding: 0 var(--nivaa-space-compact);
+  color: var(--nivaa-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.courseChooser ul {
+  display: grid;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface-subtle);
   gap: 0.125rem;
-  cursor: pointer;
   list-style: none;
 }
 
-details.activeCourse summary::-webkit-details-marker {
-  display: none;
-}
-
-details.activeCourse summary small::after {
-  content: " ▾";
-}
-
-details.activeCourse[open] summary small::after {
-  content: " ▴";
-}
-
-.courseSwitch {
-  display: grid;
-  margin: var(--nivaa-space-compact) 0 0;
-  padding: var(--nivaa-space-compact) 0 0;
-  border-top: 1px solid var(--nivaa-border);
-  gap: var(--nivaa-space-micro);
-  list-style: none;
-}
-
-.courseSwitch a {
+.courseChooser a {
   display: block;
   overflow: hidden;
-  padding: 0.25rem 0;
-  color: inherit;
+  padding: 0.5rem var(--nivaa-space-compact);
+  border-radius: var(--nivaa-radius-control);
+  color: var(--nivaa-text-subtle);
   font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.courseSwitch a:hover,
-.courseSwitch a:focus-visible {
-  color: var(--nivaa-primary);
-  text-decoration: underline;
+.courseChooser a:hover {
+  background: var(--nivaa-surface);
+}
+
+.courseChooser a[data-active] {
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+  font-weight: 700;
 }
 
 .navigation {

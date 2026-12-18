@@ -47,22 +47,26 @@ const t2Run = {
 
 describe("studentHomeRedirect", () => {
   it("lar studenten med nøyaktig ett aktivt kurs bli stående på hjem", () => {
-    expect(studentHomeRedirect(1)).toBeNull();
+    expect(studentHomeRedirect(1, "run-1")).toBeNull();
   });
 
-  it("sender studenten med flere aktive kurs til kursvelgeren", () => {
-    expect(studentHomeRedirect(2)).toBe(MY_COURSES_PATH);
+  it("åpner Hjem for standardkurset når studenten har flere aktive kurs", () => {
+    expect(studentHomeRedirect(3, "run-1")).toBe("/student?kurs=run-1");
   });
 
-  it("sender studenten uten kurs til kursvelgeren, ikke til en blank side", () => {
-    expect(studentHomeRedirect(0)).toBe(MY_COURSES_PATH);
+  it("sender studenten uten kurs til «Mine kurs», ikke til en blank side", () => {
+    expect(studentHomeRedirect(0, null)).toBe(MY_COURSES_PATH);
   });
 
-  it("peker aldri tilbake på /student, så paret ikke kan gi omdirigeringsløkke", () => {
+  it("peker aldri på /student uten kurs, så det ikke kan bli omdirigeringsløkke", () => {
     for (let count = 0; count <= 8; count += 1) {
-      const target = studentHomeRedirect(count);
-      expect(target === null || target === MY_COURSES_PATH).toBe(true);
-      expect(target).not.toBe("/student");
+      for (const id of ["run-1", null]) {
+        const target = studentHomeRedirect(count, id);
+        expect(target).not.toBe("/student");
+        if (target !== null && target !== MY_COURSES_PATH) {
+          expect(target).toMatch(/^\/student\?kurs=/);
+        }
+      }
     }
   });
 });

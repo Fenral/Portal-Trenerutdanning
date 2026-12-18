@@ -47,7 +47,7 @@ describe("switchCourseHref", () => {
 });
 
 describe("kursbytteren i sidefeltet", () => {
-  it("lister de andre kursene når studenten har flere", () => {
+  it("lister alle kursene, med det valgte markert, når studenten har flere", () => {
     pathname = "/student/practice";
     search = "kurs=t2";
     render(
@@ -55,7 +55,15 @@ describe("kursbytteren i sidefeltet", () => {
         <p>innhold</p>
       </StudentShell>,
     );
-    expect(screen.getByText("Aktivt kurs · bytt")).toBeTruthy();
+    const chooser = screen.getByRole("navigation", { name: "Kursvalg" });
+    expect(chooser).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Trener 2 · 2026" })
+        .getAttribute("aria-current"),
+    ).toBe("true");
+    // Ingen egen «Mine kurs»-lenke: kursene står rett i menyen.
+    expect(screen.queryByRole("link", { name: "Mine kurs" })).toBeNull();
     expect(
       screen
         .getByRole("link", { name: "Trener 1 · Fana GK" })
@@ -74,7 +82,7 @@ describe("kursbytteren i sidefeltet", () => {
         <p>innhold</p>
       </StudentShell>,
     );
-    expect(screen.queryByText("Aktivt kurs · bytt")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Kursvalg" })).toBeNull();
     expect(screen.getByText("Aktivt kurs")).toBeTruthy();
   });
 });

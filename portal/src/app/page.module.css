@@ -58,95 +58,39 @@
   padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 3.5rem) 0;
 }
 
-/* ── Hero ───────────────────────────────────────────────────────────────── */
-.hero {
-  display: grid;
-  align-items: center;
-  gap: clamp(2rem, 5vw, 4rem);
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, 32rem);
-}
-
-.hero h1 {
-  margin: var(--nivaa-space-compact) 0 var(--nivaa-space-default);
-  font-size: clamp(2.25rem, 4.6vw, 3rem);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 1.05;
-}
-
-.lede {
-  max-width: 46ch;
-  margin: 0;
-  color: var(--nivaa-text-subtle);
-  font-size: var(--nivaa-font-size-body-lg);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  margin-top: var(--nivaa-space-spacious);
-  gap: var(--nivaa-space-compact);
-}
-
-.heroMeta {
-  display: flex;
-  flex-wrap: wrap;
-  margin: var(--nivaa-space-comfortable) 0 0;
-  padding: 0;
-  gap: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-  list-style: none;
-}
-
-.heroMeta strong {
-  color: var(--nivaa-on-surface);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-
-/* ── Rollevalg ──────────────────────────────────────────────────────────── */
-.roles {
-  padding-top: clamp(3rem, 7vw, 5rem);
+/* ── Fire valg ──────────────────────────────────────────────────────────── */
+.choices {
+  padding-top: clamp(0.5rem, 3vw, 2rem);
 }
 
 .sectionHead {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
   margin-bottom: var(--nivaa-space-comfortable);
   padding-bottom: var(--nivaa-space-comfortable);
   border-bottom: 1px solid var(--nivaa-border);
   gap: var(--nivaa-space-default);
 }
 
-.sectionHead h2 {
+.sectionHead h1 {
+  margin-top: var(--nivaa-space-tight);
   font-size: var(--nivaa-font-size-h2);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.16;
 }
 
-.sectionHead p {
-  max-width: 42ch;
-  margin: 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.roleGrid {
+.choiceGrid {
   display: grid;
   margin: 0;
   padding: 0;
   gap: var(--nivaa-space-comfortable);
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   list-style: none;
 }
 
 /* Kortet er ikke lenger selve lenken: bare handlingen er lenke, og ::after
    strekker treffflaten over kortet. Da slipper skjermleseren å lese hele
    avsnittet om igjen ved hvert tabstopp. */
-.roleCard {
+.choiceCard {
   position: relative;
   display: grid;
   height: 100%;
@@ -164,34 +108,51 @@
 }
 
 /* Fokusringen flyttes fra lenketeksten ut til hele kortet. */
-.roleCard:has(a:focus-visible) {
+.choiceCard:has(a:focus-visible) {
   outline: 3px solid var(--nivaa-focus);
   outline-offset: 3px;
 }
 
-.roleCard a:focus-visible {
+.choiceCard a:focus-visible {
   outline: none;
 }
 
-.roleCard:hover {
+.choiceCard:hover {
   border-color: var(--nivaa-border-strong);
   box-shadow: var(--nivaa-shadow-lift);
   transform: translateY(-1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .roleCard {
+  .choiceCard {
     transition:
       box-shadow var(--nivaa-transition-medium),
       border-color var(--nivaa-transition-medium);
   }
 
-  .roleCard:hover {
+  .choiceCard:hover {
     transform: none;
   }
 }
 
-.roleIcon {
+/* «Utforsk portalen» er hovedinngangen og får fylt ikon og sterkere kant. */
+.choiceCardFeatured {
+  border-color: var(--nivaa-primary);
+  box-shadow:
+    inset 0 0 0 1px var(--nivaa-primary),
+    var(--nivaa-shadow-card);
+}
+
+.choiceCardFeatured:hover {
+  border-color: var(--nivaa-primary);
+}
+
+.choiceCardFeatured .choiceIcon {
+  background: var(--nivaa-primary);
+  color: var(--nivaa-on-primary);
+}
+
+.choiceIcon {
   display: grid;
   width: 3rem;
   height: 3rem;
@@ -201,7 +162,7 @@
   color: var(--nivaa-on-primary-soft);
 }
 
-.roleIcon svg {
+.choiceIcon svg {
   width: 1.5rem;
   height: 1.5rem;
   fill: none;
@@ -211,27 +172,27 @@
   stroke-width: 1.65;
 }
 
-.roleCard h3 {
+.choiceCard h2 {
   font-size: var(--nivaa-font-size-h3);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.35;
 }
 
-.rolePersona {
+.choicePersona {
   margin: calc(var(--nivaa-space-compact) * -1) 0 0;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 400;
 }
 
-.roleCard p {
+.choiceCard p {
   margin: 0;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
 }
 
-.roleGo {
+.choiceGo {
   display: inline-flex;
   width: fit-content;
   align-items: center;
@@ -243,7 +204,7 @@
   text-decoration: none;
 }
 
-.roleGo::after {
+.choiceGo::after {
   position: absolute;
   border-radius: var(--nivaa-radius-surface);
   content: "";
@@ -262,27 +223,20 @@
   font-size: var(--nivaa-font-size-caption);
 }
 
-@media (max-width: 62rem) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 70rem) {
+  .choiceGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .roleGrid {
+@media (max-width: 40rem) {
+  .choiceGrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sectionHead {
-    align-items: start;
-    flex-direction: column;
   }
 }
 
 @media (max-width: 34rem) {
   .brandOwner {
     display: none;
-  }
-
-  .actions a {
-    width: 100%;
   }
 }
