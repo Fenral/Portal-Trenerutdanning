@@ -20,6 +20,7 @@ type IconName =
   | "home"
   | "courses"
   | "track"
+  | "plan"
   | "learning"
   | "sessions"
   | "practice"
@@ -30,6 +31,7 @@ type IconName =
 
 /** Sidene som viser ett kurs via ?kurs=; der bytter velgeren kurs på stedet. */
 const COURSE_SCOPED_SECTIONS = [
+  "/student/studieplan",
   "/student/studielop",
   "/student/sessions",
   "/student/practice",
@@ -89,6 +91,16 @@ function Icon({ name }: { name: IconName }) {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M12 3.5 3.5 7.75 12 12l8.5-4.25L12 3.5Z" />
         <path d="m3.5 12 8.5 4.25L20.5 12M3.5 16.25 12 20.5l8.5-4.25" />
+      </svg>
+    );
+  }
+
+  if (name === "plan") {
+    // Sjekkliste: kravene for å bli godkjent.
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <rect height="17" rx="1.5" width="14" x="5" y="4.5" />
+        <path d="M9 3v3h6V3M8.5 11.5l1.5 1.5 2.5-2.5M8.5 17l1.5 1.5 2.5-2.5M14.5 12h1.5M14.5 17.5h1.5" />
       </svg>
     );
   }
@@ -208,6 +220,12 @@ export function StudentShell({
       icon: "home",
       href: withCourseScope("/student", courseRunId),
       isCurrent: (path) => path === "/student",
+    },
+    {
+      label: "Studieplan",
+      icon: "plan",
+      href: withCourseScope("/student/studieplan", courseRunId),
+      isCurrent: (path) => path.startsWith("/student/studieplan"),
     },
     {
       label: "Studieløpet",
