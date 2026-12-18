@@ -150,6 +150,12 @@ export function TeacherShell({
     },
     { label: "Samlinger", icon: "sessions", href: "/teacher/sessions" },
     { label: "Praksis", icon: "practice", href: "/teacher/practice" },
+    {
+      label: "Eksamen",
+      icon: "submissions",
+      href: "/teacher/eksamen",
+      isCurrent: (path) => path.startsWith("/teacher/eksamen"),
+    },
     { label: "Deltakere", icon: "people", href: "/teacher/participants" },
     { label: "Oppmøte", icon: "attendance", href: "/teacher/attendance" },
     {

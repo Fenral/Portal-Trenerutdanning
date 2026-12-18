@@ -1,0 +1,183 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { StatusTone } from "@/components/ui/Status";
+import { studyPlanExam, studyPlanFor } from "@/features/studieplan/study-plans";
+
+/**
+ * Kurslærerens oversikt over eksamen og praksis for kullet: godkjent / ikke
+ * godkjent per deltaker (Sivert 18.12.2026). Eksamener med innlevering
+ * vurderes på innleveringen; eksamener uten (DAT) registreres her.
+ */
+
+type RawResult = Readonly<{
+  passed: boolean;
+  comment: string | null;
+  recordedAt: string;
+}>;
+
+type RawOverview = Readonly<{
+  exams: ReadonlyArray<{ id: string; title: string }>;
+  practice: { id: string; title: string } | null;
+  students: ReadonlyArray<{
+    enrollmentId: string;
+    name: string;
+    practice: { completed: boolean; status: string | null } | null;
+    exams: ReadonlyArray<{
+      activityId: string;
+      completed: boolean;
+      submissionId: string | null;
+      submissionStatus: string | null;
+      result: RawResult | null;
+    }>;
+  }>;
+}>;
+
+export type ExamCell = Readonly<{
+  activityId: string;
+  label: string;
+  tone: StatusTone;
+  /** Kurslæreren registrerer selv (ingen innlevering). */
+  registerHere: boolean;
+  passed: boolean;
+  /** Lenke til innleveringen som skal vurderes, når den finnes. */
+  reviewHref: string | null;
+  comment: string | null;
+}>;
+
+export type ExamOverviewRow = Readonly<{
+  enrollmentId: string;
+  name: string;
+  practice: Readonly<{
+    label: string;
+    tone: StatusTone;
+    href: string;
+  }> | null;
+  exams: readonly ExamCell[];
+}>;
+
+export type ExamOverview = Readonly<{
+  exams: ReadonlyArray<{ id: string; title: string; registerHere: boolean }>;
+  hasPractice: boolean;
+  rows: readonly ExamOverviewRow[];
+}>;
+
+function practiceCell(
+  practice: { completed: boolean; status: string | null } | null,
+): { label: string; tone: StatusTone } {
+  if (practice?.completed) return { label: "Godkjent", tone: "success" };
+  if (practice?.status === "submitted") {
+    return { label: "Til vurdering", tone: "info" };
+  }
+  if (practice?.status === "revision_required") {
+    return { label: "Ikke godkjent", tone: "error" };
+  }
+  return { label: "Ikke sendt inn", tone: "neutral" };
+}
+
+function examCell(
+  exam: RawOverview["students"][number]["exams"][number],
+  registerHere: boolean,
+): ExamCell {
+  const base = {
+    activityId: exam.activityId,
+    registerHere,
+    passed: exam.completed,
+    comment: exam.result?.comment ?? null,
+    reviewHref: exam.submissionId
+      ? `/teacher/assignments/${exam.submissionId}`
+      : null,
+  };
+  if (exam.completed) return { ...base, label: "Godkjent", tone: "success" };
+  if (exam.result && !exam.result.passed) {
+    return { ...base, label: "Ikke godkjent", tone: "error" };
+  }
+  if (exam.submissionStatus === "submitted") {
+    return { ...base, label: "Til vurdering", tone: "info" };
+  }
+  if (
+    exam.submissionStatus === "revision_required" ||
+    exam.submissionStatus === "graded"
+  ) {
+    return { ...base, label: "Ikke godkjent", tone: "error" };
+  }
+  return {
+    ...base,
+    label: registerHere ? "Ikke registrert" : "Ikke levert",
+    tone: "neutral",
+  };
+}
+
+export async function loadExamOverview(
+  client: SupabaseClient,
+  courseRunId: string,
+): Promise<ExamOverview> {
+  const [overviewResult, runResult] = await Promise.all([
+    client.rpc("get_course_exam_overview", {
+      target_course_run_id: courseRunId,
+    }),
+    client
+      .from("course_runs")
+      .select("course_templates(level)")
+      .eq("id", courseRunId)
+      .maybeSingle(),
+  ]);
+  if (overviewResult.error) {
+    throw new Error(
+      `EXAM_OVERVIEW_LOAD_FAILED:${overviewResult.error.message}`,
+    );
+  }
+  if (runResult.error) {
+    throw new Error(`EXAM_OVERVIEW_LOAD_FAILED:${runResult.error.message}`);
+  }
+  const raw = overviewResult.data as RawOverview;
+  const template = (
+    runResult.data as {
+      course_templates: { level: number } | { level: number }[] | null;
+    } | null
+  )?.course_templates;
+  const level = Array.isArray(template) ? template[0]?.level : template?.level;
+  const plan = studyPlanFor(level);
+  const exams = raw.exams.map((exam) => ({
+    ...exam,
+    registerHere: studyPlanExam(plan, exam.title)?.registeredByTeacher ?? false,
+  }));
+  const registerHere = new Map(
+    exams.map((exam) => [exam.id, exam.registerHere]),
+  );
+
+  return {
+    exams,
+    hasPractice: raw.practice !== null,
+    rows: raw.students.map((student) => ({
+      enrollmentId: student.enrollmentId,
+      name: student.name,
+      practice: raw.practice
+        ? {
+            ...practiceCell(student.practice),
+            href: `/teacher/practice/krav/${student.enrollmentId}/${raw.practice.id}`,
+          }
+        : null,
+      exams: student.exams.map((exam) =>
+        examCell(exam, registerHere.get(exam.activityId) ?? false),
+      ),
+    })),
+  };
+}
+
+export async function recordExamResult(
+  client: SupabaseClient,
+  input: Readonly<{
+    enrollmentId: string;
+    activityId: string;
+    passed: boolean;
+    comment: string;
+  }>,
+): Promise<void> {
+  const { error } = await client.rpc("record_exam_result", {
+    target_enrollment_id: input.enrollmentId,
+    target_activity_id: input.activityId,
+    target_passed: input.passed,
+    target_comment: input.comment || null,
+  });
+  if (error) throw new Error(`EXAM_RESULT_FAILED:${error.message}`);
+}

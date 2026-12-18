@@ -291,6 +291,7 @@ export async function loadStudentLearningPath(
     bindingsResult,
     assignmentSubmissionsResult,
     practiceSubmissionsResult,
+    examResultsResult,
   ] = await Promise.all([
     client
       .from("modules")
@@ -334,6 +335,13 @@ export async function loadStudentLearningPath(
       .from("practice_submissions")
       .select("activity_id,status,version_number")
       .eq("enrollment_id", enrollment.id),
+    // Eksamener uten innlevering (DAT): kurslæreren registrerer resultatet.
+    client
+      .from("exam_results")
+      .select("activity_id,passed")
+      .eq("enrollment_id", enrollment.id)
+      .order("recorded_at", { ascending: false })
+      .order("id", { ascending: false }),
   ]);
 
   for (const result of [
@@ -345,8 +353,20 @@ export async function loadStudentLearningPath(
     bindingsResult,
     assignmentSubmissionsResult,
     practiceSubmissionsResult,
+    examResultsResult,
   ]) {
     assertNoQueryError(result.error);
+  }
+  // Siste registrering per eksamen; «ikke godkjent» leses som stryk.
+  const failedExamIds = new Set<string>();
+  const seenExamIds = new Set<string>();
+  for (const row of (examResultsResult.data ?? []) as ReadonlyArray<{
+    activity_id: string;
+    passed: boolean;
+  }>) {
+    if (seenExamIds.has(row.activity_id)) continue;
+    seenExamIds.add(row.activity_id);
+    if (!row.passed) failedExamIds.add(row.activity_id);
   }
 
   // Bare nyeste versjon teller: en eldre «må utbedres» skal ikke overskrive en
@@ -487,7 +507,9 @@ export async function loadStudentLearningPath(
         required: activity.required,
         completed: completedIds.has(activity.id),
         access: getActivityAccess(activity.id, completedIds, prerequisites),
-        submissionState: submissionStatusByActivity.get(activity.id) ?? null,
+        submissionState:
+          submissionStatusByActivity.get(activity.id) ??
+          (failedExamIds.has(activity.id) ? "graded" : null),
         sortOrder: activity.sort_order,
         practiceRequirements: practiceTicks.get(activity.id),
         practiceElectives: practiceElectives.get(activity.id),
