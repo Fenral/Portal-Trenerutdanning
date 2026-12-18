@@ -42,7 +42,8 @@ $demo = @(
   "20261216_trener2_arbeidskrav.sql",
   "20261216_trener2_samlingsrute.sql",
   "20261216_praksis_arbeidskrav.sql",
-  "20261217_demostudent_alle_nivaer.sql"
+  "20261217_demostudent_alle_nivaer.sql",
+  "20261218_trener1_pensum.sql"
 )
 $container = "supabase_db_portal"
 Write-Host "3/4 Legger inn demodata"
