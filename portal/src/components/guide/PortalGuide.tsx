@@ -12,6 +12,7 @@ import {
 import styles from "./PortalGuide.module.css";
 import {
   GUIDE_CONTENT,
+  GUIDE_START_EVENT,
   guideStorageKey,
   type GuideRole,
   type GuideStep,
@@ -216,6 +217,12 @@ export function PortalGuide({
     setIndex(0);
     setPhase("tour");
   }, [content.steps, finish]);
+
+  // Hjelpesiden kan starte rundturen («Start rundturen»).
+  useEffect(() => {
+    window.addEventListener(GUIDE_START_EVENT, startTour);
+    return () => window.removeEventListener(GUIDE_START_EVENT, startTour);
+  }, [startTour]);
 
   // Mål og plassering for steget som vises. Følger med ved scroll og resize.
   useLayoutEffect(() => {

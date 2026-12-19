@@ -9,6 +9,7 @@ import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import {
   MobileBrand,
   MobileContext,
+  HelpIcon,
   MobileTabBar,
   splitMobileNavigation,
   type MobileNavItem,
@@ -16,6 +17,7 @@ import {
 import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./AdminShell.module.css";
 import { signOutAction } from "@/features/access/sign-out";
+import { HELP_PATH } from "@/features/guide/steps";
 import { BRAND_WORDMARK } from "@/lib/brand";
 
 type IconName =
@@ -221,6 +223,10 @@ export function AdminShell({
   const currentItem = availableNavigationItems.find((item) =>
     isNavigationItemCurrent(item, pathname),
   );
+  // Brødsmula viser seksjonen brukeren står i, ikke bare «Administrasjon».
+  const currentLabel =
+    currentItem?.label ?? (pathname === HELP_PATH.admin ? "Hjelp" : undefined);
+  const sectionLabel = currentLabel === contextLabel ? undefined : currentLabel;
   const mobileNavigation = splitMobileNavigation(
     availableNavigationItems.map((item): MobileNavItem => ({
       key: item.href,
@@ -278,6 +284,18 @@ export function AdminShell({
           </nav>
         </div>
 
+        {roleLabel === "Administrator" ? (
+          <Link
+            aria-current={pathname === HELP_PATH.admin ? "page" : undefined}
+            className={`${styles.navigationItem} ${styles.helpLink}`}
+            data-active={pathname === HELP_PATH.admin || undefined}
+            href={HELP_PATH.admin}
+          >
+            <HelpIcon />
+            <span>Hjelp og ordliste</span>
+          </Link>
+        ) : null}
+
         <div className={styles.profile}>
           <span aria-hidden="true" className={styles.avatar}>
             {initialsFor(userName)}
@@ -293,13 +311,21 @@ export function AdminShell({
         <header className={styles.topbar}>
           <MobileBrand href="/admin/courses" />
           <MobileContext
-            subtitle={currentItem ? contextLabel : null}
-            title={currentItem?.label ?? contextLabel}
+            subtitle={sectionLabel ? contextLabel : null}
+            title={sectionLabel ?? contextLabel}
           />
           <div className={styles.context}>
             <span>Trenerutdanning</span>
             <span aria-hidden="true">/</span>
-            <strong>{contextLabel}</strong>
+            {sectionLabel ? (
+              <>
+                <span>{contextLabel}</span>
+                <span aria-hidden="true">/</span>
+                <strong>{sectionLabel}</strong>
+              </>
+            ) : (
+              <strong>{contextLabel}</strong>
+            )}
             {demoMode ? (
               <span className={styles.demoBadge}>DEMO · fiktive data</span>
             ) : null}
@@ -334,6 +360,7 @@ export function AdminShell({
       </div>
 
       <MobileTabBar
+        helpHref={roleLabel === "Administrator" ? HELP_PATH.admin : undefined}
         demoRole={demoMode ? "admin" : undefined}
         more={mobileNavigation.more}
         primary={mobileNavigation.primary}

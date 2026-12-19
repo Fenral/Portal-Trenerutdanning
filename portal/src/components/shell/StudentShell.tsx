@@ -10,6 +10,7 @@ import {
   MobileBrand,
   MobileContext,
   MobileCourseSwitcher,
+  HelpIcon,
   MobileTabBar,
   splitMobileNavigation,
   type MobileNavItem,
@@ -25,6 +26,7 @@ import {
   withCourseScope,
 } from "@/features/courses/my-courses";
 import { signOutAction } from "@/features/access/sign-out";
+import { HELP_PATH } from "@/features/guide/steps";
 import { BRAND_WORDMARK } from "@/lib/brand";
 import { countLabel } from "@/lib/plural";
 
@@ -313,7 +315,9 @@ export function StudentShell({
     ? (currentItem.crumb ?? currentItem.label)
     : pathname === MY_COURSES_PATH
       ? "Mine kurs"
-      : "Min læring";
+      : pathname === HELP_PATH.student
+        ? "Hjelp"
+        : "Min læring";
 
   const mobileNavigation = splitMobileNavigation(
     navigation.map((item): MobileNavItem => ({
@@ -413,6 +417,16 @@ export function StudentShell({
           </ul>
         </nav>
 
+        <Link
+          aria-current={pathname === HELP_PATH.student ? "page" : undefined}
+          className={`${styles.navigationItem} ${styles.helpLink}`}
+          data-active={pathname === HELP_PATH.student || undefined}
+          href={HELP_PATH.student}
+        >
+          <HelpIcon />
+          <span>Hjelp og ordliste</span>
+        </Link>
+
         <div className={styles.profile}>
           <span aria-hidden="true" className={styles.avatar}>
             {initialsFor(userName)}
@@ -480,6 +494,7 @@ export function StudentShell({
       </div>
 
       <MobileTabBar
+        helpHref={HELP_PATH.student}
         demoRole={demoMode ? "student" : undefined}
         more={mobileNavigation.more}
         primary={mobileNavigation.primary}
