@@ -1,5 +1,6 @@
 import { clampPercentage } from "@/components/ui/Progress";
 import { sessionDateLabel } from "@/features/learning/course-timeline";
+import { deadlineStatus } from "@/features/learning/deadline-status";
 
 /** Kontaktveien i tomtilstanden. Endres ett sted. */
 export const COURSE_SUPPORT_EMAIL = "kurs@golfforbundet.no";
@@ -167,8 +168,6 @@ export type MyCoursesInput = Readonly<{
   }>[];
 }>;
 
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
 const FULL_DATE = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
   month: "long",
@@ -176,10 +175,10 @@ const FULL_DATE = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
 });
 
+/** Samme fristregel som resten av portalen (deadlineStatus). */
 function urgencyFor(at: Date, now: Date): MyCourseEvent["urgency"] {
-  const distance = at.getTime() - now.getTime();
-  if (distance < 0) return "overdue";
-  return distance <= SEVEN_DAYS_MS ? "soon" : "upcoming";
+  const status = deadlineStatus({ deadline: at, now });
+  return status === "overdue" || status === "soon" ? status : "upcoming";
 }
 
 export type CourseSessionInput = Readonly<{

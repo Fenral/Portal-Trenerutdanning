@@ -6,6 +6,7 @@ import type {
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
 import { themeHref } from "@/features/learning/activity-links";
 import { sessionPageHref } from "@/features/learning/session-pages";
+import { deadlineStatus } from "@/features/learning/deadline-status";
 
 /**
  * Hjem for deltakeren: «hva bør jeg gjøre nå?» for kurset som er valgt.
@@ -114,7 +115,10 @@ export function buildUrgent(
       continue;
     }
     const daysLeft = daysBetween(now, new Date(flag.dateIso));
-    const overdue = flag.state === "overdue" || daysLeft < 0;
+    // Samme fristregel som resten av portalen (deadlineStatus).
+    const overdue =
+      flag.state === "overdue" ||
+      deadlineStatus({ deadline: flag.dateIso, now }) === "overdue";
     if (!overdue && daysLeft > windowDays) continue;
     items.push({
       id: flag.id,

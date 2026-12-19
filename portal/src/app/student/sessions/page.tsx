@@ -2,6 +2,7 @@ import { loadStudentAttendanceOverview } from "@/features/attendance/student-dat
 import {
   ATTENDANCE_CELL_TONE,
   attendanceRequirementStatus,
+  studentAttendancePercentage,
 } from "@/features/attendance/student-overview";
 import {
   loadStudentIdentity,
@@ -129,7 +130,7 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
           attendance={
             attendance && attendanceStatus
               ? {
-                  percentage: attendance.total.percentage,
+                  percentage: studentAttendancePercentage(attendance.total),
                   tone: attendanceStatus.tone,
                   label: attendanceStatus.label,
                 }

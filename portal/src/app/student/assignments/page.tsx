@@ -6,6 +6,7 @@ import { describeReviewDecision } from "@/features/assessment/assignments/review
 import { withCourseScope } from "@/features/courses/my-courses";
 import { requireCourseScope } from "@/features/courses/course-scope";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
+import { deadlineStatusView } from "@/features/learning/deadline-status";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -36,6 +37,8 @@ function assignmentStatus(
   completed: boolean,
   submissionState: string | null,
   latestReview: LatestReview | null,
+  deadlineIso: string | null,
+  now: Date,
 ): Readonly<{ label: string; tone: StatusTone }> {
   if (submissionState === "submitted")
     return { label: "Sendt til vurdering", tone: "info" };
@@ -48,7 +51,14 @@ function assignmentStatus(
   }
   if (submissionState === "revision_required")
     return { label: "Må utbedres", tone: "warning" };
-  if (completed) return { label: "Godkjent", tone: "success" };
+  // Ikke levert: samme fristregel som Hjem og Mine kurs (deadlineStatus),
+  // så en passert frist er «Utløpt» her også — ikke et nøytralt «Ikke levert».
+  const deadline = deadlineStatusView({
+    deadline: deadlineIso,
+    now,
+    approved: completed,
+  });
+  if (deadline) return { label: deadline.label, tone: deadline.tone };
   return { label: "Ikke levert", tone: "neutral" };
 }
 
@@ -77,8 +87,12 @@ export default async function StudentAssignmentsPage({
   // inkludert individuelle overstyringer.
   const track = await loadStudentStudyTrack(client, learningPath);
   const deadlineByActivity = new Map(
-    [...track.flags, ...track.undated].map((flag) => [flag.id, flag.dateLabel]),
+    [...track.flags, ...track.undated].map((flag) => [
+      flag.id,
+      { label: flag.dateLabel, iso: flag.dateIso },
+    ]),
   );
+  const now = new Date();
 
   // Statusen på assignment_submissions forteller ikke om en "graded"-rad er
   // en A eller en F (LÆR-07/STU-08); den avgjørelsen ligger i siste
@@ -162,8 +176,10 @@ export default async function StudentAssignmentsPage({
                 assignment.completed,
                 assignment.submissionState,
                 latestReviewByActivity.get(assignment.id) ?? null,
+                deadlineByActivity.get(assignment.id)?.iso ?? null,
+                now,
               );
-              const deadline = deadlineByActivity.get(assignment.id);
+              const deadline = deadlineByActivity.get(assignment.id)?.label;
 
               return (
                 <li key={assignment.id}>

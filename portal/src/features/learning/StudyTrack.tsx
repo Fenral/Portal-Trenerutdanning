@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type React from "react";
 
+import { DEADLINE_STATUS_LABEL, deadlineStatus } from "./deadline-status";
 import type {
   StudyTrackView,
   TrackFlag,
@@ -15,8 +16,8 @@ const stateLabels: Readonly<Record<TrackState, string>> = {
   pending_review: "Til vurdering",
   revision_required: "Må utbedres",
   failed: "Ikke bestått",
-  current: "Nå",
-  upcoming: "Kommer",
+  current: "Neste",
+  upcoming: DEADLINE_STATUS_LABEL.upcoming,
   overdue: "Forfalt",
 };
 
@@ -66,7 +67,25 @@ function NodeIcon({ node }: { node: TrackNode }) {
   );
 }
 
-function Flag({ flag }: { flag: TrackFlag }) {
+/**
+ * Flaggets tilstand med samme fristregel som resten av portalen: en kommende
+ * frist innen en uke er «Frist snart», ellers «Kommende».
+ */
+function flagStateLabel(flag: TrackFlag, now: Date): string {
+  if (flag.state === "upcoming" && flag.dateIso) {
+    const status = deadlineStatus({ deadline: flag.dateIso, now });
+    if (status) return DEADLINE_STATUS_LABEL[status];
+  }
+  return stateLabels[flag.state];
+}
+
+/** «Nå» bare for en samling som pågår; ellers er den neste. */
+function nodeStateLabel(node: TrackNode): string {
+  if (node.state === "current") return node.ongoing ? "Nå" : "Neste";
+  return stateLabels[node.state];
+}
+
+function Flag({ flag, now }: { flag: TrackFlag; now: Date }) {
   return (
     <Link
       className={styles.flag}
@@ -86,14 +105,14 @@ function Flag({ flag }: { flag: TrackFlag }) {
       {/* Sivert ba 16.12.2026 om at «Forfalt» ikke vises; fristen står
           allerede som dato på flagget. */}
       {flag.state === "overdue" ? null : (
-        <small className={styles.flagState}>{stateLabels[flag.state]}</small>
+        <small className={styles.flagState}>{flagStateLabel(flag, now)}</small>
       )}
     </Link>
   );
 }
 
 /** Ett flagg på tidsaksen: loddrett stilk fra linjen ned til vimpelen. */
-function PlacedFlag({ flag }: { flag: TrackFlag }) {
+function PlacedFlag({ flag, now }: { flag: TrackFlag; now: Date }) {
   return (
     <li
       className={styles.placed}
@@ -105,7 +124,7 @@ function PlacedFlag({ flag }: { flag: TrackFlag }) {
       }
     >
       <span aria-hidden="true" className={styles.stick} />
-      <Flag flag={flag} />
+      <Flag flag={flag} now={now} />
     </li>
   );
 }
@@ -118,8 +137,19 @@ function PlacedFlag({ flag }: { flag: TrackFlag }) {
  */
 export function StudyTrack({
   headingId,
+  subheadingLevel = 2,
   track,
-}: Readonly<{ headingId: string; track: StudyTrackView }>) {
+}: Readonly<{
+  headingId: string;
+  /**
+   * Nivået på «Krav uten frist». 2 når løpet står rett under sidens h1
+   * (Studieløpet), 3 når det ligger under en egen h2 (kurslærerens Pensum).
+   */
+  subheadingLevel?: 2 | 3;
+  track: StudyTrackView;
+}>) {
+  const now = new Date();
+  const SubHeading = subheadingLevel === 3 ? "h3" : "h2";
   const flagsBefore = track.flags.filter((flag) => flag.afterNodeIndex === -1);
   const rows = track.flags.reduce(
     (most, flag) => Math.max(most, flag.lane + 1),
@@ -157,7 +187,7 @@ export function StudyTrack({
               <span aria-hidden="true" className={styles.railLine} />
               <ul className={styles.flags}>
                 {flagsBefore.map((flag) => (
-                  <PlacedFlag flag={flag} key={flag.id} />
+                  <PlacedFlag flag={flag} key={flag.id} now={now} />
                 ))}
               </ul>
             </li>
@@ -186,10 +216,10 @@ export function StudyTrack({
                     <strong>{node.title}</strong>
                     {node.subtitle ? <small>{node.subtitle}</small> : null}
                     <small className={styles.nodeState}>
-                      {node.state === "current" ? (
+                      {node.state === "current" && node.ongoing ? (
                         <span className="nivaa-sr-only">Du er her. </span>
                       ) : null}
-                      {stateLabels[node.state]}
+                      {nodeStateLabel(node)}
                     </small>
                   </span>
                 </Link>
@@ -197,7 +227,7 @@ export function StudyTrack({
                 {flags.length > 0 ? (
                   <ul className={styles.flags}>
                     {flags.map((flag) => (
-                      <PlacedFlag flag={flag} key={flag.id} />
+                      <PlacedFlag flag={flag} key={flag.id} now={now} />
                     ))}
                   </ul>
                 ) : null}
@@ -220,11 +250,11 @@ export function StudyTrack({
 
       {track.undated.length > 0 ? (
         <div className={styles.undated}>
-          <h3 className="nivaa-eyebrow">Krav uten frist</h3>
+          <SubHeading className="nivaa-eyebrow">Krav uten frist</SubHeading>
           <ul>
             {track.undated.map((flag) => (
               <li key={flag.id}>
-                <Flag flag={flag} />
+                <Flag flag={flag} now={now} />
               </li>
             ))}
           </ul>

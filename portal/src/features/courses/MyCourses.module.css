@@ -100,6 +100,16 @@
   color: var(--nivaa-warning);
 }
 
+.event[data-tone="error"] {
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+}
+
+.event[data-tone="error"] strong {
+  color: var(--nivaa-error);
+}
+
 .event svg,
 .callout svg,
 .diplomaLink svg {

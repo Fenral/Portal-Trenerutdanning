@@ -29,3 +29,18 @@ export function calculateProgress(
 
   return { completedWeight, totalWeight, percentage };
 }
+
+/**
+ * ÉN formulering for samlet fremdrift i kurset, overalt (Hjem, Mine kurs,
+ * Pensum). Tallene er de samme kravene: `completed_required_count` og
+ * `total_required_count` fra enrollment_progress. Delopptellinger (f.eks.
+ * pensumaktiviteter) skal ha egne, tydelige ord og ikke låne denne.
+ */
+export function requirementProgressLabel(done: number, total: number): string {
+  return `${done}${requirementProgressRest(total)}`;
+}
+
+/** Resten etter tallet, for flater som fremhever tallet: «<b>3</b> av 9 …». */
+export function requirementProgressRest(total: number): string {
+  return ` av ${total} krav for godkjenning`;
+}

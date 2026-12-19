@@ -182,7 +182,8 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
         <header className={styles.cardHead}>
           <h2 id="krav-title">Krav for godkjenning</h2>
           <span className={styles.count} data-done={allDone}>
-            <strong>{view.doneCount}</strong> av {view.gates.length} oppfylt
+            <strong>{view.doneCount}</strong> av {view.gates.length} områder
+            oppfylt
           </span>
         </header>
         <ol className={styles.gates}>
