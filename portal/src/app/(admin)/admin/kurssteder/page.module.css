@@ -201,7 +201,8 @@
   background: var(--nivaa-brand-red);
 }
 
-.countLabel {
+/* Høyere spesifisitet enn leaflet.css, som ellers gir tallet hvit boks. */
+:global(.leaflet-tooltip).countLabel {
   padding: 0;
   border: 0;
   background: transparent;
@@ -211,7 +212,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.countLabel::before {
+:global(.leaflet-tooltip).countLabel::before {
   display: none;
 }
 
