@@ -1,0 +1,227 @@
+/* Velkomstguiden. Dialogen dekker hele vinduet og er gjennomsiktig; det er
+   spotlighten (eller sløret) som demper siden, og kortet som bærer teksten. */
+
+.launcher {
+  display: inline-flex;
+  flex: 0 0 auto;
+  /* Står rett til venstre for «Logg ut», ytterst til høyre i toppfeltet. */
+  margin-left: auto;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+  gap: var(--nivaa-space-tight);
+  cursor: pointer;
+}
+
+.launcher:hover {
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+}
+
+.launcher:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.launcher svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+@media (max-width: 40rem) {
+  .launcher span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* «Logg ut» har også margin-left: auto; dialogen står mellom de to i DOM. */
+.dialog + form {
+  margin-left: var(--nivaa-space-tight);
+}
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nivaa-on-surface);
+  overflow: hidden;
+}
+
+.dialog::backdrop {
+  background: transparent;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: rgb(27 36 45 / 0.55);
+}
+
+.spotlight {
+  position: fixed;
+  border-radius: var(--nivaa-radius-control);
+  box-shadow:
+    0 0 0 3px var(--nivaa-accent),
+    0 0 0 100vmax rgb(27 36 45 / 0.55);
+  pointer-events: none;
+  transition:
+    top var(--nivaa-transition-medium),
+    left var(--nivaa-transition-medium),
+    width var(--nivaa-transition-medium),
+    height var(--nivaa-transition-medium);
+}
+
+.card {
+  position: fixed;
+  /* Før første måling: midt på skjermen. */
+  top: 50%;
+  left: 50%;
+  width: min(22.5rem, calc(100vw - 1.5rem));
+  padding: var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-top: var(--nivaa-brand-line) solid var(--nivaa-accent);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-menu);
+  animation: guide-in var(--nivaa-transition-medium) both;
+}
+
+.card[data-welcome] {
+  width: min(26rem, calc(100vw - 1.5rem));
+}
+
+.card[data-sheet] {
+  top: auto;
+  right: var(--nivaa-space-compact);
+  bottom: max(var(--nivaa-space-compact), env(safe-area-inset-bottom));
+  left: var(--nivaa-space-compact);
+  width: auto;
+}
+
+@keyframes guide-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+
+  .spotlight {
+    transition: none;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--nivaa-space-tight);
+}
+
+.progress {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 600;
+}
+
+.close {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.75rem -0.75rem -0.75rem 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--nivaa-radius-control);
+  background: transparent;
+  color: var(--nivaa-text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--nivaa-surface-subtle);
+  color: var(--nivaa-on-surface);
+}
+
+.close svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.title {
+  margin: 0 0 var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-h3);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.body {
+  margin: 0;
+  font-size: var(--nivaa-font-size-body);
+  line-height: 1.5;
+}
+
+.dots {
+  display: flex;
+  margin-top: var(--nivaa-space-default);
+  gap: var(--nivaa-space-micro);
+}
+
+.dots span {
+  width: 1.5rem;
+  height: 0.25rem;
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-border);
+}
+
+.dots span[data-done] {
+  background: var(--nivaa-primary);
+}
+
+.dots span[data-active] {
+  background: var(--nivaa-accent-active);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--nivaa-space-default);
+  gap: var(--nivaa-space-tight);
+}
+
+.hint {
+  margin: var(--nivaa-space-compact) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}

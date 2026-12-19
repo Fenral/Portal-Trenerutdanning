@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./StudentShell.module.css";
 import type { StudentCourseRef } from "@/features/content/student-data";
 import {
@@ -185,14 +186,20 @@ export function StudentShell({
   children,
   courses,
   demoMode = false,
+  guideAutoStart = true,
   unreadMessages = 0,
+  userKey,
   userName,
 }: Readonly<{
   children: ReactNode;
   /** Studentens egne kurs, aktivt først. Tom liste = ikke tatt opp ennå. */
   courses: readonly StudentCourseRef[];
   demoMode?: boolean;
+  /** Av i automatiske tester; se PortalGuide. */
+  guideAutoStart?: boolean;
   unreadMessages?: number;
+  /** Stabil id for brukeren (profil-id), brukt av velkomstguiden. */
+  userKey?: string;
   userName: string;
 }>) {
   const pathname = usePathname();
@@ -312,7 +319,11 @@ export function StudentShell({
             2 og 3 står synlig som egne valg, uten en egen «Mine kurs»-side
             imellom. Hjem og resten av menyen gjelder kurset som er valgt. */}
         {activeCourse && courses.length > 1 ? (
-          <nav aria-label="Kursvalg" className={styles.courseChooser}>
+          <nav
+            aria-label="Kursvalg"
+            className={styles.courseChooser}
+            data-guide="kursvalg"
+          >
             <small>Kurs</small>
             <ul>
               {sortedCourses.map((course) => {
@@ -349,6 +360,7 @@ export function StudentShell({
                     aria-current={isCurrent ? "page" : undefined}
                     className={styles.navigationItem}
                     data-active={isCurrent || undefined}
+                    data-guide={item.label}
                     href={item.href}
                   >
                     <Icon name={item.icon} />
@@ -392,6 +404,11 @@ export function StudentShell({
               <span>{activeCourse.title}</span>
             </div>
           ) : null}
+          <PortalGuide
+            autoStart={guideAutoStart}
+            role="student"
+            userKey={userKey ?? userName}
+          />
           <form action={signOutAction} className={styles.signOut}>
             <button type="submit">
               <svg aria-hidden="true" viewBox="0 0 24 24">

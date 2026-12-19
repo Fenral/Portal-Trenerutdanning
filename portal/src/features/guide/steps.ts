@@ -1,0 +1,142 @@
+/**
+ * Velkomstguiden: innholdet per rolle.
+ *
+ * Bygget etter det forskningen sier virker (se docs/velkomstguide.md):
+ * - Brukeren velger selv å starte rundturen. Turer brukeren starter selv
+ *   fullføres langt oftere enn turer som dukker opp av seg selv.
+ * - Kort: 3–5 steg fullføres av rundt tre av fire, 7+ steg av én av seks.
+ * - Hvert steg peker på det ekte menypunktet, ikke på et bilde av det.
+ * - Siste steg viser hvor rundturen kan åpnes igjen.
+ *
+ * `target` er verdien i `data-guide` på elementet steget peker på. Et steg
+ * hvis mål ikke finnes på skjermen (f.eks. kursvalget når deltakeren bare
+ * har ett kurs) hoppes over.
+ */
+
+export type GuideRole = "student" | "teacher" | "admin";
+
+export type GuideStep = Readonly<{
+  target: string;
+  title: string;
+  body: string;
+}>;
+
+export type GuideContent = Readonly<{
+  welcomeTitle: string;
+  welcomeBody: string;
+  steps: readonly GuideStep[];
+}>;
+
+/** Felles siste steg: hvor guiden finnes igjen, og hvem man spør. */
+function helpStep(whoToAsk: string): GuideStep {
+  return {
+    target: "rundtur",
+    title: "Rundturen ligger her",
+    body: `Trykk «Rundtur» når du vil se dette igjen. ${whoToAsk}`,
+  };
+}
+
+export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
+  student: {
+    welcomeTitle: "Velkommen til trenerutdanningen",
+    welcomeBody:
+      "Her finner du pensum, samlinger, praksis og innleveringer for kurset ditt. Vil du ha en rask rundtur? Den tar under ett minutt.",
+    steps: [
+      {
+        target: "kursvalg",
+        title: "Velg kurs",
+        body: "Går du på flere kurs, bytter du mellom dem her. Resten av menyen gjelder kurset som er valgt.",
+      },
+      {
+        target: "Hjem",
+        title: "Start på Hjem",
+        body: "Hjem viser det som haster, neste samling og hvor du slapp sist. Studieplan og Studieløpet viser alle krav og frister.",
+      },
+      {
+        target: "Pensum",
+        title: "Pensum, modul for modul",
+        body: "Hver modul åpner pensumsiden i en ny fane. Når du har svart riktig på kontrollspørsmålene, får modulen hake.",
+      },
+      {
+        target: "Samlinger",
+        title: "Samlinger",
+        body: "Program, sted og filer for hver samling. Oppmøtet ditt føres av kurslæreren.",
+      },
+      {
+        target: "Innleveringer",
+        title: "Lever arbeidskrav",
+        body: "Last opp innleveringer og les tilbakemeldingen. Blir noe underkjent, får du en ny frist. Praksistimene fører du under Praksis.",
+      },
+      helpStep("Står du fast, skriv til kurslæreren din under Meldinger."),
+    ],
+  },
+  teacher: {
+    welcomeTitle: "Velkommen som kurslærer",
+    welcomeBody:
+      "Her følger du deltakerne på kursene dine: oppmøte, innleveringer og beskjeder. Vil du ha en rask rundtur? Den tar under ett minutt.",
+    steps: [
+      {
+        target: "Mine kurs",
+        title: "Kursene dine",
+        body: "Her ser du kursene du underviser på. Deltakere viser hver deltakers framdrift.",
+      },
+      {
+        target: "Oppmøte",
+        title: "Før oppmøte",
+        body: "Før oppmøte per samling. Oversikten viser hvem som er under kravet om 80 % oppmøte.",
+      },
+      {
+        target: "Innleveringer",
+        title: "Vurder innleveringer",
+        body: "Godkjenn eller underkjenn. Underkjenner du, skriver du en tilbakemelding og setter ny frist samtidig.",
+      },
+      {
+        target: "Tavle",
+        title: "Beskjeder til kurset",
+        body: "Det du skriver på tavla, ser alle deltakerne på kurset på Hjem. Fest det som er viktig.",
+      },
+      helpStep("Har du spørsmål om portalen, kontakt utdanningsansvarlig."),
+    ],
+  },
+  admin: {
+    welcomeTitle: "Velkommen til administrasjonen",
+    welcomeBody:
+      "Her setter du opp kurs, gir folk tilgang og henter ut rapporter. Vil du ha en rask rundtur? Den tar under ett minutt.",
+    steps: [
+      {
+        target: "Oversikt",
+        title: "Oversikten",
+        body: "Driftsoversikten viser aktive kurs, antall deltakere og det som krever handling nå.",
+      },
+      {
+        target: "Kurs",
+        title: "Opprett og følg kurs",
+        body: "Opprett et kurs, så kopieres læringsløpet fra forrige kurs på samme nivå med nye frister. Her legger du også til kurslærere.",
+      },
+      {
+        target: "Brukere",
+        title: "Gi tilgang",
+        body: "Legg til deltakere, kurslærere og administratorer, og gi dem innlogging. Har du en påmeldingsliste, bruk Import.",
+      },
+      {
+        target: "Rapporter",
+        title: "Rapporter",
+        body: "Oppmøte og framdrift per kurs eller totalt, klare for Excel og årsrapportering.",
+      },
+      helpStep(
+        "Hver rolle har sin egen rundtur, så kurslærere og deltakere får sin første gang de logger inn.",
+      ),
+    ],
+  },
+};
+
+/** Øk versjonen når innholdet endres så mye at alle bør få tilbud på nytt. */
+export const GUIDE_VERSION = 1;
+
+/**
+ * Nøkkelen i localStorage. Per rolle og bruker, slik at den som bytter rolle
+ * (demo) eller deler maskin får sitt eget førstegangstilbud.
+ */
+export function guideStorageKey(role: GuideRole, userKey: string): string {
+  return `trenerportal:velkomstguide:v${GUIDE_VERSION}:${role}:${userKey}`;
+}
