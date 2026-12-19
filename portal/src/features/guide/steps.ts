@@ -63,9 +63,9 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
         body: "Program, sted og filer for hver samling. Oppmøtet ditt føres av kurslæreren.",
       },
       {
-        target: "Innleveringer",
-        title: "Lever arbeidskrav",
-        body: "Last opp innleveringer og les tilbakemeldingen. Blir noe underkjent, får du en ny frist. Praksistimene fører du under Praksis.",
+        target: "Eksamen",
+        title: "Lever eksamen",
+        body: "Last opp eksamenene og les tilbakemeldingen. Blir noe underkjent, får du en ny frist. Praksistimene fører du under Praksis.",
       },
       helpStep("Står du fast, skriv til kurslæreren din under Meldinger."),
     ],

@@ -53,7 +53,12 @@ type MediaAssetRow = Readonly<{
   byte_size: number;
 }>;
 
-export type StudentCourseRef = Readonly<{ id: string; title: string }>;
+export type StudentCourseRef = Readonly<{
+  id: string;
+  title: string;
+  /** Trener 1–3 fra kursmalen; null når malen mangler nivå. */
+  level?: number | null;
+}>;
 
 export type StudentIdentityView = Readonly<{
   profileId: string | null;
@@ -175,7 +180,7 @@ export async function loadStudentIdentity(
 
   const runsResult = await client
     .from("course_runs")
-    .select("id,title,start_year")
+    .select("id,title,start_year,course_templates(level)")
     .in(
       "id",
       enrollments.map((row) => row.course_run_id),
@@ -192,6 +197,10 @@ export async function loadStudentIdentity(
       id: string;
       title: string;
       start_year: number;
+      course_templates:
+        | Readonly<{ level: number }>
+        | ReadonlyArray<Readonly<{ level: number }>>
+        | null;
     }>
   )
     .slice()
@@ -204,7 +213,12 @@ export async function loadStudentIdentity(
       }
       return left.title.localeCompare(right.title, "nb-NO");
     })
-    .map((run) => ({ id: run.id, title: run.title }));
+    .map((run) => {
+      const template = Array.isArray(run.course_templates)
+        ? run.course_templates[0]
+        : run.course_templates;
+      return { id: run.id, title: run.title, level: template?.level ?? null };
+    });
 
   const current = resolveActiveCourse(courses, currentCourseRunId);
 

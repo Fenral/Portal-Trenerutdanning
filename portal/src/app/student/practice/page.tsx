@@ -94,7 +94,7 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
             <h1>Praksis</h1>
             <p>
               Dette kurset har ingen praksislogg med timer. Praksisen leveres
-              som et arbeidskrav under Innleveringer.
+              under Eksamen.
             </p>
             <p>
               <Link
@@ -104,7 +104,7 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
                   learningPath.courseRunId,
                 )}
               >
-                Til Innleveringer
+                Til Eksamen
               </Link>
             </p>
           </div>

@@ -27,8 +27,8 @@ import { TeacherShell } from "@/components/shell/TeacherShell";
 afterEach(cleanup);
 
 const courses = [
-  { id: "t1", title: "Trener 1 · Fana GK" },
-  { id: "t2", title: "Trener 2 · 2026" },
+  { id: "t1", title: "Trener 1 · Fana GK", level: 1 },
+  { id: "t2", title: "Trener 2 · 2026", level: 2 },
 ];
 
 /** Fanelinjen er den siste «Hovedmeny»-navigasjonen (sidefeltet er først). */
@@ -72,7 +72,7 @@ describe("mobilnavigasjonen", () => {
       "Hjem",
       "Pensum",
       "Praksis",
-      "Innleveringer",
+      "Eksamen",
       "Mer, du er på Samlinger",
     ]);
     const more = within(tabBar()).getByRole("button", { name: /Mer/ });
@@ -115,6 +115,17 @@ describe("mobilnavigasjonen", () => {
         .getByRole("link", { name: "Praksis" })
         .getAttribute("data-guide"),
     ).toBe("Praksis");
+  });
+
+  it("student på Trener 1: ingen Eksamen i menyen, Trener 1 har ingen eksamen", () => {
+    pathname = "/student/sessions";
+    search = "kurs=t1";
+    render(
+      <StudentShell courses={courses} demoMode userName="Marius Kvale">
+        <p>innhold</p>
+      </StudentShell>,
+    );
+    expect(screen.queryAllByRole("link", { name: "Eksamen" })).toHaveLength(0);
   });
 
   it("kurslærer: arbeidskøen først, deretter Deltakere, Oppmøte og Praksis", () => {

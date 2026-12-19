@@ -50,7 +50,7 @@ export const STUDENT_PAGE_TIPS: readonly PageTip[] = [
   {
     path: "/student/assignments",
     title: "Slik leverer du",
-    body: "Åpne en innlevering og last opp før fristen. Kurslæreren godkjenner, eller ber deg utbedre. Da får du tilbakemelding og ny frist her.",
+    body: "Åpne eksamenen og last opp før fristen. Kurslæreren godkjenner, eller ber deg utbedre. Da får du tilbakemelding og ny frist her.",
   },
   {
     path: "/student/messages",

@@ -55,8 +55,10 @@ function daysUntilLabel(days: number): string {
 
 /**
  * Hjem: et tett dashbord for kurset som er valgt. Svarer på «hva bør jeg gjøre
- * nå?». Hele tidslinja ligger på Studieløpet og temalista på Pensum; her vises
- * bare det som krever handling.
+ * nå?», i fallende viktighet: Haster øverst og tydeligst, så det du skal
+ * gjøre videre (Fortsett, Neste samling), så status for pensum og praksis, og
+ * til slutt det rolige (Tavle, Nytt for deg). Arbeidskravene i Trener 1 hører
+ * til praksis og telles der, ikke i en egen boks.
  */
 export function StudentDashboard({
   board,
@@ -82,6 +84,7 @@ export function StudentDashboard({
   const now = new Date();
   const scope = `kurs=${encodeURIComponent(learningPath.courseRunId)}`;
   const { urgent, nextSession, stats } = view;
+  const overdueCount = urgent.filter((item) => item.overdue).length;
   const plan = pace ? describePace(pace) : null;
   const next = learningPath.nextActivity;
   const nextPensum =
@@ -100,6 +103,59 @@ export function StudentDashboard({
         </div>
         {plan ? <Status tone={plan.tone}>{plan.label}</Status> : null}
       </header>
+
+      <section
+        aria-labelledby="urgent-title"
+        className={styles.urgent}
+        data-calm={urgent.length === 0 || undefined}
+        data-overdue={overdueCount > 0 || undefined}
+      >
+        <header className={styles.urgentHead}>
+          <h2 id="urgent-title">Haster</h2>
+          {urgent.length > 0 ? (
+            <span className={styles.urgentCount}>
+              {overdueCount > 0
+                ? `${overdueCount} har passert fristen`
+                : `${urgent.length} ${urgent.length === 1 ? "frist" : "frister"} de neste ${URGENT_WINDOW_DAYS} dagene`}
+            </span>
+          ) : null}
+        </header>
+        {urgent.length === 0 ? (
+          <p className={styles.empty}>
+            Ingen frister de neste {URGENT_WINDOW_DAYS} dagene.{" "}
+            <Link href={`/student/studielop?${scope}`}>
+              Se hele studieløpet
+            </Link>
+          </p>
+        ) : (
+          <ul className={styles.list} role="list">
+            {urgent.map((item) => (
+              <li key={item.id}>
+                <Link
+                  className={styles.row}
+                  data-overdue={item.overdue || undefined}
+                  href={item.href}
+                >
+                  <span className={styles.rowCopy}>
+                    <small>
+                      {item.kindLabel}
+                      {item.revision ? " · må leveres på nytt" : ""}
+                    </small>
+                    <strong>{item.title}</strong>
+                  </span>
+                  <span className={styles.when}>
+                    <strong>{whenLabel(item)}</strong>
+                    <small>Frist {item.dateLabel}</small>
+                  </span>
+                  <span aria-hidden="true" className={styles.arrow}>
+                    →
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {board.pinned ? (
         <aside aria-label="Festet beskjed" className={boardStyles.pinned}>
@@ -128,169 +184,11 @@ export function StudentDashboard({
 
       {diploma ? <DiplomaCard diploma={diploma} /> : null}
 
-      <dl className={styles.stats} aria-label="Status i tall">
-        <div>
-          <dt>Fremdrift</dt>
-          <dd>
-            <strong>{stats.steps.done}</strong>
-            {requirementProgressRest(stats.steps.total)}
-          </dd>
-        </div>
-        <div>
-          <dt>Arbeidskrav godkjent</dt>
-          <dd>
-            <strong>{stats.assignments.done}</strong> av{" "}
-            {stats.assignments.total}
-          </dd>
-        </div>
-        {stats.practice ? (
-          <div>
-            <dt>Praksis</dt>
-            <dd>
-              <strong>{stats.practice.logged}</strong> av{" "}
-              {stats.practice.required}
-            </dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>Til vurdering</dt>
-          <dd>
-            <strong>{view.awaitingReview}</strong> hos kurslærer
-          </dd>
-        </div>
-      </dl>
-
       <div className={styles.grid}>
         <section
-          aria-labelledby="urgent-title"
-          className={`${styles.card} ${styles.urgent}`}
+          aria-labelledby="continue-title"
+          className={`${styles.card} ${styles.primary}`}
         >
-          <header className={styles.cardHead}>
-            <h2 id="urgent-title">Haster</h2>
-            <span>Utløpt og neste {URGENT_WINDOW_DAYS} dager</span>
-          </header>
-          {urgent.length === 0 ? (
-            <p className={styles.empty}>
-              Ingen frister de neste {URGENT_WINDOW_DAYS} dagene.{" "}
-              <Link href={`/student/studielop?${scope}`}>
-                Se hele studieløpet
-              </Link>
-            </p>
-          ) : (
-            <ul className={styles.list} role="list">
-              {urgent.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    className={styles.row}
-                    data-overdue={item.overdue || undefined}
-                    href={item.href}
-                  >
-                    <span className={styles.rowCopy}>
-                      <small>
-                        {item.kindLabel}
-                        {item.revision ? " · må leveres på nytt" : ""}
-                      </small>
-                      <strong>{item.title}</strong>
-                    </span>
-                    <span className={styles.when}>
-                      <strong>{whenLabel(item)}</strong>
-                      <small>Frist {item.dateLabel}</small>
-                    </span>
-                    <span aria-hidden="true" className={styles.arrow}>
-                      →
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section aria-labelledby="board-title" className={styles.card}>
-          <header className={styles.cardHead}>
-            <h2 id="board-title">Tavle</h2>
-            {board.total > 0 ? (
-              <Link href={`/student/tavle?${scope}`}>
-                Se alle ({board.total})
-              </Link>
-            ) : null}
-          </header>
-          {board.latest.length === 0 ? (
-            <p className={styles.empty}>
-              {board.pinned
-                ? "Ingen andre beskjeder."
-                : "Ingen beskjeder ennå."}
-            </p>
-          ) : (
-            <ul className={styles.list} role="list">
-              {board.latest.map((item) => (
-                <li key={item.id}>
-                  <Link className={styles.row} href={`/student/tavle?${scope}`}>
-                    <span className={styles.rowCopy}>
-                      <small>
-                        {item.authorName} ·{" "}
-                        {EVENT_FORMAT.format(new Date(item.createdAt))}
-                      </small>
-                      <strong>{item.title}</strong>
-                    </span>
-                    {isRecent(item, now) ? (
-                      <Status tone="info">Ny</Status>
-                    ) : null}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section aria-labelledby="session-title" className={styles.card}>
-          <header className={styles.cardHead}>
-            <h2 id="session-title">Neste samling</h2>
-            {nextSession ? (
-              <span>{daysUntilLabel(nextSession.daysUntil)}</span>
-            ) : null}
-          </header>
-          {nextSession ? (
-            <>
-              <Link className={styles.session} href={nextSession.href}>
-                <span aria-hidden="true" className={styles.sessionNumber}>
-                  {nextSession.number}
-                </span>
-                <span className={styles.rowCopy}>
-                  <strong>{nextSession.title}</strong>
-                  <small>
-                    {nextSession.scheduleLabel}
-                    {nextSession.locationText
-                      ? ` · ${nextSession.locationText}`
-                      : ""}
-                  </small>
-                </span>
-              </Link>
-              {nextSession.themes.length > 0 ? (
-                <>
-                  <p className={styles.subhead}>Les før samlingen</p>
-                  <ul className={styles.themes} role="list">
-                    {nextSession.themes.map((theme) => (
-                      <li key={theme.id}>
-                        <Link href={theme.href}>
-                          <Tick done={theme.done} />
-                          <span>{theme.title}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : null}
-            </>
-          ) : (
-            <p className={styles.empty}>
-              Ingen flere samlinger er satt opp.{" "}
-              <Link href={`/student/sessions?${scope}`}>Se samlingene</Link>
-            </p>
-          )}
-        </section>
-
-        <section aria-labelledby="continue-title" className={styles.card}>
           <header className={styles.cardHead}>
             <h2 id="continue-title">Fortsett der du slapp</h2>
           </header>
@@ -354,9 +252,123 @@ export function StudentDashboard({
           )}
         </section>
 
+        <section aria-labelledby="session-title" className={styles.card}>
+          <header className={styles.cardHead}>
+            <h2 id="session-title">Neste samling</h2>
+            {nextSession ? (
+              <span>{daysUntilLabel(nextSession.daysUntil)}</span>
+            ) : null}
+          </header>
+          {nextSession ? (
+            <>
+              <Link className={styles.session} href={nextSession.href}>
+                <span aria-hidden="true" className={styles.sessionNumber}>
+                  {nextSession.number}
+                </span>
+                <span className={styles.rowCopy}>
+                  <strong>{nextSession.title}</strong>
+                  <small>
+                    {nextSession.scheduleLabel}
+                    {nextSession.locationText
+                      ? ` · ${nextSession.locationText}`
+                      : ""}
+                  </small>
+                </span>
+              </Link>
+              {nextSession.themes.length > 0 ? (
+                <>
+                  <p className={styles.subhead}>Les før samlingen</p>
+                  <ul className={styles.themes} role="list">
+                    {nextSession.themes.map((theme) => (
+                      <li key={theme.id}>
+                        <Link href={theme.href}>
+                          <Tick done={theme.done} />
+                          <span>{theme.title}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <p className={styles.empty}>
+              Ingen flere samlinger er satt opp.{" "}
+              <Link href={`/student/sessions?${scope}`}>Se samlingene</Link>
+            </p>
+          )}
+        </section>
+      </div>
+
+      <dl className={styles.stats} aria-label="Status i tall">
+        <div>
+          <dt>Fremdrift</dt>
+          <dd>
+            <strong>{stats.steps.done}</strong>
+            {requirementProgressRest(stats.steps.total)}
+          </dd>
+        </div>
+        {stats.practice ? (
+          <div>
+            <dt>Praksis</dt>
+            <dd>
+              <strong>{stats.practice.logged}</strong> av{" "}
+              {stats.practice.required}
+            </dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>Til vurdering</dt>
+          <dd>
+            <strong>{view.awaitingReview}</strong> hos kurslærer
+          </dd>
+        </div>
+      </dl>
+
+      <div className={styles.grid}>
+        <section
+          aria-labelledby="board-title"
+          className={`${styles.card} ${styles.quiet}`}
+        >
+          <header className={styles.cardHead}>
+            <h2 id="board-title">Tavle</h2>
+            {board.total > 0 ? (
+              <Link href={`/student/tavle?${scope}`}>
+                Se alle ({board.total})
+              </Link>
+            ) : null}
+          </header>
+          {board.latest.length === 0 ? (
+            <p className={styles.empty}>
+              {board.pinned
+                ? "Ingen andre beskjeder."
+                : "Ingen beskjeder ennå."}
+            </p>
+          ) : (
+            <ul className={styles.list} role="list">
+              {board.latest.map((item) => (
+                <li key={item.id}>
+                  <Link className={styles.row} href={`/student/tavle?${scope}`}>
+                    <span className={styles.rowCopy}>
+                      <small>
+                        {item.authorName} ·{" "}
+                        {EVENT_FORMAT.format(new Date(item.createdAt))}
+                      </small>
+                      <strong>{item.title}</strong>
+                    </span>
+                    {isRecent(item, now) ? (
+                      <Status tone="info">Ny</Status>
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         <section
           aria-labelledby="news-title"
-          className={`${styles.card} ${styles.wide}`}
+          className={`${styles.card} ${styles.quiet}`}
         >
           <header className={styles.cardHead}>
             <h2 id="news-title">Nytt for deg</h2>
