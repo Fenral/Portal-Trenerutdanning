@@ -14,6 +14,7 @@ test("admin withdraws a participant and reopens with one click", async ({
   const card = page.locator("article", { hasText: "Henrik Aas" });
   await expect(card.getByText("Aktiv", { exact: true })).toBeVisible();
 
+  await card.getByText("Trekk…").click();
   await card
     .getByLabel("Begrunnelse for å trekke Henrik Aas")
     .fill("Sluttet i klubben");

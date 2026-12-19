@@ -19,7 +19,7 @@
 
 .matrix th,
 .matrix td {
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  padding: 0.375rem var(--nivaa-space-compact);
   border-bottom: 1px solid var(--nivaa-border);
   text-align: left;
   vertical-align: middle;
@@ -53,8 +53,9 @@
 
 .rowLink {
   display: grid;
-  min-height: 44px;
+  min-height: 2.5rem;
   align-content: center;
+  line-height: 1.25;
   color: inherit;
   /* Fokusringen skal overleve horisontal scroll i containeren. */
   scroll-margin-inline: var(--nivaa-space-page);
@@ -91,7 +92,9 @@
 }
 
 .total {
-  display: grid;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
 }
 
 .total strong {
