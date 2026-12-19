@@ -245,7 +245,7 @@ export default async function AdminReportsPage({
         name="Trener 3"
       />
 
-      <aside className={styles.note}>
+      <aside aria-label="Om delvis fravær" className={styles.note}>
         <strong>Om delvis fravær</strong>
         <p>
           Fullt oppmøte vises som «x», fullt fravær som «o» og delvis oppmøte

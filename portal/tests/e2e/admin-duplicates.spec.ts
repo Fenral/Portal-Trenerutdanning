@@ -64,7 +64,7 @@ test("administrator sees duplicate suggestions with signals and manual merge", a
   await expect(
     page.getByRole("heading", { name: "Duplikater og identitet" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Deltakere" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Duplikater" })).toHaveAttribute(
     "aria-current",
     "page",
   );
