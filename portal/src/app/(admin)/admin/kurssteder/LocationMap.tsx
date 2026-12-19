@@ -180,7 +180,6 @@ export function LocationMap({
       leafletRef.current = L;
       const map = L.map(mapElement.current, {
         scrollWheelZoom: false,
-        zoomSnap: 0.25,
       });
       L.tileLayer(TILE_URL, {
         maxZoom: 18,
