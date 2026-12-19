@@ -1,6 +1,6 @@
 begin;
 
-select plan(15);
+select plan(20);
 
 select has_column(
   'public',
@@ -264,6 +264,77 @@ select ok(
       and action = 'course.created'
   ),
   'transaction writes a correlated course creation audit event'
+);
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claim.sub',
+  '22000000-0000-0000-0000-000000000001',
+  true
+);
+
+select lives_ok(
+  $$
+    select public.create_course_run_with_sessions(
+      '32000000-0000-0000-0000-000000000003',
+      'Kurs uten kursleder',
+      2027::smallint,
+      null,
+      '2027-02-14',
+      '2028-03-19',
+      '[{"title":"Samling 1","startsAt":"2027-02-14T09:00:00+01:00","endsAt":"2027-02-14T16:00:00+01:00"}]'::jsonb,
+      null,
+      '62000000-0000-0000-0000-000000000004'
+    )
+  $$,
+  'administrator can create a course run without a course lead'
+);
+
+reset role;
+
+select is(
+  (
+    select count(*)::integer
+    from public.role_assignments
+    where course_run_id = (
+      select id from public.course_runs where title = 'Kurs uten kursleder'
+    )
+  ),
+  0,
+  'a course created without lead gets no role assignment'
+);
+
+select has_column(
+  'public',
+  'course_runs',
+  'arrangement_id',
+  'course runs store the arrangement ID from the registration system'
+);
+
+update public.course_runs
+set arrangement_id = '215478'
+where title = 'Kurs uten kursleder';
+
+select throws_ok(
+  $$
+    update public.course_runs
+    set arrangement_id = '215478'
+    where title = 'Trener 3 2026–2027'
+  $$,
+  '23505',
+  null,
+  'two course runs cannot share an arrangement ID'
+);
+
+select throws_ok(
+  $$
+    update public.course_runs
+    set arrangement_id = 'abc'
+    where title = 'Trener 3 2026–2027'
+  $$,
+  '23514',
+  null,
+  'arrangement ID must be digits only'
 );
 
 select * from finish();

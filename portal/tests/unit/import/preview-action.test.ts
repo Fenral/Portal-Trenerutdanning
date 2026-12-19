@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type QueryRecord = {
   table: string;
+  orFilter?: string;
   inColumn?: string;
   inValues?: readonly string[];
 };
@@ -26,7 +27,22 @@ const globalProfile = {
   birth_year: 1990,
 };
 
+const RUN_ID = "b1010000-0000-0000-0000-000000000002";
+let courseArrangement: string | null = null;
+
 function reply(query: QueryRecord) {
+  if (query.table === "course_runs" && query.orFilter) {
+    return {
+      data: [
+        {
+          id: RUN_ID,
+          title: "Trener 1 · Oslo",
+          arrangement_id: courseArrangement,
+        },
+      ],
+      error: null,
+    };
+  }
   if (query.table === "course_runs") {
     return { data: { id: "run-1", title: "Trener 1 · Oslo" }, error: null };
   }
@@ -51,6 +67,10 @@ const adminClient = {
     const builder = {
       select: () => builder,
       eq: () => builder,
+      or: (filter: string) => {
+        query.orFilter = filter;
+        return builder;
+      },
       in: (column: string, values: readonly string[]) => {
         query.inColumn = column;
         query.inValues = values;
@@ -116,9 +136,10 @@ function checkinFile(rows: readonly (readonly string[])[]): File {
   return new File([bytes], "checkin.xlsx");
 }
 
-function formDataWith(file: File): FormData {
+function formDataWith(file: File, arrangementId = ""): FormData {
   const data = new FormData();
-  data.set("courseRunId", "run-1");
+  data.set("courseRunId", RUN_ID);
+  data.set("arrangementId", arrangementId);
   data.set("file", file);
   return data;
 }
@@ -126,6 +147,7 @@ function formDataWith(file: File): FormData {
 describe("previewCheckinImportAction: samme oppslagsgrunnlag som lagringen", () => {
   beforeEach(() => {
     queries.length = 0;
+    courseArrangement = null;
   });
 
   it("viser en profil fra et annet kurs som «oppdater», ikke «ny»", async () => {
@@ -170,5 +192,35 @@ describe("previewCheckinImportAction: samme oppslagsgrunnlag som lagringen", () 
     if (state.status !== "ready") return;
     expect(state.counts.ny).toBe(1);
     expect(state.counts.oppdater).toBe(0);
+  });
+
+  it("stopper en fil fra et annet arrangement enn kurset er koblet til", async () => {
+    courseArrangement = "111111";
+    const state = await previewCheckinImportAction(
+      { status: "idle" },
+      formDataWith(
+        checkinFile([["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"]]),
+        "215478",
+      ),
+    );
+
+    expect(state.status).toBe("error");
+    if (state.status !== "error") return;
+    expect(state.message).toMatch(/arrangement 111111/);
+  });
+
+  it("tar med arrangements-ID-en til bekreftelsessteget", async () => {
+    const state = await previewCheckinImportAction(
+      { status: "idle" },
+      formDataWith(
+        checkinFile([["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"]]),
+        "215478",
+      ),
+    );
+
+    expect(state.status).toBe("ready");
+    if (state.status !== "ready") return;
+    expect(state.arrangementId).toBe("215478");
+    expect(state.courseDraft).toBe("");
   });
 });

@@ -1,0 +1,93 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { CourseLevel, SeasonSource } from "./season";
+
+const osloParts = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Oslo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** «2026-05-22T07:00:00Z» → { date: "2026-05-22", time: "09:00" } i Oslo-tid. */
+export function osloDateAndTime(
+  value: string,
+): Readonly<{ date: string; time: string }> {
+  const parts = Object.fromEntries(
+    osloParts
+      .formatToParts(new Date(value))
+      .map((part) => [part.type, part.value]),
+  );
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
+}
+
+function levelOf(code: unknown): CourseLevel | null {
+  return code === "T1" || code === "T2" || code === "T3" ? code : null;
+}
+
+/** Kurset som skal dupliseres som neste sesong, eller null. */
+export async function loadSeasonSource(
+  adminClient: SupabaseClient,
+  courseRunId: string,
+): Promise<SeasonSource | null> {
+  const [course, sessions, lead] = await Promise.all([
+    adminClient
+      .from("course_runs")
+      .select("id,title,location_name,starts_on,ends_on,course_templates(code)")
+      .eq("id", courseRunId)
+      .maybeSingle(),
+    adminClient
+      .from("course_sessions")
+      .select("title,starts_at,ends_at,location_text,session_type,is_required")
+      .eq("course_run_id", courseRunId)
+      .order("sort_order"),
+    adminClient
+      .from("role_assignments")
+      .select("profile_id")
+      .eq("course_run_id", courseRunId)
+      .eq("role", "course_lead")
+      .is("revoked_at", null)
+      .limit(1),
+  ]);
+  if (course.error || !course.data || sessions.error || lead.error) {
+    return null;
+  }
+
+  const template = course.data.course_templates as
+    { code: string } | { code: string }[] | null;
+  const level = levelOf(
+    Array.isArray(template) ? template[0]?.code : template?.code,
+  );
+  if (!level) return null;
+
+  return {
+    templateCode: level,
+    title: course.data.title as string,
+    locationName: (course.data.location_name as string | null) ?? null,
+    startsOn: course.data.starts_on as string,
+    endsOn: course.data.ends_on as string,
+    leadProfileId:
+      ((lead.data ?? [])[0] as { profile_id: string } | undefined)
+        ?.profile_id ?? null,
+    sessions: (sessions.data ?? []).map((row) => {
+      const start = osloDateAndTime(row.starts_at as string);
+      const end = osloDateAndTime(row.ends_at as string);
+      return {
+        title: row.title as string,
+        startsOn: start.date,
+        startsAt: start.time,
+        endsOn: end.date,
+        endsAt: end.time,
+        location: (row.location_text as string | null) ?? null,
+        type: row.session_type === "youth_drive" ? "youth_drive" : "regular",
+        required: Boolean(row.is_required),
+      };
+    }),
+  };
+}

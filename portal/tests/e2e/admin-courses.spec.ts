@@ -46,6 +46,39 @@ test("administrator sees collapsible T1 and the two-year T3 plan", async ({
     page.getByRole("heading", { name: "Ny kursgjennomføring" }),
   ).toBeVisible();
   await expect(page.getByLabel("Kursleder")).toBeVisible();
+
+  // Samlinger legges til og fjernes; standardantallet følger trinnet.
+  const removeButtons = page.getByRole("button", { name: /^Fjern/ });
+  await expect(removeButtons).toHaveCount(3);
+  await page.locator("#course-level").selectOption("T3");
+  await expect(removeButtons).toHaveCount(6);
+  await page.getByRole("button", { name: "Legg til samling" }).click();
+  await expect(removeButtons).toHaveCount(7);
+  await removeButtons.last().click();
+  await expect(removeButtons).toHaveCount(6);
+
+  // Kursåret settes fra startdatoen, ikke et eget felt som kan si noe annet.
+  await page.getByLabel("Kurset starter").fill("2027-02-14");
+  await expect(page.getByText("2027–2028", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Navn på kurset")).toHaveValue(
+    "Trener 3 · 2027–2028",
+  );
+});
+
+test("administrator duplicates a course as next season", async ({ page }) => {
+  await page.goto("/test-login?as=admin");
+  await expect(page).toHaveURL(/\/admin\/courses$/);
+  // Trener 1 · Oslo GK i demodataene starter fredag 29. mai 2026.
+  await page.goto("/admin/courses/b1010000-0000-0000-0000-000000000002");
+  await page.getByRole("link", { name: "Dupliser som neste sesong" }).click();
+  await expect(page).toHaveURL(/\/admin\/courses\/new\?fra=/);
+  await expect(
+    page.getByRole("heading", { name: "Neste sesong av kurset" }),
+  ).toBeVisible();
+  await expect(page.locator("#course-level")).toHaveValue("T1");
+  await expect(page.locator("#course-location")).toHaveValue("Oslo GK");
+  // Samme ukedag ett år fram: fredag 28. mai 2027.
+  await expect(page.getByLabel("Kurset starter")).toHaveValue("2027-05-28");
 });
 
 test("administrator navigation stays usable on mobile", async ({ page }) => {
