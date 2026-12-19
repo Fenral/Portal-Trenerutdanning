@@ -98,7 +98,9 @@
   border-bottom: 1px solid var(--nivaa-border);
   color: inherit;
   gap: var(--nivaa-space-default);
-  grid-template-columns: minmax(13rem, 2fr) auto minmax(9rem, 1fr) 8.5rem auto;
+  grid-template-columns:
+    minmax(13rem, 2fr) minmax(12rem, 1.6fr) minmax(9rem, 1fr) 8.5rem
+    auto;
   text-decoration: none;
   transition: background-color var(--nivaa-transition-fast);
 }
@@ -126,6 +128,53 @@
 .participantIdentity {
   min-width: 0;
   line-height: 1.25;
+}
+
+/* Merket og grunnen på én linje; grunnen kuttes med ellipse heller enn å
+   bryte, så radhøyden står. Hele forklaringen ligger i title og aria-label. */
+.signal {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--nivaa-space-tight);
+}
+
+.signal > :first-child {
+  flex: none;
+}
+
+.signalReasons {
+  overflow: hidden;
+  min-width: 0;
+  font-size: var(--nivaa-font-size-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signal[data-level="followUp"] .signalReasons {
+  color: var(--nivaa-on-surface);
+  font-weight: 600;
+}
+
+.followUpToggle.followUpToggle {
+  display: flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: var(--nivaa-space-tight);
+  cursor: pointer;
+}
+
+.followUpToggle.followUpToggle > span {
+  color: var(--nivaa-on-surface);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+}
+
+.followUpToggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--nivaa-primary);
 }
 
 /* Tall i listeraden står på én linje: «Progresjon 77 %». */
@@ -518,7 +567,7 @@
 
 @media (max-width: 60rem) {
   .participantRow {
-    grid-template-columns: minmax(12rem, 1fr) auto auto auto;
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 1fr) auto auto;
   }
 
   .participantRow > .rowArrow {

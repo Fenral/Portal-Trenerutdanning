@@ -8,6 +8,17 @@ test("teacher filters compact participant rows and opens module profile", async 
 
   await expect(page.getByRole("button", { name: /^Åpne/ })).toHaveCount(0);
 
+  // Oppfølgingsfilteret viser bare rader merket «Må følges opp».
+  const onlyFollowUp = page.getByLabel(/^Bare de som må følges opp/);
+  await onlyFollowUp.check();
+  const levels = await page
+    .locator("[data-sort-percentage] [data-level]")
+    .evaluateAll((signals) =>
+      signals.map((signal) => signal.getAttribute("data-level")),
+    );
+  expect(levels.every((level) => level === "followUp")).toBe(true);
+  await onlyFollowUp.uncheck();
+
   const moduleFilter = page.getByLabel("Vis modul");
   await expect(moduleFilter).toBeVisible();
   await moduleFilter.selectOption({ label: "Golfteknikk" });

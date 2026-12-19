@@ -1,5 +1,5 @@
 import { loadTeacherParticipants } from "@/features/attendance/teacher-data";
-import { loadPaceByEnrollment } from "@/features/courses/pace/teacher-pace-data";
+import { loadFollowUpByEnrollment } from "@/features/pace/teacher-follow-up-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { ParticipantList } from "./participant-list";
@@ -17,7 +17,10 @@ export default async function TeacherParticipantsPage({
     searchParams,
     loadTeacherParticipants(client),
   ]);
-  const paceByEnrollment = await loadPaceByEnrollment(client, participants);
+  const followUpByEnrollment = await loadFollowUpByEnrollment(
+    client,
+    participants,
+  );
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
@@ -34,7 +37,7 @@ export default async function TeacherParticipantsPage({
 
       <ParticipantList
         kravId={krav ?? null}
-        paceByEnrollment={paceByEnrollment}
+        followUpByEnrollment={followUpByEnrollment}
         participants={participants}
       />
     </main>

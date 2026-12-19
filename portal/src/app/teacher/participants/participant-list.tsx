@@ -6,30 +6,35 @@ import { useMemo, useState } from "react";
 import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
 import { matchesName } from "@/features/courses/name-search";
 import { countLabel } from "@/lib/plural";
-import type { Pace } from "@/features/courses/pace";
-import { participantProgressSignal } from "@/features/demo/participants";
+import {
+  NO_FOLLOW_UP_SIGNAL,
+  type FollowUpSignal,
+} from "@/features/pace/follow-up";
 
-import { Status, type StatusTone } from "@/components/ui/Status";
+import { Status } from "@/components/ui/Status";
 
 import styles from "./participants.module.css";
 
 type SortMode = "recommended" | "progress-desc" | "progress-asc";
-type PaceFilter = "all" | Pace;
 
-/* Deltakerlistas eget tone-vokabular er eldre enn Status-komponenten. */
-function statusTone(tone: string): StatusTone {
-  if (tone === "success") return "success";
-  if (tone === "attention") return "warning";
-  return "error";
+/**
+ * Anbefalt rekkefølge: de alvorligste først. Med kravfilter kommer de som
+ * mangler kravet først, deretter alvorlighet. Sorteringen er stabil, så like
+ * rader beholder rekkefølgen fra serveren.
+ */
+export function sortBySeverity<
+  T extends Readonly<{
+    signal: FollowUpSignal;
+    kravActivity: Readonly<{ completed: boolean }> | null;
+  }>,
+>(rows: readonly T[]): T[] {
+  return [...rows].sort(
+    (left, right) =>
+      Number(left.kravActivity?.completed ?? false) -
+        Number(right.kravActivity?.completed ?? false) ||
+      right.signal.severity - left.signal.severity,
+  );
 }
-
-const paceSignals: Readonly<
-  Record<Pace, Readonly<{ label: string; symbol: string; tone: string }>>
-> = {
-  green: { label: "I rute", symbol: "✓", tone: "success" },
-  yellow: { label: "Litt bak", symbol: "!", tone: "attention" },
-  red: { label: "Må følges opp", symbol: "!!", tone: "danger" },
-};
 
 /**
  * Arbeidskravet (aktiviteten) fra løpsoversiktens ?krav=-lenke, slik denne
@@ -61,6 +66,7 @@ function rowLabel(
     attendancePercentage: number;
     kravLabel: string | null;
     paceLabel: string;
+    reasons: readonly string[];
     percentage: number;
     studentName: string;
   }>,
@@ -72,26 +78,31 @@ function rowLabel(
   return [
     row.studentName,
     row.paceLabel.toLowerCase(),
+    ...row.reasons,
     progress,
     `oppmøte ${row.attendancePercentage} prosent`,
   ].join(", ");
 }
 
 export function ParticipantList({
+  followUpByEnrollment,
   kravId = null,
-  paceByEnrollment,
   participants,
 }: Readonly<{
+  /** Oppfølgingssignal per påmelding, fra `loadFollowUpByEnrollment`. */
+  followUpByEnrollment: Readonly<Record<string, FollowUpSignal>>;
   /** Aktivitets-id fra ?krav= — filtrerer lista til kullet med kravet. */
   kravId?: string | null;
-  paceByEnrollment: Readonly<Record<string, Pace>>;
   participants: readonly TeacherParticipantListItem[];
 }>) {
   const [nameQuery, setNameQuery] = useState("");
   const [selectedModuleId, setSelectedModuleId] = useState("all");
-  const [paceFilter, setPaceFilter] = useState<PaceFilter>("all");
+  const [onlyFollowUp, setOnlyFollowUp] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("recommended");
-  const hasPacePlan = Object.keys(paceByEnrollment).length > 0;
+  const followUpCount = participants.filter(
+    (participant) =>
+      followUpByEnrollment[participant.enrollmentId]?.level === "followUp",
+  ).length;
   const moduleOptions = useMemo(() => {
     const options = new Map<string, string>();
     for (const participant of participants) {
@@ -127,6 +138,9 @@ export function ParticipantList({
           participant,
           selectedModule,
           kravActivity: krav ? kravActivityFor(participant, krav.id) : null,
+          signal:
+            followUpByEnrollment[participant.enrollmentId] ??
+            NO_FOLLOW_UP_SIGNAL,
           percentage:
             selectedModule?.percentage ?? participant.progressPercentage,
         };
@@ -136,23 +150,10 @@ export function ParticipantList({
       .filter(
         (row) => selectedModuleId === "all" || row.selectedModule !== null,
       )
-      .filter(
-        (row) =>
-          paceFilter === "all" ||
-          paceByEnrollment[row.participant.enrollmentId] === paceFilter,
-      )
+      .filter((row) => !onlyFollowUp || row.signal.level === "followUp")
       .filter((row) => matchesName(row.participant.studentName, nameQuery));
 
-    if (sortMode === "recommended") {
-      // Læreren følger opp et krav for å se hvem som mangler det.
-      return krav
-        ? [...visible].sort(
-            (left, right) =>
-              Number(left.kravActivity?.completed ?? false) -
-              Number(right.kravActivity?.completed ?? false),
-          )
-        : visible;
-    }
+    if (sortMode === "recommended") return sortBySeverity(visible);
     return visible.sort((left, right) => {
       const difference = left.percentage - right.percentage;
       if (difference !== 0) {
@@ -165,9 +166,9 @@ export function ParticipantList({
     });
   }, [
     krav,
+    followUpByEnrollment,
     nameQuery,
-    paceByEnrollment,
-    paceFilter,
+    onlyFollowUp,
     participants,
     selectedModuleId,
     sortMode,
@@ -214,29 +215,21 @@ export function ParticipantList({
             ))}
           </select>
         </label>
-        {hasPacePlan ? (
-          <label>
-            <span>Tempo</span>
-            <select
-              onChange={(event) =>
-                setPaceFilter(event.target.value as PaceFilter)
-              }
-              value={paceFilter}
-            >
-              <option value="all">Alle</option>
-              <option value="green">I rute</option>
-              <option value="yellow">Litt bak</option>
-              <option value="red">Må følges opp</option>
-            </select>
-          </label>
-        ) : null}
+        <label className={styles.followUpToggle}>
+          <input
+            checked={onlyFollowUp}
+            onChange={(event) => setOnlyFollowUp(event.target.checked)}
+            type="checkbox"
+          />
+          <span>Bare de som må følges opp ({followUpCount})</span>
+        </label>
         <label>
           <span>Sorter deltakere</span>
           <select
             onChange={(event) => setSortMode(event.target.value as SortMode)}
             value={sortMode}
           >
-            <option value="recommended">Anbefalt rekkefølge</option>
+            <option value="recommended">Mest alvorlig først</option>
             <option value="progress-desc">Mest gjennomført først</option>
             <option value="progress-asc">Minst gjennomført først</option>
           </select>
@@ -250,11 +243,16 @@ export function ParticipantList({
 
       <section aria-label="Deltakerliste" className={styles.participantList}>
         {rows.map(
-          ({ kravActivity, participant, percentage, selectedModule }) => {
-            const pace = paceByEnrollment[participant.enrollmentId];
-            const signal = pace
-              ? paceSignals[pace]
-              : participantProgressSignal(percentage);
+          ({
+            kravActivity,
+            participant,
+            percentage,
+            selectedModule,
+            signal,
+          }) => {
+            const reasonText = signal.reasons
+              .map((reason) => reason.text)
+              .join(" · ");
 
             return (
               <Link
@@ -264,6 +262,7 @@ export function ParticipantList({
                     ? `${kravActivity.completed ? "Fullført" : "Gjenstår"}`
                     : null,
                   paceLabel: signal.label,
+                  reasons: signal.reasons.map((reason) => reason.detail),
                   percentage,
                   studentName: participant.studentName,
                 })}
@@ -278,7 +277,22 @@ export function ParticipantList({
                     {participant.clubName} · {participant.courseTitle}
                   </small>
                 </div>
-                <Status tone={statusTone(signal.tone)}>{signal.label}</Status>
+                {/* Merket alene sier ikke hva læreren skal gjøre. Grunnen
+                    står ved siden av, på samme linje, så raden ikke vokser. */}
+                <div
+                  className={styles.signal}
+                  data-level={signal.level}
+                  title={
+                    signal.reasons.length > 0
+                      ? signal.reasons.map((reason) => reason.detail).join("\n")
+                      : undefined
+                  }
+                >
+                  <Status tone={signal.tone}>{signal.label}</Status>
+                  {reasonText ? (
+                    <small className={styles.signalReasons}>{reasonText}</small>
+                  ) : null}
+                </div>
                 {kravActivity ? (
                   /* Kravfilteret svarer på «hvem mangler dette?», så kolonnen
                    viser kravstatus i stedet for total progresjon. */

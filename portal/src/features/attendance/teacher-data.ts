@@ -43,6 +43,9 @@ export type TeacherParticipantListItem = Readonly<{
   status: EnrollmentRow["status"];
   progressPercentage: number;
   attendancePercentage: number;
+  /** Råforhold for førte samlinger; grunnlaget for oppfølgingssignalet. */
+  attendanceRawRatio: number;
+  attendanceRecordedSessionCount: number;
   modules: readonly TeacherParticipantModuleProgress[];
 }>;
 
@@ -246,6 +249,9 @@ async function loadParticipantsForEnrollments(
         progressPercentage: progressByEnrollment.get(enrollment.id) ?? 0,
         attendancePercentage:
           attendance.get(enrollment.id)?.displayPercentage ?? 0,
+        attendanceRawRatio: attendance.get(enrollment.id)?.rawRatio ?? 0,
+        attendanceRecordedSessionCount:
+          attendance.get(enrollment.id)?.recordedSessionCount ?? 0,
         modules: moduleProgress,
       };
     }),
