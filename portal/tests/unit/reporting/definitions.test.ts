@@ -23,7 +23,7 @@ describe("report definitions", () => {
       "Kursstatus og progresjon",
     );
     expect(reportDefinitions.course_progress.description).toBe(
-      "Deltakerprogresjon per kursgjennomføring med kullsnitt.",
+      "Fremdrift per deltaker på kurset, med snitt for kurset.",
     );
     expect(reportDefinitions.course_progress.formula).toBe(
       "Progresjon = fullførte obligatoriske progresjonspoeng delt på alle obligatoriske progresjonspoeng. Kullsnitt = gjennomsnitt av progresjon for deltakere som ikke har trukket seg.",

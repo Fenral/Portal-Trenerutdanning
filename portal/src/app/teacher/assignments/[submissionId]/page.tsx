@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AttachmentPreview } from "@/features/assessment/assignments/AttachmentPreview";
+import { requireTeacherRunScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
+
 import { describeReviewDecision } from "@/features/assessment/assignments/review-decision";
 import { loadTeacherAssignment } from "@/features/assessment/assignments/teacher-data";
 import { countLabel } from "@/lib/plural";
@@ -19,7 +23,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ submissionId: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -46,11 +50,20 @@ export default async function TeacherAssignmentPage({
   const client = await createSupabaseServerClient();
   const assignment = await loadTeacherAssignment(client, submissionId);
   if (!assignment) notFound();
+  await requireTeacherRunScope(
+    client,
+    `/teacher/assignments/${submissionId}`,
+    query,
+    assignment.courseRunId,
+  );
   const canReview = assignment.status === "submitted";
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link className={styles.backLink} href="/teacher">
+      <Link
+        className={styles.backLink}
+        href={withTeacherScope("/teacher", assignment.courseRunId)}
+      >
         ← Til vurderingskøen
       </Link>
 
@@ -104,7 +117,9 @@ export default async function TeacherAssignmentPage({
               </span>
             </div>
             <ol>
-              {assignment.versions.map((version) => (
+              {/* Versjonene kommer nyeste først; bare den har åpen
+                  forhåndsvisning, eldre versjoner åpnes ved behov. */}
+              {assignment.versions.map((version, versionIndex) => (
                 <li key={version.id}>
                   <div>
                     <strong>Versjon {version.versionNumber}</strong>
@@ -114,12 +129,11 @@ export default async function TeacherAssignmentPage({
                   </div>
                   {version.note ? <p>{version.note}</p> : null}
                   {version.attachments.map((attachment) => (
-                    <a
-                      href={`/resources/${attachment.id}?download=1`}
+                    <AttachmentPreview
+                      attachment={attachment}
                       key={attachment.id}
-                    >
-                      Last ned {attachment.filename}
-                    </a>
+                      open={versionIndex === 0}
+                    />
                   ))}
                 </li>
               ))}

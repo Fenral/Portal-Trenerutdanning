@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { requireTeacherRunScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
+
 import { loadPracticePlanForStaff } from "@/features/practice/plan-data";
 import type { PracticePlan } from "@/features/practice/plan-model";
 import { PracticeReport } from "@/features/practice/PracticeReport";
+import { SupervisorBadge } from "@/features/practice/SupervisorBadge";
+import { SupervisorPanel } from "@/features/practice/SupervisorPanel";
+import { loadSupervisorStatus } from "@/features/practice/supervisor-data";
 import reportStyles from "@/features/practice/PracticeReport.module.css";
 import styles from "@/features/practice/PracticePlan.module.css";
 import { pageTitle } from "@/lib/brand";
@@ -19,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ enrollmentId: string; activityId: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }>;
 
 const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
@@ -61,16 +67,31 @@ export default async function TeacherPracticeReportPage({
     notFound();
   }
 
-  const { data: run } = await client
-    .from("course_runs")
-    .select("title")
-    .eq("id", plan.courseRunId)
-    .maybeSingle();
+  await requireTeacherRunScope(
+    client,
+    `/teacher/practice/krav/${enrollmentId}/${activityId}`,
+    query,
+    plan.courseRunId,
+  );
+  const [{ data: run }, supervisorStatus] = await Promise.all([
+    client
+      .from("course_runs")
+      .select("title")
+      .eq("id", plan.courseRunId)
+      .maybeSingle(),
+    loadSupervisorStatus(client, {
+      enrollmentId: plan.enrollmentId,
+      activityId: plan.activityId,
+    }),
+  ]);
+  const confirmation = supervisorStatus?.confirmation ?? null;
   const notice = query.notice ? notices[query.notice] : undefined;
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link href="/teacher/practice">← Praksis til oppfølging</Link>
+      <Link href={withTeacherScope("/teacher/practice", plan.courseRunId)}>
+        ← Praksis til oppfølging
+      </Link>
       <PracticeReport
         courseLabel={(run?.title as string | undefined) ?? null}
         notice={
@@ -84,7 +105,28 @@ export default async function TeacherPracticeReportPage({
             </p>
           ) : null
         }
+        observedEntryId={confirmation?.observedEntryId ?? null}
         plan={plan}
+        supervisorNote={
+          confirmation ? (
+            <SupervisorBadge
+              confirmation={confirmation}
+              entryCount={plan.entries.length}
+            />
+          ) : null
+        }
+        supervisorSection={
+          supervisorStatus ? (
+            <SupervisorPanel
+              activityId={plan.activityId}
+              enrollmentId={plan.enrollmentId}
+              entryCount={plan.entries.length}
+              status={supervisorStatus}
+              supervisor={plan.supervisor}
+              who="teacher"
+            />
+          ) : null
+        }
         reviewForm={(requirement) => (
           <form
             action={reviewRequirementAction}

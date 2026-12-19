@@ -3,9 +3,12 @@ import type { ReactNode } from "react";
 
 import { TeacherShell } from "@/components/shell/TeacherShell";
 import { requireSignedInUser } from "@/features/access/session";
-import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { resolveTeacherCourseScope } from "@/features/access/teacher-course";
 import { isDemoMode, isE2ETestMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+// Skallet leser kursvalget fra URL-en; ingenting her kan prerendres.
+export const dynamic = "force-dynamic";
 
 export default async function TeacherLayout({
   children,
@@ -13,7 +16,8 @@ export default async function TeacherLayout({
   const client = await createSupabaseServerClient();
   await requireSignedInUser(client);
 
-  const access = await resolveTeacherCourseAccess(client);
+  // Uten ?kurs=: kurset skallet viser når siden ikke er kursavhengig.
+  const access = await resolveTeacherCourseScope(client);
   if (!access.isTeacher) notFound();
 
   // Læreren kan lese profilene til alle deltakerne sine, så en ufiltrert
@@ -30,7 +34,8 @@ export default async function TeacherLayout({
 
   return (
     <TeacherShell
-      courseTitle={access.run?.title ?? "Aktivt kurs"}
+      courses={access.runs.map((run) => ({ id: run.id, title: run.title }))}
+      defaultCourseId={access.defaultRunId}
       demoMode={isDemoMode()}
       guideAutoStart={!isE2ETestMode()}
       userKey={access.profileId}

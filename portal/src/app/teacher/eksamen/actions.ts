@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import { recordExamResult } from "@/features/exams/teacher-exams";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -19,6 +20,17 @@ export async function recordExamResultAction(
   const passed = textValue(formData, "intent") === "pass";
   const anchor = `#rad-${enrollmentId}`;
   const client = await createSupabaseServerClient();
+  // Tilbake til samme kurs: siden uten ?kurs= ville vist standardkurset.
+  const enrollment = await client
+    .from("enrollments")
+    .select("course_run_id")
+    .eq("id", enrollmentId)
+    .maybeSingle();
+  const back = (notice: string) =>
+    withTeacherScope(
+      `/teacher/eksamen?notice=${notice}${anchor}`,
+      (enrollment.data?.course_run_id as string | undefined) ?? null,
+    );
 
   try {
     await recordExamResult(client, {
@@ -29,12 +41,10 @@ export async function recordExamResultAction(
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    redirect(
-      `/teacher/eksamen?notice=${message.includes("COMMENT_REQUIRED") ? "comment" : "error"}${anchor}`,
-    );
+    redirect(back(message.includes("COMMENT_REQUIRED") ? "comment" : "error"));
   }
 
   revalidatePath("/teacher", "layout");
   revalidatePath("/student", "layout");
-  redirect(`/teacher/eksamen?notice=${passed ? "passed" : "failed"}${anchor}`);
+  redirect(back(passed ? "passed" : "failed"));
 }

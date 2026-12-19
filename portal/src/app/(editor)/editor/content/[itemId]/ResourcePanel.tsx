@@ -44,7 +44,7 @@ export function ResourcePanel({
       <div className={styles.panelHeading}>
         <div>
           <p className={styles.eyebrow}>Separate ressurser</p>
-          <h2 id="resources-heading">Filer til undervisning og studenter</h2>
+          <h2 id="resources-heading">Filer til kurslærere og deltakere</h2>
         </div>
         <span className={styles.countPill}>{resources.length} filer</span>
       </div>
@@ -74,8 +74,8 @@ export function ResourcePanel({
                     data-audience={resource.audience}
                   >
                     {resource.audience === "teachers"
-                      ? "Kun lærere"
-                      : "Lærere og studenter"}
+                      ? "Kun kurslærere"
+                      : "Kurslærere og deltakere"}
                   </span>
                 </div>
 

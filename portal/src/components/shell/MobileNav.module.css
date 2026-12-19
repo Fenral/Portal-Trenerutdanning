@@ -311,6 +311,10 @@
   list-style: none;
 }
 
+.helpList {
+  margin-top: var(--nivaa-space-micro);
+}
+
 .sheetLink {
   display: flex;
   min-height: 3rem;

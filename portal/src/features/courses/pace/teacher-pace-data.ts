@@ -8,7 +8,7 @@ import {
   type PaceMilestone,
 } from "./recommended-progress";
 
-type PaceParticipant = Readonly<{
+export type PaceParticipant = Readonly<{
   enrollmentId: string;
   courseRunId: string;
   progressPercentage: number;
@@ -25,17 +25,35 @@ function assertNoQueryError(error: { message: string } | null): void {
   if (error) throw new Error(`PACE_PLAN_QUERY_FAILED:${error.message}`);
 }
 
+export type PaceContext = Readonly<{
+  /** Newest plan per course run, only plans that have milestones. */
+  planFor: (courseRunId: string) => Readonly<{
+    greenLag: number;
+    redLag: number;
+    milestones: readonly PaceMilestone[];
+  }> | null;
+  /**
+   * Required, not completed activities whose effective deadline has passed,
+   * excluding work submitted and awaiting teacher review.
+   */
+  overdueActivities: (
+    participant: PaceParticipant,
+  ) => readonly Readonly<{ activityId: string; deadline: string }>[];
+}>;
+
 /**
- * Classifies each enrollment against the newest pace plan version of its
- * course run. Enrollments in courses without a pace plan are omitted, so the
- * caller can fall back to the plain progress signal.
+ * Shared loader for the pace plan and the overdue-deadline rule, so the
+ * student's pace status and the teacher's follow-up signal read the same
+ * deadlines.
  */
-export async function loadPaceByEnrollment(
+export async function loadPaceContext(
   client: SupabaseClient,
   participants: readonly PaceParticipant[],
   now: Date = new Date(),
-): Promise<Readonly<Record<string, Pace>>> {
-  if (participants.length === 0) return {};
+): Promise<PaceContext> {
+  if (participants.length === 0) {
+    return { planFor: () => null, overdueActivities: () => [] };
+  }
 
   const plansResult = await client
     .from("pace_plans")
@@ -55,16 +73,17 @@ export async function loadPaceByEnrollment(
       planByCourseRun.set(plan.course_run_id, plan);
     }
   }
-  if (planByCourseRun.size === 0) return {};
 
   const [milestonesResult, deadlines, submittedResult] = await Promise.all([
-    client
-      .from("pace_milestones")
-      .select("plan_id,at,percent")
-      .in(
-        "plan_id",
-        [...planByCourseRun.values()].map((plan) => plan.id),
-      ),
+    planByCourseRun.size === 0
+      ? Promise.resolve({ data: [], error: null })
+      : client
+          .from("pace_milestones")
+          .select("plan_id,at,percent")
+          .in(
+            "plan_id",
+            [...planByCourseRun.values()].map((plan) => plan.id),
+          ),
     loadEffectiveDeadlines(
       client,
       participants.map((participant) => participant.enrollmentId),
@@ -83,51 +102,90 @@ export async function loadPaceByEnrollment(
 
   // Work submitted and awaiting teacher review is not the student's neglect.
   const awaitingReview = new Set(
-    (submittedResult.data ?? []).map(
-      (row) => `${row.enrollment_id}:${row.activity_id}`,
-    ),
+    (
+      (submittedResult.data ?? []) as {
+        enrollment_id: string;
+        activity_id: string;
+      }[]
+    ).map((row) => `${row.enrollment_id}:${row.activity_id}`),
   );
 
   const milestonesByPlan = new Map<string, PaceMilestone[]>();
-  for (const row of milestonesResult.data ?? []) {
+  for (const row of (milestonesResult.data ?? []) as {
+    plan_id: string;
+    at: string;
+    percent: number;
+  }[]) {
     const current = milestonesByPlan.get(row.plan_id) ?? [];
     current.push({ at: new Date(row.at), percent: row.percent });
     milestonesByPlan.set(row.plan_id, current);
   }
 
+  return {
+    planFor: (courseRunId) => {
+      const plan = planByCourseRun.get(courseRunId);
+      if (!plan) return null;
+      // En plan uten milepæler gir anbefalt progresjon 0 — alle ville blitt
+      // «I rute» på et kurs ingen har lagt en plan for ennå. Ingen milepæler =
+      // ingen påstand, samme som ingen plan.
+      const milestones = milestonesByPlan.get(plan.id) ?? [];
+      if (milestones.length === 0) return null;
+      return {
+        greenLag: plan.green_lag,
+        redLag: plan.red_lag,
+        milestones,
+      };
+    },
+    overdueActivities: (participant) => {
+      const overdue: { activityId: string; deadline: string }[] = [];
+      for (const learningModule of participant.modules) {
+        for (const activity of learningModule.activities) {
+          if (!activity.required || activity.completed) continue;
+          if (
+            awaitingReview.has(`${participant.enrollmentId}:${activity.id}`)
+          ) {
+            continue;
+          }
+          const deadline = deadlines.effectiveDeadline(
+            participant.enrollmentId,
+            activity.id,
+          );
+          if (
+            deadline !== null &&
+            new Date(deadline).getTime() < now.getTime()
+          ) {
+            overdue.push({ activityId: activity.id, deadline });
+          }
+        }
+      }
+      return overdue;
+    },
+  };
+}
+
+/**
+ * Classifies each enrollment against the newest pace plan version of its
+ * course run. Enrollments in courses without a pace plan are omitted, so the
+ * caller can fall back to the plain progress signal.
+ */
+export async function loadPaceByEnrollment(
+  client: SupabaseClient,
+  participants: readonly PaceParticipant[],
+  now: Date = new Date(),
+): Promise<Readonly<Record<string, Pace>>> {
+  if (participants.length === 0) return {};
+  const context = await loadPaceContext(client, participants, now);
+
   const pace: Record<string, Pace> = {};
   for (const participant of participants) {
-    const plan = planByCourseRun.get(participant.courseRunId);
+    const plan = context.planFor(participant.courseRunId);
     if (!plan) continue;
-
-    // En plan uten milepæler gir anbefalt progresjon 0 — alle ville blitt
-    // «I rute» på et kurs ingen har lagt en plan for ennå. Ingen milepæler =
-    // ingen påstand, samme som ingen plan.
-    const milestones = milestonesByPlan.get(plan.id) ?? [];
-    if (milestones.length === 0) continue;
-
-    const hardDeadlineOverdue = participant.modules.some((learningModule) =>
-      learningModule.activities.some((activity) => {
-        if (!activity.required || activity.completed) return false;
-        if (awaitingReview.has(`${participant.enrollmentId}:${activity.id}`)) {
-          return false;
-        }
-        const deadline = deadlines.effectiveDeadline(
-          participant.enrollmentId,
-          activity.id,
-        );
-        return (
-          deadline !== null && new Date(deadline).getTime() < now.getTime()
-        );
-      }),
-    );
-
     pace[participant.enrollmentId] = classifyPace({
       actual: participant.progressPercentage,
-      recommended: recommendedProgress(milestones, now),
-      hardDeadlineOverdue,
-      greenLag: plan.green_lag,
-      redLag: plan.red_lag,
+      recommended: recommendedProgress(plan.milestones, now),
+      hardDeadlineOverdue: context.overdueActivities(participant).length > 0,
+      greenLag: plan.greenLag,
+      redLag: plan.redLag,
     });
   }
   return pace;

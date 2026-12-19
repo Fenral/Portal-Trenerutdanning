@@ -1,4 +1,7 @@
 .scroller {
+  /* Posisjonert, så skjermlesertekstene (absolutt plassert) i cellene
+     holdes inne i rullefeltet og ikke gjør hele siden bredere på telefon. */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-surface);
@@ -119,4 +122,145 @@
   margin: var(--nivaa-space-default) 0 0;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
+}
+
+/* Kort topp: på telefon skal føringen være det første man treffer. */
+.header {
+  margin-bottom: var(--nivaa-space-comfortable);
+}
+
+.header h1 {
+  margin-bottom: var(--nivaa-space-tight);
+}
+
+.header p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--nivaa-text-muted);
+}
+
+.notice {
+  margin: 0 0 var(--nivaa-space-default);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-success);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-success-soft);
+  color: var(--nivaa-success);
+  font-weight: 600;
+}
+
+.notice[data-tone="error"] {
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+}
+
+/* Samlingsvelger: én knapp per samling, ruller sidelengs på telefon. */
+.picker ul {
+  display: flex;
+  margin: 0;
+  padding: 0 0 var(--nivaa-space-tight);
+  gap: var(--nivaa-space-tight);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+
+.picker li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+.picker a {
+  display: grid;
+  min-width: 8.5rem;
+  min-height: 2.75rem;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  line-height: 1.3;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .picker a:hover {
+    border-color: var(--nivaa-border-control);
+  }
+}
+
+.picker a:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.picker a[aria-current="page"] {
+  border-color: var(--nivaa-primary);
+  background: var(--nivaa-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--nivaa-primary);
+}
+
+.picker small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.picker a[aria-current="page"] small {
+  color: var(--nivaa-text-subtle);
+}
+
+.pickerState {
+  font-weight: 700;
+}
+
+.picker a[data-locked] .pickerState {
+  /* «Ikke startet» er informasjon, ikke en deaktivert knapp: lesbar
+     kontrast (WCAG AA) i stedet for den bleke deaktivert-fargen. */
+  color: var(--nivaa-text-muted);
+  font-weight: 600;
+}
+
+.registration {
+  margin-top: var(--nivaa-space-default);
+  padding: var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-card);
+}
+
+.registration h2 {
+  display: grid;
+  margin: 0 0 var(--nivaa-space-default);
+  font-size: var(--nivaa-font-size-h3);
+  gap: 0.125rem;
+}
+
+.registration h2 small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 400;
+}
+
+.overview {
+  margin-top: var(--nivaa-space-section);
+}
+
+.overview > h2 {
+  margin-bottom: var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.overview > p:first-of-type {
+  margin: 0 0 var(--nivaa-space-default);
+  color: var(--nivaa-text-muted);
+}
+
+@media (max-width: 48rem) {
+  .registration {
+    padding: var(--nivaa-space-default);
+  }
 }

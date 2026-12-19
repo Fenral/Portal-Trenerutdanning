@@ -8,19 +8,6 @@ const featuredRank = new Map<string, number>(
   featuredDemoParticipants.map((name, index) => [name, index]),
 );
 
-export type ParticipantProgressSignal = Readonly<{
-  label: "Fullført" | "Midtveis" | "Henger etter";
-  tone: "success" | "attention" | "danger";
-}>;
-
-export function participantProgressSignal(
-  percentage: number,
-): ParticipantProgressSignal {
-  if (percentage >= 100) return { label: "Fullført", tone: "success" };
-  if (percentage >= 50) return { label: "Midtveis", tone: "attention" };
-  return { label: "Henger etter", tone: "danger" };
-}
-
 export function sortDemoParticipants<T>(
   participants: readonly T[],
   nameFor: (participant: T) => string,

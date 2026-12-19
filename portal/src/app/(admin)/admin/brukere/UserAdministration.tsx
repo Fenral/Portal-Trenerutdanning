@@ -4,9 +4,12 @@ import { useActionState, useId, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import type { IssuedCredential } from "@/features/access/accounts/admin-accounts";
-import type {
-  CourseOption,
-  PersonRow,
+import {
+  PEOPLE_LOGIN_LABEL,
+  PEOPLE_ROLE_LABEL,
+  type CourseOption,
+  type PeopleFilter,
+  type PersonRow,
 } from "@/features/access/accounts/list-people";
 
 import {
@@ -27,7 +30,9 @@ const idle: AccountActionState = {
 type Props = Readonly<{
   people: readonly PersonRow[];
   courses: readonly CourseOption[];
-  filter: Readonly<{ query: string; courseRunId: string }>;
+  filter: PeopleFilter;
+  /** «Viser 1–50 av 276 personer», eller tom når lista er tom. */
+  summary: string;
 }>;
 
 const loginLabel: Readonly<Record<PersonRow["login"], string>> = {
@@ -186,7 +191,15 @@ function CredentialPanel({
   );
 }
 
-export function UserAdministration({ people, courses, filter }: Props) {
+export function UserAdministration({
+  people,
+  courses,
+  filter,
+  summary,
+}: Props) {
+  const filtered = Boolean(
+    filter.query || filter.courseRunId || filter.role || filter.login,
+  );
   const [addState, addAction, adding] = useActionState(addPersonAction, idle);
   const [issueState, issueAction, issuing] = useActionState(
     issueLoginAction,
@@ -367,9 +380,15 @@ export function UserAdministration({ people, courses, filter }: Props) {
 
       <section aria-labelledby={`${formId}-list`} className={styles.card}>
         <h2 id={`${formId}-list`}>Alle personer</h2>
-        <form className={styles.inlineForm} method="get">
-          <div className={styles.field}>
-            <label htmlFor={`${formId}-q`}>Søk på navn eller e-post</label>
+        <form
+          action="/admin/brukere"
+          className={styles.inlineForm}
+          method="get"
+        >
+          <div className={`${styles.field} ${styles.searchField}`}>
+            <label htmlFor={`${formId}-q`}>
+              Søk på navn, e-post eller klubb
+            </label>
             <input
               defaultValue={filter.query}
               id={`${formId}-q`}
@@ -393,14 +412,58 @@ export function UserAdministration({ people, courses, filter }: Props) {
               ))}
             </select>
           </div>
+          <div className={`${styles.field} ${styles.narrowField}`}>
+            <label htmlFor={`${formId}-filter-role`}>Rolle</label>
+            <select
+              defaultValue={filter.role}
+              id={`${formId}-filter-role`}
+              name="rolle"
+            >
+              <option value="">Alle roller</option>
+              {Object.entries(PEOPLE_ROLE_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className={`${styles.field} ${styles.narrowField}`}>
+            <label htmlFor={`${formId}-filter-login`}>Innlogging</label>
+            <select
+              defaultValue={filter.login}
+              id={`${formId}-filter-login`}
+              name="innlogging"
+            >
+              <option value="">Alle</option>
+              {Object.entries(PEOPLE_LOGIN_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
           <Button type="submit">Vis</Button>
+          {filtered ? (
+            <a className={styles.reset} href="/admin/brukere">
+              Nullstill
+            </a>
+          ) : null}
         </form>
+        {summary ? (
+          <p aria-live="polite" className={styles.summary}>
+            {summary}
+          </p>
+        ) : null}
 
         <CredentialPanel origin={origin} state={issueState} />
         <CredentialPanel origin={origin} state={activeState} />
 
         {people.length === 0 ? (
-          <p className={styles.empty}>Ingen personer passer til søket.</p>
+          <p className={styles.empty}>
+            {filtered
+              ? "Ingen personer passer til søket. Prøv et kortere søkeord eller færre filtre."
+              : "Ingen personer er lagt til ennå."}
+          </p>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -419,7 +482,10 @@ export function UserAdministration({ people, courses, filter }: Props) {
                   <tr key={person.profileId}>
                     <th scope="row">
                       {person.displayName}
-                      <small>{person.email}</small>
+                      <small>
+                        {person.email}
+                        {person.clubName ? ` · ${person.clubName}` : ""}
+                      </small>
                     </th>
                     <td>
                       <ul className={styles.roles}>

@@ -46,6 +46,7 @@ export type TeacherAssignmentQueueItem = Readonly<{
 
 export type TeacherAssignmentView = Readonly<{
   submissionId: string;
+  courseRunId: string;
   studentName: string;
   clubName: string;
   courseTitle: string;
@@ -63,6 +64,8 @@ export type TeacherAssignmentView = Readonly<{
       filename: string;
       mimeType: string;
       byteSize: number;
+      /** Bare `clean` kan forhåndsvises; alt annet kun lastes ned. */
+      scanStatus: "quarantined" | "clean" | "rejected";
     }>[];
   }>[];
   reviews: readonly Readonly<{
@@ -298,7 +301,7 @@ export async function loadTeacherAssignment(
   const assetsResult = attachments.length
     ? await client
         .from("media_assets")
-        .select("id,original_filename,mime_type,byte_size")
+        .select("id,original_filename,mime_type,byte_size,scan_status")
         .in(
           "id",
           attachments.map((attachment) => attachment.media_asset_id),
@@ -311,6 +314,7 @@ export async function loadTeacherAssignment(
 
   return {
     submissionId: submission.id,
+    courseRunId: submission.course_run_id,
     studentName: profileResult.data.display_name,
     clubName: profileResult.data.club_name,
     courseTitle: courseResult.data.title,
@@ -335,6 +339,7 @@ export async function loadTeacherAssignment(
                   filename: asset.original_filename,
                   mimeType: asset.mime_type,
                   byteSize: asset.byte_size,
+                  scanStatus: asset.scan_status,
                 },
               ]
             : [];

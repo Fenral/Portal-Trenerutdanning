@@ -37,23 +37,28 @@ export async function loadTeacherAttendance(
   const profilesResult = enrollmentRows.length
     ? await client
         .from("profiles")
-        .select("id,display_name")
+        .select("id,display_name,club_name")
         .in(
           "id",
           enrollmentRows.map((row) => row.profile_id),
         )
     : { data: [], error: null };
   if (profilesResult.error) throw new Error("TEACHER_SESSIONS_QUERY_FAILED");
-  const nameByProfile = new Map(
-    ((profilesResult.data ?? []) as { id: string; display_name: string }[]).map(
-      (profile) => [profile.id, profile.display_name],
-    ),
+  const profileById = new Map(
+    (
+      (profilesResult.data ?? []) as {
+        id: string;
+        display_name: string;
+        club_name: string | null;
+      }[]
+    ).map((profile) => [profile.id, profile]),
   );
 
   const participants = sortDemoParticipants(
     enrollmentRows.map((row) => ({
       enrollmentId: row.id,
-      name: nameByProfile.get(row.profile_id) ?? "Ukjent deltaker",
+      name: profileById.get(row.profile_id)?.display_name ?? "Ukjent deltaker",
+      club: profileById.get(row.profile_id)?.club_name ?? null,
     })),
     (participant) => participant.name,
   );

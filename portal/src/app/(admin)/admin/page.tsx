@@ -166,7 +166,7 @@ export default async function AdminOverviewPage({
                 <th scope="col">Trinn</th>
                 <th scope="col">Kurs</th>
                 <th scope="col">Deltakere</th>
-                <th scope="col">Kullsnitt progresjon</th>
+                <th scope="col">Snitt fremdrift</th>
               </tr>
             </thead>
             <tbody>
@@ -198,7 +198,7 @@ export default async function AdminOverviewPage({
             </tbody>
           </table>
           <p className={styles.tableFootnote}>
-            Kullsnitt følger definisjonen «
+            Snittet følger definisjonen «
             {reportDefinitions.course_progress.label}» (formelversjon{" "}
             {reportDefinitions.course_progress.formulaVersion}), ekskl.
             deltakere som har trukket seg.
@@ -209,11 +209,11 @@ export default async function AdminOverviewPage({
           aria-labelledby="incidents-title"
           className={`${styles.card} ${styles.spanThird}`}
         >
-          <h2 id="incidents-title">Varslingshendelser</h2>
+          <h2 id="incidents-title">E-post som ikke kom fram</h2>
           {dashboard.incidents.length === 0 ? (
             <p className={styles.empty}>
-              Ingen åpne varslingshendelser. Utsendinger som feiler etter siste
-              forsøk havner her.
+              Alle e-poster er sendt. E-post som feiler etter siste forsøk
+              havner her.
             </p>
           ) : (
             <ul className={styles.incidentList}>
@@ -252,7 +252,7 @@ export default async function AdminOverviewPage({
           <h2 id="system-title">Systemstatus</h2>
           <dl className={styles.statusList}>
             <div>
-              <dt>Siste vellykkede varselutsending</dt>
+              <dt>Siste e-post sendt</dt>
               <dd>
                 {dashboard.lastNotificationDeliveredAt
                   ? dateFormatter.format(
@@ -274,8 +274,8 @@ export default async function AdminOverviewPage({
 
         <details className={`${styles.card} ${styles.spanFull}`}>
           <summary className={styles.definitionsSummary}>
-            <h2 id="definitions-title">Formeldefinisjoner</h2>
-            <span>Slik regnes tallene ut</span>
+            <h2 id="definitions-title">Slik regnes tallene ut</h2>
+            <span>Definisjoner for rapportene</span>
           </summary>
           <dl className={styles.definitions}>
             {Object.values(reportDefinitions).map((definition) => (

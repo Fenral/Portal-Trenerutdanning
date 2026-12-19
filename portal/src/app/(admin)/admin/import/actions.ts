@@ -1,8 +1,17 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import {
+  createCourseFromDraft,
+  parseCourseDraft,
+  validateCourseDraft,
+} from "@/features/courses/create-from-draft";
+import { normalizeArrangementId } from "@/features/import/arrangement";
+import { checkArrangementInDatabase } from "@/features/import/arrangement-data";
 import { planCheckinPreview } from "@/features/import/checkin-preview";
+import { loadLocationRegister } from "@/features/locations/register";
 import { readWorkbookRows } from "@/features/import/xlsx-reader";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -13,13 +22,19 @@ const pagePath = "/admin/import";
 /** Maks filstørrelse før vi i det hele tatt leser innholdet. */
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type ImportPreviewState =
   | { status: "idle" }
   | { status: "error"; message: string }
   | {
       status: "ready";
+      /** Tom når kurset opprettes sammen med importen. */
       courseRunId: string;
+      /** Utkastet til nytt kurs (JSON), ellers tom. */
+      courseDraft: string;
       courseTitle: string;
+      arrangementId: string;
       fileName: string;
       counts: Record<string, number>;
       payload: string;
@@ -52,11 +67,23 @@ export async function previewCheckinImportAction(
     redirect(pagePath);
   }
 
-  const courseRunId = String(formData.get("courseRunId") ?? "").trim();
+  const newCourse = formData.get("mode") === "new";
+  const courseRunId = newCourse
+    ? ""
+    : String(formData.get("courseRunId") ?? "").trim();
   const file = formData.get("file");
+  const arrangementId = normalizeArrangementId(
+    String(formData.get("arrangementId") ?? ""),
+  );
 
-  if (!courseRunId) {
-    return { status: "error", message: "Velg en kursgjennomføring først." };
+  if (!newCourse && !GUID.test(courseRunId)) {
+    return { status: "error", message: "Velg et kurs først." };
+  }
+  if (arrangementId === undefined) {
+    return {
+      status: "error",
+      message: "Arrangements-ID kan bare inneholde sifre (opptil 12).",
+    };
   }
   if (!(file instanceof File) || file.size === 0) {
     return { status: "error", message: "Velg en Excel-fil fra Checkin." };
@@ -68,23 +95,57 @@ export async function previewCheckinImportAction(
     };
   }
 
-  const course = await adminClient
-    .from("course_runs")
-    .select("id,title")
-    .eq("id", courseRunId)
-    .maybeSingle();
-  if (course.error || !course.data) {
-    return { status: "error", message: "Fant ikke kursgjennomføringen." };
+  let courseTitle: string;
+  let courseDraft = "";
+  if (newCourse) {
+    const draft = parseCourseDraft(formData.get("course"));
+    if (!draft) {
+      return { status: "error", message: "Fyll ut opplysningene om kurset." };
+    }
+    const validated = validateCourseDraft(
+      draft,
+      await loadLocationRegister(adminClient),
+    );
+    if (!validated.ok) {
+      return { status: "error", message: validated.message };
+    }
+    courseTitle = validated.input.title;
+    courseDraft = JSON.stringify(draft);
+  } else {
+    const course = await adminClient
+      .from("course_runs")
+      .select("id,title")
+      .eq("id", courseRunId)
+      .maybeSingle();
+    if (course.error || !course.data) {
+      return { status: "error", message: "Fant ikke kurset." };
+    }
+    courseTitle = course.data.title as string;
+  }
+
+  const arrangement = await checkArrangementInDatabase(adminClient, {
+    arrangementId,
+    courseRunId: courseRunId || null,
+    courseTitle,
+  });
+  if (!arrangement.ok) {
+    return { status: "error", message: arrangement.message };
   }
 
   try {
     const sheet = readWorkbookRows(new Uint8Array(await file.arrayBuffer()));
-    const plan = await planCheckinPreview(adminClient, courseRunId, sheet);
+    const plan = await planCheckinPreview(
+      adminClient,
+      courseRunId || null,
+      sheet,
+    );
 
     return {
       status: "ready",
       courseRunId,
-      courseTitle: course.data.title as string,
+      courseDraft,
+      courseTitle,
+      arrangementId: arrangementId ?? "",
       fileName: file.name,
       counts: plan.counts,
       // Radene sendes med til bekreftelsessteget, så filen ikke må lagres på
@@ -127,8 +188,15 @@ export async function previewCheckinImportAction(
 
 export type ImportCommitState =
   | { status: "idle" }
-  | { status: "error"; message: string }
-  | { status: "done"; created: number; updated: number; enrolled: number };
+  | { status: "error"; message: string; courseRunId?: string }
+  | {
+      status: "done";
+      created: number;
+      updated: number;
+      enrolled: number;
+      courseRunId: string;
+      courseCreated: boolean;
+    };
 
 /**
  * Gjennomfører importen. Kaller den ene skrivende funksjonen, som selv
@@ -146,7 +214,6 @@ export async function commitCheckinImportAction(
     };
   }
 
-  const courseRunId = String(formData.get("courseRunId") ?? "").trim();
   const payload = String(formData.get("payload") ?? "");
 
   let rows: unknown;
@@ -160,6 +227,80 @@ export async function commitCheckinImportAction(
   }
 
   const client = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await client.auth.getUser();
+  const adminClient = createSupabaseAdminClient();
+  // Steget skriver med tjenesteklienten (kurs, arrangements-ID), så rollen
+  // sjekkes her og ikke bare i databasefunksjonen.
+  if (!user || !(await isAdministrator(user.id, adminClient))) {
+    return {
+      status: "error",
+      message: "Du har ikke tilgang til å gjennomføre importen.",
+    };
+  }
+
+  const arrangementId =
+    normalizeArrangementId(String(formData.get("arrangementId") ?? "")) ?? null;
+  let courseRunId = String(formData.get("courseRunId") ?? "").trim();
+  let courseCreated = false;
+
+  if (courseRunId === "") {
+    const draft = parseCourseDraft(formData.get("course"));
+    if (!draft) {
+      return {
+        status: "error",
+        message: "Mistet opplysningene om kurset. Last opp filen på nytt.",
+      };
+    }
+    const arrangement = await checkArrangementInDatabase(adminClient, {
+      arrangementId,
+      courseRunId: null,
+      courseTitle: draft.title,
+    });
+    if (!arrangement.ok) {
+      return { status: "error", message: arrangement.message };
+    }
+    const created = await createCourseFromDraft(
+      draft,
+      { server: client, admin: adminClient },
+      await loadLocationRegister(adminClient),
+      { arrangementId },
+    );
+    if (!created.ok) {
+      return {
+        status: "error",
+        message: `Kurset ble ikke opprettet. ${created.message}`,
+      };
+    }
+    courseRunId = created.courseRunId;
+    courseCreated = true;
+    revalidatePath("/admin/courses");
+  } else {
+    if (!GUID.test(courseRunId)) {
+      return { status: "error", message: "Ugyldig kurs." };
+    }
+    const course = await adminClient
+      .from("course_runs")
+      .select("title")
+      .eq("id", courseRunId)
+      .maybeSingle();
+    const arrangement = await checkArrangementInDatabase(adminClient, {
+      arrangementId,
+      courseRunId,
+      courseTitle: (course.data?.title as string | undefined) ?? "Kurset",
+    });
+    if (!arrangement.ok) {
+      return { status: "error", message: arrangement.message };
+    }
+    if (arrangement.store) {
+      await adminClient
+        .from("course_runs")
+        .update({ arrangement_id: arrangementId })
+        .eq("id", courseRunId);
+    }
+  }
+
   const { data, error } = await client.rpc("commit_checkin_import", {
     target_course_run_id: courseRunId,
     rows,
@@ -168,10 +309,13 @@ export async function commitCheckinImportAction(
   if (error) {
     return {
       status: "error",
+      courseRunId: courseCreated ? courseRunId : undefined,
       message:
         error.message === "IMPORT_FORBIDDEN"
           ? "Du har ikke tilgang til å gjennomføre importen."
-          : "Importen ble ikke gjennomført. Prøv igjen.",
+          : courseCreated
+            ? "Kurset er opprettet, men deltakerne ble ikke importert. Velg kurset i lista og prøv igjen."
+            : "Importen ble ikke gjennomført. Prøv igjen.",
     };
   }
 
@@ -181,5 +325,7 @@ export async function commitCheckinImportAction(
     created: result.created ?? 0,
     updated: result.updated ?? 0,
     enrolled: result.enrolled ?? 0,
+    courseRunId,
+    courseCreated,
   };
 }

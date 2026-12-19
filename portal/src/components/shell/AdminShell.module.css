@@ -342,3 +342,17 @@
     white-space: nowrap;
   }
 }
+
+/* Hjelp står nederst i sidemenyen, rett over profilen. */
+.helpLink {
+  margin-top: auto;
+}
+
+.helpLink + .profile {
+  margin-top: var(--nivaa-space-tight);
+}
+
+/* Mellomleddene i brødsmula er dempet; bare siste ledd (strong) er sterkt. */
+.context > span:not(:first-child, .demoBadge) {
+  color: var(--nivaa-text-muted);
+}

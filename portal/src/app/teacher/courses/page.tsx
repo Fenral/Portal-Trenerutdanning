@@ -1,15 +1,10 @@
 import { notFound } from "next/navigation";
 
-import {
-  resolveTeacherCourseAccess,
-  resolveTeacherCourseRuns,
-} from "@/features/access/teacher-course";
+import { resolveTeacherCourseScope } from "@/features/access/teacher-course";
 import { TeacherCourses } from "@/features/courses/TeacherCourses";
 import { buildTeacherCourses } from "@/features/courses/teacher-courses";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-import { selectTeacherRun } from "./actions";
 
 export const metadata = {
   title: pageTitle("Mine kurs"),
@@ -21,12 +16,15 @@ function assertNoQueryError(error: { message: string } | null): void {
   if (error) throw new Error(`TEACHER_COURSES_QUERY_FAILED:${error.message}`);
 }
 
-export default async function TeacherCoursesPage() {
+export default async function TeacherCoursesPage({
+  searchParams,
+}: Readonly<{
+  searchParams: Promise<Record<string, string | undefined>>;
+}>) {
   const client = await createSupabaseServerClient();
-  const [access, selected] = await Promise.all([
-    resolveTeacherCourseRuns(client),
-    resolveTeacherCourseAccess(client),
-  ]);
+  const query = await searchParams;
+  // Kurset som vises nå: ?kurs= (fra menyen), ellers standardkurset.
+  const access = await resolveTeacherCourseScope(client, query.kurs);
 
   if (!access.isTeacher) notFound();
 
@@ -70,10 +68,10 @@ export default async function TeacherCoursesPage() {
         startsAt: row.starts_at,
         endsAt: row.ends_at,
       })),
-      selectedRunId: selected.run?.id ?? null,
+      selectedRunId: access.run?.id ?? null,
     },
     now,
   );
 
-  return <TeacherCourses cards={cards} selectAction={selectTeacherRun} />;
+  return <TeacherCourses cards={cards} />;
 }

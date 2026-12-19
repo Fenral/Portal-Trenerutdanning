@@ -21,6 +21,7 @@ type SubmissionRow = Readonly<{
 
 export type TeacherPracticeQueueItem = Readonly<{
   submissionId: string;
+  courseRunId: string;
   studentName: string;
   clubName: string;
   activityTitle: string;
@@ -128,6 +129,7 @@ function toQueueItem(
 
   return {
     submissionId: submission.id,
+    courseRunId: submission.course_run_id,
     studentName: profile?.display_name ?? "Ukjent deltaker",
     clubName: profile?.club_name ?? "Ukjent klubb",
     activityTitle:

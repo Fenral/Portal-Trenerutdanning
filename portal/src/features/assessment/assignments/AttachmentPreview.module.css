@@ -1,0 +1,104 @@
+.file {
+  display: grid;
+  margin-top: var(--nivaa-space-tight);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-surface);
+}
+
+.fileBar,
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  gap: var(--nivaa-space-tight) var(--nivaa-space-default);
+}
+
+.summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Egen pil i stedet for nettleserens trekant: samme form i alle nettlesere,
+   og den snur seg når forhåndsvisningen er åpen. */
+.summary::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  align-self: center;
+  border-right: 2px solid var(--nivaa-primary);
+  border-bottom: 2px solid var(--nivaa-primary);
+  content: "";
+  transform: rotate(-45deg);
+  transition: transform var(--nivaa-transition-fast);
+}
+
+.file[open] > .summary::before {
+  transform: rotate(45deg);
+}
+
+.summary:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
+}
+
+.filename {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.meta {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.preview {
+  display: grid;
+  padding: 0 var(--nivaa-space-compact);
+  place-items: center;
+}
+
+.pdf {
+  width: 100%;
+  height: min(75vh, 52rem);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-surface-subtle);
+}
+
+.image,
+.video {
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-surface-subtle);
+}
+
+.video {
+  width: 100%;
+  background: var(--nivaa-on-surface);
+}
+
+.download,
+.secondaryLink {
+  color: var(--nivaa-primary);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-underline-offset: 0.2rem;
+}
+
+.secondaryLink {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary::before {
+    transition: none;
+  }
+}

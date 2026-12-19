@@ -1,14 +1,15 @@
+import Link from "next/link";
+
 import { Status } from "@/components/ui/Status";
+import { withTeacherScope } from "@/features/access/teacher-scope";
 
 import styles from "./MyCourses.module.css";
 import type { TeacherCourseCard } from "./teacher-courses";
 
 export function TeacherCourses({
   cards,
-  selectAction,
 }: Readonly<{
   cards: readonly TeacherCourseCard[];
-  selectAction: (formData: FormData) => Promise<void>;
 }>) {
   const single = cards.length === 1;
 
@@ -19,17 +20,17 @@ export function TeacherCourses({
         <h1>Kursene dine</h1>
         <p>
           {single
-            ? "Du er lærer på ett kurs. Lærerflatene viser det hele tiden."
-            : `Du er lærer på ${cards.length} kursgjennomføringer. Velg hvilken lærerflatene skal vise — du kan bytte når som helst herfra.`}
+            ? "Du er kurslærer på ett kurs. Sidene dine viser alltid det kurset."
+            : `Du er kurslærer på ${cards.length} kurs. Velg hvilket kurs sidene dine skal vise. Du kan også bytte i kursvalget i menyen.`}
         </p>
       </header>
 
       {cards.length === 0 ? (
         <div className={`nivaa-card ${styles.empty}`}>
-          <h2>Ingen kursgjennomføringer er knyttet til deg</h2>
+          <h2>Du er ikke knyttet til noe kurs</h2>
           <p>
-            Lærerrollen din er registrert, men den er ikke koblet til en
-            kursgjennomføring ennå. Administrator kobler deg til kurset.
+            Du er registrert som kurslærer, men ikke koblet til et kurs ennå.
+            Utdanningsansvarlig kobler deg til kurset.
           </p>
         </div>
       ) : null}
@@ -65,20 +66,13 @@ export function TeacherCourses({
               </div>
 
               <div>
-                <form action={selectAction}>
-                  <input
-                    name="courseRunId"
-                    type="hidden"
-                    value={card.courseRunId}
-                  />
-                  <button
-                    aria-label={`${card.selected ? "Åpne kurset" : "Bytt til dette kurset"}: ${card.title}`}
-                    className={`nivaa-button nivaa-button--${card.selected ? "secondary" : "primary"}`}
-                    type="submit"
-                  >
-                    {card.selected ? "Åpne kurset" : "Bytt til dette kurset"}
-                  </button>
-                </form>
+                <Link
+                  aria-label={`${card.selected ? "Åpne kurset" : "Bytt til dette kurset"}: ${card.title}`}
+                  className={`nivaa-button nivaa-button--${card.selected ? "secondary" : "primary"}`}
+                  href={withTeacherScope("/teacher", card.courseRunId)}
+                >
+                  {card.selected ? "Åpne kurset" : "Bytt til dette kurset"}
+                </Link>
               </div>
             </article>
           ))}

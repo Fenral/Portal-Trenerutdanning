@@ -225,16 +225,59 @@ test("B5: kurslærer med to gjennomføringer kan bytte kurs fra sin egen velger"
   await expect(page.getByText("Vises nå")).toBeVisible();
 
   await page
-    .getByRole("button", { name: "Bytt til dette kurset: Trener 2 · 2026" })
+    .getByRole("link", { name: "Bytt til dette kurset: Trener 2 · 2026" })
     .click();
-  await expect(page).toHaveURL(/\/teacher$/);
+  await expect(page).toHaveURL(
+    /\/teacher\?kurs=b1020000-0000-0000-0000-000000000001$/,
+  );
 
-  await page.goto("/teacher/courses");
+  // Kursvalget i menyen viser og bærer valgt kurs videre.
+  const chooser = page.getByRole("navigation", { name: "Kursvalg" });
   await expect(
-    page.getByRole("button", {
-      name: "Bytt til dette kurset: Trener 2 · 2027",
-    }),
-  ).toBeVisible();
+    chooser.getByRole("link", { name: "Trener 2 · 2026" }),
+  ).toHaveAttribute("aria-current", "true");
+  await page
+    .getByRole("navigation", { name: "Hovedmeny" })
+    .first()
+    .getByRole("link", { name: "Oppmøte", exact: true })
+    .click();
+  await expect(page).toHaveURL(
+    /\/teacher\/attendance\?kurs=b1020000-0000-0000-0000-000000000001/,
+  );
+
+  // Bytte i kursvalget beholder siden.
+  await chooser.getByRole("link", { name: "Trener 2 · 2027" }).click();
+  await expect(page).toHaveURL(
+    /\/teacher\/attendance\?kurs=b1020000-0000-0000-0000-000000000002$/,
+  );
+  await expect(
+    chooser.getByRole("link", { name: "Trener 2 · 2027" }),
+  ).toHaveAttribute("aria-current", "true");
+});
+
+test("B5: kurslærer uten ?kurs= får kurset med nærmeste samling", async ({
+  page,
+}) => {
+  await page.goto("/test-login?as=teacher-two");
+  await page.goto("/teacher/sessions");
+  // Trener 2 · 2026 er avsluttet; Trener 2 · 2027 har neste samling. Siden
+  // viser standardkurset uten å sende videre, og menyen sier det samme.
+  await expect(page).toHaveURL(/\/teacher\/sessions$/);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Kursvalg" })
+      .getByRole("link", { name: "Trener 2 · 2027" }),
+  ).toHaveAttribute("aria-current", "true");
+  // Lenkene videre bærer kurset med seg.
+  await expect(
+    page
+      .getByRole("navigation", { name: "Hovedmeny" })
+      .first()
+      .getByRole("link", { name: "Oppmøte", exact: true }),
+  ).toHaveAttribute(
+    "href",
+    "/teacher/attendance?kurs=b1020000-0000-0000-0000-000000000002",
+  );
 });
 
 test("B6: kursvelgeren består axe og har ingen sidescroll på 390 px", async ({

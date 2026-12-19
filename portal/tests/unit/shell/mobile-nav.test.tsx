@@ -130,8 +130,12 @@ describe("mobilnavigasjonen", () => {
 
   it("kurslærer: arbeidskøen først, deretter Deltakere, Oppmøte og Praksis", () => {
     pathname = "/teacher";
+    search = "";
     render(
-      <TeacherShell courseTitle="Trener 3" userName="Kari Lærer">
+      <TeacherShell
+        courses={[{ id: "r3", title: "Trener 3" }]}
+        userName="Kari Lærer"
+      >
         <p>innhold</p>
       </TeacherShell>,
     );
@@ -147,6 +151,89 @@ describe("mobilnavigasjonen", () => {
         .getByRole("link", { name: "Innleveringer" })
         .getAttribute("aria-current"),
     ).toBe("page");
+  });
+
+  it("kurslærer med to kurs: kursvalg i sidefelt og toppfelt, ?kurs= i menyen", () => {
+    pathname = "/teacher/attendance";
+    search = "kurs=r2&samling=s1";
+    const teacherCourses = [
+      { id: "r1", title: "Trener 2 · 2027" },
+      { id: "r2", title: "Trener 2 · 2026" },
+    ];
+    const { container } = render(
+      <TeacherShell
+        courses={teacherCourses}
+        defaultCourseId="r1"
+        userName="Tove Tokurs"
+      >
+        <p>innhold</p>
+      </TeacherShell>,
+    );
+    const chooser = screen.getByRole("navigation", { name: "Kursvalg" });
+    const active = within(chooser).getByRole("link", {
+      name: "Trener 2 · 2026",
+    });
+    expect(active.getAttribute("aria-current")).toBe("true");
+    // Bytte bevarer seksjonen, men ikke samlingen (den hører til kurset).
+    expect(
+      within(chooser)
+        .getByRole("link", { name: "Trener 2 · 2027" })
+        .getAttribute("href"),
+    ).toBe("/teacher/attendance?kurs=r1");
+    // Menyen bærer valgt kurs videre.
+    expect(
+      within(tabBar())
+        .getByRole("link", { name: "Deltakere" })
+        .getAttribute("href"),
+    ).toBe("/teacher/participants?kurs=r2");
+    const mobileButton = container.querySelector(
+      'button[data-guide="kursvalg"]',
+    );
+    expect(mobileButton?.textContent).toContain("Trener 2 · 2026");
+  });
+
+  it("kurslærer uten ?kurs=: standardkurset vises, ukjent kurs-id gir ingen tilgang", () => {
+    pathname = "/teacher";
+    search = "kurs=fremmed";
+    render(
+      <TeacherShell
+        courses={[
+          { id: "r1", title: "Trener 1 · Fana GK" },
+          { id: "r2", title: "Trener 1 · Oslo GK" },
+        ]}
+        defaultCourseId="r2"
+        userName="Kari Lærer"
+      >
+        <p>innhold</p>
+      </TeacherShell>,
+    );
+    const chooser = screen.getByRole("navigation", { name: "Kursvalg" });
+    expect(
+      within(chooser)
+        .getByRole("link", { name: "Trener 1 · Oslo GK" })
+        .getAttribute("aria-current"),
+    ).toBe("true");
+  });
+
+  it("kurslærer med mange kurs: aktivt kurs og «Bytt kurs» i sidefeltet", () => {
+    pathname = "/teacher/sessions";
+    search = "kurs=r5";
+    render(
+      <TeacherShell
+        courses={["r1", "r2", "r3", "r4", "r5"].map((id) => ({
+          id,
+          title: `Trener 1 · ${id}`,
+        }))}
+        defaultCourseId="r1"
+        userName="Kari Lærer"
+      >
+        <p>innhold</p>
+      </TeacherShell>,
+    );
+    expect(screen.queryByRole("navigation", { name: "Kursvalg" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Bytt kurs" }).getAttribute("href"),
+    ).toBe("/teacher/courses?kurs=r5");
   });
 
   it("admin: Oversikt, Kurs, Brukere og Rapporter", () => {

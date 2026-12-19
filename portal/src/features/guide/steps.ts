@@ -130,6 +130,16 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
   },
 };
 
+/** Hjelp og ordliste per rolle. Lenket fra sidemenyen og «Mer» på mobil. */
+export const HELP_PATH: Readonly<Record<GuideRole, string>> = {
+  student: "/student/hjelp",
+  teacher: "/teacher/hjelp",
+  admin: "/admin/hjelp",
+};
+
+/** Hendelse på `window` som starter rundturen, f.eks. fra hjelpesiden. */
+export const GUIDE_START_EVENT = "trenerportal:start-rundtur";
+
 /** Øk versjonen når innholdet endres så mye at alle bør få tilbud på nytt. */
 export const GUIDE_VERSION = 1;
 

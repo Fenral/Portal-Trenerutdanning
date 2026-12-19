@@ -17,7 +17,9 @@ const sensitivePageHeaders = [
  *   (media-src dekker video-, audio- og track-elementer). `connect-src`
  *   dekker ikke dette — den gjelder kun fetch/XHR/WebSocket.
  * - `frame-src` slipper gjennom de to videoleverandørene innholdsskjemaet
- *   allerede allowlister; uten dem ville fagvideoene blitt blokkert.
+ *   allerede allowlister; uten dem ville fagvideoene blitt blokkert. I
+ *   tillegg 'self' og Supabase-origin-en for PDF-forhåndsvisning av
+ *   innleveringer (se `resourceFileHeaders`).
  * - `'unsafe-inline'` på script er nødvendig så lenge Next injiserer
  *   hydreringsdata inline. Det er en kjent begrensning, ikke et valg — en
  *   nonce-basert CSP krever middleware og bør tas som eget arbeid.
@@ -50,29 +52,35 @@ const isDevelopment = process.env.NODE_ENV === "development";
 const storageOrigin = supabaseStorageOrigin();
 const storageSource = storageOrigin === null ? "" : ` ${storageOrigin}`;
 
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "object-src 'none'",
-  `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${storageSource} https://tile.openstreetmap.org`,
-  `media-src 'self' blob:${storageSource}`,
-  "font-src 'self' data:",
-  // 'self' pluss den ene Supabase-origin-en: innleveringer lastes opp rett
-  // fra nettleseren til lagringen (filer opptil 1 GB kan ikke gå via
-  // serveren). Aldri et supabase-wildcard: det ville vært en gratis
-  // eksfiltreringskanal for et injisert inline-script (script-src har
-  // 'unsafe-inline') mot et hvilket som helst angriperkontrollert prosjekt.
-  // Kartsiden (/admin/kurssteder): kjøreruter fra OSRM og adresseoppslag i
-  // OpenStreetMap, rett fra nettleseren. Kartflisene kommer under img-src.
-  `connect-src 'self'${storageSource} https://router.project-osrm.org https://nominatim.openstreetmap.org${
-    isDevelopment ? " ws://localhost:* ws://127.0.0.1:*" : ""
-  }`,
-  "frame-src https://www.youtube-nocookie.com https://ondemand.trackmangolf.com",
-].join("; ");
+function contentSecurityPolicyFor(frameAncestors: "'none'" | "'self'") {
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    `frame-ancestors ${frameAncestors}`,
+    "object-src 'none'",
+    `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob:${storageSource} https://tile.openstreetmap.org`,
+    `media-src 'self' blob:${storageSource}`,
+    "font-src 'self' data:",
+    // 'self' pluss den ene Supabase-origin-en: innleveringer lastes opp rett
+    // fra nettleseren til lagringen (filer opptil 1 GB kan ikke gå via
+    // serveren). Aldri et supabase-wildcard: det ville vært en gratis
+    // eksfiltreringskanal for et injisert inline-script (script-src har
+    // 'unsafe-inline') mot et hvilket som helst angriperkontrollert prosjekt.
+    // Kartsiden (/admin/kurssteder): kjøreruter fra OSRM og adresseoppslag i
+    // OpenStreetMap, rett fra nettleseren. Kartflisene kommer under img-src.
+    `connect-src 'self'${storageSource} https://router.project-osrm.org https://nominatim.openstreetmap.org${
+      isDevelopment ? " ws://localhost:* ws://127.0.0.1:*" : ""
+    }`,
+    // 'self' og Supabase-origin-en: lærerens forhåndsvisning av innlevert PDF
+    // rammer inn /resources/<id>, som svarer 307 til en signert Storage-URL.
+    `frame-src 'self'${storageSource} https://www.youtube-nocookie.com https://ondemand.trackmangolf.com`,
+  ].join("; ");
+}
+
+const contentSecurityPolicy = contentSecurityPolicyFor("'none'");
 
 const roleSurfaceHeaders = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
@@ -83,6 +91,25 @@ const roleSurfaceHeaders = [
   },
   { key: "Referrer-Policy", value: "same-origin" },
   { key: "X-Frame-Options", value: "DENY" },
+];
+
+/**
+ * /resources/<id> leverer filer, ikke sider. PDF-forhåndsvisningen rammer dem
+ * inn fra portalen selv, så her gjelder `frame-ancestors 'self'` og
+ * SAMEORIGIN i stedet for 'none'/DENY. Ingen annen origin kan ramme dem inn,
+ * og resten av CSP-en er den samme.
+ */
+const resourceFileHeaders = [
+  ...roleSurfaceHeaders.filter(
+    (header) =>
+      header.key !== "Content-Security-Policy" &&
+      header.key !== "X-Frame-Options",
+  ),
+  {
+    key: "Content-Security-Policy",
+    value: contentSecurityPolicyFor("'self'"),
+  },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
 ];
 
 const nextConfig: NextConfig = {
@@ -122,6 +149,18 @@ const nextConfig: NextConfig = {
         source,
         headers: [...roleSurfaceHeaders, ...sensitivePageHeaders],
       })),
+      // Veilederens lenke uten innlogging: koden står i adressen, så siden
+      // skal verken lagres, indekseres eller sendes videre som henviser.
+      {
+        source: "/veileder/:path*",
+        headers: [
+          ...roleSurfaceHeaders,
+          ...sensitivePageHeaders,
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        ],
+      },
+      // Står sist, så den overstyrer rammevernet fra regelen for alle sider.
+      { source: "/resources/:path*", headers: resourceFileHeaders },
     ];
   },
 };

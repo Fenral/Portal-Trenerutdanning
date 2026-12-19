@@ -120,7 +120,19 @@ describe("CSP: signert Supabase-media etter /resources-redirect", () => {
     expect(directive(csp, "script-src")).not.toContain("supabase");
     expect(directive(csp, "style-src")).not.toContain("supabase");
     expect(directive(csp, "font-src")).not.toContain("supabase");
-    expect(directive(csp, "frame-src")).not.toContain("supabase");
+  });
+
+  /**
+   * Lærerens PDF-forhåndsvisning rammer inn /resources/<id>, som svarer 307
+   * til den signerte Storage-URL-en. frame-src må derfor tillate 'self' og
+   * den eksakte origin-en — og ingenting mer enn de to videoleverandørene.
+   */
+  it("frame-src tillater 'self' og kun den eksakte Supabase-origin-en", async () => {
+    const csp = await cspWithEnv("https://demo.supabase.co");
+
+    expect(directive(csp, "frame-src")).toBe(
+      "frame-src 'self' https://demo.supabase.co https://www.youtube-nocookie.com https://ondemand.trackmangolf.com",
+    );
   });
 
   /**
@@ -152,6 +164,60 @@ describe("CSP: signert Supabase-media etter /resources-redirect", () => {
         "img-src 'self' data: blob: https://tile.openstreetmap.org",
       );
       expect(directive(csp, "media-src")).toBe("media-src 'self' blob:");
+      expect(directive(csp, "frame-src")).toBe(
+        "frame-src 'self' https://www.youtube-nocookie.com https://ondemand.trackmangolf.com",
+      );
     }
+  });
+});
+
+/**
+ * /resources/<id> leverer filer som PDF-forhåndsvisningen rammer inn fra
+ * portalen selv. Der — og bare der — er rammevernet 'self'/SAMEORIGIN i
+ * stedet for 'none'/DENY. Resten av CSP-en skal være identisk.
+ */
+describe("Rammevern for /resources", () => {
+  it("lar bare portalen selv ramme inn filruten", async () => {
+    const headers = await headersFor("/resources/asset-1");
+    const csp = headers.get("Content-Security-Policy")!;
+
+    expect(directive(csp, "frame-ancestors")).toBe("frame-ancestors 'self'");
+    expect(headers.get("X-Frame-Options")).toBe("SAMEORIGIN");
+    expect(directive(csp, "object-src")).toBe("object-src 'none'");
+    expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
+  });
+
+  it("er ellers lik CSP-en for sidene", async () => {
+    const page = (await headersFor("/teacher")).get("Content-Security-Policy")!;
+    const file = (await headersFor("/resources/asset-1")).get(
+      "Content-Security-Policy",
+    )!;
+
+    expect(
+      file.replace("frame-ancestors 'self'", "frame-ancestors 'none'"),
+    ).toBe(page);
+  });
+
+  it("sidene beholder 'none' og DENY", async () => {
+    for (const path of ["/teacher", "/teacher/assignments/x", "/logg-inn"]) {
+      const headers = await headersFor(path);
+      expect(
+        directive(headers.get("Content-Security-Policy")!, "frame-ancestors"),
+      ).toBe("frame-ancestors 'none'");
+      expect(headers.get("X-Frame-Options")).toBe("DENY");
+    }
+  });
+});
+
+describe("veiledersiden uten innlogging", () => {
+  it("/veileder/<kode> er rammebeskyttet, no-store, no-referrer og noindex", async () => {
+    const headers = await headersFor("/veileder/abc");
+    expect(headers.get("Content-Security-Policy")).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(headers.get("X-Frame-Options")).toBe("DENY");
+    expect(headers.get("Cache-Control")).toBe("no-store");
+    expect(headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(headers.get("X-Robots-Tag")).toContain("noindex");
   });
 });

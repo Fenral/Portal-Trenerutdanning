@@ -95,6 +95,22 @@
   white-space: nowrap;
 }
 
+/* Lærer med mange kurs: lenke til kurslisten under aktivt kurs. */
+.activeCourseSwitch {
+  justify-self: start;
+  margin-top: 0.25rem;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.activeCourseSwitch:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
 /* Kursvalget: alle kursene står synlige, det valgte er markert. */
 .courseChooser {
   display: grid;
@@ -412,4 +428,18 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* Hjelp står nederst i sidemenyen, rett over profilen. */
+.helpLink {
+  margin-top: auto;
+}
+
+.helpLink + .profile {
+  margin-top: var(--nivaa-space-tight);
+}
+
+/* Mellomleddene i brødsmula er dempet; bare siste ledd (strong) er sterkt. */
+.context > span:not(:first-child, .demoBadge) {
+  color: var(--nivaa-text-muted);
 }

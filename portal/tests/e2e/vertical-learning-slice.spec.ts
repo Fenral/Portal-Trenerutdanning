@@ -169,6 +169,52 @@ test("editor, student and staff complete one learning journey through diploma", 
   });
 
   await test.step("teacher records every physical session", async () => {
+    // Samlinger som ikke har startet kan ikke føres i portalen. Kullet har
+    // samlinger frem i tid, så de føres direkte i databasen her — slik
+    // demodataene gjør — og resten føres av læreren med én lagring.
+    loadLocalEnvironment();
+    const admin = createClient(
+      requiredEnvironment("NEXT_PUBLIC_SUPABASE_URL"),
+      requiredEnvironment("SUPABASE_SECRET_KEY"),
+      { auth: { persistSession: false } },
+    );
+    const selma = await admin
+      .from("profiles")
+      .select("id")
+      .eq("normalized_email", "selma.dahl@nivaa.invalid")
+      .single();
+    expect(selma.error).toBeNull();
+    const enrollment = await admin
+      .from("enrollments")
+      .select("id")
+      .eq("course_run_id", courseRunId)
+      .eq("profile_id", selma.data?.id)
+      .single();
+    expect(enrollment.error).toBeNull();
+    const futureSessions = await admin
+      .from("course_sessions")
+      .select("id")
+      .eq("course_run_id", courseRunId)
+      .eq("session_type", "regular")
+      .eq("is_required", true)
+      .gt("starts_at", new Date().toISOString());
+    expect(futureSessions.error).toBeNull();
+    for (const session of futureSessions.data ?? []) {
+      const upsert = await admin.from("attendance_records").upsert(
+        {
+          enrollment_id: enrollment.data?.id,
+          course_run_id: courseRunId,
+          session_id: session.id,
+          planned_minutes: 420,
+          present_minutes: 420,
+          reason: "Ført i testoppsett før samlingen",
+          recorded_by: "c0000000-0000-0000-0000-000000000001",
+        },
+        { onConflict: "enrollment_id,session_id" },
+      );
+      expect(upsert.error).toBeNull();
+    }
+
     await page.getByRole("link", { name: "Deltakere" }).click();
     await page.getByRole("link", { name: /^Selma Dahl,/ }).click();
     for (const session of [
@@ -179,9 +225,15 @@ test("editor, student and staff complete one learning journey through diploma", 
       "Samling 5",
       "Samling 6",
     ]) {
-      await page
-        .getByRole("button", { name: `Lagre oppmøte for ${session}` })
-        .click();
+      const present = page
+        .getByRole("article", { name: session })
+        .getByLabel("Til stede", { exact: true });
+      if (await present.isEnabled()) await present.check();
+    }
+    const save = page.getByRole("button", { name: "Lagre oppmøte" });
+    if (await save.isEnabled()) {
+      await save.click();
+      await expect(page.getByText("Oppmøtet er lagret.")).toBeVisible();
     }
     await expect(
       page.getByText("100 % oppmøte – krav oppfylt", { exact: true }),

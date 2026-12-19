@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
-import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { requireTeacherCourseScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import { summarizeSessionAttendance } from "@/features/attendance/session-summary";
 import { loadTeacherSessionResources } from "@/features/content/student-data";
 import {
@@ -32,9 +33,17 @@ export const metadata = {
  * Kurslærerens samlinger: samme oversikt som deltakerne ser, med føringen
  * per samling. Programmet, teksten og oppmøtet redigeres på samlingssiden.
  */
-export default async function TeacherSessionsPage() {
+export default async function TeacherSessionsPage({
+  searchParams,
+}: Readonly<{
+  searchParams: Promise<Record<string, string | undefined>>;
+}>) {
   const client = await createSupabaseServerClient();
-  const access = await resolveTeacherCourseAccess(client);
+  const access = await requireTeacherCourseScope(
+    client,
+    "/teacher/sessions",
+    await searchParams,
+  );
   if (!access.isTeacher) notFound();
   const run = access.run;
 
@@ -83,7 +92,7 @@ export default async function TeacherSessionsPage() {
       return {
         id: session.id,
         title: session.title,
-        href: `/teacher/sessions/${session.id}`,
+        href: withTeacherScope(`/teacher/sessions/${session.id}`, run.id),
         isYouthDrive: session.isYouthDrive,
         scheduleLabel: session.scheduleLabel,
         locationText: session.locationText,
@@ -128,7 +137,10 @@ export default async function TeacherSessionsPage() {
             grouped.shared.length
               ? {
                   count: grouped.shared.length,
-                  href: `/teacher/sessions/${SHARED_FILES_ID}`,
+                  href: withTeacherScope(
+                    `/teacher/sessions/${SHARED_FILES_ID}`,
+                    run.id,
+                  ),
                 }
               : null
           }

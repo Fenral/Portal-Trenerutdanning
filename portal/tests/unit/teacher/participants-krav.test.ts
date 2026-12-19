@@ -16,6 +16,8 @@ function participant(
     status: "active",
     progressPercentage: 50,
     attendancePercentage: 80,
+    attendanceRawRatio: 0.8,
+    attendanceRecordedSessionCount: 2,
     modules: [
       {
         id: "mod-1",

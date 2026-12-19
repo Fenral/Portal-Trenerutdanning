@@ -1,7 +1,15 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { ParticipantAttendanceView } from "@/app/teacher/participants/[enrollmentId]/attendance-editor";
+
+afterEach(cleanup);
 
 function participantWith(presentMinutes: number) {
   return {
@@ -45,5 +53,64 @@ describe("attendance status text", () => {
     );
 
     expect(screen.getByText(/under kravet/i)).toBeVisible();
+  });
+});
+
+describe("one save for all sessions", () => {
+  const now = new Date("2026-12-19T12:00:00Z");
+  const participant = {
+    courseTitle: "Trener 3",
+    studentName: "Selma Student",
+    clubName: "IL Test",
+    progressPercentage: 50,
+    sessions: [
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        title: "Samling 1",
+        startsAt: "2026-02-15T08:00:00Z",
+        plannedMinutes: 420,
+        presentMinutes: 420,
+        recorded: false,
+        absenceNote: null,
+      },
+      {
+        id: "22222222-2222-4222-8222-222222222222",
+        title: "Samling 5",
+        startsAt: "2027-02-07T08:00:00Z",
+        plannedMinutes: 420,
+        presentMinutes: 420,
+        recorded: false,
+        absenceNote: null,
+      },
+    ],
+    modules: [],
+  } as const;
+
+  it("has one save button, enabled only after a change, and locks future sessions", () => {
+    const { container } = render(
+      <ParticipantAttendanceView
+        enrollmentId="33333333-3333-4333-8333-333333333333"
+        now={now}
+        participant={participant}
+      />,
+    );
+
+    const save = screen.getByRole("button", { name: "Lagre oppmøte" });
+    expect(save).toBeDisabled();
+    expect(screen.getAllByRole("button", { name: /Lagre/ })).toHaveLength(1);
+
+    const future = screen.getByRole("article", { name: "Samling 5" });
+    expect(within(future).getByLabelText("Til stede")).toBeDisabled();
+    expect(
+      within(future).getByText("Kan føres når samlingen starter."),
+    ).toBeVisible();
+
+    const first = screen.getByRole("article", { name: "Samling 1" });
+    fireEvent.click(within(first).getByLabelText("Til stede"));
+    expect(save).toBeEnabled();
+    expect(screen.getByText("1 samling ikke lagret")).toBeVisible();
+    expect(
+      container.querySelectorAll('input[type="hidden"][name="rows"]'),
+    ).toHaveLength(1);
   });
 });

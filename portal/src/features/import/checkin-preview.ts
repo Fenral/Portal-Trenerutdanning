@@ -49,13 +49,16 @@ function personFrom(
  */
 export async function planCheckinPreview(
   adminClient: SupabaseClient,
-  courseRunId: string,
+  /** null: kurset opprettes sammen med importen og har ingen deltakere. */
+  courseRunId: string | null,
   sheet: readonly (readonly string[])[],
 ): Promise<CheckinPlan> {
-  const enrollments = await adminClient
-    .from("enrollments")
-    .select("profile_id,status")
-    .eq("course_run_id", courseRunId);
+  const enrollments = courseRunId
+    ? await adminClient
+        .from("enrollments")
+        .select("profile_id,status")
+        .eq("course_run_id", courseRunId)
+    : { data: [] as { profile_id: string; status: string }[], error: null };
   if (enrollments.error) {
     throw new Error("Fikk ikke lest dagens deltakere.");
   }

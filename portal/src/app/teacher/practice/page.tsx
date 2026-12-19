@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import {
   loadPracticeRequirementQueue,
   loadPracticeRoster,
@@ -38,12 +38,20 @@ function formatDuration(minutes: number): string {
   return remainder === 0 ? `${hours} t` : `${hours} t ${remainder} min`;
 }
 
-export default async function TeacherPracticeQueuePage() {
+export default async function TeacherPracticeQueuePage({
+  searchParams,
+}: Readonly<{
+  searchParams: Promise<Record<string, string | undefined>>;
+}>) {
   const client = await createSupabaseServerClient();
-  const [practiceQueue, requirementQueue, access] = await Promise.all([
+  const access = await requireTeacherCourseScope(
+    client,
+    "/teacher/practice",
+    await searchParams,
+  );
+  const [practiceQueue, requirementQueue] = await Promise.all([
     loadTeacherPracticeQueue(client),
     loadPracticeRequirementQueue(client),
-    resolveTeacherCourseAccess(client),
   ]);
   const roster = access.run
     ? await loadPracticeRoster(client, access.run.id)
@@ -67,7 +75,7 @@ export default async function TeacherPracticeQueuePage() {
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Elektronisk timeliste</p>
+          <p className={styles.eyebrow}>Praksis i klubb</p>
           <h1>Praksis til oppfølging</h1>
           <p>
             Innsendte timelister fra deltakerne. Hver rad viser siste versjon og

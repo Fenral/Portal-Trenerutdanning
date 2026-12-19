@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
-import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { requireTeacherCourseScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import { AnnouncementEditor } from "@/features/announcements/AnnouncementEditor";
 import { loadCourseAnnouncements } from "@/features/announcements/data";
 import { pageTitle } from "@/lib/brand";
@@ -15,16 +16,18 @@ export const metadata = {
 };
 
 type PageProps = Readonly<{
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }>;
 
-/** Kurslærerens tavle for kurset som er valgt i «Mine kurs». */
+/** Kurslærerens tavle for kurset som er valgt i kursvalget. */
 export default async function TeacherBoardPage({ searchParams }: PageProps) {
   const client = await createSupabaseServerClient();
-  const [access, query] = await Promise.all([
-    resolveTeacherCourseAccess(client),
-    searchParams,
-  ]);
+  const query = await searchParams;
+  const access = await requireTeacherCourseScope(
+    client,
+    "/teacher/tavle",
+    query,
+  );
   if (!access.isTeacher) notFound();
   const run = access.run;
 
@@ -44,11 +47,11 @@ export default async function TeacherBoardPage({ searchParams }: PageProps) {
           announcements={await loadCourseAnnouncements(client, run.id)}
           courseRunId={run.id}
           notice={query.notice}
-          returnPath="/teacher/tavle"
+          returnPath={withTeacherScope("/teacher/tavle", run.id)}
           roleLabel="teacher"
         />
       ) : (
-        <p>Velg et kurs under «Mine kurs» først.</p>
+        <p>Du er ikke knyttet til et kurs ennå.</p>
       )}
     </main>
   );

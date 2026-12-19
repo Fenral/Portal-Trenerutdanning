@@ -109,10 +109,20 @@ export default async function AdminCourseDetailPage({
 
   const course = await admin
     .from("course_runs")
-    .select("id,title,template_id,start_year")
+    .select("id,title,template_id,start_year,location_name")
     .eq("id", courseRunId)
     .maybeSingle();
   if (course.error || !course.data) notFound();
+  // Arrangements-ID-en hentes for seg: kolonnen finnes ikke før migreringen
+  // er kjørt, og da skal siden virke som før.
+  const arrangement = await admin
+    .from("course_runs")
+    .select("arrangement_id")
+    .eq("id", courseRunId)
+    .maybeSingle();
+  const arrangementId = arrangement.error
+    ? null
+    : ((arrangement.data?.arrangement_id as string | null | undefined) ?? null);
   const template = await admin
     .from("course_templates")
     .select("level")
@@ -235,7 +245,7 @@ export default async function AdminCourseDetailPage({
     {
       label: "Deltakere lagt inn",
       done: activeParticipants.length > 0,
-      href: "/admin/import",
+      href: `/admin/import?kurs=${courseRunId}`,
       action: "Importer deltakere",
     },
     {
@@ -253,13 +263,29 @@ export default async function AdminCourseDetailPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/admin/courses">
-        ← Kursgjennomføringer
+        ← Alle kurs
       </Link>
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Kull {course.data.start_year}</p>
           <h1>{course.data.title}</h1>
           <p>Progresjon, oppmøte og manuelt kontrollert universitetskrav.</p>
+          <dl className={styles.facts}>
+            <div>
+              <dt>Kurssted</dt>
+              <dd>{course.data.location_name ?? "Ikke satt"}</dd>
+            </div>
+            <div>
+              <dt>Arrangements-ID</dt>
+              <dd>
+                {arrangementId ?? (
+                  <span className={styles.factMissing}>
+                    Settes ved første import
+                  </span>
+                )}
+              </dd>
+            </div>
+          </dl>
           <p>
             <Link href={`/admin/courses/${courseRunId}/tavle`}>
               Tavle for kurset
@@ -267,6 +293,14 @@ export default async function AdminCourseDetailPage({
             {" · "}
             <Link href={`/admin/brukere?kurs=${courseRunId}`}>
               Deltakere, kurslærere og innlogging
+            </Link>
+          </p>
+          <p>
+            <Link
+              className="nivaa-button nivaa-button--secondary"
+              href={`/admin/courses/new?fra=${courseRunId}`}
+            >
+              Dupliser som neste sesong
             </Link>
           </p>
         </div>

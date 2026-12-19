@@ -35,10 +35,64 @@
 }
 
 .uploadForm {
+  display: grid;
+  justify-items: start;
+  gap: var(--nivaa-space-default);
+}
+
+.uploadForm > * {
+  max-width: 100%;
+}
+
+.modeChoice {
   display: flex;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+  border: 0;
+  gap: var(--nivaa-space-comfortable);
+}
+
+.modeChoice legend {
+  margin-bottom: var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+}
+
+.newCourse {
+  display: grid;
+  width: 100%;
+  gap: var(--nivaa-space-tight);
+}
+
+.fileRow {
+  display: flex;
+  width: 100%;
   align-items: end;
   flex-wrap: wrap;
   gap: var(--nivaa-space-compact);
+}
+
+.narrowField {
+  min-width: 9rem;
+  flex: 0 1 12rem;
+}
+
+.hintText {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.warning {
+  margin: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-warning);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-warning-soft);
+  color: var(--nivaa-warning);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
 }
 
 .field {
@@ -171,4 +225,8 @@
   gap: var(--nivaa-space-tight);
   color: var(--nivaa-success);
   font-weight: 600;
+}
+
+.uploadForm > .field {
+  width: min(100%, 32rem);
 }
