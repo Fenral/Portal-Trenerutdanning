@@ -58,7 +58,6 @@ export type NextSession = Readonly<{
 
 export type DashboardStats = Readonly<{
   steps: Readonly<{ done: number; total: number }>;
-  assignments: Readonly<{ done: number; total: number }>;
   /** «12 t ført av 45» — null når kurset ikke har praksis med timekrav. */
   practice: Readonly<{
     logged: string;
@@ -177,9 +176,6 @@ export function buildNextSession(
 export function buildStats(
   learningPath: StudentLearningPathView,
 ): DashboardStats {
-  const assignments = learningPath.activities.filter(
-    (activity) => activity.activityType === "assignment" && activity.required,
-  );
   const practiceTotal = learningPath.activities
     .flatMap((activity) => activity.practiceRequirements ?? [])
     .find((tick) => tick.kind === "total");
@@ -188,10 +184,6 @@ export function buildStats(
     steps: {
       done: learningPath.completedRequiredCount,
       total: learningPath.totalRequiredCount,
-    },
-    assignments: {
-      done: assignments.filter((activity) => activity.completed).length,
-      total: assignments.length,
     },
     practice: practiceTotal
       ? {

@@ -107,10 +107,6 @@
   color: var(--nivaa-text-muted);
 }
 
-.urgent {
-  border-top: 3px solid var(--nivaa-warning);
-}
-
 .cardHead {
   display: flex;
   align-items: baseline;
@@ -292,4 +288,98 @@
   .stats > div:nth-child(n + 3) {
     border-top: 1px solid var(--nivaa-border);
   }
+}
+
+/* ---- Hierarki (Sivert 19.12: «alt virker like viktig») ----
+   1. Haster: full bredde øverst, varm flate og tykk kant når noe haster,
+      rød når noe har passert fristen; rolig linje når ingenting haster.
+   2. Fortsett og Neste samling: vanlige kort, Fortsett med primærkant.
+   3. Status i tall.
+   4. Tavle og Nytt for deg: dempet, uten kortflate. */
+.urgent {
+  display: grid;
+  margin-top: var(--nivaa-space-comfortable);
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-warning);
+  border-left-width: 6px;
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-warning-soft);
+  gap: var(--nivaa-space-compact);
+}
+
+.urgent[data-overdue] {
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error-soft);
+}
+
+.urgentHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nivaa-space-compact);
+}
+
+.urgentHead h2 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-h2);
+}
+
+.urgentCount {
+  color: var(--nivaa-warning);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+}
+
+.urgent[data-overdue] .urgentCount {
+  color: var(--nivaa-error);
+}
+
+.urgent .list li + li {
+  border-top-color: color-mix(in srgb, var(--nivaa-warning) 25%, transparent);
+}
+
+.urgent .rowCopy strong {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.urgent .when strong {
+  color: var(--nivaa-warning);
+  font-weight: 700;
+}
+
+.urgent .row[data-overdue] .when strong {
+  color: var(--nivaa-error);
+}
+
+.urgent[data-calm] {
+  margin-top: var(--nivaa-space-default);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border-color: var(--nivaa-border);
+  border-left-color: var(--nivaa-success);
+  background: var(--nivaa-surface);
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: baseline;
+  gap: var(--nivaa-space-default);
+}
+
+.urgent[data-calm] .urgentHead h2 {
+  font-size: var(--nivaa-font-size-body);
+}
+
+.primary {
+  border-top: 3px solid var(--nivaa-primary);
+}
+
+.quiet {
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.quiet .cardHead h2 {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body);
 }
