@@ -87,7 +87,7 @@ describe("CSP: signert Supabase-media etter /resources-redirect", () => {
     const csp = await cspWithEnv("https://demo.supabase.co");
 
     expect(directive(csp, "img-src")).toBe(
-      "img-src 'self' data: blob: https://demo.supabase.co",
+      "img-src 'self' data: blob: https://demo.supabase.co https://tile.openstreetmap.org",
     );
     expect(directive(csp, "media-src")).toBe(
       "media-src 'self' blob: https://demo.supabase.co",
@@ -126,7 +126,7 @@ describe("CSP: signert Supabase-media etter /resources-redirect", () => {
     const csp = await cspWithEnv("https://demo.supabase.co");
 
     expect(directive(csp, "connect-src")).toBe(
-      "connect-src 'self' https://demo.supabase.co",
+      "connect-src 'self' https://demo.supabase.co https://router.project-osrm.org https://nominatim.openstreetmap.org",
     );
   });
 
@@ -140,7 +140,9 @@ describe("CSP: signert Supabase-media etter /resources-redirect", () => {
     for (const value of [undefined, "ikke-en-url", "ftp://x.supabase.co"]) {
       const csp = await cspWithEnv(value);
 
-      expect(directive(csp, "img-src")).toBe("img-src 'self' data: blob:");
+      expect(directive(csp, "img-src")).toBe(
+        "img-src 'self' data: blob: https://tile.openstreetmap.org",
+      );
       expect(directive(csp, "media-src")).toBe("media-src 'self' blob:");
     }
   });

@@ -16,6 +16,7 @@ type IconName =
   | "content"
   | "courses"
   | "insights"
+  | "map"
   | "people"
   | "reports"
   | "settings";
@@ -31,6 +32,7 @@ type NavigationItem = Readonly<{
 const navigationItems: readonly NavigationItem[] = [
   { label: "Oversikt", icon: "chart", href: "/admin" },
   { label: "Kurs", icon: "courses", href: "/admin/courses" },
+  { label: "Kurssteder", icon: "map", href: "/admin/kurssteder" },
   { label: "Deltakere", icon: "people", href: "/admin/people/duplicates" },
   { label: "Brukere", icon: "people", href: "/admin/brukere" },
   { label: "Tilganger", icon: "access", href: "/admin/access" },
@@ -46,6 +48,15 @@ function NavigationIcon({ name }: { name: IconName }) {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <circle cx="8" cy="8" r="4.5" />
         <path d="M8 12.5V20M8 16h4M14.5 5.5 20 11M17.5 8l2-2" />
+      </svg>
+    );
+  }
+
+  if (name === "map") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+        <circle cx="12" cy="10" r="2.5" />
       </svg>
     );
   }
