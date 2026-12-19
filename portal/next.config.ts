@@ -84,6 +84,10 @@ const roleSurfaceHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Utviklingsindikatoren («Rendering…») har role="status" og kolliderer med
+  // portalens egne statusmeldinger, både for skjermlesere under utvikling og
+  // for nettlesertestene. Gjelder kun `next dev`.
+  devIndicators: false,
   // E2e kjører mot http://127.0.0.1:3100; uten denne blokkerer dev-serverens
   // cross-origin-vern klient-chunks (403) når serveren er startet med et
   // annet hostname, og hydrering uteblir. Gjelder kun `next dev`.
