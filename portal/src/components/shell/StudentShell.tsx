@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import { StudentPageTip } from "@/components/guide/PageTip";
 import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./StudentShell.module.css";
 import type { StudentCourseRef } from "@/features/content/student-data";
@@ -418,7 +419,14 @@ export function StudentShell({
             </button>
           </form>
         </header>
-        <div className={styles.content}>{children}</div>
+        <div className={styles.content}>
+          <StudentPageTip
+            enabled={guideAutoStart}
+            pathname={pathname}
+            userKey={userKey ?? userName}
+          />
+          {children}
+        </div>
       </div>
     </div>
   );

@@ -18,6 +18,19 @@ Kode: `src/components/guide/PortalGuide.tsx` (oppførsel) og
 | Dialogsemantikk, fokus inn i dialogen og tilbake etterpå, en overskrift per steg, bruk ved 200 % tekst og 320 px bredde. | developer.chrome.com, WCAG 2.2    | `<dialog>` med `showModal()`, `aria-labelledby`/`aria-describedby`, fokus på hovedknappen, fokus til «Rundtur» når turen er ferdig. Under 768 px ligger kortet som et ark nederst. Piltaster blar. `prefers-reduced-motion` slår av animasjon. |
 | Ikke mas.                                                                                                                | NN/g                              | Avslått eller fullført huskes per rolle og bruker; tilbudet kommer ikke igjen før `GUIDE_VERSION` økes.                                                                                                                                        |
 
+## Sidetips for deltakere
+
+Rundturen holdes kort med vilje. For deltakerne, som er viktigst, kommer i
+tillegg et kort tips øverst på hver side første gang de åpner den
+(Studieplan, Studieløpet, Pensum, Samlinger, Praksis, Innleveringer,
+Meldinger, Tavle og Mine diplomer). Tipset sier hva man _gjør_ på siden, og
+lukkes med «Skjønner». Dette er kontekstuell hjelp der brukeren faktisk er,
+slik NN/g anbefaler i stedet for lange turer.
+
+Kode: `src/components/guide/PageTip.tsx`, tekster i
+`src/features/guide/page-tips.ts`. Husket per bruker og side i nettleseren,
+og av i testmodus som rundturen.
+
 ## Valg å kjenne til
 
 - **Lagres i nettleseren (localStorage)**, ikke i databasen. Den som logger
