@@ -34,7 +34,7 @@ const navigationItems: readonly NavigationItem[] = [
   { label: "Oversikt", icon: "chart", href: "/admin" },
   { label: "Kurs", icon: "courses", href: "/admin/courses" },
   { label: "Kurssteder", icon: "map", href: "/admin/kurssteder" },
-  { label: "Deltakere", icon: "people", href: "/admin/people/duplicates" },
+  { label: "Deltakere", icon: "people", href: "/admin/deltakere" },
   { label: "Brukere", icon: "people", href: "/admin/brukere" },
   { label: "Tilganger", icon: "access", href: "/admin/access" },
   { label: "Import", icon: "people", href: "/admin/import" },
@@ -200,7 +200,10 @@ export function AdminShell({
                 const isCurrent =
                   item.href === "/admin"
                     ? pathname === "/admin"
-                    : pathname.startsWith(item.href);
+                    : pathname.startsWith(item.href) ||
+                      // Duplikatsiden hører til under Deltakere.
+                      (item.href === "/admin/deltakere" &&
+                        pathname.startsWith("/admin/people"));
 
                 return (
                   <li key={item.label}>
