@@ -150,7 +150,10 @@
   background: var(--nivaa-surface);
 }
 
+/* `position: relative` gjør at skjult skjermlesertekst (absolutt posisjonert)
+   klippes sammen med tabellen i stedet for å gi siden sideveis rulling. */
 .tableWrap {
+  position: relative;
   overflow-x: auto;
 }
 

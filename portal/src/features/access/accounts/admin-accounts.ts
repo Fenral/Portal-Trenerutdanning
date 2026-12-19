@@ -51,12 +51,8 @@ export const personInputSchema = z.object({
   clubName: z.string().trim().max(120).optional(),
   phone: z.string().trim().max(40).optional(),
   role: z.enum(["student", "course_teacher", "administrator"]),
-  // Ikke `z.uuid()`: den krever gyldige versjonsbiter, og seed-ID-ene i
-  // utviklingsdatabasen har ikke det. Postgres avgjør om ID-en finnes.
-  courseRunId: z
-    .string()
-    .regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i)
-    .optional(),
+  // z.guid, ikke z.uuid: faste ID-er i databasen har ikke gyldige versjonsbiter.
+  courseRunId: z.guid().optional(),
 });
 
 export type PersonInput = z.infer<typeof personInputSchema>;
@@ -234,7 +230,9 @@ export async function addPerson(
   if (!parsed.success) fail("INVALID_INPUT");
   const input = parsed.data;
 
-  if (input.role !== "administrator" && !input.courseRunId) {
+  // En kurslærer kan legges inn før kurset finnes, og velges som kursleder
+  // når kurset opprettes. En deltaker hører alltid til et kurs.
+  if (input.role === "student" && !input.courseRunId) {
     fail("COURSE_REQUIRED");
   }
   if (input.courseRunId) {
@@ -251,13 +249,14 @@ export async function addPerson(
   if (input.role === "administrator") {
     await grantRole(adminClient, actor, profile.id, "administrator", null);
   } else if (input.role === "course_teacher") {
-    await grantRole(
-      adminClient,
-      actor,
-      profile.id,
-      "course_teacher",
-      input.courseRunId!,
-    );
+    if (input.courseRunId)
+      await grantRole(
+        adminClient,
+        actor,
+        profile.id,
+        "course_teacher",
+        input.courseRunId,
+      );
   } else {
     await enroll(adminClient, actor, profile.id, input.courseRunId!);
   }

@@ -1,4 +1,9 @@
 import Link from "next/link";
+
+import {
+  courseHasLearningPath,
+  listLearningPathSources,
+} from "@/features/courses/copy-learning-path";
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
@@ -11,9 +16,11 @@ import {
   reopenEnrollmentAction,
   setUniversityCompletionAction,
   withdrawEnrollmentAction,
+  copyLearningPathAction,
 } from "./actions";
 import { Status, type StatusTone } from "@/components/ui/Status";
 
+import { Button } from "@/components/ui/Button";
 import { ConsumeNotice } from "@/components/ui/ConsumeNotice";
 import { countLabel } from "@/lib/plural";
 
@@ -64,6 +71,20 @@ const notices: Readonly<
     ok: false,
   },
   "lifecycle-error": { text: "Statusendringen kunne ikke lagres.", ok: false },
+  created: { text: "Kurset er opprettet.", ok: true },
+  "created-with-path": {
+    text: "Kurset er opprettet med læringsløp. Legg til kurslærere og deltakere under «Deltakere, kurslærere og innlogging».",
+    ok: true,
+  },
+  "path-missing": {
+    text: "Kurset er opprettet, men har ikke fått læringsløp. Velg et kurs å kopiere fra under.",
+    ok: false,
+  },
+  "path-copied": { text: "Læringsløpet er kopiert og publisert.", ok: true },
+  "path-error": {
+    text: "Læringsløpet kunne ikke kopieres. Kurset du kopierer fra må ha et publisert løp.",
+    ok: false,
+  },
 };
 
 type PageProps = Readonly<{
@@ -98,6 +119,15 @@ export default async function AdminCourseDetailPage({
     .eq("id", course.data.template_id)
     .single();
   if (template.error || !template.data) notFound();
+
+  const hasLearningPath = await courseHasLearningPath(admin, courseRunId);
+  const learningPathSources = hasLearningPath
+    ? []
+    : await listLearningPathSources(
+        admin,
+        course.data.template_id,
+        courseRunId,
+      );
 
   const enrollments = await admin
     .from("enrollments")
@@ -182,6 +212,10 @@ export default async function AdminCourseDetailPage({
             <Link href={`/admin/courses/${courseRunId}/tavle`}>
               Tavle for kurset
             </Link>
+            {" · "}
+            <Link href={`/admin/brukere?kurs=${courseRunId}`}>
+              Deltakere, kurslærere og innlogging
+            </Link>
           </p>
         </div>
         <strong>
@@ -202,6 +236,33 @@ export default async function AdminCourseDetailPage({
         </p>
       ) : null}
       {notice ? <ConsumeNotice /> : null}
+
+      {hasLearningPath ? null : (
+        <section aria-labelledby="path-title" className={styles.pathCard}>
+          <h2 id="path-title">Kurset mangler læringsløp</h2>
+          {learningPathSources.length === 0 ? (
+            <p>
+              Ingen andre kurs på samme trinn har et publisert læringsløp å
+              kopiere fra. Deltakerne ser ikke pensum før kurset har et løp.
+            </p>
+          ) : (
+            <form action={copyLearningPathAction} className={styles.pathForm}>
+              <input name="courseRunId" type="hidden" value={courseRunId} />
+              <label htmlFor="path-source">Kopier læringsløpet fra</label>
+              <select id="path-source" name="sourceCourseRunId" required>
+                {learningPathSources.map((source) => (
+                  <option key={source.id} value={source.id}>
+                    {source.title}
+                  </option>
+                ))}
+              </select>
+              <Button priority="primary" type="submit">
+                Kopier læringsløp
+              </Button>
+            </form>
+          )}
+        </section>
+      )}
 
       <section aria-label="Deltakere i kullet" className={styles.participants}>
         {participants.map((participant) => {

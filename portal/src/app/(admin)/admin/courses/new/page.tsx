@@ -40,7 +40,10 @@ export default async function NewCourseRunPage({
   // velge en student som kursleder er ikke en valgmulighet — det er en feil
   // som venter på å bli gjort. Bare profiler med en AKTIV kurslærer- eller
   // kurslederrolle er reelle kandidater.
-  const [profilesResult, rolesResult] = await Promise.all([
+  // I en ny portal finnes ingen kurslærere ennå (rollen gis per kurs), så
+  // utdanningsansvarlige og personer som ikke er deltakere noe sted kan også
+  // velges. Slik kan det første kurset opprettes.
+  const [profilesResult, rolesResult, enrolledResult] = await Promise.all([
     adminClient
       .from("profiles")
       .select("id,display_name,club_name")
@@ -48,11 +51,12 @@ export default async function NewCourseRunPage({
     adminClient
       .from("role_assignments")
       .select("profile_id")
-      .in("role", ["course_lead", "course_teacher"])
+      .in("role", ["course_lead", "course_teacher", "administrator"])
       .is("revoked_at", null),
+    adminClient.from("enrollments").select("profile_id"),
   ]);
 
-  if (profilesResult.error || rolesResult.error) {
+  if (profilesResult.error || rolesResult.error || enrolledResult.error) {
     throw new Error("COURSE_LEAD_OPTIONS_QUERY_FAILED");
   }
 
@@ -61,8 +65,13 @@ export default async function NewCourseRunPage({
       (row) => (row as { profile_id: string }).profile_id,
     ),
   );
+  const enrolled = new Set(
+    (enrolledResult.data ?? []).map(
+      (row) => (row as { profile_id: string }).profile_id,
+    ),
+  );
   const leads = ((profilesResult.data ?? []) as LeadOption[]).filter(
-    (profile) => eligible.has(profile.id),
+    (profile) => eligible.has(profile.id) || !enrolled.has(profile.id),
   );
   const parameters = await searchParams;
 
@@ -149,7 +158,15 @@ export default async function NewCourseRunPage({
                 ))}
               </select>
             </label>
+            <label className={styles.checkbox}>
+              <input defaultChecked name="copy-learning-path" type="checkbox" />
+              Kopier læringsløpet fra det nyeste kurset på samme trinn
+            </label>
           </div>
+          <p>
+            Finner du ikke kurslederen i lista? Legg personen til under{" "}
+            <Link href="/admin/brukere">Brukere</Link> som kurslærer først.
+          </p>
         </section>
 
         <section className={styles.section}>

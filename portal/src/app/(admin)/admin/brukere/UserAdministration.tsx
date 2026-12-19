@@ -249,9 +249,13 @@ export function UserAdministration({ people, courses, filter }: Props) {
                 defaultValue={kept.courseRunId ?? filter.courseRunId}
                 id={`${formId}-course`}
                 name="courseRunId"
-                required
+                required={role === "student"}
               >
-                <option value="">Velg kurs</option>
+                <option value="">
+                  {role === "student"
+                    ? "Velg kurs"
+                    : "Ikke knyttet til kurs ennå"}
+                </option>
                 {courses.map((course) => (
                   <option key={course.id} value={course.id}>
                     {course.title}

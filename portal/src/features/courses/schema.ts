@@ -3,14 +3,16 @@ import { z } from "zod";
 const CourseRunBaseInput = z
   .object({
     templateCode: z.enum(["T1", "T2", "T3"]),
-    templateId: z.string().uuid(),
+    // z.guid, ikke z.uuid: malene og mange profiler har faste ID-er uten
+    // gyldige versjonsbiter, og z.uuid avviste dem (ingen kurs kunne opprettes).
+    templateId: z.guid(),
     title: z.string().trim().min(2).max(120),
     startYear: z.number().int().min(2020).max(2100),
     startsOn: z.iso.date(),
     endsOn: z.iso.date(),
     locationName: z.string().trim().min(2).max(120).optional(),
     sessions: z.number().int().positive(),
-    leadProfileId: z.string().uuid(),
+    leadProfileId: z.guid(),
     correlationId: z.string().uuid(),
   })
   .superRefine((value, context) => {
