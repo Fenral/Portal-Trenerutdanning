@@ -59,7 +59,9 @@ export function SupervisorPanel({
   // En feil holder skjemaet åpent til brukeren retter den eller avbryter.
   const [dismissed, setDismissed] = useState<SupervisorFormState>(null);
   const failed = saveState !== null && !saveState.ok && saveState !== dismissed;
-  const showForm = !supervisor?.email || editing || saving || failed;
+  // Uten veileder vises en knapp, ikke hele skjemaet: skjemaet tok så mye
+  // plass at føringen av økter havnet under bretten (Sivert 19.12).
+  const showForm = editing || saving || failed;
 
   const confirmation = status.confirmation;
   const revokedAt = revokeState?.kind === "revoked" ? revokeState.at : 0;
@@ -98,6 +100,23 @@ export function SupervisorPanel({
             type="button"
           >
             Endre veileder
+          </button>
+        </div>
+      ) : null}
+
+      {!supervisor?.email && !showForm ? (
+        <div className={styles.person}>
+          <span>
+            {who === "student"
+              ? "Ikke registrert. Veilederen bekrefter praksisen din via en lenke, uten å logge inn."
+              : "Ikke registrert. Veilederen bekrefter praksisen via en lenke, uten å logge inn."}
+          </span>
+          <button
+            className={styles.textButton}
+            onClick={() => setEditing(true)}
+            type="button"
+          >
+            Legg til veileder
           </button>
         </div>
       ) : null}
