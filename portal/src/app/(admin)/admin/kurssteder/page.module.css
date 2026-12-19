@@ -135,7 +135,7 @@
   font: inherit;
 }
 
-/* Klubbvalg: én klubb om gangen, med forrige/neste. */
+/* Kursstedsvalg med forrige/neste. */
 .clubPicker {
   display: inline-flex;
   align-items: center;
@@ -287,11 +287,6 @@
   transform: rotate(-45deg);
 }
 
-.legend [data-dot="club"] {
-  margin-left: 0;
-  background: var(--nivaa-accent-active);
-}
-
 .legend [data-dot="ok"] {
   background: var(--nivaa-success);
 }
@@ -439,13 +434,6 @@
 .courseList button:hover,
 .courseList button[aria-current="true"] {
   background: var(--nivaa-primary-soft);
-}
-
-.otherClubs {
-  margin: var(--nivaa-space-default) 0 var(--nivaa-space-tight);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 600;
 }
 
 .courseList strong,
