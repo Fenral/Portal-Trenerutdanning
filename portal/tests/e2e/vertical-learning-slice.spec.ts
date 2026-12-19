@@ -267,7 +267,7 @@ test("editor, student and staff complete one learning journey through diploma", 
       .from("certificates")
       .select("id", { count: "exact" })
       .eq("course_run_id", courseRunId)
-      .eq("normalized_email", "selma.dahl@nivaa.invalid");
+      .eq("display_name", "Selma Dahl");
     if (certificate.error) throw certificate.error;
     expect(certificate.count).toBe(1);
   });
