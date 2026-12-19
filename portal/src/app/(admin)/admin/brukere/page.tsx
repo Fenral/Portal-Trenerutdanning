@@ -4,6 +4,8 @@ import { requireAdministratorActor } from "@/features/access/accounts/actor";
 import { listPeople } from "@/features/access/accounts/list-people";
 import { pageTitle } from "@/lib/brand";
 
+import { isLoginMailConfigured } from "@/features/access/accounts/login-mail";
+
 import { UserAdministration } from "./UserAdministration";
 import styles from "./page.module.css";
 
@@ -60,7 +62,13 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
         <h1>Brukere</h1>
         <p>
           Legg til utdanningsansvarlige, kurslærere og deltakere, og lag
-          innlogging med engangspassord. Brukernavnet er alltid e-postadressen.
+          innlogging. Hver person får en personlig lenke og lager passordet sitt
+          selv. Brukernavnet er alltid e-postadressen.
+        </p>
+        <p>
+          {isLoginMailConfigured()
+            ? "Lenkene sendes på e-post med en gang, og vises også her."
+            : "E-post fra portalen er ikke satt opp ennå. Lenkene vises her, og du sender dem selv."}
         </p>
       </header>
 

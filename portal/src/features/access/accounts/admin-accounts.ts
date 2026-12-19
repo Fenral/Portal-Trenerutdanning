@@ -25,6 +25,8 @@ export type IssuedCredential = Readonly<{
   expiresAt: string;
   /** true = ny innlogging, false = ny lenke til eksisterende innlogging. */
   created: boolean;
+  /** Satt når lenka er forsøkt sendt på e-post. */
+  emailed?: boolean;
 }>;
 
 export type AccountErrorCode =

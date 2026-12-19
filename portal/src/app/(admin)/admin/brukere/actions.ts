@@ -12,6 +12,10 @@ import {
   type AccountErrorCode,
   type IssuedCredential,
 } from "@/features/access/accounts/admin-accounts";
+import {
+  deliverLoginLinks,
+  deliverySummary,
+} from "@/features/access/accounts/login-mail";
 
 export type AccountActionState = Readonly<{
   status: "idle" | "ok" | "error";
@@ -70,7 +74,7 @@ export async function addPersonAction(
       courseRunId: text(formData, "courseRunId") || undefined,
     });
 
-    const credentials: IssuedCredential[] = [];
+    let credentials: IssuedCredential[] = [];
     if (formData.get("createLogin") === "on") {
       // Har personen innlogging fra før, skal «legg til rolle» ikke bytte
       // passordet deres uten at admin ba om det.
@@ -87,12 +91,15 @@ export async function addPersonAction(
       }
     }
 
+    credentials = await deliverLoginLinks(credentials);
     revalidatePath(pagePath);
     return {
       status: "ok",
-      message: person.createdProfile
-        ? `${person.displayName} er lagt til.`
-        : `${person.displayName} fantes fra før og har fått den nye tilgangen.`,
+      message:
+        (person.createdProfile
+          ? `${person.displayName} er lagt til.`
+          : `${person.displayName} fantes fra før og har fått den nye tilgangen.`) +
+        deliverySummary(credentials),
       credentials,
     };
   } catch (error) {
@@ -107,17 +114,17 @@ export async function issueLoginAction(
   const actor = await requireAdministratorActor();
 
   try {
-    const credential = await issueLogin(
-      actor.adminClient,
-      actor,
-      text(formData, "profileId"),
-    );
+    const [credential] = await deliverLoginLinks([
+      await issueLogin(actor.adminClient, actor, text(formData, "profileId")),
+    ]);
     revalidatePath(pagePath);
     return {
       status: "ok",
-      message: credential.created
-        ? `Innlogging er laget for ${credential.displayName}.`
-        : `${credential.displayName} har fått ny lenke. Det gamle passordet og eldre lenker virker ikke lenger.`,
+      message:
+        (credential.created
+          ? `Innlogging er laget for ${credential.displayName}.`
+          : `${credential.displayName} har fått ny lenke. Det gamle passordet og eldre lenker virker ikke lenger.`) +
+        deliverySummary([credential]),
       credentials: [credential],
     };
   } catch (error) {
@@ -144,7 +151,7 @@ export async function issueCourseLoginsAction(
       actor.adminClient,
       courseRunId,
     );
-    const credentials: IssuedCredential[] = [];
+    let credentials: IssuedCredential[] = [];
     let failed = 0;
     for (const profileId of profileIds) {
       try {
@@ -156,6 +163,7 @@ export async function issueCourseLoginsAction(
       }
     }
 
+    credentials = await deliverLoginLinks(credentials);
     revalidatePath(pagePath);
     if (credentials.length === 0 && failed === 0) {
       return {
@@ -170,7 +178,8 @@ export async function issueCourseLoginsAction(
         `Innlogging er laget for ${credentials.length} ${credentials.length === 1 ? "person" : "personer"}.` +
         (failed > 0
           ? ` ${failed} kunne ikke opprettes, prøv dem enkeltvis.`
-          : ""),
+          : "") +
+        deliverySummary(credentials),
       credentials,
     };
   } catch (error) {

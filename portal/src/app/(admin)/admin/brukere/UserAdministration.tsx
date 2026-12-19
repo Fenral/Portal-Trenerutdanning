@@ -160,6 +160,7 @@ function CredentialPanel({
                       <small>
                         Virker til{" "}
                         {dateFormatter.format(new Date(credential.expiresAt))}
+                        {credential.emailed ? ". Sendt på e-post." : ""}
                       </small>
                     </td>
                     <td className={styles.rowActions}>
