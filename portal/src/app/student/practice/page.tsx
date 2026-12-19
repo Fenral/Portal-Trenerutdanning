@@ -4,10 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { clampPercentage } from "@/components/ui/Progress";
-import { COURSE_SCOPE_PARAM, osloIsoDate } from "@/features/courses/my-courses";
+import {
+  COURSE_SCOPE_PARAM,
+  osloIsoDate,
+  withCourseScope,
+} from "@/features/courses/my-courses";
 import { loadPracticePlan } from "@/features/practice/plan-data";
 import type { PracticePlan } from "@/features/practice/plan-model";
 import { PracticePlanView } from "@/features/practice/PracticePlanView";
+import { requireCourseScope } from "@/features/courses/course-scope";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { loadAttestorsByEntry } from "@/features/practice/attestor-data";
 import { loadStudentPractice } from "@/features/practice/data";
@@ -71,7 +76,7 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
   ]);
   const learningPath = await loadStudentLearningPath(
     client,
-    query[COURSE_SCOPE_PARAM],
+    await requireCourseScope(client, "/student/practice", query),
   );
   const activity = learningPath?.activities.find(
     (candidate) => candidate.activityType === "practice",
@@ -81,7 +86,6 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
   // Kurset finnes og deltakeren er påmeldt, men løpet har ingen praksislogg
   // (som Trener 2 · 2026). «Ingen tilgang» ville vært feil beskjed.
   if (!activity) {
-    const scope = query[COURSE_SCOPE_PARAM];
     return (
       <main className={styles.page} id="main-content" tabIndex={-1}>
         <header className={styles.hero}>
@@ -95,11 +99,10 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
             <p>
               <Link
                 className="nivaa-button nivaa-button--primary"
-                href={
-                  scope
-                    ? `/student/assignments?${COURSE_SCOPE_PARAM}=${encodeURIComponent(scope)}`
-                    : "/student/assignments"
-                }
+                href={withCourseScope(
+                  "/student/assignments",
+                  learningPath.courseRunId,
+                )}
               >
                 Til Innleveringer
               </Link>

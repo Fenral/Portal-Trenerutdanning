@@ -1,5 +1,6 @@
 import type { TimelineDeadlineInput } from "./course-timeline";
 import { asStudentSubmissionState } from "./submission-state";
+import { withCourseScope } from "@/features/courses/my-courses";
 
 /**
  * Minimal form av en aktivitet — bevisst strukturell, slik at både
@@ -44,9 +45,12 @@ function requirementHref(
 
   switch (activity.activityType) {
     case "assignment":
-      return `/student/assignments/${activity.id}`;
+      return withCourseScope(
+        `/student/assignments/${activity.id}`,
+        courseRunId,
+      );
     case "practice":
-      return "/student/practice";
+      return withCourseScope("/student/practice", courseRunId);
     case "quiz":
     case "knowledge_test":
       return `/student/quiz/${activity.id}`;

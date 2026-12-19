@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
 import { describeReviewDecision } from "@/features/assessment/assignments/review-decision";
-import { COURSE_SCOPE_PARAM } from "@/features/courses/my-courses";
+import { withCourseScope } from "@/features/courses/my-courses";
+import { requireCourseScope } from "@/features/courses/course-scope";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
 import { pageTitle } from "@/lib/brand";
@@ -64,7 +65,7 @@ export default async function StudentAssignmentsPage({
   ]);
   const learningPath = await loadStudentLearningPath(
     client,
-    query[COURSE_SCOPE_PARAM],
+    await requireCourseScope(client, "/student/assignments", query),
   );
   if (!learningPath) notFound();
 
@@ -175,7 +176,12 @@ export default async function StudentAssignmentsPage({
                       </span>
                     ) : null}
                   </p>
-                  <Link href={`/student/assignments/${assignment.id}`}>
+                  <Link
+                    href={withCourseScope(
+                      `/student/assignments/${assignment.id}`,
+                      learningPath.courseRunId,
+                    )}
+                  >
                     Åpne innleveringen
                   </Link>
                 </li>

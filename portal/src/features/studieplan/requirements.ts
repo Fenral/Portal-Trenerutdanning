@@ -137,7 +137,7 @@ export function buildStudyPlanView(
     note: examNote(activity),
     href: activity.exam?.registeredByTeacher
       ? null
-      : `/student/assignments/${activity.id}`,
+      : withCourseScope(`/student/assignments/${activity.id}`, courseRunId),
   }));
   const examModuleId = examActivities[0]?.moduleId ?? null;
 

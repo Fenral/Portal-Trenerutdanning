@@ -1,12 +1,12 @@
 import Link from "next/link";
 
-import { COURSE_SCOPE_PARAM } from "@/features/courses/my-courses";
 import { Tick } from "@/features/learning/Tick";
 import {
   practiceHref,
   practiceTickAnchor,
 } from "@/features/learning/activity-links";
 import { ChevronIcon } from "@/features/learning/icons";
+import { requireCourseScope } from "@/features/courses/course-scope";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { loadPracticePlan } from "@/features/practice/plan-data";
 import {
@@ -121,7 +121,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
   ]);
   const learningPath = await loadStudentLearningPath(
     client,
-    query[COURSE_SCOPE_PARAM],
+    await requireCourseScope(client, "/student/studieplan", query),
   );
 
   if (!learningPath) {

@@ -5,6 +5,7 @@ import {
   type ContentDocument as ContentDocumentValue,
 } from "./document-schema";
 import type { ResourceAudience } from "./types";
+import { resolveActiveCourse } from "@/features/courses/my-courses";
 
 type ContentItemRow = Readonly<{
   id: string;
@@ -205,8 +206,7 @@ export async function loadStudentIdentity(
     })
     .map((run) => ({ id: run.id, title: run.title }));
 
-  const current =
-    courses.find((course) => course.id === currentCourseRunId) ?? courses[0];
+  const current = resolveActiveCourse(courses, currentCourseRunId);
 
   return {
     profileId: profile.profile_id,
