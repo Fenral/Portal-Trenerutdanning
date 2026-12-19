@@ -57,8 +57,8 @@ export default async function StudentBoardPage({ searchParams }: PageProps) {
       </Link>
       <h1>Tavle</h1>
       <p className={pageStyles.lead}>
-        Beskjeder fra kurslærerne på {learningPath.courseTitle}. Har du
-        spørsmål, svar i Meldinger.
+        Beskjeder om {learningPath.courseTitle}. Har du spørsmål, svar i
+        Meldinger.
       </p>
       {announcements.length === 0 ? (
         <p className={styles.empty}>Ingen beskjeder ennå.</p>

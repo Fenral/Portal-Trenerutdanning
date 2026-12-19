@@ -87,6 +87,19 @@
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
 }
 
+.sender {
+  display: grid;
+  gap: var(--nivaa-space-compact);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sender legend {
+  margin-bottom: var(--nivaa-space-compact);
+  padding: 0;
+}
+
 .compose .check {
   display: grid;
   align-items: center;

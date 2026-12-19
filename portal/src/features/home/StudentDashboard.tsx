@@ -218,8 +218,8 @@ export function StudentDashboard({
           {board.latest.length === 0 ? (
             <p className={styles.empty}>
               {board.pinned
-                ? "Ingen andre beskjeder fra kurslærerne."
-                : "Ingen beskjeder fra kurslærerne ennå."}
+                ? "Ingen andre beskjeder."
+                : "Ingen beskjeder ennå."}
             </p>
           ) : (
             <ul className={styles.list} role="list">

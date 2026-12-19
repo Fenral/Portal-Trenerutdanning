@@ -9,6 +9,7 @@ import {
   type AnnouncementInputError,
   INPUT_ERROR_TEXT,
   isOnHome,
+  SHARED_SENDER,
 } from "./announcements";
 import { PinIcon } from "./PinIcon";
 
@@ -151,6 +152,32 @@ export function AnnouncementEditor({
         {hidden}
         <input name="roleLabel" type="hidden" value={roleLabel} />
         <Fields idPrefix="new" />
+        <fieldset className={styles.sender}>
+          <legend>Avsender</legend>
+          <label className={styles.check} htmlFor="new-sender-shared">
+            <input
+              defaultChecked
+              id="new-sender-shared"
+              name="sender"
+              type="radio"
+              value="shared"
+            />
+            {SHARED_SENDER}
+          </label>
+          <label className={styles.check} htmlFor="new-sender-personal">
+            <input
+              id="new-sender-personal"
+              name="sender"
+              type="radio"
+              value="personal"
+            />
+            Mitt navn
+            <small>
+              Deltakerne ser navnet ditt og at du er{" "}
+              {roleLabel === "admin" ? "administrator" : "kurslærer"}.
+            </small>
+          </label>
+        </fieldset>
         <div>
           <button className="nivaa-button nivaa-button--primary" type="submit">
             Legg ut for kurset

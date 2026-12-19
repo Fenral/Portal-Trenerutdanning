@@ -1,5 +1,5 @@
 /**
- * Tavla: beskjeder fra kurslærerne og administrator til ett kurs.
+ * Tavla: beskjeder til ett kurs, fra Trenerutdanningen eller en kurslærer.
  *
  * Rene regler uten database, så de kan testes alene. Lesing og skriving ligger
  * i data.ts og actions.ts.
@@ -17,6 +17,25 @@ export type Announcement = Readonly<{
   visibleUntil: string | null;
   createdAt: string;
 }>;
+
+/**
+ * Avsenderen deltakerne ser når beskjeden ikke skal stå på en person. Er
+ * standard når kurslærer eller administrator legger ut noe på tavla.
+ */
+export const SHARED_SENDER = "Trenerutdanningen";
+
+export type SenderChoice = "shared" | "personal";
+
+/** Navnet som lagres på beskjeden: fellesavsender, eller personen med rolle. */
+export function senderName(
+  choice: string,
+  displayName: string,
+  roleLabel: string,
+): string {
+  return choice === "personal"
+    ? `${displayName} (${roleLabel})`
+    : SHARED_SENDER;
+}
 
 /** Hvor mange beskjeder kortet på Hjem viser. */
 export const HOME_BOARD_LIMIT = 3;

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-import { parseAnnouncementInput } from "./announcements";
+import { parseAnnouncementInput, senderName } from "./announcements";
 
 /**
  * Skriving på tavla. Tilgangen avgjøres av RLS i databasen (kurslærer eller
@@ -89,7 +89,11 @@ export async function createAnnouncementAction(
   const { error } = await client.from("course_announcements").insert({
     course_run_id: courseRunId,
     author_profile_id: profile.profile_id,
-    author_name: `${profile.display_name} (${roleLabel})`,
+    author_name: senderName(
+      text(formData, "sender"),
+      profile.display_name,
+      roleLabel,
+    ),
     title: parsed.value.title,
     body: parsed.value.body,
     link_url: parsed.value.linkUrl,
