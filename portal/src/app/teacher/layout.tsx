@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { TeacherShell } from "@/components/shell/TeacherShell";
+import { requireSignedInUser } from "@/features/access/session";
 import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
 import { isDemoMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -10,11 +11,7 @@ export default async function TeacherLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   const client = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
-
-  if (!user) notFound();
+  await requireSignedInUser(client);
 
   const access = await resolveTeacherCourseAccess(client);
   if (!access.isTeacher) notFound();

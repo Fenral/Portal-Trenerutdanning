@@ -1,0 +1,464 @@
+"use client";
+
+import { useActionState, useId, useMemo, useState } from "react";
+
+import { Button } from "@/components/ui/Button";
+import type { IssuedCredential } from "@/features/access/accounts/admin-accounts";
+import type {
+  CourseOption,
+  PersonRow,
+} from "@/features/access/accounts/list-people";
+
+import {
+  addPersonAction,
+  issueCourseLoginsAction,
+  issueLoginAction,
+  setLoginActiveAction,
+  type AccountActionState,
+} from "./actions";
+import styles from "./page.module.css";
+
+const idle: AccountActionState = {
+  status: "idle",
+  message: "",
+  credentials: [],
+};
+
+type Props = Readonly<{
+  people: readonly PersonRow[];
+  courses: readonly CourseOption[];
+  filter: Readonly<{ query: string; courseRunId: string }>;
+}>;
+
+const loginLabel: Readonly<Record<PersonRow["login"], string>> = {
+  none: "Ingen innlogging",
+  active: "Kan logge inn",
+  blocked: "Sperret",
+};
+
+const loginSymbol: Readonly<Record<PersonRow["login"], string>> = {
+  none: "–",
+  active: "✓",
+  blocked: "✕",
+};
+
+function csvCell(value: string): string {
+  // Regneark tolker celler som starter med = + - @ som formler.
+  const guarded = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${guarded.replaceAll('"', '""')}"`;
+}
+
+function credentialsCsv(credentials: readonly IssuedCredential[]): string {
+  const rows = [
+    ["Navn", "Brukernavn (e-post)", "Engangspassord"],
+    ...credentials.map((credential) => [
+      credential.displayName,
+      credential.email,
+      credential.temporaryPassword,
+    ]),
+  ];
+  return "\uFEFF" + rows.map((row) => row.map(csvCell).join(";")).join("\r\n");
+}
+
+function CredentialPanel({
+  state,
+  loginUrl,
+}: Readonly<{ state: AccountActionState; loginUrl: string }>) {
+  const [copied, setCopied] = useState<string | null>(null);
+
+  if (state.status === "idle") return null;
+
+  const messageFor = (credential: IssuedCredential) =>
+    [
+      `Hei ${credential.displayName},`,
+      "",
+      "du har fått tilgang til Trenerutdanning.",
+      `Adresse: ${loginUrl}`,
+      `Brukernavn: ${credential.email}`,
+      `Engangspassord: ${credential.temporaryPassword}`,
+      "",
+      "Første gang du logger inn, lager du ditt eget passord.",
+    ].join("\n");
+
+  const download = () => {
+    const blob = new Blob([credentialsCsv(state.credentials)], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "innlogging-trenerutdanning.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const copy = async (credential: IssuedCredential) => {
+    await navigator.clipboard.writeText(messageFor(credential));
+    setCopied(credential.profileId);
+  };
+
+  return (
+    <section
+      aria-live="polite"
+      className={styles.result}
+      data-ok={state.status === "ok" || undefined}
+    >
+      <p className={styles.resultMessage} role="status">
+        <span aria-hidden="true">{state.status === "ok" ? "✓" : "⚠"}</span>{" "}
+        {state.message}
+      </p>
+
+      {state.credentials.length > 0 ? (
+        <>
+          <p className={styles.resultWarning}>
+            Engangspassordene vises bare nå. Kopier eller last dem ned før du
+            går videre. De lagres ikke i portalen, og må byttes av brukeren ved
+            første innlogging.
+          </p>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Navn</th>
+                  <th scope="col">Brukernavn</th>
+                  <th scope="col">Engangspassord</th>
+                  <th scope="col">
+                    <span className={styles.srOnly}>Handling</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {state.credentials.map((credential) => (
+                  <tr key={credential.profileId}>
+                    <th scope="row">{credential.displayName}</th>
+                    <td>{credential.email}</td>
+                    <td>
+                      <code>{credential.temporaryPassword}</code>
+                    </td>
+                    <td className={styles.rowActions}>
+                      <Button onClick={() => void copy(credential)}>
+                        {copied === credential.profileId
+                          ? "Kopiert"
+                          : "Kopier melding"}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className={styles.resultActions}>
+            <Button onClick={download} priority="primary">
+              Last ned liste (CSV)
+            </Button>
+          </div>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+export function UserAdministration({ people, courses, filter }: Props) {
+  const [addState, addAction, adding] = useActionState(addPersonAction, idle);
+  const [issueState, issueAction, issuing] = useActionState(
+    issueLoginAction,
+    idle,
+  );
+  const [bulkState, bulkAction, bulking] = useActionState(
+    issueCourseLoginsAction,
+    idle,
+  );
+  const [activeState, activeAction, toggling] = useActionState(
+    setLoginActiveAction,
+    idle,
+  );
+  const [role, setRole] = useState("student");
+  const formId = useId();
+  // React tømmer skjemaet etter en handling. Ved feil fylles det inn igjen
+  // med det som ble sendt, og `key` sørger for at feltene tegnes på nytt.
+  const [seenAddState, setSeenAddState] = useState(addState);
+  if (seenAddState !== addState) {
+    setSeenAddState(addState);
+    if (addState.values?.role) setRole(addState.values.role);
+  }
+  const kept = addState.status === "error" ? (addState.values ?? {}) : {};
+
+  const loginUrl = useMemo(
+    () =>
+      typeof window === "undefined"
+        ? "/logg-inn"
+        : `${window.location.origin}/logg-inn`,
+    [],
+  );
+  const busy = adding || issuing || bulking || toggling;
+
+  return (
+    <>
+      <section aria-labelledby={`${formId}-add`} className={styles.card}>
+        <h2 id={`${formId}-add`}>Legg til person</h2>
+        <form
+          action={addAction}
+          className={styles.form}
+          key={
+            addState.status === "error"
+              ? addState.message + JSON.stringify(kept)
+              : "add"
+          }
+        >
+          <div className={styles.field}>
+            <label htmlFor={`${formId}-name`}>Navn</label>
+            <input
+              autoComplete="off"
+              id={`${formId}-name`}
+              maxLength={120}
+              minLength={2}
+              defaultValue={kept.displayName}
+              name="displayName"
+              required
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={`${formId}-email`}>E-post (brukernavn)</label>
+            <input
+              autoComplete="off"
+              id={`${formId}-email`}
+              maxLength={254}
+              defaultValue={kept.email}
+              name="email"
+              required
+              type="email"
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={`${formId}-role`}>Rolle</label>
+            <select
+              id={`${formId}-role`}
+              name="role"
+              onChange={(event) => setRole(event.target.value)}
+              value={role}
+            >
+              <option value="student">Deltaker</option>
+              <option value="course_teacher">Kurslærer</option>
+              <option value="administrator">Utdanningsansvarlig</option>
+            </select>
+          </div>
+          {role === "administrator" ? null : (
+            <div className={styles.field}>
+              <label htmlFor={`${formId}-course`}>Kurs</label>
+              <select
+                defaultValue={kept.courseRunId ?? filter.courseRunId}
+                id={`${formId}-course`}
+                name="courseRunId"
+                required
+              >
+                <option value="">Velg kurs</option>
+                {courses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className={styles.field}>
+            <label htmlFor={`${formId}-club`}>Golfklubb (valgfritt)</label>
+            <input
+              autoComplete="off"
+              id={`${formId}-club`}
+              maxLength={120}
+              defaultValue={kept.clubName}
+              name="clubName"
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={`${formId}-phone`}>Telefon (valgfritt)</label>
+            <input
+              autoComplete="off"
+              id={`${formId}-phone`}
+              maxLength={40}
+              defaultValue={kept.phone}
+              name="phone"
+              type="tel"
+            />
+          </div>
+          <label className={styles.check}>
+            <input defaultChecked name="createLogin" type="checkbox" />
+            Lag innlogging med engangspassord nå
+          </label>
+          <div className={styles.formActions}>
+            <Button disabled={busy} priority="primary" type="submit">
+              {adding ? "Lagrer …" : "Legg til"}
+            </Button>
+          </div>
+        </form>
+        {role === "administrator" ? (
+          <p className={styles.hint}>
+            Utdanningsansvarlig ser alle kurs og alle personer, og kan opprette
+            brukere og kurs.
+          </p>
+        ) : null}
+        <CredentialPanel loginUrl={loginUrl} state={addState} />
+      </section>
+
+      <section aria-labelledby={`${formId}-bulk`} className={styles.card}>
+        <h2 id={`${formId}-bulk`}>Lag innlogging for et helt kurs</h2>
+        <p className={styles.hint}>
+          Alle deltakere og kurslærere på kurset som ikke har innlogging fra
+          før, får brukernavn og engangspassord. De som allerede kan logge inn
+          berøres ikke.
+        </p>
+        <form action={bulkAction} className={styles.inlineForm}>
+          <div className={styles.field}>
+            <label htmlFor={`${formId}-bulk-course`}>Kurs</label>
+            <select
+              defaultValue={filter.courseRunId}
+              id={`${formId}-bulk-course`}
+              name="courseRunId"
+              required
+            >
+              <option value="">Velg kurs</option>
+              {courses.map((course) => (
+                <option key={course.id} value={course.id}>
+                  {course.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button disabled={busy} type="submit">
+            {bulking ? "Lager innlogging …" : "Lag innlogging"}
+          </Button>
+        </form>
+        <CredentialPanel loginUrl={loginUrl} state={bulkState} />
+      </section>
+
+      <section aria-labelledby={`${formId}-list`} className={styles.card}>
+        <h2 id={`${formId}-list`}>Alle personer</h2>
+        <form className={styles.inlineForm} method="get">
+          <div className={styles.field}>
+            <label htmlFor={`${formId}-q`}>Søk på navn eller e-post</label>
+            <input
+              defaultValue={filter.query}
+              id={`${formId}-q`}
+              maxLength={80}
+              name="q"
+              type="search"
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={`${formId}-filter-course`}>Kurs</label>
+            <select
+              defaultValue={filter.courseRunId}
+              id={`${formId}-filter-course`}
+              name="kurs"
+            >
+              <option value="">Alle kurs</option>
+              {courses.map((course) => (
+                <option key={course.id} value={course.id}>
+                  {course.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button type="submit">Vis</Button>
+        </form>
+
+        <CredentialPanel loginUrl={loginUrl} state={issueState} />
+        <CredentialPanel loginUrl={loginUrl} state={activeState} />
+
+        {people.length === 0 ? (
+          <p className={styles.empty}>Ingen personer passer til søket.</p>
+        ) : (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Navn</th>
+                  <th scope="col">Roller</th>
+                  <th scope="col">Innlogging</th>
+                  <th scope="col">
+                    <span className={styles.srOnly}>Handlinger</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {people.map((person) => (
+                  <tr key={person.profileId}>
+                    <th scope="row">
+                      {person.displayName}
+                      <small>{person.email}</small>
+                    </th>
+                    <td>
+                      <ul className={styles.roles}>
+                        {person.isAdministrator ? (
+                          <li>Utdanningsansvarlig</li>
+                        ) : null}
+                        {person.teaches.map((title) => (
+                          <li key={`t-${title}`}>Kurslærer: {title}</li>
+                        ))}
+                        {person.attends.map((title) => (
+                          <li key={`a-${title}`}>Deltaker: {title}</li>
+                        ))}
+                        {!person.isAdministrator &&
+                        person.teaches.length === 0 &&
+                        person.attends.length === 0 ? (
+                          <li className={styles.muted}>Ingen roller</li>
+                        ) : null}
+                      </ul>
+                    </td>
+                    <td>
+                      <span className={styles.login} data-login={person.login}>
+                        <span aria-hidden="true">
+                          {loginSymbol[person.login]}
+                        </span>{" "}
+                        {loginLabel[person.login]}
+                      </span>
+                    </td>
+                    <td className={styles.rowActions}>
+                      <form action={issueAction}>
+                        <input
+                          name="profileId"
+                          type="hidden"
+                          value={person.profileId}
+                        />
+                        <Button disabled={busy} type="submit">
+                          {person.login === "none"
+                            ? "Lag innlogging"
+                            : "Nytt passord"}
+                        </Button>
+                      </form>
+                      {person.login === "none" ? null : (
+                        <form action={activeAction}>
+                          <input
+                            name="profileId"
+                            type="hidden"
+                            value={person.profileId}
+                          />
+                          <input
+                            name="active"
+                            type="hidden"
+                            value={
+                              person.login === "blocked" ? "true" : "false"
+                            }
+                          />
+                          <Button
+                            disabled={busy}
+                            priority="quiet"
+                            type="submit"
+                          >
+                            {person.login === "blocked"
+                              ? "Åpne igjen"
+                              : "Sperr"}
+                          </Button>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

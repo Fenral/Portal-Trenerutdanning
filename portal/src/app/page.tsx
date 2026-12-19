@@ -87,7 +87,7 @@ export default function Home() {
   // Rollevelgeren er en demoflate: uten demo-modus finnes ikke test-login,
   // så lenkene ville vært blindveier. Da hører brukeren hjemme i portalen.
   if (!isDemoMode()) {
-    redirect("/student");
+    redirect("/logg-inn");
   }
 
   return (
