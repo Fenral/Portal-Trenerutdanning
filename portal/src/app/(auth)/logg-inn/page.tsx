@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
@@ -110,6 +111,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <p className={styles.help}>
           Har du glemt passordet? Ta kontakt med utdanningsansvarlig eller
           kurslæreren din, så får du en ny lenke for å lage passord.
+        </p>
+        <p className={styles.help}>
+          <Link href="/personvern">Slik behandler vi opplysningene dine</Link>
         </p>
       </section>
     </main>

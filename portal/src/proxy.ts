@@ -1,6 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  hasAcceptedPrivacy,
+  PRIVACY_ACCEPT_PATH,
+} from "@/features/privacy/policy";
+
 /**
  * To oppgaver, begge før siden rendres:
  *
@@ -72,6 +77,19 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   ) {
     const destination = request.nextUrl.clone();
     destination.pathname = CHANGE_PASSWORD_PATH;
+    destination.search = "";
+    const redirectResponse = NextResponse.redirect(destination);
+    for (const cookie of response.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+    return redirectResponse;
+  }
+
+  // Personvernerklæringen må være godtatt før portalen kan brukes. Sjekken
+  // står også i layoutene, men serverhandlinger går ikke gjennom en layout.
+  if (user && isProtected && !isDemoMode() && !hasAcceptedPrivacy(user)) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = PRIVACY_ACCEPT_PATH;
     destination.search = "";
     const redirectResponse = NextResponse.redirect(destination);
     for (const cookie of response.cookies.getAll()) {

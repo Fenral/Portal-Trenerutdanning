@@ -2,6 +2,10 @@ import type { User } from "@supabase/supabase-js";
 import { notFound, redirect } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
+import {
+  PRIVACY_ACCEPT_PATH,
+  hasAcceptedPrivacy,
+} from "@/features/privacy/policy";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -36,6 +40,8 @@ export async function requireSignedInUser(client: ServerClient): Promise<User> {
 
   if (!user) rejectSignedOut();
   if (mustChangePassword(user)) redirect(CHANGE_PASSWORD_PATH);
+  // Demobrukerne er fiktive og har ingenting å godta.
+  if (!isDemoMode() && !hasAcceptedPrivacy(user)) redirect(PRIVACY_ACCEPT_PATH);
 
   return user;
 }
