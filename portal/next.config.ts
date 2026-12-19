@@ -149,6 +149,16 @@ const nextConfig: NextConfig = {
         source,
         headers: [...roleSurfaceHeaders, ...sensitivePageHeaders],
       })),
+      // Veilederens lenke uten innlogging: koden står i adressen, så siden
+      // skal verken lagres, indekseres eller sendes videre som henviser.
+      {
+        source: "/veileder/:path*",
+        headers: [
+          ...roleSurfaceHeaders,
+          ...sensitivePageHeaders,
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+        ],
+      },
       // Står sist, så den overstyrer rammevernet fra regelen for alle sider.
       { source: "/resources/:path*", headers: resourceFileHeaders },
     ];

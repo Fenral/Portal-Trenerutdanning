@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { loadPracticePlanForStaff } from "@/features/practice/plan-data";
 import type { PracticePlan } from "@/features/practice/plan-model";
 import { PracticeReport } from "@/features/practice/PracticeReport";
+import { SupervisorBadge } from "@/features/practice/SupervisorBadge";
+import { SupervisorPanel } from "@/features/practice/SupervisorPanel";
+import { loadSupervisorStatus } from "@/features/practice/supervisor-data";
 import reportStyles from "@/features/practice/PracticeReport.module.css";
 import styles from "@/features/practice/PracticePlan.module.css";
 import { pageTitle } from "@/lib/brand";
@@ -61,11 +64,18 @@ export default async function TeacherPracticeReportPage({
     notFound();
   }
 
-  const { data: run } = await client
-    .from("course_runs")
-    .select("title")
-    .eq("id", plan.courseRunId)
-    .maybeSingle();
+  const [{ data: run }, supervisorStatus] = await Promise.all([
+    client
+      .from("course_runs")
+      .select("title")
+      .eq("id", plan.courseRunId)
+      .maybeSingle(),
+    loadSupervisorStatus(client, {
+      enrollmentId: plan.enrollmentId,
+      activityId: plan.activityId,
+    }),
+  ]);
+  const confirmation = supervisorStatus?.confirmation ?? null;
   const notice = query.notice ? notices[query.notice] : undefined;
 
   return (
@@ -84,7 +94,28 @@ export default async function TeacherPracticeReportPage({
             </p>
           ) : null
         }
+        observedEntryId={confirmation?.observedEntryId ?? null}
         plan={plan}
+        supervisorNote={
+          confirmation ? (
+            <SupervisorBadge
+              confirmation={confirmation}
+              entryCount={plan.entries.length}
+            />
+          ) : null
+        }
+        supervisorSection={
+          supervisorStatus ? (
+            <SupervisorPanel
+              activityId={plan.activityId}
+              enrollmentId={plan.enrollmentId}
+              entryCount={plan.entries.length}
+              status={supervisorStatus}
+              supervisor={plan.supervisor}
+              who="teacher"
+            />
+          ) : null
+        }
         reviewForm={(requirement) => (
           <form
             action={reviewRequirementAction}

@@ -1,0 +1,157 @@
+.panel {
+  display: grid;
+  gap: var(--nivaa-space-compact);
+  margin-top: var(--nivaa-space-micro);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.person {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.person strong {
+  font-size: var(--nivaa-font-size-body);
+}
+
+.person span,
+.meta,
+.hint {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.textButton {
+  justify-self: start;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nivaa-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.textButton:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 3px;
+}
+
+.form,
+.link,
+.copy label {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+}
+
+.form label,
+.copy label {
+  display: grid;
+  gap: var(--nivaa-space-micro);
+  font-weight: 600;
+}
+
+.form input,
+.copy input {
+  min-height: 2.75rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.form input[aria-invalid="true"] {
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight);
+}
+
+.actions form {
+  display: contents;
+}
+
+.error,
+.ok {
+  margin: 0;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-error);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+  font-weight: 600;
+}
+
+.ok {
+  border-color: var(--nivaa-success);
+  background: var(--nivaa-success-soft);
+  color: var(--nivaa-success);
+}
+
+.confirmation {
+  display: grid;
+  gap: var(--nivaa-space-micro);
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-success);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-success-soft);
+}
+
+.badge {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nivaa-space-tight);
+  margin: 0;
+  color: var(--nivaa-success);
+  font-weight: 700;
+}
+
+.badge svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.comment {
+  margin: 0;
+  padding-left: var(--nivaa-space-tight);
+  border-left: 1px solid var(--nivaa-success);
+  white-space: pre-line;
+}
+
+.issued {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+}
+
+.issued p {
+  margin: 0;
+}
+
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--nivaa-space-tight);
+}
+
+.copy label {
+  flex: 1 1 12rem;
+}

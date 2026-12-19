@@ -50,15 +50,24 @@ async function register(key: string, max: number): Promise<boolean> {
   }
 }
 
-/** Registrerer et forsøk og svarer om det er innenfor grensene. */
+export type AttemptLimits = Readonly<{ perAccount: number; perIp: number }>;
+
+/**
+ * Registrerer et forsøk og svarer om det er innenfor grensene. «Konto» er det
+ * forsøket gjelder: e-posten ved innlogging, lenken på veiledersiden.
+ */
 export async function allowAttempt(
   action: string,
   account: string,
+  limits: AttemptLimits = {
+    perAccount: MAX_ATTEMPTS_PER_ACCOUNT,
+    perIp: MAX_ATTEMPTS_PER_IP,
+  },
 ): Promise<boolean> {
   const ip = clientIpFrom(await headers());
   const [accountAllowed, ipAllowed] = await Promise.all([
-    register(attemptKey(`${action}:konto`, account), MAX_ATTEMPTS_PER_ACCOUNT),
-    register(attemptKey(`${action}:ip`, ip), MAX_ATTEMPTS_PER_IP),
+    register(attemptKey(`${action}:konto`, account), limits.perAccount),
+    register(attemptKey(`${action}:ip`, ip), limits.perIp),
   ]);
   return accountAllowed && ipAllowed;
 }

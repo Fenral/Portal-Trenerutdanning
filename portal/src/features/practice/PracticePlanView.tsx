@@ -25,6 +25,9 @@ import {
   type PracticeRequirement,
 } from "./plan-model";
 
+import { SupervisorPanel } from "./SupervisorPanel";
+import type { SupervisorStatus } from "./supervisor-link";
+
 import styles from "./PracticePlan.module.css";
 
 const longDate = new Intl.DateTimeFormat("nb-NO", {
@@ -302,12 +305,15 @@ export function PracticePlanView({
   plan,
   notice,
   preselectRequirementId,
+  supervisorStatus = null,
   today,
 }: Readonly<{
   courseTitle: string;
   plan: PracticePlan;
   notice?: string;
   preselectRequirementId?: string;
+  /** Null når veilederbekreftelse ikke er tilgjengelig (migrasjonen mangler). */
+  supervisorStatus?: SupervisorStatus | null;
   today: string;
 }>) {
   const summary = summarizePlan(plan);
@@ -466,7 +472,16 @@ export function PracticePlanView({
           <div>
             <dt>Veileder i klubben</dt>
             <dd>
-              {plan.supervisor ? (
+              {supervisorStatus ? (
+                <SupervisorPanel
+                  activityId={plan.activityId}
+                  enrollmentId={plan.enrollmentId}
+                  entryCount={plan.entries.length}
+                  status={supervisorStatus}
+                  supervisor={plan.supervisor}
+                  who="student"
+                />
+              ) : plan.supervisor ? (
                 <>
                   <strong>{plan.supervisor.fullName}</strong>
                   <span>

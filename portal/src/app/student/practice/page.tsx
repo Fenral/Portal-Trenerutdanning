@@ -17,6 +17,7 @@ import { loadStudentLearningPath } from "@/features/learning/student-learning-da
 import { loadAttestorsByEntry } from "@/features/practice/attestor-data";
 import { loadStudentPractice } from "@/features/practice/data";
 import { PracticeAttestors } from "@/features/practice/PracticeAttestors";
+import { loadSupervisorStatus } from "@/features/practice/supervisor-data";
 import styles from "@/features/practice/practice.module.css";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -122,12 +123,17 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
     plan = null;
   }
   if (plan && plan.requirements.length > 0) {
+    const supervisorStatus = await loadSupervisorStatus(client, {
+      enrollmentId: plan.enrollmentId,
+      activityId: plan.activityId,
+    });
     return (
       <PracticePlanView
         courseTitle={learningPath.courseTitle}
         notice={query.notice}
         plan={plan}
         preselectRequirementId={query.krav}
+        supervisorStatus={supervisorStatus}
         today={osloIsoDate(new Date())}
       />
     );
