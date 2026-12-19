@@ -82,7 +82,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: var(--nivaa-space-compact) 0;
+  padding: 0.375rem 0;
   gap: var(--nivaa-space-default);
 }
 
@@ -93,6 +93,7 @@
 .person {
   display: grid;
   min-width: 0;
+  line-height: 1.25;
 }
 
 .person small {
@@ -103,7 +104,7 @@
 /* En rolle er ikke en status. Nøytral flate med kant, så statustonene
    forblir forbeholdt faktiske tilstander (VIS-01). */
 .rolePill {
-  padding: 0.25rem 0.75rem;
+  padding: 0.125rem 0.625rem;
   border: 1px solid var(--nivaa-border-strong);
   border-radius: var(--nivaa-radius-pill);
   background: var(--nivaa-surface);

@@ -72,10 +72,10 @@
 
 .t1Details summary {
   display: flex;
-  min-height: 5.5rem;
+  min-height: 3.5rem;
   align-items: center;
   justify-content: space-between;
-  padding: var(--nivaa-space-comfortable);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
   gap: var(--nivaa-space-default);
   cursor: pointer;
   list-style: none;
@@ -121,9 +121,9 @@
 .t1Row,
 .t1YouthRow {
   display: grid;
-  min-height: 4.25rem;
+  min-height: 2.75rem;
   align-items: center;
-  padding: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
+  padding: 0.375rem var(--nivaa-space-default);
   gap: var(--nivaa-space-default);
   grid-template-columns:
     minmax(12rem, 1.6fr) minmax(6rem, 0.7fr) minmax(8rem, 1fr)
@@ -148,6 +148,7 @@
 .t1Identity {
   display: grid;
   min-width: 0;
+  line-height: 1.25;
 }
 
 .t1Identity h3 {
@@ -170,11 +171,15 @@
 }
 
 .t1Metric {
-  display: grid;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  gap: 0.375rem;
 }
 
 .t1Metric small {
   color: var(--nivaa-text-muted);
+  white-space: nowrap;
   font-size: var(--nivaa-font-size-caption);
 }
 
@@ -249,7 +254,7 @@
 
 .sessions li {
   display: grid;
-  padding: var(--nivaa-space-default) 0;
+  padding: var(--nivaa-space-tight) 0;
   border-bottom: 1px solid var(--nivaa-border);
   gap: var(--nivaa-space-micro) var(--nivaa-space-default);
   grid-template-columns: minmax(0, 1fr) auto;

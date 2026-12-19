@@ -165,8 +165,9 @@
 
 .table th,
 .table td {
-  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  padding: 0.3125rem var(--nivaa-space-compact);
   border-bottom: 1px solid var(--nivaa-border);
+  line-height: 1.25;
   text-align: left;
   vertical-align: middle;
 }
@@ -235,7 +236,8 @@
 }
 
 .rowActions :global(.nivaa-button) {
-  min-height: 2.5rem;
+  min-height: 2rem;
+  padding-block: 0;
   white-space: nowrap;
 }
 

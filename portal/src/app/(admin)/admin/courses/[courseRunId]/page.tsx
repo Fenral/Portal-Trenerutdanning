@@ -265,11 +265,23 @@ export default async function AdminCourseDetailPage({
       )}
 
       <section aria-label="Deltakere i kullet" className={styles.participants}>
+        <div aria-hidden="true" className={styles.listHead}>
+          <span>Deltaker</span>
+          <span>Progresjon</span>
+          <span>Oppmøte</span>
+          <span>Status</span>
+          <span>Universitet</span>
+          <span />
+        </div>
         {participants.map((participant) => {
           const signal =
             statusSignals[participant.status] ?? statusSignals.active;
           return (
-            <article className={styles.participant} key={participant.id}>
+            <article
+              className={styles.participant}
+              data-status={participant.status}
+              key={participant.id}
+            >
               <div className={styles.identity}>
                 <strong>{participant.name}</strong>
                 <small>
@@ -295,9 +307,10 @@ export default async function AdminCourseDetailPage({
                 </div>
               </dl>
 
-              <div className={styles.lifecycle}>
-                {participant.status === "active" ? (
-                  <form action={withdrawEnrollmentAction}>
+              <div className={styles.university}>
+                {participant.status !== "withdrawn" &&
+                template.data.level >= 2 ? (
+                  <form action={setUniversityCompletionAction}>
                     <input
                       name="courseRunId"
                       type="hidden"
@@ -308,23 +321,70 @@ export default async function AdminCourseDetailPage({
                       type="hidden"
                       value={participant.id}
                     />
-                    <label htmlFor={`withdraw-reason-${participant.id}`}>
-                      Begrunnelse for å trekke {participant.name}
+                    <label>
+                      <input
+                        defaultChecked={participant.universityCompleted}
+                        name="completed"
+                        type="checkbox"
+                      />
+                      <span className="nivaa-sr-only">
+                        Universitet fullført for {participant.name}
+                      </span>
                     </label>
-                    <input
-                      className={styles.reasonInput}
-                      id={`withdraw-reason-${participant.id}`}
-                      name="reason"
-                      required
-                      type="text"
-                    />
-                    <button
-                      className="nivaa-button nivaa-button--secondary"
-                      type="submit"
-                    >
-                      Trekk deltaker
+                    <small>
+                      {participant.universityCompleted
+                        ? "Universitet fullført"
+                        : "Ikke kontrollert"}
+                    </small>
+                    <button className={styles.inlineButton} type="submit">
+                      Lagre
+                      <span className="nivaa-sr-only">
+                        {" "}
+                        universitetsstatus for {participant.name}
+                      </span>
                     </button>
                   </form>
+                ) : participant.status !== "withdrawn" ? (
+                  <span className={styles.notRequired}>Ikke påkrevd</span>
+                ) : null}
+              </div>
+
+              <div className={styles.lifecycle}>
+                {participant.status === "active" ? (
+                  <details className={styles.withdraw}>
+                    <summary className={styles.inlineButton}>
+                      Trekk…
+                      <span className="nivaa-sr-only"> {participant.name}</span>
+                    </summary>
+                    <form action={withdrawEnrollmentAction}>
+                      <input
+                        name="courseRunId"
+                        type="hidden"
+                        value={courseRunId}
+                      />
+                      <input
+                        name="enrollmentId"
+                        type="hidden"
+                        value={participant.id}
+                      />
+                      <label htmlFor={`withdraw-reason-${participant.id}`}>
+                        Begrunnelse for å trekke {participant.name}
+                      </label>
+                      <input
+                        className={styles.reasonInput}
+                        id={`withdraw-reason-${participant.id}`}
+                        name="reason"
+                        required
+                        type="text"
+                      />
+                      <button
+                        className="nivaa-button nivaa-button--secondary"
+                        type="submit"
+                      >
+                        Trekk deltaker
+                      </button>
+                    </form>
+                  </details>
                 ) : null}
                 {participant.status === "withdrawn" ? (
                   <form action={reopenEnrollmentAction}>
@@ -341,50 +401,12 @@ export default async function AdminCourseDetailPage({
                     {participant.statusReason ? (
                       <small>Begrunnelse: {participant.statusReason}</small>
                     ) : null}
-                    <button
-                      className="nivaa-button nivaa-button--secondary"
-                      type="submit"
-                    >
+                    <button className={styles.inlineButton} type="submit">
                       Gjenåpne
                     </button>
                   </form>
                 ) : null}
               </div>
-
-              {participant.status !== "withdrawn" &&
-              template.data.level >= 2 ? (
-                <form action={setUniversityCompletionAction}>
-                  <input name="courseRunId" type="hidden" value={courseRunId} />
-                  <input
-                    name="enrollmentId"
-                    type="hidden"
-                    value={participant.id}
-                  />
-                  <label>
-                    <input
-                      defaultChecked={participant.universityCompleted}
-                      name="completed"
-                      type="checkbox"
-                    />
-                    <span>Universitet fullført for {participant.name}</span>
-                  </label>
-                  <small>
-                    {participant.universityCompleted
-                      ? "Universitet fullført"
-                      : "Ikke kontrollert"}
-                  </small>
-                  <button
-                    className="nivaa-button nivaa-button--secondary"
-                    type="submit"
-                  >
-                    Lagre universitetsstatus for {participant.name}
-                  </button>
-                </form>
-              ) : participant.status !== "withdrawn" ? (
-                <span className={styles.notRequired}>
-                  Universitet ikke påkrevd
-                </span>
-              ) : null}
             </article>
           );
         })}
