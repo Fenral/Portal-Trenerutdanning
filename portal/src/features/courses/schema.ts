@@ -12,7 +12,8 @@ const CourseRunBaseInput = z
     endsOn: z.iso.date(),
     locationName: z.string().trim().min(2).max(120).optional(),
     sessions: z.number().int().positive(),
-    leadProfileId: z.guid(),
+    // Valgfri: kurset kan opprettes uten kursleder og få det tildelt etterpå.
+    leadProfileId: z.guid().optional(),
     correlationId: z.string().uuid(),
   })
   .superRefine((value, context) => {

@@ -1,0 +1,157 @@
+.fields {
+  display: grid;
+  gap: var(--nivaa-space-comfortable);
+}
+
+.group {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-default);
+}
+
+.group legend {
+  padding: 0 var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-h3);
+  font-weight: 700;
+}
+
+.count {
+  color: var(--nivaa-text-muted);
+  font-weight: 600;
+}
+
+.grid,
+.sessionGrid {
+  display: grid;
+  gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid label:not(.checkbox),
+.sessionGrid label:not(.checkbox) {
+  display: grid;
+  align-content: start;
+  gap: var(--nivaa-space-micro);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+}
+
+.fields input:not([type="checkbox"]),
+.fields select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  font: inherit;
+  font-weight: 400;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.hint {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 400;
+}
+
+.yearLine {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.yearLine strong {
+  color: var(--nivaa-on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.checkbox {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  align-self: end;
+  gap: var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+}
+
+.checkbox input {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.sessions {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: var(--nivaa-space-default);
+  list-style: none;
+}
+
+.session {
+  display: grid;
+  padding: var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-surface-subtle);
+  gap: var(--nivaa-space-compact);
+}
+
+.sessionHead {
+  display: flex;
+  align-items: center;
+  gap: var(--nivaa-space-compact);
+}
+
+.sessionHead label {
+  flex: 1;
+}
+
+.fields .sessionTitle {
+  font-weight: 700;
+}
+
+.remove {
+  flex: none;
+}
+
+.sessionGrid {
+  grid-template-columns:
+    minmax(9rem, 1.2fr) minmax(6rem, 0.8fr) minmax(9rem, 1.2fr)
+    minmax(6rem, 0.8fr);
+}
+
+@media (max-width: 44rem) {
+  .grid,
+  .sessionGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .grid > label:not(.checkbox) {
+    grid-column: 1 / -1;
+  }
+}
+
+div.wide {
+  display: grid;
+  gap: var(--nivaa-space-micro);
+}
+
+div.wide label {
+  display: grid;
+  gap: var(--nivaa-space-micro);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+}

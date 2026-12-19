@@ -407,3 +407,31 @@ li[data-done="true"] .setupMark {
   stroke-linejoin: round;
   stroke-width: 2.25;
 }
+
+.facts {
+  display: flex;
+  margin: var(--nivaa-space-compact) 0;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.facts div {
+  display: flex;
+  gap: var(--nivaa-space-tight);
+}
+
+.facts dt {
+  color: var(--nivaa-text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.factMissing {
+  color: var(--nivaa-text-muted);
+  font-weight: 400;
+}

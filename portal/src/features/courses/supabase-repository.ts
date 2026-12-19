@@ -27,7 +27,7 @@ export class SupabaseCourseRunRepository implements CourseRunRepository {
         target_starts_on: course.startsOn,
         target_ends_on: course.endsOn,
         target_sessions: course.sessionPlan,
-        target_lead_profile_id: course.leadProfileId,
+        target_lead_profile_id: course.leadProfileId ?? null,
         target_correlation_id: course.correlationId,
       },
     );
