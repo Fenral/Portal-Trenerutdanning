@@ -5,6 +5,8 @@ import {
   homeBoard,
   isOnHome,
   parseAnnouncementInput,
+  SHARED_SENDER,
+  senderName,
 } from "@/features/announcements/announcements";
 
 const now = new Date("2026-12-18T22:30:00Z"); // 23.30 i Oslo
@@ -100,5 +102,16 @@ describe("parseAnnouncementInput", () => {
         visibleUntil: null,
       },
     });
+  });
+});
+
+describe("senderName", () => {
+  it("bruker Trenerutdanningen som standard", () => {
+    expect(senderName("shared", "Liv", "kurslærer")).toBe(SHARED_SENDER);
+    expect(senderName("", "Liv", "kurslærer")).toBe("Trenerutdanningen");
+  });
+
+  it("viser navn og rolle når avsenderen velger det", () => {
+    expect(senderName("personal", "Liv", "kurslærer")).toBe("Liv (kurslærer)");
   });
 });
