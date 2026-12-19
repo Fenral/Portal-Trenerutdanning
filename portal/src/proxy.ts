@@ -85,9 +85,17 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return redirectResponse;
   }
 
-  // Personvernerklæringen må være godtatt før portalen kan brukes. Sjekken
-  // står også i layoutene, men serverhandlinger går ikke gjennom en layout.
-  if (user && isProtected && !isDemoMode() && !hasAcceptedPrivacy(user)) {
+  // Personvernerklæringen må være godtatt før portalen kan brukes. Sidene
+  // sender selv videre fra layouten (da følger adressefeltet med). Her
+  // stoppes det layoutene ikke ser: serverhandlinger og andre skrivekall.
+  const isWrite = request.method !== "GET" && request.method !== "HEAD";
+  if (
+    user &&
+    isProtected &&
+    isWrite &&
+    !isDemoMode() &&
+    !hasAcceptedPrivacy(user)
+  ) {
     const destination = request.nextUrl.clone();
     destination.pathname = PRIVACY_ACCEPT_PATH;
     destination.search = "";
