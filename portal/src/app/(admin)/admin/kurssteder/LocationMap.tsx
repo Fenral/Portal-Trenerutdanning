@@ -28,10 +28,8 @@ type LevelFilter = "alle" | CourseLocation["level"];
 type View = "steder" | "flyt";
 type Point = Readonly<{ lat: number | null; lng: number | null }>;
 
-type Route = TravelEstimate & {
-  /** [lat, lng]-punkter langs veien. Tom ved anslag (rett linje). */
-  path: [number, number][];
-};
+/* Kjøreruten brukes bare til km og tid; selve veien tegnes ikke. */
+type Route = TravelEstimate;
 
 const NORWAY_BOUNDS: [[number, number], [number, number]] = [
   [57.8, 4.5],
@@ -60,16 +58,12 @@ async function fetchRoute(
 ): Promise<Route | null> {
   try {
     const response = await fetch(
-      `${OSRM}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=simplified&geometries=geojson`,
+      `${OSRM}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=false`,
       { referrerPolicy: "strict-origin-when-cross-origin" },
     );
     if (!response.ok) return null;
     const body = (await response.json()) as {
-      routes?: {
-        distance: number;
-        duration: number;
-        geometry: { coordinates: [number, number][] };
-      }[];
+      routes?: { distance: number; duration: number }[];
     };
     const route = body.routes?.[0];
     if (!route) return null;
@@ -77,7 +71,6 @@ async function fetchRoute(
       km: route.distance / 1000,
       minutes: route.duration / 60,
       source: "route",
-      path: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
     };
   } catch {
     return null;
@@ -96,7 +89,7 @@ function travelFor(club: Point, course: Point): Route | null {
   if (!hasPoint(club) || !hasPoint(course)) return null;
   const cached = routeCache.get(routeKey(club, course));
   if (cached && cached !== "failed") return cached;
-  return { ...estimateTravel(club, course), path: [] };
+  return estimateTravel(club, course);
 }
 
 function routeStatusFor(
@@ -140,7 +133,48 @@ function summarize(
 }
 
 /* Trenerflyten: partikler som beveger seg fra klubbene til kursstedene.
-   Med en klubb valgt vises bare dens reiser, langs ekte kjørerute. */
+   Med en klubb valgt vises bare dens reiser. */
+/**
+ * Én reise som partikler i en bue fra klubb til kurssted. Kjøreruten tegnes
+ * ikke (Sivert 19.12): fra og til er nok. Km og tid i tabellen kommer
+ * fortsatt fra kjøreruten når den er hentet.
+ */
+function drawParticles(
+  L: typeof Leaflet,
+  layer: Leaflet.LayerGroup,
+  {
+    from,
+    to,
+    color,
+    count,
+    tooltip,
+  }: Readonly<{
+    from: { lat: number; lng: number };
+    to: { lat: number; lng: number };
+    color: string;
+    count: number;
+    tooltip: string;
+  }>,
+) {
+  const path = arcPath(from, to);
+  L.polyline(path, {
+    color,
+    weight: 1 + Math.min(count, 5) * 0.5,
+    opacity: 0.25,
+    pane: "routes",
+    interactive: false,
+  }).addTo(layer);
+  L.polyline(path, {
+    color,
+    weight: 3 + Math.min(count, 5),
+    opacity: 0.9,
+    pane: "routes",
+    className: styles.flowParticles,
+  })
+    .bindTooltip(tooltip, { sticky: true })
+    .addTo(layer);
+}
+
 function drawFlows(
   L: typeof Leaflet,
   layer: Leaflet.LayerGroup,
@@ -172,27 +206,13 @@ function drawFlows(
       if (!travel || travel.km < 3) continue;
       const overnight = needsOvernight(travel, threshold);
       const color = overnight ? warning : ok;
-      const path =
-        selectedClub && travel.path.length > 1
-          ? travel.path
-          : arcPath(club, course);
-      const tooltip = `${club.clubName} → ${course.locationName ?? course.title}: ${String(count)} · ${formatKm(travel.km)} · ${formatDuration(travel.minutes)}`;
-      L.polyline(path, {
+      drawParticles(L, layer, {
+        from: club,
+        to: course,
         color,
-        weight: 1 + Math.min(count, 5) * 0.5,
-        opacity: 0.25,
-        pane: "routes",
-        interactive: false,
-      }).addTo(layer);
-      L.polyline(path, {
-        color,
-        weight: 3 + Math.min(count, 5),
-        opacity: 0.9,
-        pane: "routes",
-        className: styles.flowParticles,
-      })
-        .bindTooltip(tooltip, { sticky: true })
-        .addTo(layer);
+        count,
+        tooltip: `${club.clubName} → ${course.locationName ?? course.title}: ${String(count)} · ${formatKm(travel.km)} · ${formatDuration(travel.minutes)}`,
+      });
       bounds.extend([course.lat, course.lng]);
       bounds.extend([club.lat, club.lng]);
     }
@@ -442,24 +462,15 @@ export function LocationMap({
       if (!travel || !hasPoint(club)) continue;
       const overnight = needsOvernight(travel, threshold);
       const color = overnight ? warning : ok;
-      const path: [number, number][] =
-        travel.path.length > 1
-          ? travel.path
-          : [
-              [club.lat, club.lng],
-              [course.lat, course.lng],
-            ];
-      L.polyline(path, {
-        color,
-        weight: 2 + Math.min(club.count, 6),
-        opacity: 0.75,
-        pane: "routes",
-        dashArray: travel.source === "route" ? undefined : "6 8",
-      })
-        .bindTooltip(
-          `${club.clubName}: ${formatKm(travel.km)} · ${formatDuration(travel.minutes)}`,
-        )
-        .addTo(layer);
+      if (travel.km >= 3) {
+        drawParticles(L, layer, {
+          from: club,
+          to: course,
+          color,
+          count: club.count,
+          tooltip: `${club.clubName}: ${formatKm(travel.km)} · ${formatDuration(travel.minutes)}`,
+        });
+      }
       L.circleMarker([club.lat, club.lng], {
         radius: 5 + Math.min(club.count, 6),
         color: "#ffffff",
@@ -675,11 +686,11 @@ export function LocationMap({
                   </dl>
                   <p className={styles.routeStatus} aria-live="polite">
                     {routeStatus === "loading"
-                      ? "Henter kjøreruter …"
+                      ? "Henter kjøretid …"
                       : routeStatus === "estimate"
                         ? "Noen ruter er anslått (luftlinje × 1,3, 70 km/t)."
                         : routeStatus === "done"
-                          ? "Kjørerute og tid fra OSRM, uten pauser."
+                          ? "Km og tid etter kjørevei (OSRM), uten pauser."
                           : null}
                   </p>
                   {selected.clubs.length === 0 ? (
