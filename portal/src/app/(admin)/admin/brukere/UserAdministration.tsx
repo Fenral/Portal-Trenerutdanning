@@ -443,7 +443,19 @@ export function UserAdministration({ people, courses, filter }: Props) {
                       </span>
                     </td>
                     <td className={styles.rowActions}>
-                      <form action={issueAction}>
+                      <form
+                        action={issueAction}
+                        onSubmit={(event) => {
+                          if (
+                            person.login !== "none" &&
+                            !window.confirm(
+                              `Lage ny lenke til ${person.displayName}? Passordet og eldre lenker slutter å virke.`,
+                            )
+                          ) {
+                            event.preventDefault();
+                          }
+                        }}
+                      >
                         <input
                           name="profileId"
                           type="hidden"
