@@ -43,7 +43,7 @@ const navigationItems: readonly NavigationItem[] = [
   { label: "Oversikt", icon: "chart", href: "/admin" },
   { label: "Kurs", icon: "courses", href: "/admin/courses" },
   { label: "Kurssteder", icon: "map", href: "/admin/kurssteder" },
-  { label: "Duplikater", icon: "duplicates", href: "/admin/people/duplicates" },
+  { label: "Deltakere", icon: "people", href: "/admin/deltakere" },
   { label: "Brukere", icon: "people", href: "/admin/brukere" },
   { label: "Tilganger", icon: "access", href: "/admin/access" },
   { label: "Import", icon: "import", href: "/admin/import" },
@@ -64,9 +64,12 @@ const MOBILE_PRIMARY_HREFS = [
 /** «Oversikt» (/admin) er prefiks for alle admin-sider og markeres derfor
  *  kun på eksakt treff. */
 function isNavigationItemCurrent(item: NavigationItem, pathname: string) {
-  return item.href === "/admin"
-    ? pathname === "/admin"
-    : pathname.startsWith(item.href);
+  if (item.href === "/admin") return pathname === "/admin";
+  return (
+    pathname.startsWith(item.href) ||
+    // Duplikatsiden hører til under Deltakere.
+    (item.href === "/admin/deltakere" && pathname.startsWith("/admin/people"))
+  );
 }
 
 function NavigationIcon({ name }: { name: IconName }) {
@@ -203,7 +206,7 @@ export function AdminShell({
   const editorHiddenLabels = new Set([
     "Oversikt",
     "Kurs",
-    "Duplikater",
+    "Deltakere",
     "Rapporter",
     "Innsikt",
     // /admin/access og /admin/import avviser redaktøren med notFound; å vise

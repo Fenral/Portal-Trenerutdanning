@@ -1,0 +1,417 @@
+import Link from "next/link";
+
+import { requireAdministratorActor } from "@/features/access/accounts/actor";
+import { UNKNOWN_AREA } from "@/features/locations/club-regions";
+import {
+  filterParticipants,
+  GROUP_LABEL,
+  groupParticipants,
+  LEVEL_LABEL,
+  loadParticipantEntries,
+  parseParticipantFilters,
+  participantFilterOptions,
+  participantFilterQuery,
+  STATE_LABEL,
+  summarizeParticipants,
+  type GroupBy,
+  type ParticipantFilters,
+  type ParticipantGroup,
+} from "@/features/people/participant-overview";
+import { pageTitle } from "@/lib/brand";
+
+import reportStyles from "../reports/page.module.css";
+import styles from "./page.module.css";
+
+export const metadata = {
+  title: pageTitle("Deltakere"),
+};
+
+export const dynamic = "force-dynamic";
+
+const LIST_LIMIT = 300;
+
+type PageProps = Readonly<{
+  searchParams: Promise<
+    Readonly<Record<string, string | string[] | undefined>>
+  >;
+}>;
+
+function toSearchParams(
+  parameters: Readonly<Record<string, string | string[] | undefined>>,
+): URLSearchParams {
+  const result = new URLSearchParams();
+  for (const [key, value] of Object.entries(parameters)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first !== undefined) result.set(key, first);
+  }
+  return result;
+}
+
+function href(
+  filters: ParticipantFilters,
+  override: Partial<ParticipantFilters> = {},
+): string {
+  const query = participantFilterQuery(filters, override);
+  return query ? `/admin/deltakere?${query}` : "/admin/deltakere";
+}
+
+const STATUS_LABEL: Readonly<Record<ParticipantFilters["status"], string>> = {
+  "": "Alle unntatt trukket",
+  fullfort: "Fullført",
+  "ikke-fullfort": "Ikke fullført",
+  trukket: "Trukket",
+};
+
+/** Klikk på en gruppe filtrerer på den og viser neste nivå under. */
+function drillDown(
+  filters: ParticipantFilters,
+  group: ParticipantGroup,
+): Partial<ParticipantFilters> | null {
+  switch (filters.groupBy) {
+    case "omrade":
+      return { area: group.key, groupBy: "fylke" };
+    case "fylke":
+      return { area: group.key, groupBy: "klubb" };
+    case "klubb":
+      return { club: group.key, groupBy: "niva" };
+    case "niva": {
+      const level = (["T1", "T2", "T3"] as const).find(
+        (code) => LEVEL_LABEL[code] === group.key,
+      );
+      return level ? { level, groupBy: "ar" } : null;
+    }
+    case "ar":
+      return { year: Number(group.key), groupBy: "omrade" };
+  }
+}
+
+function Rate({ value }: Readonly<{ value: number | null }>) {
+  if (value === null) return <>–</>;
+  return (
+    <>
+      {value} %
+      <span aria-hidden="true" className={styles.bar}>
+        <span style={{ width: `${value}%` }} />
+      </span>
+    </>
+  );
+}
+
+export default async function ParticipantsPage({ searchParams }: PageProps) {
+  // Layouten er ikke en tilgangssperre; siden sjekker selv at brukeren er admin.
+  const { adminClient } = await requireAdministratorActor();
+  const filters = parseParticipantFilters(toSearchParams(await searchParams));
+  const entries = await loadParticipantEntries(adminClient);
+  const options = participantFilterOptions(entries);
+  const selected = filterParticipants(entries, filters);
+  const summary = summarizeParticipants(selected);
+  const groups = groupParticipants(selected, filters.groupBy);
+  const listed = selected.slice(0, LIST_LIMIT);
+
+  const active: { label: string; clear: Partial<ParticipantFilters> }[] = [];
+  if (filters.level)
+    active.push({ label: LEVEL_LABEL[filters.level], clear: { level: "" } });
+  if (filters.area) active.push({ label: filters.area, clear: { area: "" } });
+  if (filters.club) active.push({ label: filters.club, clear: { club: "" } });
+  if (filters.year)
+    active.push({ label: String(filters.year), clear: { year: null } });
+  if (filters.status)
+    active.push({
+      label: STATUS_LABEL[filters.status],
+      clear: { status: "" },
+    });
+
+  return (
+    <main className={reportStyles.page} id="main-content" tabIndex={-1}>
+      <header className={reportStyles.hero}>
+        <div>
+          <h1>Deltakere</h1>
+          <p>
+            Filtrer på nivå, område, klubb, år og fullført. Filtrene kan
+            kombineres, for eksempel alle fra Vestlandet som fullførte Trener 1
+            i 2026. Området regnes ut fra deltakerens klubb.
+          </p>
+        </div>
+        <Link
+          className="nivaa-button nivaa-button--secondary"
+          href="/admin/people/duplicates"
+        >
+          Mulige duplikater
+        </Link>
+      </header>
+
+      <section
+        aria-labelledby="filter-heading"
+        className={reportStyles.reports}
+      >
+        <div className={reportStyles.sectionHeading}>
+          <h2 id="filter-heading">Filter</h2>
+        </div>
+        <form action="/admin/deltakere" className={styles.filters} method="get">
+          <label className={styles.field}>
+            Nivå
+            <select defaultValue={filters.level} name="niva">
+              <option value="">Alle nivåer</option>
+              <option value="T1">Trener 1</option>
+              <option value="T2">Trener 2</option>
+              <option value="T3">Trener 3</option>
+            </select>
+          </label>
+          <label className={styles.field}>
+            Område
+            <select defaultValue={filters.area} name="omrade">
+              <option value="">Hele landet</option>
+              {options.regions.map((group) => (
+                <optgroup key={group.region} label={group.region}>
+                  <option value={group.region}>Hele {group.region}</option>
+                  {group.counties.map((county) => (
+                    <option key={county} value={county}>
+                      {county}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+              {options.hasUnknownArea ? (
+                <option value={UNKNOWN_AREA}>{UNKNOWN_AREA}</option>
+              ) : null}
+            </select>
+          </label>
+          <label className={styles.field}>
+            Klubb
+            <select defaultValue={filters.club} name="klubb">
+              <option value="">Alle klubber</option>
+              {options.clubs.map((club) => (
+                <option key={club} value={club}>
+                  {club}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.field}>
+            Fullført
+            <select defaultValue={filters.status} name="status">
+              <option value="">Alle unntatt trukket</option>
+              <option value="fullfort">Fullført</option>
+              <option value="ikke-fullfort">Ikke fullført</option>
+              <option value="trukket">Trukket</option>
+            </select>
+          </label>
+          <label className={styles.field}>
+            År
+            <select defaultValue={filters.year ?? ""} name="ar">
+              <option value="">Alle år</option>
+              {options.years.map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </select>
+          </label>
+          {filters.groupBy !== "omrade" ? (
+            <input name="fordel" type="hidden" value={filters.groupBy} />
+          ) : null}
+          <span className={styles.actions}>
+            <button
+              className="nivaa-button nivaa-button--primary"
+              type="submit"
+            >
+              Vis
+            </button>
+            {active.length ? (
+              <Link
+                className="nivaa-button nivaa-button--secondary"
+                href={href(filters, {
+                  level: "",
+                  area: "",
+                  club: "",
+                  status: "",
+                  year: null,
+                })}
+              >
+                Nullstill
+              </Link>
+            ) : null}
+          </span>
+        </form>
+        {active.length ? (
+          <p className={styles.activeFilters}>
+            Valgt:
+            {active.map((item) => (
+              <Link
+                aria-label={`Fjern filteret ${item.label}`}
+                href={href(filters, item.clear)}
+                key={item.label}
+              >
+                {item.label} ✕
+              </Link>
+            ))}
+          </p>
+        ) : null}
+      </section>
+
+      <dl className={reportStyles.kpis}>
+        <div>
+          <dt>Påmeldinger</dt>
+          <dd>
+            {summary.total}
+            <small>{summary.people} personer</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Fullført</dt>
+          <dd>{summary.completed}</dd>
+        </div>
+        <div>
+          <dt>Ikke fullført</dt>
+          <dd>{summary.notCompleted}</dd>
+        </div>
+        <div>
+          <dt>Andel fullført</dt>
+          <dd>
+            {summary.completionRate === null
+              ? "–"
+              : `${summary.completionRate} %`}
+          </dd>
+        </div>
+      </dl>
+
+      <section
+        aria-labelledby="groups-heading"
+        className={reportStyles.reports}
+      >
+        <div className={reportStyles.sectionHeading}>
+          <div>
+            <h2 id="groups-heading">
+              Fordelt på{" "}
+              {GROUP_LABEL[filters.groupBy].toLocaleLowerCase("nb-NO")}
+            </h2>
+            <p>Klikk en rad for å filtrere på den.</p>
+          </div>
+          <nav aria-label="Fordel på" className={styles.groupTabs}>
+            {(Object.keys(GROUP_LABEL) as GroupBy[]).map((groupBy) => (
+              <Link
+                aria-current={groupBy === filters.groupBy ? "true" : undefined}
+                className={styles.groupTab}
+                href={href(filters, { groupBy })}
+                key={groupBy}
+              >
+                {GROUP_LABEL[groupBy]}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        {groups.length ? (
+          <div className={reportStyles.tableScroll}>
+            <table className={reportStyles.statsTable}>
+              <thead>
+                <tr>
+                  <th scope="col">{GROUP_LABEL[filters.groupBy]}</th>
+                  <th scope="col">Påmeldinger</th>
+                  <th scope="col">Fullført</th>
+                  <th scope="col">Ikke fullført</th>
+                  {filters.status === "trukket" ? (
+                    <th scope="col">Trukket</th>
+                  ) : null}
+                  <th scope="col">Andel fullført</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((group) => {
+                  const next = drillDown(filters, group);
+                  return (
+                    <tr key={group.key}>
+                      <th scope="row">
+                        {next ? (
+                          <Link href={href(filters, next)}>{group.key}</Link>
+                        ) : (
+                          group.key
+                        )}
+                      </th>
+                      <td>{group.total}</td>
+                      <td>{group.completed}</td>
+                      <td>{group.notCompleted}</td>
+                      {filters.status === "trukket" ? (
+                        <td>{group.withdrawn}</td>
+                      ) : null}
+                      <td>
+                        <Rate value={group.completionRate} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Totalt</th>
+                  <td>{summary.total}</td>
+                  <td>{summary.completed}</td>
+                  <td>{summary.notCompleted}</td>
+                  {filters.status === "trukket" ? (
+                    <td>{summary.withdrawn}</td>
+                  ) : null}
+                  <td>
+                    <Rate value={summary.completionRate} />
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <p className={reportStyles.empty}>Ingen deltakere passer filteret.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="list-heading" className={reportStyles.reports}>
+        <div className={reportStyles.sectionHeading}>
+          <div>
+            <h2 id="list-heading">Deltakerne</h2>
+            <p>
+              {selected.length > LIST_LIMIT
+                ? `Viser de første ${LIST_LIMIT} av ${selected.length}. Snevre inn filteret for å se resten.`
+                : `${selected.length} påmeldinger, sortert på navn.`}
+            </p>
+          </div>
+        </div>
+        {listed.length ? (
+          <div className={reportStyles.tableScroll}>
+            <table className={`${reportStyles.statsTable} ${styles.listTable}`}>
+              <thead>
+                <tr>
+                  <th scope="col">Navn</th>
+                  <th scope="col">Klubb</th>
+                  <th scope="col">Område</th>
+                  <th scope="col">Kurs</th>
+                  <th scope="col">År</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {listed.map((entry) => (
+                  <tr key={entry.enrollmentId}>
+                    <th scope="row">{entry.name}</th>
+                    <td>{entry.club || "–"}</td>
+                    <td>{entry.county ?? UNKNOWN_AREA}</td>
+                    <td>
+                      <Link href={`/admin/courses/${entry.courseRunId}`}>
+                        {LEVEL_LABEL[entry.level]} {entry.courseLabel}
+                      </Link>
+                    </td>
+                    <td>{entry.year}</td>
+                    <td>
+                      <span className={styles.state} data-state={entry.state}>
+                        {STATE_LABEL[entry.state]}
+                      </span>
+                      {entry.state === "not_completed"
+                        ? ` · ${entry.progress} %`
+                        : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </section>
+    </main>
+  );
+}

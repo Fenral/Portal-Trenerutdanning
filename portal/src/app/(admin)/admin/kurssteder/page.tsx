@@ -37,7 +37,7 @@ const levelOrder = { T1: 1, T2: 2, T3: 3 } as const;
 export default async function CourseLocationsPage({
   searchParams,
 }: Readonly<{
-  searchParams: Promise<{ notice?: string; kurs?: string }>;
+  searchParams: Promise<{ notice?: string; kurs?: string; visning?: string }>;
 }>) {
   const serverClient = await createSupabaseServerClient();
   const {
@@ -83,7 +83,11 @@ export default async function CourseLocationsPage({
       ) : null}
       <ConsumeNotice />
 
-      <LocationMap courses={courses} initialSelectedId={initialSelectedId} />
+      <LocationMap
+        courses={courses}
+        initialSelectedId={initialSelectedId}
+        initialView={query.visning === "flyt" ? "flyt" : "steder"}
+      />
 
       <section className={styles.addresses} aria-labelledby="adresser">
         <h2 id="adresser">Adresser</h2>

@@ -240,3 +240,6 @@ export function findGolfClub(
 }
 
 export const GOLF_CLUB_COUNT = CLUBS.length;
+
+/** Navnene i klubblisten, slik de står der. */
+export const GOLF_CLUB_NAMES: readonly string[] = CLUBS.map(([name]) => name);
