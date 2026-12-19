@@ -189,6 +189,8 @@ export function LocationMap({
         referrerPolicy: "strict-origin-when-cross-origin",
       }).addTo(map);
       map.fitBounds(NORWAY_BOUNDS);
+      /* Rutene i en egen rute under kursstedene, så tallene alltid synes. */
+      map.createPane("routes").style.zIndex = "390";
       courseLayerRef.current = L.layerGroup().addTo(map);
       routeLayerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
@@ -314,6 +316,7 @@ export function LocationMap({
         color,
         weight: 2 + Math.min(club.count, 6),
         opacity: 0.75,
+        pane: "routes",
         dashArray: travel.source === "route" ? undefined : "6 8",
       })
         .bindTooltip(
@@ -326,6 +329,7 @@ export function LocationMap({
         weight: 2,
         fillColor: color,
         fillOpacity: 1,
+        pane: "routes",
       })
         .bindTooltip(`${club.clubName} · ${String(club.count)}`)
         .addTo(layer);
@@ -507,7 +511,9 @@ export function LocationMap({
                               <th scope="row">{club.clubName}</th>
                               <td>{club.count}</td>
                               <td>
-                                {travel ? (
+                                {travel && travel.km < 3 ? (
+                                  "På stedet"
+                                ) : travel ? (
                                   <>
                                     {formatKm(travel.km)}
                                     <small>
