@@ -310,8 +310,13 @@ export function UserAdministration({ people, courses, filter }: Props) {
               type="tel"
             />
           </div>
-          <label className={styles.check}>
-            <input defaultChecked name="createLogin" type="checkbox" />
+          <label className={`nivaa-check ${styles.check}`}>
+            <input
+              className="nivaa-checkbox"
+              defaultChecked
+              name="createLogin"
+              type="checkbox"
+            />
             Lag innlogging og personlig lenke nå
           </label>
           <div className={styles.formActions}>
