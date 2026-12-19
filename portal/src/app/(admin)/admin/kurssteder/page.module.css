@@ -1,0 +1,532 @@
+.shell {
+  width: min(calc(100% - 2rem), var(--nivaa-content-max));
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) 0;
+}
+
+.header {
+  margin-bottom: var(--nivaa-space-comfortable);
+}
+
+.header h1 {
+  margin-bottom: var(--nivaa-space-tight);
+}
+
+.header p:not(.eyebrow) {
+  max-width: 46rem;
+  margin: 0;
+  color: var(--nivaa-text-subtle);
+}
+
+.eyebrow {
+  composes: nivaa-eyebrow from global;
+  margin-bottom: var(--nivaa-space-tight);
+}
+
+.kicker {
+  composes: nivaa-eyebrow from global;
+  margin: 0;
+}
+
+.notice {
+  margin-bottom: var(--nivaa-space-default);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-success-soft);
+}
+
+.notice[role="alert"] {
+  background: var(--nivaa-error-soft);
+}
+
+/* Verktøylinje */
+
+.mapSection {
+  margin-bottom: var(--nivaa-space-section);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--nivaa-space-default);
+  gap: var(--nivaa-space-default);
+}
+
+.segmented {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+}
+
+.segmented button {
+  min-height: 2.25rem;
+  padding: 0 var(--nivaa-space-default);
+  border: 0;
+  background: transparent;
+  color: var(--nivaa-on-surface);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--nivaa-border);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--nivaa-primary);
+  color: var(--nivaa-on-primary);
+  font-weight: 600;
+}
+
+.threshold {
+  display: inline-flex;
+  align-items: center;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+  gap: var(--nivaa-space-compact);
+}
+
+.threshold select {
+  min-height: 2.25rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  font: inherit;
+}
+
+/* Nøkkeltall */
+
+.figures,
+.panelFigures {
+  display: grid;
+  margin: 0 0 var(--nivaa-space-default);
+  gap: var(--nivaa-space-compact);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.figures > div,
+.panelFigures > div {
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-surface);
+}
+
+.figures dt,
+.panelFigures dt {
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.figures dd,
+.panelFigures dd {
+  margin: 0;
+  color: var(--nivaa-on-surface);
+  font-size: var(--nivaa-font-size-h2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.panelFigures dd {
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.figures dd small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 400;
+}
+
+.figures [data-tone="warning"],
+.panelFigures [data-tone="warning"] {
+  background: var(--nivaa-danger-soft);
+}
+
+.figures [data-tone="warning"] dd,
+.panelFigures [data-tone="warning"] dd {
+  color: var(--nivaa-danger);
+}
+
+/* Kart og panel */
+
+.mapGrid {
+  display: grid;
+  gap: var(--nivaa-space-default);
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem);
+}
+
+.mapFrame {
+  min-width: 0;
+}
+
+.map {
+  height: clamp(26rem, 68vh, 40rem);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface-subtle);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: var(--nivaa-space-tight) 0 0;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-caption);
+  gap: var(--nivaa-space-tight) var(--nivaa-space-compact);
+}
+
+.legend [data-dot] {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-left: var(--nivaa-space-compact);
+  border-radius: 50%;
+}
+
+.legend [data-dot="course"] {
+  margin-left: 0;
+  background: var(--nivaa-primary);
+}
+
+.legend [data-dot="ok"] {
+  background: var(--nivaa-success);
+}
+
+.legend [data-dot="overnight"] {
+  background: var(--nivaa-brand-red);
+}
+
+/* Høyere spesifisitet enn leaflet.css, som ellers gir tallet hvit boks. */
+:global(.leaflet-tooltip).countLabel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(.leaflet-tooltip).countLabel::before {
+  display: none;
+}
+
+.panel {
+  display: flex;
+  max-height: clamp(26rem, 68vh, 40rem);
+  flex-direction: column;
+  padding: var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  overflow-y: auto;
+}
+
+.panelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--nivaa-space-default);
+  gap: var(--nivaa-space-compact);
+}
+
+.panelHead h2 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.address {
+  margin: var(--nivaa-space-micro) 0 0;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.linkButton {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nivaa-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+  text-decoration: underline;
+}
+
+.panelFigures {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.routeStatus,
+.hint,
+.empty {
+  margin: 0 0 var(--nivaa-space-compact);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.travelTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.travelTable th,
+.travelTable td {
+  padding: var(--nivaa-space-tight) var(--nivaa-space-micro);
+  border-bottom: 1px solid var(--nivaa-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.travelTable thead th {
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+}
+
+.travelTable tbody th {
+  font-weight: 600;
+}
+
+.travelTable td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.travelTable td small {
+  display: block;
+  color: var(--nivaa-text-muted);
+}
+
+.overnightTag {
+  display: inline-block;
+  padding: 0 var(--nivaa-space-tight);
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-danger-soft);
+  color: var(--nivaa-danger);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+}
+
+.courseList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.courseList li + li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.courseList button {
+  display: grid;
+  width: 100%;
+  align-items: center;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-tight);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  gap: var(--nivaa-space-compact);
+  grid-template-columns: minmax(0, 1fr) 2.5rem 5.5rem;
+  text-align: left;
+}
+
+.courseList button:hover {
+  background: var(--nivaa-primary-soft);
+}
+
+.courseList strong,
+.courseList small {
+  display: block;
+}
+
+.courseList small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.listCount {
+  font-size: var(--nivaa-font-size-h3);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.listOvernight {
+  color: var(--nivaa-danger);
+  font-size: var(--nivaa-font-size-caption);
+  text-align: right;
+}
+
+/* Adresser */
+
+.addresses h2 {
+  margin-bottom: var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.sectionLead {
+  margin: 0 0 var(--nivaa-space-default);
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.addressList {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  list-style: none;
+}
+
+.addressList > li + li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.addressList summary {
+  display: grid;
+  align-items: center;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  cursor: pointer;
+  gap: var(--nivaa-space-default);
+  grid-template-columns: 2.5rem minmax(9rem, 1fr) minmax(0, 2fr) 7rem 3.5rem;
+  list-style: none;
+}
+
+.addressList summary::-webkit-details-marker {
+  display: none;
+}
+
+.addressList summary:hover {
+  background: var(--nivaa-primary-soft);
+}
+
+.levelTag {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+}
+
+.addressText {
+  overflow: hidden;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addressCount {
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.editHint {
+  color: var(--nivaa-primary);
+  font-size: var(--nivaa-font-size-body-sm);
+  text-align: right;
+  text-decoration: underline;
+}
+
+details[open] .editHint {
+  visibility: hidden;
+}
+
+.editor {
+  display: grid;
+  align-items: end;
+  padding: var(--nivaa-space-default);
+  border-top: 1px solid var(--nivaa-border);
+  background: var(--nivaa-surface-subtle);
+  gap: var(--nivaa-space-compact);
+  grid-template-columns:
+    minmax(14rem, 2fr) minmax(7rem, 1fr) minmax(7rem, 1fr)
+    auto;
+}
+
+.editor label {
+  display: grid;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-caption);
+  gap: var(--nivaa-space-micro);
+}
+
+.editor input:not([type="hidden"]) {
+  min-height: 2.5rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  font: inherit;
+  font-size: var(--nivaa-font-size-body);
+}
+
+.editorActions {
+  display: flex;
+  gap: var(--nivaa-space-compact);
+}
+
+.lookupResult {
+  margin: 0;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-caption);
+  grid-column: 1 / -1;
+}
+
+.lookupResult:empty {
+  display: none;
+}
+
+@media (max-width: 64rem) {
+  .mapGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    max-height: none;
+  }
+
+  .map {
+    height: clamp(22rem, 60vh, 30rem);
+  }
+}
+
+@media (max-width: 40rem) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .addressList summary {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  }
+
+  .addressText,
+  .editHint {
+    display: none;
+  }
+
+  .editor {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .addressField,
+  .editorActions {
+    grid-column: 1 / -1;
+  }
+}

@@ -58,7 +58,7 @@ const contentSecurityPolicy = [
   "object-src 'none'",
   `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${storageSource}`,
+  `img-src 'self' data: blob:${storageSource} https://tile.openstreetmap.org`,
   `media-src 'self' blob:${storageSource}`,
   "font-src 'self' data:",
   // 'self' pluss den ene Supabase-origin-en: innleveringer lastes opp rett
@@ -66,7 +66,9 @@ const contentSecurityPolicy = [
   // serveren). Aldri et supabase-wildcard: det ville vært en gratis
   // eksfiltreringskanal for et injisert inline-script (script-src har
   // 'unsafe-inline') mot et hvilket som helst angriperkontrollert prosjekt.
-  `connect-src 'self'${storageSource}${
+  // Kartsiden (/admin/kurssteder): kjøreruter fra OSRM og adresseoppslag i
+  // OpenStreetMap, rett fra nettleseren. Kartflisene kommer under img-src.
+  `connect-src 'self'${storageSource} https://router.project-osrm.org https://nominatim.openstreetmap.org${
     isDevelopment ? " ws://localhost:* ws://127.0.0.1:*" : ""
   }`,
   "frame-src https://www.youtube-nocookie.com https://ondemand.trackmangolf.com",

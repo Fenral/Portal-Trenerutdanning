@@ -16,7 +16,7 @@ test("administrator sees collapsible T1 and the two-year T3 plan", async ({
   });
   await expect(primaryNavigation).toBeVisible();
   await expect(
-    primaryNavigation.getByRole("link", { name: "Kurs" }),
+    primaryNavigation.getByRole("link", { name: "Kurs", exact: true }),
   ).toHaveAttribute("aria-current", "page");
 
   const t1Group = page.getByTestId("t1-course-group");
@@ -57,7 +57,7 @@ test("administrator navigation stays usable on mobile", async ({ page }) => {
   });
   await expect(primaryNavigation).toBeVisible();
   await expect(
-    primaryNavigation.getByRole("link", { name: "Kurs" }),
+    primaryNavigation.getByRole("link", { name: "Kurs", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Kursgjennomføringer" }),
