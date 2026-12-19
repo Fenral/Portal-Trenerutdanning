@@ -260,9 +260,23 @@ test("B5: kurslærer uten ?kurs= får kurset med nærmeste samling", async ({
 }) => {
   await page.goto("/test-login?as=teacher-two");
   await page.goto("/teacher/sessions");
-  // Trener 2 · 2026 er avsluttet; Trener 2 · 2027 har neste samling.
-  await expect(page).toHaveURL(
-    /\/teacher\/sessions\?kurs=b1020000-0000-0000-0000-000000000002$/,
+  // Trener 2 · 2026 er avsluttet; Trener 2 · 2027 har neste samling. Siden
+  // viser standardkurset uten å sende videre, og menyen sier det samme.
+  await expect(page).toHaveURL(/\/teacher\/sessions$/);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Kursvalg" })
+      .getByRole("link", { name: "Trener 2 · 2027" }),
+  ).toHaveAttribute("aria-current", "true");
+  // Lenkene videre bærer kurset med seg.
+  await expect(
+    page
+      .getByRole("navigation", { name: "Hovedmeny" })
+      .first()
+      .getByRole("link", { name: "Oppmøte", exact: true }),
+  ).toHaveAttribute(
+    "href",
+    "/teacher/attendance?kurs=b1020000-0000-0000-0000-000000000002",
   );
 });
 

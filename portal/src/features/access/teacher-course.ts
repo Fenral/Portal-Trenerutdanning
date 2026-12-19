@@ -193,9 +193,14 @@ function requestedFrom(query: Query): string | null {
 }
 
 /**
- * Kursavhengige lærersider kaller denne først. Uten gyldig ?kurs= sendes
- * siden til seg selv med standardkurset, slik at sidefelt, topbar og innhold
- * alltid viser samme kurs (samme regel som studentens requireCourseScope).
+ * Kursavhengige lærersider kaller denne først. Uten ?kurs= vises
+ * standardkurset, samme regel som skallet bruker, så sidefelt og innhold
+ * viser samme kurs uten en ekstra omdirigering. Står det et kurs læreren
+ * ikke har i ?kurs=, rettes adressen til standardkurset.
+ *
+ * Omdirigering bare når ?kurs= er feil: sidene har loading.tsx, så en
+ * redirect() her skjer i nettleseren etter at siden har begynt å laste, og
+ * en vanlig lenke til /teacher/attendance ga da to sidelastinger.
  */
 export async function requireTeacherCourseScope(
   client: SupabaseClient,
@@ -205,7 +210,7 @@ export async function requireTeacherCourseScope(
   const requested = requestedFrom(query);
   const scope = await resolveTeacherCourseScope(client, requested);
   if (!scope.isTeacher) return { isTeacher: false, run: null, profileId: null };
-  if (scope.run && scope.run.id !== requested) {
+  if (scope.run && requested && scope.run.id !== requested) {
     redirect(teacherScopeTarget(pathname, query, scope.run.id));
   }
   return { isTeacher: true, run: scope.run, profileId: scope.profileId };

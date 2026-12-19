@@ -178,7 +178,7 @@ export function TeacherShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   // Kurset leses fra URL-en, slik sidene gjør (requireTeacherCourseScope).
-  // Sider uten ?kurs= omdirigeres til standardkurset, så de to aldri spriker.
+  // Uten ?kurs= bruker begge standardkurset, så de to aldri spriker.
   const activeId = resolveTeacherRunId(
     courses,
     searchParams.get(COURSE_SCOPE_PARAM),

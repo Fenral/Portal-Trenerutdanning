@@ -19,12 +19,13 @@ test("teacher sees a clearly marked 20-person demo cohort", async ({
     .getByRole("region", { name: "Deltakerliste" })
     .getByRole("link");
   await expect(rows).toHaveCount(20);
+  // Standardrekkefølgen er «Mest alvorlig først»: Jonas må følges opp.
+  await expect(rows.nth(0)).toContainText("Jonas «henger etter»");
+  await expect(rows.nth(0)).toContainText("Må følges opp");
+
+  await page.getByLabel("Sorter deltakere").selectOption("progress-desc");
   await expect(rows.nth(0)).toContainText("Kari Ferdig");
   await expect(rows.nth(0)).toContainText("100 %");
-  await expect(rows.nth(1)).toContainText("Trond «50%»");
-  await expect(rows.nth(1)).toContainText("50 %");
-  await expect(rows.nth(2)).toContainText("Jonas «henger etter»");
-  await expect(rows.nth(2)).toContainText("20 %");
 
   await page.goto("/teacher");
   await expect(

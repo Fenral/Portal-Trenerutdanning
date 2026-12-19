@@ -1,5 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
+import { resolveTeacherCourseScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import { resolveTestLogin } from "@/features/access/test-login";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/environment";
@@ -22,24 +24,43 @@ export async function GET(request: Request): Promise<never> {
   }
 
   const admin = createSupabaseAdminClient();
-  const link = await admin.auth.admin.generateLink({
-    type: "magiclink",
-    email: resolution.email,
-  });
-  const tokenHash = link.data?.properties?.hashed_token;
-  if (link.error || !tokenHash) {
-    notFound();
-  }
-
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.verifyOtp({
-    type: "magiclink",
-    token_hash: tokenHash,
-  });
 
-  if (error) {
+  // En ny lenke for samme bruker gjør den forrige ugyldig. Bytter to faner
+  // (eller to parallelle tester) til samme rolle samtidig, kan lenken vår
+  // være brukt opp før vi løser den inn; da prøver vi på nytt.
+  let signedIn = false;
+  for (let attempt = 0; attempt < 3 && !signedIn; attempt += 1) {
+    const link = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email: resolution.email,
+    });
+    const tokenHash = link.data?.properties?.hashed_token;
+    if (link.error || !tokenHash) continue;
+
+    const { error } = await supabase.auth.verifyOtp({
+      type: "magiclink",
+      token_hash: tokenHash,
+    });
+    signedIn = !error;
+  }
+
+  if (!signedIn) {
     notFound();
   }
 
-  redirect(resolution.destination);
+  redirect(await landingPath(supabase, resolution.destination));
+}
+
+/**
+ * Lærersidene krever ?kurs=. Settes det her, lander kurslæreren rett på riktig
+ * adresse i stedet for at siden sender videre i nettleseren etter innlasting.
+ */
+async function landingPath(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  destination: string,
+): Promise<string> {
+  if (!destination.startsWith("/teacher")) return destination;
+  const scope = await resolveTeacherCourseScope(supabase);
+  return scope.run ? withTeacherScope(destination, scope.run.id) : destination;
 }

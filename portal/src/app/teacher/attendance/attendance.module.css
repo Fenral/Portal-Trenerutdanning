@@ -1,4 +1,7 @@
 .scroller {
+  /* Posisjonert, så skjermlesertekstene (absolutt plassert) i cellene
+     holdes inne i rullefeltet og ikke gjør hele siden bredere på telefon. */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-surface);
@@ -214,7 +217,10 @@
 }
 
 .picker a[data-locked] .pickerState {
-  color: var(--nivaa-on-disabled);
+  /* «Ikke startet» er informasjon, ikke en deaktivert knapp: lesbar
+     kontrast (WCAG AA) i stedet for den bleke deaktivert-fargen. */
+  color: var(--nivaa-text-muted);
+  font-weight: 600;
 }
 
 .registration {
