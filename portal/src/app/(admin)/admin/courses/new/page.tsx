@@ -47,6 +47,7 @@ export default async function NewCourseRunPage({
     adminClient
       .from("profiles")
       .select("id,display_name,club_name")
+      .not("normalized_email", "like", "%@trenerutdanning.invalid")
       .order("display_name"),
     adminClient
       .from("role_assignments")

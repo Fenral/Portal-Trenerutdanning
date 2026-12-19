@@ -13,6 +13,7 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 const PROTECTED_PREFIXES = ["/student", "/teacher", "/admin", "/editor"];
 const LOGIN_PATH = "/logg-inn";
+const CHANGE_PASSWORD_PATH = "/bytt-passord";
 
 function isDemoMode(): boolean {
   return (
@@ -59,6 +60,22 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
+
+  // Engangspassord må byttes før noe annet i portalen kan brukes, også
+  // rutehåndterere og serverhandlinger som ikke går gjennom en layout.
+  if (
+    user?.app_metadata?.must_change_password === true &&
+    pathname !== CHANGE_PASSWORD_PATH
+  ) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = CHANGE_PASSWORD_PATH;
+    destination.search = "";
+    const redirectResponse = NextResponse.redirect(destination);
+    for (const cookie of response.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+    return redirectResponse;
+  }
 
   if (!user && isProtected && !isDemoMode()) {
     const destination = request.nextUrl.clone();

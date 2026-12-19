@@ -30,6 +30,7 @@ export type AccountErrorCode =
   | "PROFILE_NOT_FOUND"
   | "EMAIL_HAS_UNLINKED_LOGIN"
   | "SELF_DEACTIVATION"
+  | "ENROLLMENT_WITHDRAWN"
   | "FAILED";
 
 export class AccountError extends Error {
@@ -184,11 +185,14 @@ async function enroll(
 ): Promise<void> {
   const existing = await adminClient
     .from("enrollments")
-    .select("id")
+    .select("id,status")
     .eq("profile_id", profileId)
     .eq("course_run_id", courseRunId)
     .maybeSingle();
   if (existing.error) fail("FAILED");
+  // En trukket deltaker gjenåpnes på kurssiden (med begrunnelse og logg),
+  // ikke stille herfra.
+  if (existing.data?.status === "withdrawn") fail("ENROLLMENT_WITHDRAWN");
   if (existing.data) return;
 
   const inserted = await adminClient
@@ -293,8 +297,12 @@ export async function issueLogin(
 
   const account = await adminClient
     .from("user_accounts")
-    .select("user_id")
+    .select("user_id,normalized_email")
     .eq("profile_id", profileId)
+    // Etter en sammenslåing kan en person ha flere innlogginger: velg den
+    // aktive, og del ut den e-posten som faktisk hører til innloggingen.
+    .order("is_active", { ascending: false })
+    .order("linked_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (account.error) fail("FAILED");
@@ -323,7 +331,7 @@ export async function issueLogin(
     return {
       profileId,
       displayName: profile.data.display_name,
-      email,
+      email: account.data.normalized_email,
       temporaryPassword,
       created: false,
     };
@@ -373,20 +381,21 @@ export async function setLoginActive(
 ): Promise<void> {
   if (!active && profileId === actor.profileId) fail("SELF_DEACTIVATION");
 
-  const account = await adminClient
+  const accounts = await adminClient
     .from("user_accounts")
     .select("user_id")
-    .eq("profile_id", profileId)
-    .limit(1)
-    .maybeSingle();
-  if (account.error) fail("FAILED");
-  if (!account.data) fail("PROFILE_NOT_FOUND");
+    .eq("profile_id", profileId);
+  if (accounts.error) fail("FAILED");
+  if ((accounts.data ?? []).length === 0) fail("PROFILE_NOT_FOUND");
 
-  const banned = await adminClient.auth.admin.updateUserById(
-    account.data.user_id,
-    { ban_duration: active ? "none" : "876000h" },
-  );
-  if (banned.error) fail("FAILED");
+  // Alle innloggingene til personen, ikke bare én.
+  for (const account of accounts.data ?? []) {
+    const banned = await adminClient.auth.admin.updateUserById(
+      account.user_id,
+      { ban_duration: active ? "none" : "876000h" },
+    );
+    if (banned.error) fail("FAILED");
+  }
 
   const updated = await adminClient
     .from("user_accounts")

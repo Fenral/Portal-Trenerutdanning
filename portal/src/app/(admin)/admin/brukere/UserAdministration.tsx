@@ -89,7 +89,8 @@ function CredentialPanel({
     link.href = url;
     link.download = "innlogging-trenerutdanning.csv";
     link.click();
-    URL.revokeObjectURL(url);
+    // Noen nettlesere avbryter nedlastingen hvis adressen fjernes med en gang.
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
   const copy = async (credential: IssuedCredential) => {

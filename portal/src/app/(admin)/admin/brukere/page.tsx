@@ -1,8 +1,8 @@
 import Link from "next/link";
 
+import { requireAdministratorActor } from "@/features/access/accounts/actor";
 import { listPeople } from "@/features/access/accounts/list-people";
 import { pageTitle } from "@/lib/brand";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 import { UserAdministration } from "./UserAdministration";
 import styles from "./page.module.css";
@@ -27,7 +27,9 @@ const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function UsersPage({ searchParams }: UsersPageProps) {
-  // Admin-layouten har allerede bekreftet at brukeren er utdanningsansvarlig.
+  // Layouten er ikke en tilgangssperre: siden kan hentes uten at layouten
+  // rendres på nytt. Siden bekrefter derfor selv at brukeren er admin.
+  const { adminClient } = await requireAdministratorActor();
   const parameters = await searchParams;
   const query = firstValue(parameters.q).slice(0, 80);
   const rawCourse = firstValue(parameters.kurs);
@@ -37,10 +39,11 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
     Number.parseInt(firstValue(parameters.side), 10) || 0,
   );
 
-  const { people, courses, hasMore } = await listPeople(
-    createSupabaseAdminClient(),
-    { query, courseRunId: courseRunId || undefined, page },
-  );
+  const { people, courses, hasMore } = await listPeople(adminClient, {
+    query,
+    courseRunId: courseRunId || undefined,
+    page,
+  });
 
   const pageLink = (target: number) => {
     const search = new URLSearchParams();

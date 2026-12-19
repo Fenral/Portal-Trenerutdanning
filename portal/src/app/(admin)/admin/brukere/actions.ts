@@ -31,6 +31,8 @@ const errorText: Readonly<Record<AccountErrorCode, string>> = {
   PROFILE_NOT_FOUND: "Personen finnes ikke lenger. Last siden på nytt.",
   EMAIL_HAS_UNLINKED_LOGIN:
     "E-postadressen har allerede en innlogging som ikke er koblet til personen. Ta kontakt med teknisk ansvarlig.",
+  ENROLLMENT_WITHDRAWN:
+    "Personen er trukket fra dette kurset. Gjenåpne deltakeren på kurssiden i stedet.",
   SELF_DEACTIVATION: "Du kan ikke sperre din egen innlogging.",
   FAILED: "Noe gikk galt, og ingenting ble lagret. Prøv igjen.",
 };
@@ -147,8 +149,9 @@ export async function issueCourseLoginsAction(
     for (const profileId of profileIds) {
       try {
         credentials.push(await issueLogin(actor.adminClient, actor, profileId));
-      } catch (error) {
-        if (!(error instanceof AccountError)) throw error;
+      } catch {
+        // Også uventede feil telles, ellers ville passordene som alt er
+        // laget i denne runden gått tapt for den som skal dele dem ut.
         failed += 1;
       }
     }

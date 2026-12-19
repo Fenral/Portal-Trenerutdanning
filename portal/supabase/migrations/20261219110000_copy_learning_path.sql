@@ -27,6 +27,7 @@ declare
   item record;
   new_id uuid;
   new_quiz uuid;
+  day_shift integer;
 begin
   actor_profile_id := private.current_profile_id();
 
@@ -70,6 +71,13 @@ begin
     raise exception using
       errcode = '22023', message = 'LEARNING_PATH_COPY_SOURCE_NOT_PUBLISHED';
   end if;
+
+  -- Frister følger kursstarten: et kurs som starter 300 dager senere får
+  -- fristene sine 300 dager senere, ellers ville alle vært passert.
+  select target.starts_on - source.starts_on into day_shift
+  from public.course_runs as source, public.course_runs as target
+  where source.id = source_course_run_id
+    and target.id = target_course_run_id;
 
   insert into public.learning_paths (id, course_run_id, title, status, created_by)
   select new_path, target_course_run_id, title, 'draft', actor_profile_id
@@ -117,7 +125,8 @@ begin
   insert into public.assignment_definitions
     (activity_id, assessment_scale, default_deadline, instructions, created_by)
   select (activity_map ->> activity_id::text)::uuid, assessment_scale,
-    default_deadline, instructions, actor_profile_id
+    default_deadline + make_interval(days => day_shift), instructions,
+    actor_profile_id
   from public.assignment_definitions
   where activity_map ? activity_id::text;
 
@@ -127,7 +136,8 @@ begin
      next_review_on, target_groups)
   select (activity_map ->> activity_id::text)::uuid, required_minutes,
     max_planning_minutes, approval_mode, auto_delay_hours, actor_profile_id,
-    electives_required, deadline_on, next_review_on, target_groups
+    electives_required, deadline_on + day_shift, next_review_on + day_shift,
+    target_groups
   from public.practice_definitions
   where activity_map ? activity_id::text;
 

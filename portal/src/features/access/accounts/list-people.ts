@@ -54,6 +54,8 @@ export async function listPeople(
     .from("profiles")
     .select("id,display_name,normalized_email,club_name")
     .not("normalized_email", "like", "%@anonymisert.invalid")
+    // Systemprofilen som eier innholdet er ikke en person.
+    .not("normalized_email", "like", "%@trenerutdanning.invalid")
     .order("display_name")
     .order("id")
     .range(page * PEOPLE_PAGE_SIZE, (page + 1) * PEOPLE_PAGE_SIZE);
