@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { loadContentCatalog } from "@/features/content/editor-data";
+import { CONTENT_KIND_LABEL } from "@/features/content/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "./page.module.css";
@@ -18,6 +19,13 @@ const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
 });
 
+/** Tittel og overskrift er ofte like; da vises bare overskriften. */
+function sameText(left: string, right: string): boolean {
+  return (
+    left.trim().toLocaleLowerCase("nb") === right.trim().toLocaleLowerCase("nb")
+  );
+}
+
 export default async function ContentCatalogPage() {
   const catalog = await loadContentCatalog(await createSupabaseServerClient());
 
@@ -33,7 +41,8 @@ export default async function ContentCatalogPage() {
           </p>
         </div>
         <span className={styles.countBadge}>
-          {catalog.length} innholdselement
+          {catalog.length}{" "}
+          {catalog.length === 1 ? "innholdselement" : "innholdselementer"}
         </span>
       </header>
 
@@ -44,9 +53,11 @@ export default async function ContentCatalogPage() {
             href={`/editor/content/${item.id}`}
             key={item.id}
           >
-            <span className={styles.kind}>{item.kind}</span>
+            <span className={styles.kind}>
+              {CONTENT_KIND_LABEL[item.kind] ?? "Innhold"}
+            </span>
             <h2>{item.heading}</h2>
-            <p>{item.title}</p>
+            {sameText(item.heading, item.title) ? null : <p>{item.title}</p>}
             <dl>
               <div>
                 <dt>Publisert</dt>

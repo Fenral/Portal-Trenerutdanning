@@ -67,7 +67,7 @@ export default async function TeacherPracticeQueuePage() {
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Elektronisk timeliste</p>
+          <p className={styles.eyebrow}>Praksis i klubb</p>
           <h1>Praksis til oppfølging</h1>
           <p>
             Innsendte timelister fra deltakerne. Hver rad viser siste versjon og

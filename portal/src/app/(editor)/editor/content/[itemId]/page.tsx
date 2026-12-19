@@ -5,6 +5,7 @@ import {
   loadContentEditor,
   summarizeContentDocument,
 } from "@/features/content/editor-data";
+import { CONTENT_KIND_LABEL } from "@/features/content/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { ResourcePanel } from "./ResourcePanel";
@@ -76,9 +77,14 @@ export default async function ContentEditorPage({
 
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Pensum · {content.item.kind}</p>
+          <p className={styles.eyebrow}>
+            {CONTENT_KIND_LABEL[content.item.kind] ?? "Innhold"}
+          </p>
           <h1>{draftSummary.heading}</h1>
-          <p>{content.item.title}</p>
+          {draftSummary.heading.trim().toLocaleLowerCase("nb") ===
+          content.item.title.trim().toLocaleLowerCase("nb") ? null : (
+            <p>{content.item.title}</p>
+          )}
         </div>
         <div className={styles.statusStack}>
           <span className={styles.statusBadge} data-status="draft">

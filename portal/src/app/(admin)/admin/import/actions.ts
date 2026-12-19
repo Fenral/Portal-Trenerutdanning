@@ -56,7 +56,7 @@ export async function previewCheckinImportAction(
   const file = formData.get("file");
 
   if (!courseRunId) {
-    return { status: "error", message: "Velg en kursgjennomføring først." };
+    return { status: "error", message: "Velg et kurs først." };
   }
   if (!(file instanceof File) || file.size === 0) {
     return { status: "error", message: "Velg en Excel-fil fra Checkin." };
@@ -74,7 +74,7 @@ export async function previewCheckinImportAction(
     .eq("id", courseRunId)
     .maybeSingle();
   if (course.error || !course.data) {
-    return { status: "error", message: "Fant ikke kursgjennomføringen." };
+    return { status: "error", message: "Fant ikke kurset." };
   }
 
   try {

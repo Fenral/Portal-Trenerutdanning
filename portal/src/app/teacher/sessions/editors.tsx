@@ -115,7 +115,7 @@ function ProgramFields({
       <div className={styles.row}>
         <label htmlFor={`${idPrefix}-link`}>
           <span>
-            Lenke <small>(f.eks. presentasjonen på Vercel)</small>
+            Lenke <small>(f.eks. til presentasjonen)</small>
           </span>
           <input
             defaultValue={item?.linkUrl ?? ""}

@@ -20,7 +20,7 @@ test("a draft stays private until the editor publishes it to the course", async 
   ).toBeVisible();
   await expect(adminPage.getByText("3 filer", { exact: true })).toBeVisible();
   await expect(
-    adminPage.getByText("Kun lærere", { exact: true }),
+    adminPage.getByText("Kun kurslærere", { exact: true }),
   ).toBeVisible();
 
   const privateHeading = `Balltreff – kontrollert kladd ${Date.now()}`;

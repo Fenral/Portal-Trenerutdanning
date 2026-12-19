@@ -10,7 +10,7 @@ import styles from "./page.module.css";
 import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
-  title: pageTitle("Ny kursgjennomføring"),
+  title: pageTitle("Nytt kurs"),
 };
 
 export const dynamic = "force-dynamic";
@@ -81,7 +81,7 @@ export default async function NewCourseRunPage({
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Administrator · nytt kurs</p>
-          <h1>Ny kursgjennomføring</h1>
+          <h1>Nytt kurs</h1>
           <p>
             Kurset, samlingene, kurslederen og revisjonssporet opprettes samlet.
             Ingenting lagres hvis én samling er ugyldig.
@@ -253,7 +253,7 @@ export default async function NewCourseRunPage({
 
         <div className={styles.actions}>
           <button className="nivaa-button nivaa-button--primary" type="submit">
-            Opprett kursgjennomføring
+            Opprett kurs
           </button>
           <span>Kurset opprettes som utkast.</span>
         </div>

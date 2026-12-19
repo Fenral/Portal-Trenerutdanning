@@ -6,7 +6,7 @@ test("administrator sees collapsible T1 and the two-year T3 plan", async ({
   await page.goto("/test-login?as=admin");
   await expect(page).toHaveURL(/\/admin\/courses$/);
   await expect(
-    page.getByRole("heading", { name: "Kursgjennomføringer" }),
+    page.getByRole("heading", { name: "Kurs", exact: true, level: 1 }),
   ).toBeVisible();
   await expect(
     page.getByText("TRENERUTDANNING", { exact: true }),
@@ -40,10 +40,10 @@ test("administrator sees collapsible T1 and the two-year T3 plan", async ({
   await expect(t3Group.getByText("6 samlinger", { exact: true })).toBeVisible();
   await expect(t3Group.getByText("19.–21. mars 2027")).toBeVisible();
 
-  await page.getByRole("link", { name: "Ny kursgjennomføring" }).click();
+  await page.getByRole("link", { name: "Opprett kurs", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/courses\/new$/);
   await expect(
-    page.getByRole("heading", { name: "Ny kursgjennomføring" }),
+    page.getByRole("heading", { name: "Nytt kurs", exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel("Kursleder")).toBeVisible();
 });
@@ -60,7 +60,7 @@ test("administrator navigation stays usable on mobile", async ({ page }) => {
     primaryNavigation.getByRole("link", { name: "Kurs", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Kursgjennomføringer" }),
+    page.getByRole("heading", { name: "Kurs", exact: true, level: 1 }),
   ).toBeVisible();
 
   const documentWidth = await page.evaluate(

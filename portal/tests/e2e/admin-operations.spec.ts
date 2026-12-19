@@ -28,9 +28,9 @@ test("administrator sees the operations queue and marks the invoice task handled
   // Én primærknapp på siden.
   await expect(page.locator(".nivaa-button--primary")).toHaveCount(1);
 
-  // Kontekstkolonnen: formeldefinisjoner og systemstatus.
+  // Kontekstkolonnen: hvordan tallene regnes ut, og systemstatus.
   await expect(
-    page.getByRole("heading", { name: "Formeldefinisjoner" }),
+    page.getByRole("heading", { name: "Slik regnes tallene ut" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Systemstatus" }),
