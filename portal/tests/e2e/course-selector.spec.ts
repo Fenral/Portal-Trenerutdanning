@@ -123,7 +123,8 @@ test("B1b: kursvalget følger med til innleveringer, praksis og studieløpet", a
   await page.goto("/student/courses");
   await expect(page).toHaveURL(/\/student\/courses$/);
 
-  const firstCourse = "Trener 1 · Fana GK";
+  // Trener 1 har ingen eksamen og dermed ikke menypunktet; bruk Trener 2.
+  const firstCourse = "Trener 2 · 2027";
   const firstHref = await page
     .getByRole("link", { name: `Fortsett i ${firstCourse}` })
     .getAttribute("href");
@@ -141,7 +142,7 @@ test("B1b: kursvalget følger med til innleveringer, praksis og studieløpet", a
   // og det andre kursets innleveringer var ikke nåbare i det hele tatt.
   const submissions = page
     .getByRole("navigation")
-    .getByRole("link", { name: "Innleveringer" });
+    .getByRole("link", { name: "Eksamen" });
   await expect(submissions).toHaveAttribute(
     "href",
     `/student/assignments?kurs=${courseRunId}`,

@@ -302,7 +302,7 @@ export function StudentDashboard({
 
       <dl className={styles.stats} aria-label="Status i tall">
         <div>
-          <dt>Pensum</dt>
+          <dt>Fremdrift</dt>
           <dd>
             <strong>{stats.steps.done}</strong>
             {requirementProgressRest(stats.steps.total)}

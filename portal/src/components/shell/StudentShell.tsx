@@ -67,7 +67,7 @@ export function switchCourseHref(pathname: string, courseRunId: string) {
 }
 
 /** Fanene på mobil, i denne rekkefølgen; resten ligger under «Mer». */
-const MOBILE_PRIMARY = ["Hjem", "Pensum", "Praksis", "Innleveringer"];
+const MOBILE_PRIMARY = ["Hjem", "Pensum", "Praksis", "Eksamen"];
 
 type NavigationItem = Readonly<{
   label: string;
@@ -278,12 +278,19 @@ export function StudentShell({
       href: withCourseScope("/student/practice", courseRunId),
       isCurrent: (path) => path.startsWith("/student/practice"),
     },
-    {
-      label: "Innleveringer",
-      icon: "submissions",
-      href: withCourseScope("/student/assignments", courseRunId),
-      isCurrent: (path) => path.startsWith("/student/assignments"),
-    },
+    // Sivert 19.12: «Innleveringer» heter «Eksamen» på Trener 2 og 3.
+    // Trener 1 har ingen eksamen, så punktet vises ikke der.
+    ...(activeCourse?.level === 1
+      ? []
+      : [
+          {
+            label: "Eksamen",
+            icon: "submissions",
+            href: withCourseScope("/student/assignments", courseRunId),
+            isCurrent: (path: string) =>
+              path.startsWith("/student/assignments"),
+          } satisfies NavigationItem,
+        ]),
     {
       label: "Meldinger",
       icon: "messages",

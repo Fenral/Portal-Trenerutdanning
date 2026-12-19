@@ -383,3 +383,9 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body);
 }
+
+@media (max-width: 52rem) {
+  .urgent {
+    padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  }
+}

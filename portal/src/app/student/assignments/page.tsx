@@ -14,7 +14,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import styles from "./[activityId]/page.module.css";
 
 export const metadata = {
-  title: pageTitle("Mine innleveringer"),
+  title: pageTitle("Eksamen"),
 };
 
 export const dynamic = "force-dynamic";
@@ -162,13 +162,13 @@ export default async function StudentAssignmentsPage({
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
-          <h1>Innleveringer</h1>
-          <p>Arbeidskrav, tilbakemeldinger og tidligere versjoner.</p>
+          <h1>Eksamen</h1>
+          <p>Eksamenene dine, tilbakemeldinger og tidligere versjoner.</p>
         </div>
       </header>
       <section className={styles.history}>
         {assignments.length === 0 ? (
-          <p>Kurset ditt har ingen innleveringer.</p>
+          <p>Kurset ditt har ingen eksamener å levere.</p>
         ) : (
           <ol>
             {assignments.map((assignment) => {
