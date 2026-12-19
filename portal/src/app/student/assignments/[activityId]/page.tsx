@@ -109,6 +109,9 @@ export default async function StudentAssignmentPage({
     assignment.status === null ||
     assignment.status === "draft" ||
     assignment.status === "revision_required";
+  // Uten denne sjekken lastes hele fila opp før databasen avviser den.
+  const deadlinePassed =
+    new Date(assignment.effectiveDeadline).getTime() < Date.now();
   const notice = noticeCopy(query.notice);
   const latestReview = assignment.reviews[0];
   const status = assignmentStatusDisplay(assignment.status, latestReview);
@@ -187,7 +190,11 @@ export default async function StudentAssignmentPage({
             </section>
           ) : null}
 
-          {canSubmit ? (
+          {canSubmit && deadlinePassed ? (
+            <p className={styles.notice} role="status">
+              {noticeCopy("deadline")}
+            </p>
+          ) : canSubmit ? (
             <AssignmentUploadForm
               activityId={assignment.activityId}
               enrollmentId={assignment.enrollmentId}
