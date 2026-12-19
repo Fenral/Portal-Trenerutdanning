@@ -117,6 +117,9 @@ export function PracticeReport({
   today,
   notice,
   reviewForm,
+  supervisorSection,
+  supervisorNote,
+  observedEntryId = null,
 }: Readonly<{
   plan: PracticePlan;
   /** For eksempel «Trener 2 · 2026». */
@@ -126,6 +129,12 @@ export function PracticeReport({
   notice?: ReactNode;
   /** Skjemaet for å godkjenne eller sende tilbake et innsendt krav. */
   reviewForm?: ReviewFormRenderer;
+  /** Veileder i klubben: hvem, lenke og bekreftelse. */
+  supervisorSection?: ReactNode;
+  /** Kort merke ved hvert krav til vurdering når veilederen har bekreftet. */
+  supervisorNote?: ReactNode;
+  /** Økta veilederen oppga at hun observerte. */
+  observedEntryId?: string | null;
 }>) {
   const summary = summarizePlan(plan);
   const deadline = deadlineState(plan, today);
@@ -384,6 +393,13 @@ export function PracticeReport({
         ) : null}
       </section>
 
+      {supervisorSection ? (
+        <section aria-labelledby="veileder-tittel" className={styles.block}>
+          <h2 id="veileder-tittel">Veileder i klubben</h2>
+          {supervisorSection}
+        </section>
+      ) : null}
+
       {toReview.length > 0 ? (
         <section aria-labelledby="vurdering-tittel" className={styles.block}>
           <h2 id="vurdering-tittel">Til vurdering</h2>
@@ -441,6 +457,7 @@ export function PracticeReport({
                     </li>
                   ))}
                 </ul>
+                {supervisorNote ?? null}
                 {reviewForm ? reviewForm(requirement) : null}
               </div>
             );
@@ -481,6 +498,11 @@ export function PracticeReport({
                     {entry.theme}
                     {entry.category === "planning" ? (
                       <span className={styles.planning}>Planlegging</span>
+                    ) : null}
+                    {entry.id === observedEntryId ? (
+                      <span className={styles.planning}>
+                        Observert av veileder
+                      </span>
                     ) : null}
                   </td>
                   <td>{entry.targetGroup ?? "–"}</td>

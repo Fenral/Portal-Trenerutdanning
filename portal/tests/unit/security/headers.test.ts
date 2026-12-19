@@ -155,3 +155,16 @@ describe("CSP: signert Supabase-media etter /resources-redirect", () => {
     }
   });
 });
+
+describe("veiledersiden uten innlogging", () => {
+  it("/veileder/<kode> er rammebeskyttet, no-store, no-referrer og noindex", async () => {
+    const headers = await headersFor("/veileder/abc");
+    expect(headers.get("Content-Security-Policy")).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(headers.get("X-Frame-Options")).toBe("DENY");
+    expect(headers.get("Cache-Control")).toBe("no-store");
+    expect(headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(headers.get("X-Robots-Tag")).toContain("noindex");
+  });
+});
