@@ -1,12 +1,42 @@
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 
 import styles from "@/components/ui/SegmentError.module.css";
+import { homePathForUser } from "@/features/access/session";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata = {
   title: "Fant ikke siden · Trenerutdanning",
 };
 
-export default function NotFound() {
+const homeLabels: Readonly<Record<string, string>> = {
+  "/admin": "Til administrasjonen",
+  "/teacher": "Til kurslæreroversikten",
+  "/student": "Til min læring",
+};
+
+/**
+ * Hovedknappen tar brukeren til sin egen startside. Rollen slås opp på samme
+ * måte som etter innlogging; uten sesjon (eller hvis oppslaget feiler) blir
+ * forsiden eneste valg, i stedet for å sende alle til deltakerflaten.
+ */
+async function resolveHome(): Promise<string | null> {
+  try {
+    const client = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await client.auth.getUser();
+    return user ? await homePathForUser(user.id) : null;
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
+}
+
+export default async function NotFound() {
+  const home = await resolveHome();
+  const homeLabel = home ? homeLabels[home] : undefined;
+
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <span aria-hidden="true" className={styles.icon}>
@@ -21,12 +51,20 @@ export default function NotFound() {
         lenke fra en e-post, kan den være utdatert.
       </p>
       <div className={styles.actions}>
-        <Link className="nivaa-button nivaa-button--primary" href="/student">
-          Til min læring
-        </Link>
-        <Link className="nivaa-button nivaa-button--secondary" href="/">
-          Til forsiden
-        </Link>
+        {home && homeLabel ? (
+          <>
+            <Link className="nivaa-button nivaa-button--primary" href={home}>
+              {homeLabel}
+            </Link>
+            <Link className="nivaa-button nivaa-button--secondary" href="/">
+              Til forsiden
+            </Link>
+          </>
+        ) : (
+          <Link className="nivaa-button nivaa-button--primary" href="/">
+            Til forsiden
+          </Link>
+        )}
       </div>
     </main>
   );
