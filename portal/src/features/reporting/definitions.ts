@@ -16,7 +16,7 @@ export const REPORT_TYPES = [
 export type ReportType = (typeof REPORT_TYPES)[number];
 
 export type ReportDefinition = Readonly<{
-  id: ReportType;
+  id: ReportType | "t1_statistics";
   label: string;
   description: string;
   formula: string;
@@ -131,6 +131,27 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
       sourceTables: ["course_runs", "course_templates", "enrollments"],
     }),
   });
+
+/**
+ * Statistikk på tvers av Trener 1-kurs: alle kursene i et år, eller de
+ * kursene administrator velger. Ikke en kursrapport, og derfor ikke i
+ * REPORT_TYPES.
+ */
+export const trainerOneStatisticsDefinition: ReportDefinition = definition({
+  id: "t1_statistics",
+  label: "Statistikk Trener 1",
+  description: "Nøkkeltall per Trener 1-kurs og samlet for de valgte kursene.",
+  formula:
+    "Påmeldte = påmeldinger som ikke er trukket. Fullført, oppmøtekrav og praksis telles med samme regler som fullføringsrapporten. Snitt progresjon og snitt oppmøte = gjennomsnitt over alle påmeldte i utvalget, ikke snitt av kurssnittene.",
+  sourceTables: [
+    "course_runs",
+    "enrollments",
+    "enrollment_progress",
+    "attendance_records",
+    "activity_completions",
+    "university_requirements",
+  ],
+});
 
 export function isReportType(value: string): value is ReportType {
   return (REPORT_TYPES as readonly string[]).includes(value);
