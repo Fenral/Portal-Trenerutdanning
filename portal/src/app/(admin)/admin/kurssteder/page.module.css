@@ -208,6 +208,13 @@
   background: var(--nivaa-surface-subtle);
 }
 
+/* Med nettleserzoom (f.eks. 110 %) lander flisene på halve piksler og gir
+   hvite striper. En halv piksel overlapp skjuler skjøtene. */
+.map :global(img.leaflet-tile) {
+  width: 256.5px !important;
+  height: 256.5px !important;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

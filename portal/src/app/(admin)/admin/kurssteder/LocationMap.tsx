@@ -321,7 +321,11 @@ export function LocationMap({
     for (const course of visibleCourses) {
       if (!hasPoint(course)) continue;
       const isSelected = course.id === selectedId;
-      const radius = 7 + Math.sqrt(course.participantCount) * 4;
+      /* I trenerflyten skal partiklene synes, så kursprikkene krymper. */
+      const radius =
+        view === "flyt"
+          ? 6 + Math.sqrt(course.participantCount) * 1.6
+          : 7 + Math.sqrt(course.participantCount) * 4;
       const marker = L.circleMarker([course.lat, course.lng], {
         radius,
         color: isSelected ? gold : "#ffffff",
