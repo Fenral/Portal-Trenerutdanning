@@ -103,7 +103,7 @@ test("brukerlista filtreres og deles i sider på serveren", async ({ page }) => 
   await page
     .getByLabel("Søk på navn, e-post eller klubb")
     .fill("finnes-ikke-x");
-  await page.getByLabel("Innlogging").selectOption("mangler");
+  await page.getByLabel("Innlogging", { exact: true }).selectOption("mangler");
   await page.getByRole("button", { name: "Vis", exact: true }).click();
 
   await expect(page).toHaveURL(/q=finnes-ikke-x/);
