@@ -126,7 +126,7 @@ export async function loadTeacherStudyTrack(
     })),
     requirements,
     now,
-    sessionHref: (id) => `/teacher/sessions#session-${id}`,
+    sessionHref: (id) => `/teacher/sessions/${id}`,
     goalHref: "/teacher/participants",
   });
 }

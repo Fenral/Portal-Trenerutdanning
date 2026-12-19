@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Progress } from "@/components/ui/Progress";
 import { Status, type StatusTone } from "@/components/ui/Status";
@@ -6,8 +7,9 @@ import type { StudentResourceView } from "@/features/content/student-data";
 
 import { ResourceLinkList } from "./StudentResources";
 import { Tick } from "./Tick";
-import { BackIcon, ChevronIcon } from "./icons";
+import { BackIcon, ChevronIcon, ExternalIcon } from "./icons";
 import type { SessionTimingView } from "./session-pages";
+import type { ProgramItemWithLink } from "./session-program";
 
 import styles from "./StudentSessions.module.css";
 
@@ -24,7 +26,7 @@ export type SessionListItem = Readonly<{
   timing: SessionTimingView | null;
   attendance: Tone | null;
   fileCount: number;
-  hasPresentation: boolean;
+  programCount: number;
 }>;
 
 function fileCount(count: number): string {
@@ -129,11 +131,12 @@ export function SessionsOverview({
                       </Status>
                     ) : null}
                     <span className={styles.files}>
-                      {item.hasPresentation
-                        ? `Presentasjon · ${fileCount(item.fileCount)}`
-                        : item.fileCount > 0
-                          ? fileCount(item.fileCount)
-                          : "Ingen filer ennå"}
+                      {[
+                        item.programCount > 0 ? "Program" : null,
+                        item.fileCount > 0 ? fileCount(item.fileCount) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "Ikke lagt ut ennå"}
                     </span>
                   </span>
                   <ChevronIcon className={styles.chevron} />
@@ -180,9 +183,23 @@ export type SessionPrepTheme = Readonly<{
 
 export type SessionPagerLink = Readonly<{ title: string; href: string }>;
 
+export type ProgramItemView = ProgramItemWithLink;
+
+export type ProgramDayView = Readonly<{
+  day: string;
+  label: string;
+  items: readonly ProgramItemView[];
+}>;
+
+export type SessionFileGroup = Readonly<{
+  title: string;
+  files: readonly StudentResourceView[];
+}>;
+
 export type SessionDetailView = Readonly<{
   courseTitle: string;
   backHref: string;
+  backLabel?: string;
   /** «Samling 1 av 2», «Ungdomsdriven» eller «Hele kurset». */
   kicker: string;
   title: string;
@@ -193,23 +210,130 @@ export type SessionDetailView = Readonly<{
     locationText: string | null;
     countsTowardAttendance: boolean;
     attendance: (Tone & { note: string | null }) | null;
+    note: string;
   }> | null;
-  presentations: readonly StudentResourceView[];
-  otherFiles: readonly StudentResourceView[];
+  program: readonly ProgramDayView[];
+  fileGroups: readonly SessionFileGroup[];
   prepare: readonly SessionPrepTheme[];
   previous: SessionPagerLink | null;
   next: SessionPagerLink | null;
 }>;
 
-/** Én samlings egen side: presentasjon, informasjon, forberedelse og filer. */
-export function SessionDetail({ view }: Readonly<{ view: SessionDetailView }>) {
+/** Redigeringsflater kurslæreren får på samme side. */
+export type SessionDetailSlots = Readonly<{
+  notice?: ReactNode;
+  noteEditor?: ReactNode;
+  programItemEditor?: (item: ProgramItemView) => ReactNode;
+  programAdd?: ReactNode;
+  attendance?: ReactNode;
+}>;
+
+const URL_IN_TEXT = /(https:\/\/[^\s]+)/g;
+
+/** Fritekst med avsnitt og klikkbare https-lenker. */
+function NoteText({ text }: Readonly<{ text: string }>) {
+  return (
+    <div className={styles.note}>
+      {text.split(/\n{2,}/).map((paragraph, index) => (
+        <p key={index}>
+          {paragraph.split(URL_IN_TEXT).map((part, partIndex) =>
+            part.startsWith("https://") ? (
+              <a
+                href={part}
+                key={partIndex}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                {part.replace(/^https:\/\//, "")}
+              </a>
+            ) : (
+              part
+            ),
+          )}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function ProgramTitle({ item }: Readonly<{ item: ProgramItemView }>) {
+  if (!item.link)
+    return <strong className={styles.programTitle}>{item.title}</strong>;
+  return (
+    <a
+      className={`${styles.programTitle} ${styles.programLink}`}
+      href={item.link.href}
+      {...(item.link.external
+        ? { rel: "noopener noreferrer", target: "_blank" }
+        : {})}
+    >
+      {item.title}
+      <span className={styles.linkHint}>
+        {item.link.label}
+        {item.link.external ? (
+          <>
+            <ExternalIcon className={styles.linkIcon} />
+            <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
+          </>
+        ) : null}
+      </span>
+    </a>
+  );
+}
+
+/** Programmet: én blokk per dag, klokkeslett i venstre spalte. */
+function Program({
+  days,
+  itemEditor,
+}: Readonly<{
+  days: readonly ProgramDayView[];
+  itemEditor?: (item: ProgramItemView) => ReactNode;
+}>) {
+  return (
+    <div className={styles.programDays}>
+      {days.map((day) => (
+        <section
+          aria-label={day.label}
+          className={styles.programDay}
+          key={day.day}
+        >
+          <h3 className={styles.programDayTitle}>{day.label}</h3>
+          <ol className={styles.programList} role="list">
+            {day.items.map((item) => (
+              <li className={styles.programItem} key={item.id}>
+                <span className={styles.programTime}>
+                  {item.startTime}
+                  {item.endTime ? <small>{item.endTime}</small> : null}
+                </span>
+                <span className={styles.programBody}>
+                  <ProgramTitle item={item} />
+                  {item.note ? (
+                    <span className={styles.programNote}>{item.note}</span>
+                  ) : null}
+                  {itemEditor ? itemEditor(item) : null}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Én samlings egen side: program, informasjon, forberedelse og filer. */
+export function SessionDetail({
+  view,
+  slots = {},
+}: Readonly<{ view: SessionDetailView; slots?: SessionDetailSlots }>) {
   const isSession = view.info !== null;
+  const hasFiles = view.fileGroups.some((group) => group.files.length > 0);
 
   return (
     <>
       <Link className={styles.back} href={view.backHref}>
         <BackIcon className={styles.backIcon} />
-        Alle samlinger
+        {view.backLabel ?? "Alle samlinger"}
       </Link>
 
       <header className={styles.detailHeader}>
@@ -229,36 +353,50 @@ export function SessionDetail({ view }: Readonly<{ view: SessionDetailView }>) {
         ) : null}
       </header>
 
+      {slots.notice}
+
       <div className={isSession ? styles.detailGrid : undefined}>
         <div className={styles.detailMain}>
           {isSession ? (
-            <section
-              aria-labelledby="presentation-title"
-              className={styles.panel}
-            >
-              <h2 className={styles.panelTitle} id="presentation-title">
-                Presentasjon
+            <section aria-labelledby="program-title" className={styles.panel}>
+              <h2 className={styles.panelTitle} id="program-title">
+                Program
               </h2>
-              {view.presentations.length ? (
-                <ResourceLinkList resources={view.presentations} />
+              {view.program.length ? (
+                <Program
+                  days={view.program}
+                  itemEditor={slots.programItemEditor}
+                />
               ) : (
                 <p className={styles.empty}>
-                  Kurslæreren legger ut presentasjonen her.
+                  Kurslæreren legger ut programmet her.
                 </p>
               )}
+              {slots.programAdd}
             </section>
           ) : null}
 
           <section aria-labelledby="files-title" className={styles.panel}>
             <h2 className={styles.panelTitle} id="files-title">
-              {isSession ? "Andre filer" : "Filer"}
+              Filer
             </h2>
-            {view.otherFiles.length ? (
-              <ResourceLinkList resources={view.otherFiles} />
+            {hasFiles ? (
+              view.fileGroups
+                .filter((group) => group.files.length > 0)
+                .map((group) => (
+                  <div className={styles.fileGroup} key={group.title}>
+                    {view.fileGroups.length > 1 ? (
+                      <h3 className={styles.fileGroupTitle}>{group.title}</h3>
+                    ) : null}
+                    <ResourceLinkList resources={group.files} />
+                  </div>
+                ))
             ) : (
-              <p className={styles.empty}>Ingen andre filer er lagt ut.</p>
+              <p className={styles.empty}>Ingen filer er lagt ut.</p>
             )}
           </section>
+
+          {slots.attendance}
         </div>
 
         {view.info ? (
@@ -267,6 +405,8 @@ export function SessionDetail({ view }: Readonly<{ view: SessionDetailView }>) {
               <h2 className={styles.panelTitle} id="info-title">
                 Informasjon
               </h2>
+              {slots.noteEditor ??
+                (view.info.note ? <NoteText text={view.info.note} /> : null)}
               <dl className={styles.facts}>
                 <div>
                   <dt>Når</dt>

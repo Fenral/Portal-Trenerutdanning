@@ -21,8 +21,11 @@ import {
   sessionNumbers,
   sessionPageHref,
   sessionTimings,
-  splitPresentations,
 } from "@/features/learning/session-pages";
+import {
+  groupProgramWithLinks,
+  loadSessionProgram,
+} from "@/features/learning/session-program";
 import { groupSessionResources } from "@/features/learning/session-resources";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { pageTitle } from "@/lib/brand";
@@ -70,8 +73,8 @@ export default async function StudentSessionPage({
       title: "Felles for kurset",
       timing: null,
       info: null,
-      presentations: [],
-      otherFiles: grouped.shared,
+      program: [],
+      fileGroups: [{ title: "Filer", files: grouped.shared }],
       prepare: [],
       previous: null,
       next: null,
@@ -87,7 +90,7 @@ export default async function StudentSessionPage({
   if (index === -1) notFound();
   const session = sessions[index];
 
-  const [attendance, learningPath] = await Promise.all([
+  const [attendance, learningPath, program] = await Promise.all([
     identity.profileId
       ? loadStudentAttendanceOverview(
           client,
@@ -97,6 +100,7 @@ export default async function StudentSessionPage({
         )
       : null,
     loadStudentLearningPath(client, courseRunId),
+    loadSessionProgram(client, session.id),
   ]);
 
   const numbers = sessionNumbers(sessions);
@@ -104,7 +108,6 @@ export default async function StudentSessionPage({
   const files =
     grouped.sessions.find((entry) => entry.session.id === session.id)
       ?.resources ?? [];
-  const { presentations, other } = splitPresentations(files);
   const attendanceRow =
     attendance?.sessions.find((row) => row.sessionId === session.id) ?? null;
   const previous = sessions[index - 1] ?? null;
@@ -128,9 +131,10 @@ export default async function StudentSessionPage({
             note: attendanceRow.absenceNote,
           }
         : null,
+      note: program.note,
     },
-    presentations,
-    otherFiles: other,
+    program: groupProgramWithLinks(program.items, files),
+    fileGroups: [{ title: "Filer", files }],
     prepare:
       number && learningPath
         ? learningPath.modules

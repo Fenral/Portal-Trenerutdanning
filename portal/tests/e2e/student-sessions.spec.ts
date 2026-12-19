@@ -37,8 +37,8 @@ test("student finds session files and shared course files", async ({
   ).toBeVisible();
   await expect(
     page
-      .getByRole("region", { name: "Presentasjon" })
-      .getByText("Kurslæreren legger ut presentasjonen her."),
+      .getByRole("region", { name: "Program" })
+      .getByText("Kurslæreren legger ut programmet her."),
   ).toBeVisible();
 
   // Pila mellom samlingene går til forrige samling.

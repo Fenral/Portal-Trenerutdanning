@@ -1,228 +1,138 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
-import { DEFAULT_PLANNED_MINUTES } from "@/features/attendance/hours";
 import { summarizeSessionAttendance } from "@/features/attendance/session-summary";
 import { loadTeacherSessionResources } from "@/features/content/student-data";
-import { sortDemoParticipants } from "@/features/demo/participants";
-import cardStyles from "@/features/learning/CourseSessions.module.css";
-import { ResourceLinkList } from "@/features/learning/StudentResources";
+import {
+  SessionsOverview,
+  type SessionListItem,
+} from "@/features/learning/StudentSessions";
 import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
+import {
+  SHARED_FILES_ID,
+  sessionDateTile,
+  sessionTimings,
+} from "@/features/learning/session-pages";
+import { countSessionPrograms } from "@/features/learning/session-program";
 import { groupSessionResources } from "@/features/learning/session-resources";
+import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-import styles from "../teacher.module.css";
+import pageStyles from "@/app/student/sessions/page.module.css";
 
-import { SessionAttendance } from "./session-attendance";
-import sessionStyles from "./sessions.module.css";
+import { loadTeacherAttendance } from "./teacher-session-data";
 
 export const dynamic = "force-dynamic";
 
-type PageProps = Readonly<{
-  searchParams: Promise<{ notice?: string }>;
-}>;
+export const metadata = {
+  title: pageTitle("Samlinger"),
+};
 
-export default async function TeacherSessionsPage({ searchParams }: PageProps) {
+/**
+ * Kurslærerens samlinger: samme oversikt som deltakerne ser, med føringen
+ * per samling. Programmet, teksten og oppmøtet redigeres på samlingssiden.
+ */
+export default async function TeacherSessionsPage() {
   const client = await createSupabaseServerClient();
-  const [access, query] = await Promise.all([
-    resolveTeacherCourseAccess(client),
-    searchParams,
-  ]);
+  const access = await resolveTeacherCourseAccess(client);
   if (!access.isTeacher) notFound();
   const run = access.run;
 
-  // Kun samlinger som kan oppmøteføres – samme filter som attendance-editoren.
-  const sessions = run
-    ? await loadCourseSessionInfos(client, run.id, new Date(), {
-        attendanceTrackedOnly: true,
-      })
-    : [];
-  const [enrollmentsResult, attendanceResult, resources] = run
-    ? await Promise.all([
-        client
-          .from("enrollments")
-          .select("id,profile_id")
-          .eq("course_run_id", run.id)
-          .neq("status", "withdrawn"),
-        client
-          .from("attendance_records")
-          .select(
-            "enrollment_id,session_id,planned_minutes,present_minutes,absence_note",
-          )
-          .in(
-            "session_id",
-            sessions.map((session) => session.id),
-          ),
-        loadTeacherSessionResources(client, run.id),
-      ])
-    : [{ data: [], error: null }, { data: [], error: null }, []];
-  if (enrollmentsResult.error || attendanceResult.error) {
-    throw new Error("TEACHER_SESSIONS_QUERY_FAILED");
+  if (!run) {
+    return (
+      <main className={pageStyles.page} id="main-content" tabIndex={-1}>
+        <header className={pageStyles.header}>
+          <span className={pageStyles.eyebrow}>Kursplan</span>
+          <h1>Samlinger</h1>
+          <p>Samlingene vises her når du er kurslærer på et kurs.</p>
+        </header>
+      </main>
+    );
   }
 
-  const enrollmentRows = enrollmentsResult.data ?? [];
-  const profilesResult = enrollmentRows.length
-    ? await client
-        .from("profiles")
-        .select("id,display_name")
-        .in(
-          "id",
-          enrollmentRows.map((row) => row.profile_id),
-        )
-    : { data: [], error: null };
-  if (profilesResult.error) throw new Error("TEACHER_SESSIONS_QUERY_FAILED");
-  const nameByProfile = new Map(
-    (profilesResult.data ?? []).map((profile) => [
-      profile.id,
-      profile.display_name as string,
-    ]),
-  );
-  const participants = sortDemoParticipants(
-    enrollmentRows.map((row) => ({
-      enrollmentId: row.id as string,
-      name: nameByProfile.get(row.profile_id) ?? "Ukjent deltaker",
-    })),
-    (participant) => participant.name,
-  );
-
-  const attendanceRows = attendanceResult.data ?? [];
-  const recordByEnrollmentAndSession = new Map(
-    attendanceRows.map((record) => [
-      `${record.enrollment_id}:${record.session_id}`,
-      record,
-    ]),
-  );
+  const now = new Date();
+  const [sessions, tracked, resources] = await Promise.all([
+    loadCourseSessionInfos(client, run.id, now),
+    loadCourseSessionInfos(client, run.id, now, {
+      attendanceTrackedOnly: true,
+    }),
+    loadTeacherSessionResources(client, run.id),
+  ]);
+  const trackedIds = new Set(tracked.map((session) => session.id));
+  const [attendance, programCounts] = await Promise.all([
+    loadTeacherAttendance(client, run.id, [...trackedIds]),
+    countSessionPrograms(
+      client,
+      sessions.map((session) => session.id),
+    ),
+  ]);
   const summaries = summarizeSessionAttendance(
-    attendanceRows.map((record) => ({
+    attendance.records.map((record) => ({
       sessionId: record.session_id,
       plannedMinutes: record.planned_minutes,
       presentMinutes: record.present_minutes,
     })),
   );
   const grouped = groupSessionResources(sessions, resources);
+  const timings = sessionTimings(sessions, now);
+  const total = attendance.participants.length;
 
-  const notice = query.notice;
-  const noticeText =
-    notice === "attendance-saved"
-      ? "✓ Oppmøtet er lagret."
-      : notice === "attendance-error" || notice === "invalid-attendance"
-        ? "✕ Oppmøtet kunne ikke lagres. Kontroller fraværstimene."
-        : null;
+  const items: SessionListItem[] = grouped.sessions.map(
+    ({ session, resources: files }) => {
+      const summary = summaries.get(session.id);
+      return {
+        id: session.id,
+        title: session.title,
+        href: `/teacher/sessions/${session.id}`,
+        isYouthDrive: session.isYouthDrive,
+        scheduleLabel: session.scheduleLabel,
+        locationText: session.locationText,
+        tile: sessionDateTile(session),
+        timing: timings.get(session.id) ?? null,
+        attendance: !trackedIds.has(session.id)
+          ? null
+          : summary
+            ? {
+                tone: summary.registered >= total ? "success" : "warning",
+                label: `Ført ${summary.registered} av ${total}`,
+              }
+            : { tone: "neutral", label: "Ikke ført" },
+        fileCount: files.length,
+        programCount: programCounts.get(session.id) ?? 0,
+      };
+    },
+  );
 
   return (
-    <main className={styles.page} id="main-content" tabIndex={-1}>
-      <header className={styles.hero}>
-        <div>
-          <p className={styles.eyebrow}>{run?.title ?? "Kursplan"}</p>
-          <h1>Samlinger</h1>
-          <p>
-            Tid, sted og filer for hver samling. Oppmøte kan føres direkte på
-            samlingen eller fra deltakerlisten.
-          </p>
-        </div>
-        <div className={styles.queueCount}>
-          <strong>{sessions.length}</strong>
-          <span>samlinger</span>
-        </div>
+    <main className={pageStyles.page} id="main-content" tabIndex={-1}>
+      <header className={pageStyles.header}>
+        <span className={pageStyles.eyebrow}>{run.title}</span>
+        <h1>Samlinger</h1>
+        <p>
+          Åpne en samling for å skrive program og informasjon til deltakerne og
+          føre oppmøte.
+        </p>
       </header>
 
-      {noticeText ? (
-        <p
-          className={sessionStyles.notice}
-          role={notice === "attendance-saved" ? "status" : "alert"}
-        >
-          {noticeText}
-        </p>
-      ) : null}
-
-      {sessions.length === 0 ? (
-        <section className={styles.queue} aria-label="Samlinger">
-          <div className={styles.empty}>
-            <h2>Ingen samlinger er lagt inn ennå</h2>
-            <p>Samlingene vises her når kursplanen er klar.</p>
-          </div>
+      {items.length === 0 ? (
+        <section className={pageStyles.emptyState}>
+          <span aria-hidden="true">◇</span>
+          <h2>Ingen samlinger er lagt inn ennå</h2>
+          <p>Samlingene vises her når kursplanen er klar.</p>
         </section>
       ) : (
-        <div className={styles.cards}>
-          {grouped.sessions.map(({ session, resources: sessionResources }) => {
-            const summary = summaries.get(session.id);
-            const presentations = sessionResources.filter(
-              (resource) => resource.audience === "teachers",
-            );
-            const memberFiles = sessionResources.filter(
-              (resource) => resource.audience === "course_members",
-            );
-            const sessionParticipants = participants.map((participant) => {
-              const record = recordByEnrollmentAndSession.get(
-                `${participant.enrollmentId}:${session.id}`,
-              );
-              return {
-                ...participant,
-                plannedMinutes:
-                  record?.planned_minutes ?? DEFAULT_PLANNED_MINUTES,
-                presentMinutes:
-                  record?.present_minutes ?? DEFAULT_PLANNED_MINUTES,
-                recorded: Boolean(record),
-                absenceNote: record?.absence_note ?? null,
-              };
-            });
-
-            return (
-              <section
-                aria-labelledby={`session-title-${session.id}`}
-                className={cardStyles.card}
-                key={session.id}
-              >
-                <header className={cardStyles.head}>
-                  <div className={cardStyles.copy}>
-                    <h2 id={`session-title-${session.id}`}>{session.title}</h2>
-                  </div>
-                  <div className={cardStyles.meta}>
-                    <span>{session.scheduleLabel}</span>
-                    <small>
-                      {session.locationText ?? "Sted ikke fastsatt"}
-                    </small>
-                  </div>
-                </header>
-                <p className={styles.sessionSummary}>
-                  {summary
-                    ? `✓ Oppmøte ført for ${summary.registered} av ${participants.length} deltakere · ${summary.withAbsence} med fravær`
-                    : "◇ Oppmøte er ikke registrert ennå."}
-                </p>
-                {presentations.length || memberFiles.length ? (
-                  <div className={sessionStyles.fileGroups}>
-                    {presentations.length ? (
-                      <div className={sessionStyles.fileGroup}>
-                        <h3>Presentasjoner for kurslærer</h3>
-                        <ResourceLinkList resources={presentations} />
-                      </div>
-                    ) : null}
-                    {memberFiles.length ? (
-                      <div className={sessionStyles.fileGroup}>
-                        <h3>Filer delt med deltakerne</h3>
-                        <ResourceLinkList resources={memberFiles} />
-                      </div>
-                    ) : null}
-                  </div>
-                ) : (
-                  <p className={cardStyles.noFiles}>
-                    Ingen filer er publisert til samlingen ennå.
-                  </p>
-                )}
-                <Link className={styles.cardLink} href="/teacher/participants">
-                  Åpne deltakerlisten →
-                </Link>
-                <SessionAttendance
-                  participants={sessionParticipants}
-                  sessionId={session.id}
-                  sessionStartsAt={session.startsAt}
-                  sessionTitle={session.title}
-                />
-              </section>
-            );
-          })}
-        </div>
+        <SessionsOverview
+          attendance={null}
+          items={items}
+          shared={
+            grouped.shared.length
+              ? {
+                  count: grouped.shared.length,
+                  href: `/teacher/sessions/${SHARED_FILES_ID}`,
+                }
+              : null
+          }
+        />
       )}
     </main>
   );

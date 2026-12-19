@@ -28,6 +28,8 @@ type SessionAttendanceProps = Readonly<{
   /** Samlingens start (ISO); gir timeplan i «Legg til når». */
   sessionStartsAt?: string;
   participants: readonly SessionAttendanceParticipant[];
+  /** Hvor lagringen sender læreren tilbake: samlingens egen side. */
+  returnPath?: string;
 }>;
 
 type AttendanceDraft = Readonly<{
@@ -46,6 +48,7 @@ export function SessionAttendance({
   sessionTitle,
   sessionStartsAt,
   participants,
+  returnPath = "/teacher/sessions",
 }: SessionAttendanceProps) {
   const [drafts, setDrafts] = useState<Record<string, AttendanceDraft>>(() =>
     Object.fromEntries(
@@ -105,11 +108,7 @@ export function SessionAttendance({
                   type="hidden"
                   value={participant.plannedMinutes}
                 />
-                <input
-                  name="returnPath"
-                  type="hidden"
-                  value="/teacher/sessions"
-                />
+                <input name="returnPath" type="hidden" value={returnPath} />
                 {participant.recorded && !draft.touched ? (
                   // Timene er urørt (f.eks. lagring av kun notat):
                   // behold eksakte minutter i stedet for avrundede timer.

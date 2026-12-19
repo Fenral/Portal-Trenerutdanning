@@ -94,26 +94,6 @@ export function sessionNumbers(
   return numbers;
 }
 
-type ResourceLike = Readonly<{ title: string; mimeType: string }>;
-
-/** Presentasjonen er fila deltakerne ser etter først. */
-export function isPresentation(resource: ResourceLike): boolean {
-  return (
-    resource.mimeType.includes("presentation") ||
-    resource.mimeType.includes("powerpoint") ||
-    /presentasjon|lysark|slides/i.test(resource.title)
-  );
-}
-
-export function splitPresentations<Resource extends ResourceLike>(
-  resources: readonly Resource[],
-): Readonly<{ presentations: Resource[]; other: Resource[] }> {
-  return {
-    presentations: resources.filter(isPresentation),
-    other: resources.filter((resource) => !isPresentation(resource)),
-  };
-}
-
 const MONTH_SHORT = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
   month: "short",

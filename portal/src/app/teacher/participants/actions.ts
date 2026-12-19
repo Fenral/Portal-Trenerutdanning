@@ -46,9 +46,11 @@ export async function recordAttendanceAction(
       : Number(exactPresent);
   // Kun kjente lærersider som mål for retur; alt annet faller tilbake
   // til deltakerprofilen.
+  const returnPath = textValue(formData, "returnPath");
   const detailPath =
-    textValue(formData, "returnPath") === "/teacher/sessions"
-      ? "/teacher/sessions"
+    returnPath === "/teacher/sessions" ||
+    /^\/teacher\/sessions\/[0-9a-f-]{36}$/i.test(returnPath)
+      ? returnPath
       : `/teacher/participants/${enrollmentId}`;
 
   if (
@@ -81,7 +83,7 @@ export async function recordAttendanceAction(
 
   revalidatePath(`/teacher/participants/${enrollmentId}`);
   revalidatePath("/teacher/participants");
-  revalidatePath("/teacher/sessions");
+  revalidatePath("/teacher/sessions", "layout");
   revalidatePath("/student");
   redirect(`${detailPath}?notice=attendance-saved`);
 }

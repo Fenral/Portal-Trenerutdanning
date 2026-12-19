@@ -2,12 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import type { CourseSessionInfo } from "@/features/learning/course-timeline-data";
 import {
-  isPresentation,
   sessionDateTile,
   sessionNumbers,
   sessionPageHref,
   sessionTimings,
 } from "@/features/learning/session-pages";
+import {
+  groupProgramByDay,
+  parseProgramItemInput,
+  sessionDays,
+  withProgramLinks,
+  type SessionProgramItem,
+} from "@/features/learning/session-program";
 
 function session(
   id: string,
@@ -67,26 +73,106 @@ describe("session pages", () => {
       month: "apr",
     });
   });
+});
 
-  it("recognises presentations by type or title", () => {
+describe("session program", () => {
+  const item = (
+    id: string,
+    day: string,
+    startTime: string,
+    extra: Partial<SessionProgramItem> = {},
+  ): SessionProgramItem => ({
+    id,
+    sessionId: "s1",
+    day,
+    startTime,
+    endTime: null,
+    title: id,
+    note: null,
+    linkUrl: null,
+    resourceItemId: null,
+    ...extra,
+  });
+
+  it("groups the program by day in time order", () => {
+    const days = groupProgramByDay([
+      item("b", "2026-04-24", "13:00"),
+      item("c", "2026-04-25", "09:00"),
+      item("a", "2026-04-24", "09:00"),
+    ]);
+    expect(days.map((day) => day.label)).toEqual([
+      "Fredag 24. april",
+      "Lørdag 25. april",
+    ]);
+    expect(days[0].items.map((entry) => entry.id)).toEqual(["a", "b"]);
+  });
+
+  it("links web pages and files, but not files the reader cannot see", () => {
+    const linked = withProgramLinks(
+      [
+        item("web", "2026-04-24", "09:00", {
+          linkUrl: "https://trenerloypa.vercel.app/",
+        }),
+        item("pdf", "2026-04-24", "10:00", { resourceItemId: "r1" }),
+        item("hidden", "2026-04-24", "11:00", { resourceItemId: "r2" }),
+      ],
+      [{ id: "r1", assetId: "asset-1", mimeType: "application/pdf" }],
+    );
+    expect(linked[0].link).toEqual({
+      href: "https://trenerloypa.vercel.app/",
+      external: true,
+      label: "Åpne",
+    });
+    expect(linked[1].link?.href).toBe("/resources/asset-1");
+    expect(linked[2].link).toBeNull();
+  });
+
+  it("lists the Oslo days a session spans", () => {
+    expect(sessionDays("2026-04-24T07:00:00Z", "2026-04-26T14:00:00Z")).toEqual(
+      ["2026-04-24", "2026-04-25", "2026-04-26"],
+    );
+  });
+
+  it("validates a program item and adds https to bare addresses", () => {
+    const days = ["2026-04-24"];
     expect(
-      isPresentation({
-        title: "Lysark",
-        mimeType:
-          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-      }),
-    ).toBe(true);
+      parseProgramItemInput(
+        {
+          day: "2026-04-24",
+          startTime: "09:00",
+          endTime: "10:30",
+          title: " Teknikk ",
+          linkUrl: "trenerloypa.vercel.app/trener-1",
+        },
+        days,
+      ),
+    ).toMatchObject({
+      title: "Teknikk",
+      end_time: "10:30",
+      link_url: "https://trenerloypa.vercel.app/trener-1",
+    });
     expect(
-      isPresentation({
-        title: "Presentasjon samling 1",
-        mimeType: "application/pdf",
-      }),
-    ).toBe(true);
+      parseProgramItemInput(
+        { day: "2026-04-24", startTime: "10:00", endTime: "09:00", title: "x" },
+        days,
+      ),
+    ).toBeNull();
     expect(
-      isPresentation({
-        title: "Observasjonsskjema",
-        mimeType: "application/pdf",
-      }),
-    ).toBe(false);
+      parseProgramItemInput(
+        { day: "2026-05-01", startTime: "10:00", title: "x" },
+        days,
+      ),
+    ).toBeNull();
+    expect(
+      parseProgramItemInput(
+        {
+          day: "2026-04-24",
+          startTime: "10:00",
+          title: "x",
+          linkUrl: "http://usikker.no",
+        },
+        days,
+      ),
+    ).toBeNull();
   });
 });

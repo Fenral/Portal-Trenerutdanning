@@ -1,0 +1,131 @@
+.form {
+  display: grid;
+  margin-top: var(--nivaa-space-compact);
+  gap: var(--nivaa-space-compact);
+}
+
+.form label {
+  display: grid;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  gap: var(--nivaa-space-micro);
+}
+
+.form small {
+  color: var(--nivaa-text-muted);
+  font-weight: 400;
+}
+
+.form input,
+.form select,
+.form textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.form textarea {
+  resize: vertical;
+}
+
+.form input:focus-visible,
+.form select:focus-visible,
+.form textarea:focus-visible,
+.inline summary:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.row {
+  display: grid;
+  gap: var(--nivaa-space-compact);
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.actions {
+  display: flex;
+  gap: var(--nivaa-space-compact);
+}
+
+.inline summary {
+  width: fit-content;
+  list-style: none;
+  color: var(--nivaa-text-muted);
+  cursor: pointer;
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.inline summary::-webkit-details-marker {
+  display: none;
+}
+
+.inline[open] {
+  width: 100%;
+  margin-top: var(--nivaa-space-tight);
+  padding: var(--nivaa-space-compact);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface-subtle);
+}
+
+.deleteForm {
+  margin-top: var(--nivaa-space-tight);
+}
+
+.add {
+  margin-top: var(--nivaa-space-default);
+}
+
+.add > summary {
+  width: fit-content;
+  list-style: none;
+}
+
+.add > summary::-webkit-details-marker {
+  display: none;
+}
+
+.add[open] > summary {
+  margin-bottom: var(--nivaa-space-tight);
+}
+
+.notice {
+  margin: 0 0 var(--nivaa-space-default);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+  font-weight: 600;
+}
+
+.notice[data-tone="error"] {
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+}
+
+.attendancePanel {
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+}
+
+.attendancePanel h2 {
+  margin: 0 0 var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-body);
+  font-weight: 700;
+}
+
+.attendancePanel > p {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}

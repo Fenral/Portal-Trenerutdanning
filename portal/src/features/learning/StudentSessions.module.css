@@ -410,3 +410,133 @@
   padding-bottom: 0;
   border-bottom: 0;
 }
+
+/* Fritekst fra kurslæreren øverst i Informasjon. */
+.note {
+  display: grid;
+  margin-bottom: var(--nivaa-space-compact);
+  gap: var(--nivaa-space-tight);
+}
+
+.note p {
+  margin: 0;
+  font-size: var(--nivaa-font-size-body-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Programmet: dagene under hverandre, klokkeslett i egen spalte og en
+   tynn linje som binder punktene sammen. */
+.programDays {
+  display: grid;
+  gap: var(--nivaa-space-default);
+}
+
+.programDayTitle {
+  margin: 0 0 var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.programList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel .programList > li:last-child {
+  padding-bottom: var(--nivaa-space-tight);
+}
+
+.programItem {
+  position: relative;
+  display: grid;
+  padding: var(--nivaa-space-tight) 0;
+  border-top: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+}
+
+.programTime {
+  display: grid;
+  align-content: start;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.programTime small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 400;
+}
+
+.programBody {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: 0.125rem;
+}
+
+.programTitle {
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.programLink {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--nivaa-on-surface);
+  gap: var(--nivaa-space-compact);
+  flex-wrap: wrap;
+  text-decoration: none;
+}
+
+.programLink:hover {
+  color: var(--nivaa-primary);
+}
+
+.programLink:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.linkHint {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+  gap: 0.125rem;
+  white-space: nowrap;
+}
+
+.linkIcon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.programNote {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.fileGroup + .fileGroup {
+  margin-top: var(--nivaa-space-default);
+}
+
+.fileGroupTitle {
+  margin: 0 0 var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

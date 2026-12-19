@@ -18,8 +18,8 @@ import {
   sessionDateTile,
   sessionPageHref,
   sessionTimings,
-  splitPresentations,
 } from "@/features/learning/session-pages";
+import { countSessionPrograms } from "@/features/learning/session-program";
 import { groupSessionResources } from "@/features/learning/session-resources";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -70,6 +70,10 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
       : null,
   ]);
   const grouped = groupSessionResources(sessions, resources);
+  const programCounts = await countSessionPrograms(
+    client,
+    sessions.map((session) => session.id),
+  );
   const timings = sessionTimings(sessions, now);
   const attendanceBySession = new Map(
     (attendance?.sessions ?? []).map((row) => [row.sessionId, row]),
@@ -96,7 +100,7 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
             }
           : null,
         fileCount: files.length,
-        hasPresentation: splitPresentations(files).presentations.length > 0,
+        programCount: programCounts.get(session.id) ?? 0,
       };
     },
   );
