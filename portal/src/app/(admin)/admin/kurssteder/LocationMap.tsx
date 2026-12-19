@@ -5,11 +5,7 @@ import "leaflet/dist/leaflet.css";
 import type * as Leaflet from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  arcPath,
-  buildClubFlows,
-  type ClubFlow,
-} from "@/features/locations/flows";
+import { arcPath } from "@/features/locations/flows";
 import type { CourseLocation } from "@/features/locations/load-location-map";
 import {
   DEFAULT_OVERNIGHT_MINUTES,
@@ -180,62 +176,6 @@ function drawParticles(
     .addTo(layer);
 }
 
-function drawFlows(
-  L: typeof Leaflet,
-  layer: Leaflet.LayerGroup,
-  {
-    selectedClub,
-    coursesById,
-    threshold,
-  }: Readonly<{
-    selectedClub: ClubFlow | null;
-    coursesById: ReadonlyMap<string, CourseLocation>;
-    threshold: number;
-  }>,
-): Leaflet.LatLngBounds | null {
-  const warning = cssVar("--nivaa-brand-red", "#c8102e");
-  const ok = cssVar("--nivaa-success", "#2f7d4f");
-  const clubColor = cssVar("--nivaa-accent-active", "#5fb3cd");
-  /* Én klubb om gangen; alle samtidig ble uoversiktlig. */
-  const shown = selectedClub ? [selectedClub] : [];
-  const bounds = L.latLngBounds([]);
-
-  for (const club of shown) {
-    for (const { courseId, count } of club.destinations) {
-      const course = coursesById.get(courseId);
-      if (!course || !hasPoint(course)) continue;
-      const travel = travelFor(club, course);
-      if (!travel || travel.km < 3) continue;
-      const overnight = needsOvernight(travel, threshold);
-      const color = overnight ? warning : ok;
-      drawParticles(L, layer, {
-        from: club,
-        to: course,
-        color,
-        count,
-        tooltip: `${club.clubName} → ${course.locationName ?? course.title}: ${String(count)} · ${formatKm(travel.km)} · ${formatDuration(travel.minutes)}`,
-      });
-      bounds.extend([course.lat, course.lng]);
-      bounds.extend([club.lat, club.lng]);
-    }
-  }
-
-  for (const club of shown) {
-    L.circleMarker([club.lat, club.lng], {
-      radius: 7,
-      color: "#ffffff",
-      weight: 3,
-      fillColor: clubColor,
-      fillOpacity: 1,
-      pane: "routes",
-    })
-      .bindTooltip(`${club.clubName} · ${String(club.total)} deltakere`)
-      .addTo(layer);
-  }
-
-  return bounds.isValid() ? bounds : null;
-}
-
 const levelLabels: Record<LevelFilter, string> = {
   alle: "Alle",
   T1: "Trener 1",
@@ -258,7 +198,6 @@ export function LocationMap({
   );
   const [threshold, setThreshold] = useState<number>(DEFAULT_OVERNIGHT_MINUTES);
   const [view, setView] = useState<View>(initialView);
-  const [selectedClubKey, setSelectedClubKey] = useState<string | null>(null);
   /* Teller som tvinger ny tegning når en rute kommer inn i hurtigbufferen. */
   const [routeVersion, setRouteVersion] = useState(0);
 
@@ -274,44 +213,40 @@ export function LocationMap({
       courses.filter((course) => level === "alle" || course.level === level),
     [courses, level],
   );
-  const selected =
-    visibleCourses.find((course) => course.id === selectedId) ?? null;
-  const clubFlows = useMemo(
-    () => buildClubFlows(visibleCourses),
+  /* Kursstedene på kartet, sortert for kursstedsvalget. */
+  const pickableCourses = useMemo(
+    () =>
+      visibleCourses
+        .filter(hasPoint)
+        .sort(
+          (a, b) =>
+            a.level.localeCompare(b.level) ||
+            (a.locationName ?? a.title).localeCompare(
+              b.locationName ?? b.title,
+              "nb",
+            ),
+        ),
     [visibleCourses],
   );
-  const coursesById = useMemo(
-    () => new Map(courses.map((course) => [course.id, course])),
-    [courses],
-  );
-  const clubsByName = useMemo(
-    () =>
-      [...clubFlows].sort((a, b) => a.clubName.localeCompare(b.clubName, "nb")),
-    [clubFlows],
-  );
-  /* I trenerflyten vises alltid én klubb: valgt klubb, ellers den største. */
-  const selectedClub =
-    clubFlows.find((club) => club.key === selectedClubKey) ??
-    clubFlows[0] ??
-    null;
+  const pickedCourse =
+    visibleCourses.find((course) => course.id === selectedId) ?? null;
+  /* I trenerflyten vises alltid ett kurssted: valgt sted, ellers det største. */
+  const selected =
+    pickedCourse ??
+    (view === "flyt"
+      ? ([...pickableCourses].sort(
+          (a, b) => b.participantCount - a.participantCount,
+        )[0] ?? null)
+      : null);
 
-  function stepClub(delta: number) {
-    if (clubsByName.length === 0) return;
-    const index = clubsByName.findIndex(
-      (club) => club.key === selectedClub?.key,
+  function stepCourse(delta: number) {
+    if (pickableCourses.length === 0) return;
+    const index = pickableCourses.findIndex(
+      (course) => course.id === selected?.id,
     );
-    const next = (index + delta + clubsByName.length) % clubsByName.length;
-    showClub(clubsByName[next].key);
-  }
-
-  function showCourse(courseId: string) {
-    setView("steder");
-    setSelectedId(courseId);
-  }
-
-  function showClub(key: string | null) {
-    setView("flyt");
-    setSelectedClubKey(key);
+    const next =
+      (index + delta + pickableCourses.length) % pickableCourses.length;
+    setSelectedId(pickableCourses[next].id);
   }
 
   /* Kartet lages én gang. Leaflet bruker window, så det lastes i nettleseren. */
@@ -390,7 +325,7 @@ export function LocationMap({
         },
         { closeButton: false },
       );
-      marker.on("click", () => showCourse(course.id));
+      marker.on("click", () => setSelectedId(course.id));
       marker.on("mouseover", () => marker.openPopup());
       marker.on("mouseout", () => marker.closePopup());
       marker.addTo(layer);
@@ -410,19 +345,11 @@ export function LocationMap({
   /* Hent ekte veiruter for det som er valgt, én om gangen (OSRM-demoserveren
      tåler ikke mange kall i slengen). */
   const wantedRoutes = useMemo((): [Point, Point][] => {
-    if (view === "steder" && selected && hasPoint(selected)) {
+    if (selected && hasPoint(selected)) {
       return selected.clubs.filter(hasPoint).map((club) => [club, selected]);
     }
-    if (view === "flyt" && selectedClub) {
-      return selectedClub.destinations
-        .map(({ courseId }) => coursesById.get(courseId))
-        .filter((course): course is CourseLocation =>
-          Boolean(course && hasPoint(course)),
-        )
-        .map((course) => [selectedClub, course]);
-    }
     return [];
-  }, [view, selected, selectedClub, coursesById]);
+  }, [selected]);
 
   useEffect(() => {
     const missing = wantedRoutes.filter(
@@ -449,17 +376,6 @@ export function LocationMap({
     const layer = routeLayerRef.current;
     if (!mapReady || !L || !layer) return;
     layer.clearLayers();
-    if (view === "flyt") {
-      const bounds = drawFlows(L, layer, {
-        selectedClub,
-        coursesById,
-        threshold,
-      });
-      if (bounds) {
-        mapRef.current?.fitBounds(bounds.pad(0.1), { maxZoom: 9 });
-      }
-      return;
-    }
     if (!selected || !hasPoint(selected)) return;
 
     const course = selected;
@@ -495,10 +411,8 @@ export function LocationMap({
     }
 
     mapRef.current?.fitBounds(bounds.pad(0.15), { maxZoom: 10 });
-    // routeVersion: tegn på nytt når en ny veirute er hentet. drawFlows
-    // leser bare tilstand som allerede står i lista.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapReady, selected, threshold, routeVersion, view, selectedClub]);
+    // routeVersion: tegn på nytt når en ny veirute er hentet.
+  }, [mapReady, selected, threshold, routeVersion]);
 
   const totals = useMemo(() => {
     let participants = 0;
@@ -557,33 +471,32 @@ export function LocationMap({
             ))}
           </div>
           <div className={styles.clubPicker}>
-            <label htmlFor="klubbvalg">Klubb</label>
+            <label htmlFor="kursstedvalg">Kurssted</label>
             <button
-              aria-label="Forrige klubb"
-              disabled={clubsByName.length < 2}
-              onClick={() => stepClub(-1)}
+              aria-label="Forrige kurssted"
+              disabled={pickableCourses.length < 2}
+              onClick={() => stepCourse(-1)}
               type="button"
             >
               ‹
             </button>
             <select
-              id="klubbvalg"
-              onChange={(event) => showClub(event.target.value || null)}
-              value={view === "flyt" ? (selectedClub?.key ?? "") : ""}
+              id="kursstedvalg"
+              onChange={(event) => setSelectedId(event.target.value || null)}
+              value={selected?.id ?? ""}
             >
-              {view === "flyt" && selectedClub ? null : (
-                <option value="">Velg klubb …</option>
-              )}
-              {clubsByName.map((club) => (
-                <option key={club.key} value={club.key}>
-                  {club.clubName} ({club.total})
+              {selected ? null : <option value="">Velg kurssted …</option>}
+              {pickableCourses.map((course) => (
+                <option key={course.id} value={course.id}>
+                  {course.locationName ?? course.title} ({course.level},{" "}
+                  {course.participantCount})
                 </option>
               ))}
             </select>
             <button
-              aria-label="Neste klubb"
-              disabled={clubsByName.length < 2}
-              onClick={() => stepClub(1)}
+              aria-label="Neste kurssted"
+              disabled={pickableCourses.length < 2}
+              onClick={() => stepCourse(1)}
               type="button"
             >
               ›
@@ -634,11 +547,6 @@ export function LocationMap({
         <div className={styles.mapFrame}>
           <div className={styles.map} ref={mapElement} />
           <p className={styles.legend}>
-            {view === "flyt" ? (
-              <>
-                <span data-dot="club" /> Golfklubb
-              </>
-            ) : null}
             <span data-dot="course" /> Kurssted
             <span data-dot="ok" /> Under grensen
             <span data-dot="overnight" /> Over grensen
@@ -646,17 +554,7 @@ export function LocationMap({
         </div>
 
         <aside className={styles.panel}>
-          {view === "flyt" ? (
-            <ClubPanel
-              club={selectedClub}
-              clubs={clubFlows}
-              coursesById={coursesById}
-              onSelectClub={showClub}
-              onSelectCourse={showCourse}
-              routeVersion={routeVersion}
-              threshold={threshold}
-            />
-          ) : selected ? (
+          {selected ? (
             <>
               <div className={styles.panelHead}>
                 <div>
@@ -670,7 +568,10 @@ export function LocationMap({
                 </div>
                 <button
                   className={styles.linkButton}
-                  onClick={() => setSelectedId(null)}
+                  onClick={() => {
+                    setView("steder");
+                    setSelectedId(null);
+                  }}
                   type="button"
                 >
                   Alle steder
@@ -833,173 +734,5 @@ export function LocationMap({
         </aside>
       </div>
     </section>
-  );
-}
-
-function travelCell(travel: Route | null) {
-  if (!travel) return "–";
-  if (travel.km < 3) return "På stedet";
-  return (
-    <>
-      {formatKm(travel.km)}
-      <small>
-        {travel.source === "estimate" ? "ca. " : ""}
-        {formatDuration(travel.minutes)}
-      </small>
-    </>
-  );
-}
-
-function ClubPanel({
-  club,
-  clubs,
-  coursesById,
-  onSelectClub,
-  onSelectCourse,
-  threshold,
-}: Readonly<{
-  club: ClubFlow | null;
-  clubs: readonly ClubFlow[];
-  coursesById: ReadonlyMap<string, CourseLocation>;
-  onSelectClub: (key: string) => void;
-  onSelectCourse: (courseId: string) => void;
-  /** Bare for å tegne på nytt når en ekte rute er hentet. */
-  routeVersion: number;
-  threshold: number;
-}>) {
-  function overnightFor(flow: ClubFlow): number {
-    let total = 0;
-    for (const { courseId, count } of flow.destinations) {
-      const course = coursesById.get(courseId);
-      const travel = course ? travelFor(flow, course) : null;
-      if (travel && needsOvernight(travel, threshold)) total += count;
-    }
-    return total;
-  }
-
-  const clubList =
-    clubs.length === 0 ? (
-      <p className={styles.empty}>Ingen deltakere med kjent klubb ennå.</p>
-    ) : (
-      <ol className={styles.courseList}>
-        {clubs.map((flow) => {
-          const overnight = overnightFor(flow);
-          return (
-            <li key={flow.key}>
-              <button
-                aria-current={flow.key === club?.key ? "true" : undefined}
-                onClick={() => onSelectClub(flow.key)}
-                type="button"
-              >
-                <span>
-                  <strong>{flow.clubName}</strong>
-                  <small>
-                    Til{" "}
-                    {flow.destinations
-                      .map(
-                        ({ courseId }) =>
-                          coursesById.get(courseId)?.locationName ??
-                          coursesById.get(courseId)?.title ??
-                          "",
-                      )
-                      .join(", ")}
-                  </small>
-                </span>
-                <span className={styles.listCount}>{flow.total}</span>
-                <span
-                  className={styles.listOvernight}
-                  title="Trenger trolig overnatting"
-                >
-                  {overnight > 0 ? `${String(overnight)} overnatt.` : ""}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    );
-
-  if (!club) {
-    return (
-      <>
-        <div className={styles.panelHead}>
-          <div>
-            <p className={styles.kicker}>Trenerflyt</p>
-            <h2>Hvor trenerne kommer fra</h2>
-          </div>
-        </div>
-        {clubList}
-      </>
-    );
-  }
-
-  const overnight = overnightFor(club);
-  return (
-    <>
-      <div className={styles.panelHead}>
-        <div>
-          <p className={styles.kicker}>Golfklubb</p>
-          <h2>{club.clubName}</h2>
-          <p className={styles.address}>
-            {club.total} deltakere på{" "}
-            {club.destinations.length === 1
-              ? "ett kurs"
-              : `${String(club.destinations.length)} kurs`}
-          </p>
-        </div>
-      </div>
-      <dl className={styles.panelFigures}>
-        <div data-tone="warning">
-          <dt>Overnatting</dt>
-          <dd>{overnight}</dd>
-        </div>
-        <div>
-          <dt>Dagstur</dt>
-          <dd>{club.total - overnight}</dd>
-        </div>
-      </dl>
-      <table className={styles.travelTable}>
-        <thead>
-          <tr>
-            <th scope="col">Kurssted</th>
-            <th scope="col">Delt.</th>
-            <th scope="col">Én vei</th>
-            <th scope="col">
-              <span className="nivaa-sr-only">Overnatting</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {club.destinations.map(({ courseId, count }) => {
-            const course = coursesById.get(courseId);
-            if (!course) return null;
-            const travel = travelFor(club, course);
-            return (
-              <tr key={courseId}>
-                <th scope="row">
-                  <button
-                    className={styles.linkButton}
-                    onClick={() => onSelectCourse(courseId)}
-                    type="button"
-                  >
-                    {course.locationName ?? course.title}
-                  </button>
-                  <small className={styles.levelNote}>{course.level}</small>
-                </th>
-                <td>{count}</td>
-                <td>{travelCell(travel)}</td>
-                <td>
-                  {travel && needsOvernight(travel, threshold) ? (
-                    <span className={styles.overnightTag}>Overnatting</span>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <h3 className={styles.otherClubs}>Andre klubber</h3>
-      {clubList}
-    </>
   );
 }
