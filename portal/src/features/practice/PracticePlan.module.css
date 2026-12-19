@@ -6,6 +6,27 @@
     var(--nivaa-space-section);
 }
 
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--nivaa-space-default);
+}
+
+.headerCta {
+  flex: none;
+  min-height: 3rem;
+  padding-inline: var(--nivaa-space-comfortable);
+  font-size: var(--nivaa-font-size-body-lg);
+}
+
+@media (max-width: 40rem) {
+  .headerCta {
+    width: 100%;
+  }
+}
+
 .header h1 {
   margin: 0;
   font-size: var(--nivaa-font-size-h1);

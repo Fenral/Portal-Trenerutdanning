@@ -360,10 +360,18 @@ export function PracticePlanView({
           <p className={styles.eyebrow}>{courseTitle}</p>
           <h1>Praksis i klubb</h1>
           <p className={styles.lead}>
-            Før hver økt med dato, målgruppe, varighet og tema, og velg hvilket
-            krav den hører til. Alle timer teller mot totalen.
+            Før hver økt du holder i klubben. Alle timer teller mot totalen.
           </p>
         </div>
+        {/* Sivert 19.12: hovedhandlingen skal synes uten å scrolle. */}
+        {logOpen ? (
+          <a
+            className={`nivaa-button nivaa-button--primary ${styles.headerCta}`}
+            href="#ny-okt"
+          >
+            + Før en økt
+          </a>
+        ) : null}
       </header>
 
       {noticeCopy ? (
@@ -500,6 +508,106 @@ export function PracticePlanView({
         </dl>
       </section>
 
+      {logOpen ? (
+        <section
+          aria-labelledby="ny-okt-tittel"
+          className={styles.form}
+          id="ny-okt"
+        >
+          <h2 id="ny-okt-tittel">Før en økt</h2>
+          <form
+            action={logPracticeSessionAction}
+            className={styles.sessionForm}
+          >
+            <Hidden plan={plan} />
+            <input name="idempotencyKey" type="hidden" value={randomUUID()} />
+            <label>
+              <span>Dato</span>
+              <input max={today} name="occurredOn" required type="date" />
+            </label>
+            <label className={styles.wide}>
+              <span>Hører til</span>
+              <select defaultValue={preselect} name="requirementId">
+                {loggable.map((requirement) => (
+                  <option key={requirement.id} value={requirement.id}>
+                    {requirement.kind === "mandatory"
+                      ? "Obligatorisk: "
+                      : "Valgt: "}
+                    {requirement.title}
+                  </option>
+                ))}
+                <option value="">Annen praksis</option>
+              </select>
+            </label>
+            <label>
+              <span>Målgruppe</span>
+              <select defaultValue="" name="targetGroup" required>
+                <option disabled value="">
+                  Velg målgruppe
+                </option>
+                {plan.targetGroups.map((group) => (
+                  <option key={group} value={group}>
+                    {group}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Type</span>
+              <select defaultValue="delivery" name="category">
+                <option value="delivery">Ledet eller deltok på økt</option>
+                <option value="planning">Planlegging og evaluering</option>
+              </select>
+            </label>
+            <div className={styles.duration}>
+              <label>
+                <span>Timer</span>
+                <input
+                  inputMode="numeric"
+                  max="24"
+                  min="0"
+                  name="hours"
+                  required
+                  type="number"
+                />
+              </label>
+              <label>
+                <span>Min</span>
+                <input
+                  defaultValue="0"
+                  inputMode="numeric"
+                  max="59"
+                  min="0"
+                  name="minutePart"
+                  required
+                  step="5"
+                  type="number"
+                />
+              </label>
+            </div>
+            <label className={styles.wide}>
+              <span>Tema</span>
+              <input
+                maxLength={200}
+                minLength={2}
+                name="theme"
+                placeholder="For eksempel: Putting, avstandskontroll med lek"
+                required
+                type="text"
+              />
+            </label>
+            <div className={styles.formActions}>
+              <button
+                className="nivaa-button nivaa-button--primary"
+                type="submit"
+              >
+                Legg til økt
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : null}
+
       <section
         aria-labelledby="obligatorisk"
         className={styles.group}
@@ -633,106 +741,6 @@ export function PracticePlanView({
           </>
         ) : null}
       </section>
-
-      {logOpen ? (
-        <section
-          aria-labelledby="ny-okt-tittel"
-          className={styles.form}
-          id="ny-okt"
-        >
-          <h2 id="ny-okt-tittel">Før en økt</h2>
-          <form
-            action={logPracticeSessionAction}
-            className={styles.sessionForm}
-          >
-            <Hidden plan={plan} />
-            <input name="idempotencyKey" type="hidden" value={randomUUID()} />
-            <label>
-              <span>Dato</span>
-              <input max={today} name="occurredOn" required type="date" />
-            </label>
-            <label className={styles.wide}>
-              <span>Hører til</span>
-              <select defaultValue={preselect} name="requirementId">
-                {loggable.map((requirement) => (
-                  <option key={requirement.id} value={requirement.id}>
-                    {requirement.kind === "mandatory"
-                      ? "Obligatorisk: "
-                      : "Valgt: "}
-                    {requirement.title}
-                  </option>
-                ))}
-                <option value="">Annen praksis</option>
-              </select>
-            </label>
-            <label>
-              <span>Målgruppe</span>
-              <select defaultValue="" name="targetGroup" required>
-                <option disabled value="">
-                  Velg målgruppe
-                </option>
-                {plan.targetGroups.map((group) => (
-                  <option key={group} value={group}>
-                    {group}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Type</span>
-              <select defaultValue="delivery" name="category">
-                <option value="delivery">Ledet eller deltok på økt</option>
-                <option value="planning">Planlegging og evaluering</option>
-              </select>
-            </label>
-            <div className={styles.duration}>
-              <label>
-                <span>Timer</span>
-                <input
-                  inputMode="numeric"
-                  max="24"
-                  min="0"
-                  name="hours"
-                  required
-                  type="number"
-                />
-              </label>
-              <label>
-                <span>Min</span>
-                <input
-                  defaultValue="0"
-                  inputMode="numeric"
-                  max="59"
-                  min="0"
-                  name="minutePart"
-                  required
-                  step="5"
-                  type="number"
-                />
-              </label>
-            </div>
-            <label className={styles.wide}>
-              <span>Tema</span>
-              <input
-                maxLength={200}
-                minLength={2}
-                name="theme"
-                placeholder="For eksempel: Putting, avstandskontroll med lek"
-                required
-                type="text"
-              />
-            </label>
-            <div className={styles.formActions}>
-              <button
-                className="nivaa-button nivaa-button--primary"
-                type="submit"
-              >
-                Legg til økt
-              </button>
-            </div>
-          </form>
-        </section>
-      ) : null}
 
       <section
         aria-labelledby="okter-tittel"
