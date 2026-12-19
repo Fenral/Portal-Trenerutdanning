@@ -61,7 +61,7 @@ export function CourseReportPanel({ course }: { course: CourseRunView }) {
         </span>
         <span className={styles.formatLinks}>
           <a
-            aria-label={`Last ned NIF-rapport for ${label}`}
+            aria-label={`Last ned NIF-rapport for ${label} som Excel`}
             className={styles.formatLink}
             href={`/admin/reports/nif/${course.id}`}
           >

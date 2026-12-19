@@ -16,6 +16,8 @@ type IconName =
   | "chart"
   | "content"
   | "courses"
+  | "duplicates"
+  | "import"
   | "insights"
   | "map"
   | "people"
@@ -34,10 +36,10 @@ const navigationItems: readonly NavigationItem[] = [
   { label: "Oversikt", icon: "chart", href: "/admin" },
   { label: "Kurs", icon: "courses", href: "/admin/courses" },
   { label: "Kurssteder", icon: "map", href: "/admin/kurssteder" },
-  { label: "Deltakere", icon: "people", href: "/admin/people/duplicates" },
+  { label: "Duplikater", icon: "duplicates", href: "/admin/people/duplicates" },
   { label: "Brukere", icon: "people", href: "/admin/brukere" },
   { label: "Tilganger", icon: "access", href: "/admin/access" },
-  { label: "Import", icon: "people", href: "/admin/import" },
+  { label: "Import", icon: "import", href: "/admin/import" },
   { label: "Innhold", icon: "content", href: "/editor/content" },
   { label: "Rapporter", icon: "reports", href: "/admin/reports" },
   { label: "Innsikt", icon: "insights", href: "/admin/insights/ai-query" },
@@ -75,6 +77,24 @@ function NavigationIcon({ name }: { name: IconName }) {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <circle cx="9" cy="8" r="3" />
         <path d="M3.5 20v-2.5A4.5 4.5 0 0 1 8 13h2a4.5 4.5 0 0 1 4.5 4.5V20M15 5.5a3 3 0 0 1 0 5.5M17 13.5a4.5 4.5 0 0 1 3.5 4.4V20" />
+      </svg>
+    );
+  }
+
+  if (name === "duplicates") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="8" cy="9" r="2.5" />
+        <circle cx="16" cy="9" r="2.5" />
+        <path d="M3.5 19v-1.5A3.5 3.5 0 0 1 7 14h2a3.5 3.5 0 0 1 3 1.7A3.5 3.5 0 0 1 15 14h2a3.5 3.5 0 0 1 3.5 3.5V19" />
+      </svg>
+    );
+  }
+
+  if (name === "import") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15v4a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4" />
       </svg>
     );
   }
@@ -159,7 +179,7 @@ export function AdminShell({
   const editorHiddenLabels = new Set([
     "Oversikt",
     "Kurs",
-    "Deltakere",
+    "Duplikater",
     "Rapporter",
     "Innsikt",
     // /admin/access og /admin/import avviser redaktøren med notFound; å vise
@@ -174,7 +194,7 @@ export function AdminShell({
 
   return (
     <div className={styles.frame}>
-      <aside className={styles.sidebar}>
+      <aside aria-label="Sidemeny" className={styles.sidebar}>
         <Link className={styles.brand} href="/admin/courses">
           <Image
             alt=""
