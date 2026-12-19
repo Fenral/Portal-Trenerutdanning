@@ -33,6 +33,13 @@ describe("cron notifications route", () => {
     expect(missingHeader.status).toBe(401);
   });
 
+  it("does nothing in demo mode, so the demo never works the shared queue", async () => {
+    vi.stubEnv("CRON_SECRET", "correct-secret");
+    vi.stubEnv("DEMO_MODE", "true");
+    const response = await GET(request("Bearer correct-secret"));
+    expect(response.status).toBe(204);
+  });
+
   it("accepts the correct bearer token and proceeds past the auth gate", async () => {
     vi.stubEnv("CRON_SECRET", "correct-secret");
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "");

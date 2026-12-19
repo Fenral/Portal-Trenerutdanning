@@ -28,6 +28,8 @@ type LoginPageProps = Readonly<{
 
 const messages: Readonly<Record<string, string>> = {
   mangler: "Skriv inn både e-post og passord.",
+  "for-mange":
+    "For mange forsøk på kort tid. Vent et kvarter og prøv igjen, eller be utdanningsansvarlig om en ny lenke.",
   ugyldig:
     "E-post eller passord er feil. Prøv igjen, eller be utdanningsansvarlig om en ny lenke.",
 };

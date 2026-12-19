@@ -24,7 +24,15 @@ async function headersFor(path: string): Promise<Map<string, string>> {
 }
 
 describe("SIK-08: sikkerhetsheadere på rollflatene", () => {
-  for (const path of ["/student", "/teacher", "/admin"]) {
+  for (const path of [
+    "/student",
+    "/teacher",
+    "/admin",
+    "/logg-inn",
+    "/ny-tilgang",
+    "/bytt-passord",
+    "/personvern",
+  ]) {
     it(`${path} har CSP med frame-ancestors, nosniff og HSTS`, async () => {
       const headers = await headersFor(path);
 
@@ -60,10 +68,10 @@ async function cspWithEnv(url: string | undefined): Promise<string> {
 
   const { default: config } = await import("../../../next.config");
   const rules = await config.headers!();
-  const rule = rules.find((r) => r.source === "/student/:path*");
+  const rule = rules.find((r) => r.source === "/:path*");
   const header = rule?.headers.find((h) => h.key === "Content-Security-Policy");
 
-  expect(header, "CSP mangler for /student/:path*").toBeDefined();
+  expect(header, "CSP mangler for /:path*").toBeDefined();
   return header!.value;
 }
 

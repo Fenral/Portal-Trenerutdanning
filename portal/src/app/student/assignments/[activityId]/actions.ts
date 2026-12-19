@@ -45,12 +45,14 @@ async function currentActor() {
   } = await client.auth.getUser();
   if (!user) return null;
 
-  const profile = await client
-    .from("profiles")
-    .select("id")
-    .limit(1)
-    .maybeSingle();
-  if (profile.error || !profile.data) return null;
+  // «Meg» fra definer-RPC-en: for en kurslærer eller admin som også er
+  // deltaker viser RLS mange profiler, og den første er en annen person.
+  const profileResult = await client.rpc("current_profile");
+  const profileRow = (
+    (profileResult.data ?? []) as ReadonlyArray<{ profile_id: string }>
+  )[0];
+  if (profileResult.error || !profileRow) return null;
+  const profile = { data: { id: profileRow.profile_id } };
 
   const {
     data: { session },

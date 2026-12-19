@@ -11,12 +11,13 @@ const serverClient = vi.hoisted(() => ({
   create: vi.fn(),
 }));
 
+const adminClient = vi.hoisted(() => ({
+  create: vi.fn(),
+}));
+
 const environment = vi.hoisted(() => {
   const isE2ETestMode = vi.fn(() => false);
   return {
-    getE2EDemoPassword: vi.fn((): string => {
-      throw new Error("PASSWORD_MUST_NOT_BE_READ");
-    }),
     isE2ETestMode,
     // Speiler den ekte implementasjonen i @/lib/supabase/environment.
     isDemoMode: vi.fn(
@@ -27,6 +28,9 @@ const environment = vi.hoisted(() => {
 
 vi.mock("next/navigation", () => navigation);
 vi.mock("@/lib/supabase/environment", () => environment);
+vi.mock("@/lib/supabase/admin", () => ({
+  createSupabaseAdminClient: adminClient.create,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: serverClient.create,
 }));
@@ -36,9 +40,6 @@ describe("test-login route in production mode", () => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
     environment.isE2ETestMode.mockReturnValue(false);
-    environment.getE2EDemoPassword.mockImplementation((): string => {
-      throw new Error("PASSWORD_MUST_NOT_BE_READ");
-    });
   });
 
   it("returns the not-found path before reading the alias or session", async () => {
@@ -49,23 +50,44 @@ describe("test-login route in production mode", () => {
     ).rejects.toThrow("NEXT_NOT_FOUND");
     expect(navigation.notFound).toHaveBeenCalledOnce();
     expect(serverClient.create).not.toHaveBeenCalled();
+    expect(adminClient.create).not.toHaveBeenCalled();
   });
 
-  it("allows allowlisted synthetic users in an explicit demo deployment", async () => {
+  it("signs allowlisted synthetic users in without a password in an explicit demo deployment", async () => {
     vi.stubEnv("DEMO_MODE", "true");
-    environment.getE2EDemoPassword.mockReturnValue("synthetic-password");
-    const signInWithPassword = vi.fn().mockResolvedValue({ error: null });
-    serverClient.create.mockResolvedValue({
-      auth: { signInWithPassword },
+    const generateLink = vi.fn().mockResolvedValue({
+      data: { properties: { hashed_token: "hashed-token" } },
+      error: null,
     });
+    adminClient.create.mockReturnValue({ auth: { admin: { generateLink } } });
+    const verifyOtp = vi.fn().mockResolvedValue({ error: null });
+    serverClient.create.mockResolvedValue({ auth: { verifyOtp } });
     const { GET } = await import("@/app/test-login/route");
 
     await GET(new Request("https://portal.example/test-login?as=admin"));
 
-    expect(signInWithPassword).toHaveBeenCalledWith({
+    expect(generateLink).toHaveBeenCalledWith({
+      type: "magiclink",
       email: "admin.demo@nivaa.invalid",
-      password: "synthetic-password",
+    });
+    expect(verifyOtp).toHaveBeenCalledWith({
+      type: "magiclink",
+      token_hash: "hashed-token",
     });
     expect(navigation.redirect).toHaveBeenCalledWith("/admin/courses");
+  });
+
+  it("returns not found when the link cannot be made", async () => {
+    vi.stubEnv("DEMO_MODE", "true");
+    const generateLink = vi
+      .fn()
+      .mockResolvedValue({ data: null, error: new Error("nope") });
+    adminClient.create.mockReturnValue({ auth: { admin: { generateLink } } });
+    const { GET } = await import("@/app/test-login/route");
+
+    await expect(
+      GET(new Request("https://portal.example/test-login?as=admin")),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(serverClient.create).not.toHaveBeenCalled();
   });
 });
