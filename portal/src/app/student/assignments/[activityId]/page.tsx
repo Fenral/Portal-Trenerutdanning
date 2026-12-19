@@ -65,6 +65,10 @@ function assignmentStatusDisplay(
   return { title: "Vurdert", tone: "info" };
 }
 
+function isPast(timestamp: string): boolean {
+  return new Date(timestamp).getTime() < Date.now();
+}
+
 function noticeCopy(notice: string | undefined): ReactNode | null {
   if (notice === "file-required") return "Velg et dokument før du sender inn.";
   if (notice === "file-type")
@@ -110,8 +114,7 @@ export default async function StudentAssignmentPage({
     assignment.status === "draft" ||
     assignment.status === "revision_required";
   // Uten denne sjekken lastes hele fila opp før databasen avviser den.
-  const deadlinePassed =
-    new Date(assignment.effectiveDeadline).getTime() < Date.now();
+  const deadlinePassed = isPast(assignment.effectiveDeadline);
   const notice = noticeCopy(query.notice);
   const latestReview = assignment.reviews[0];
   const status = assignmentStatusDisplay(assignment.status, latestReview);
