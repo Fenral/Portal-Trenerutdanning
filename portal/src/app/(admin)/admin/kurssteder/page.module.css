@@ -55,6 +55,39 @@
   gap: var(--nivaa-space-default);
 }
 
+.toolGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nivaa-space-compact);
+}
+
+.levelNote {
+  margin-left: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 400;
+}
+
+/* Trenerflyt: korte streker som vandrer fra klubb mot kurssted. */
+:global(.leaflet-interactive).flowParticles {
+  animation: flow-particles 1.4s linear infinite;
+  stroke-dasharray: 0.1 16;
+  stroke-linecap: round;
+}
+
+@keyframes flow-particles {
+  to {
+    stroke-dashoffset: -16.1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(.leaflet-interactive).flowParticles {
+    animation: none;
+  }
+}
+
 .segmented {
   display: inline-flex;
   overflow: hidden;
@@ -196,6 +229,11 @@
 .legend [data-dot="course"] {
   margin-left: 0;
   background: var(--nivaa-primary);
+}
+
+.legend [data-dot="club"] {
+  margin-left: 0;
+  background: var(--nivaa-accent-active);
 }
 
 .legend [data-dot="ok"] {
