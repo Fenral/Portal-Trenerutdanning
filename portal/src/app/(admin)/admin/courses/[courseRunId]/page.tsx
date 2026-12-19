@@ -15,6 +15,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   reopenEnrollmentAction,
   setUniversityCompletionAction,
+  withdrawEnrollmentAction,
   copyLearningPathAction,
 } from "./actions";
 import { Status, type StatusTone } from "@/components/ui/Status";
@@ -24,7 +25,6 @@ import { ConsumeNotice } from "@/components/ui/ConsumeNotice";
 import { countLabel } from "@/lib/plural";
 
 import styles from "./page.module.css";
-import { WithdrawParticipant } from "./WithdrawParticipant";
 import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
@@ -216,7 +216,6 @@ export default async function AdminCourseDetailPage({
     (participant) => participant.name,
   );
   const notice = query.notice ? notices[query.notice] : undefined;
-  const universityRequired = template.data.level >= 2;
 
   // Oppsettlista etter at kurset er opprettet: hvert punkt leses av data som
   // allerede finnes, og kortet forsvinner når alt er gjort.
@@ -343,139 +342,153 @@ export default async function AdminCourseDetailPage({
         </section>
       )}
 
-      {participants.length === 0 ? (
-        <p className={styles.empty}>
-          Ingen deltakere er lagt inn ennå.{" "}
-          <Link href="/admin/import">Importer deltakere</Link>
-        </p>
-      ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <caption className="nivaa-sr-only">Deltakere i kullet</caption>
-            <thead>
-              <tr>
-                <th scope="col">Deltaker</th>
-                <th className={styles.numeric} scope="col">
-                  Progresjon
-                </th>
-                <th className={styles.numeric} scope="col">
-                  Oppmøte
-                </th>
-                <th scope="col">Status</th>
-                {universityRequired ? <th scope="col">Universitet</th> : null}
-                <th scope="col">
-                  <span className="nivaa-sr-only">Handlinger</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {participants.map((participant) => {
-                const signal =
-                  statusSignals[participant.status] ?? statusSignals.active;
-                const withdrawn = participant.status === "withdrawn";
-                return (
-                  <tr key={participant.id}>
-                    <th scope="row">
-                      {participant.name}
-                      <small>
-                        {participant.club}
-                        {participant.email ? ` · ${participant.email}` : ""}
-                      </small>
-                    </th>
-                    <td className={styles.numeric}>{participant.progress} %</td>
-                    <td className={styles.numeric}>
-                      {participant.attendance} %
-                    </td>
-                    <td>
-                      <Status tone={statusTone(signal.tone)}>
-                        {signal.label}
-                      </Status>
-                      {withdrawn && participant.statusReason ? (
-                        <small>Begrunnelse: {participant.statusReason}</small>
-                      ) : null}
-                    </td>
-                    {universityRequired ? (
-                      <td>
-                        {withdrawn ? null : (
-                          <form
-                            action={setUniversityCompletionAction}
-                            className={styles.universityForm}
-                          >
-                            <input
-                              name="courseRunId"
-                              type="hidden"
-                              value={courseRunId}
-                            />
-                            <input
-                              name="enrollmentId"
-                              type="hidden"
-                              value={participant.id}
-                            />
-                            <label>
-                              <input
-                                defaultChecked={participant.universityCompleted}
-                                name="completed"
-                                type="checkbox"
-                              />
-                              <span>
-                                <span className="nivaa-sr-only">
-                                  Universitet{" "}
-                                </span>
-                                Fullført
-                                <span className="nivaa-sr-only">
-                                  {" "}
-                                  for {participant.name}
-                                </span>
-                              </span>
-                            </label>
-                            <Button className={styles.rowAction} type="submit">
-                              Lagre
-                              <span className="nivaa-sr-only">
-                                {" "}
-                                universitetsstatus for {participant.name}
-                              </span>
-                            </Button>
-                          </form>
-                        )}
-                      </td>
-                    ) : null}
-                    <td className={styles.rowActions}>
-                      {participant.status === "active" ? (
-                        <WithdrawParticipant
-                          courseRunId={courseRunId}
-                          enrollmentId={participant.id}
-                          name={participant.name}
-                        />
-                      ) : null}
-                      {withdrawn ? (
-                        <form action={reopenEnrollmentAction}>
-                          <input
-                            name="courseRunId"
-                            type="hidden"
-                            value={courseRunId}
-                          />
-                          <input
-                            name="enrollmentId"
-                            type="hidden"
-                            value={participant.id}
-                          />
-                          <Button className={styles.rowAction} type="submit">
-                            Gjenåpne
-                            <span className="nivaa-sr-only">
-                              {" "}
-                              {participant.name}
-                            </span>
-                          </Button>
-                        </form>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      <section aria-label="Deltakere i kullet" className={styles.participants}>
+        <div aria-hidden="true" className={styles.listHead}>
+          <span>Deltaker</span>
+          <span>Progresjon</span>
+          <span>Oppmøte</span>
+          <span>Status</span>
+          <span>Universitet</span>
+          <span />
         </div>
-      )}
+        {participants.map((participant) => {
+          const signal =
+            statusSignals[participant.status] ?? statusSignals.active;
+          return (
+            <article
+              className={styles.participant}
+              data-status={participant.status}
+              key={participant.id}
+            >
+              <div className={styles.identity}>
+                <strong>{participant.name}</strong>
+                <small>
+                  {participant.club} · {participant.email}
+                </small>
+              </div>
+              <dl>
+                <div>
+                  <dt>Progresjon</dt>
+                  <dd>{participant.progress} %</dd>
+                </div>
+                <div>
+                  <dt>Oppmøte</dt>
+                  <dd>{participant.attendance} %</dd>
+                </div>
+                <div>
+                  <dt>Status</dt>
+                  <dd>
+                    <Status tone={statusTone(signal.tone)}>
+                      {signal.label}
+                    </Status>
+                  </dd>
+                </div>
+              </dl>
+
+              <div className={styles.university}>
+                {participant.status !== "withdrawn" &&
+                template.data.level >= 2 ? (
+                  <form action={setUniversityCompletionAction}>
+                    <input
+                      name="courseRunId"
+                      type="hidden"
+                      value={courseRunId}
+                    />
+                    <input
+                      name="enrollmentId"
+                      type="hidden"
+                      value={participant.id}
+                    />
+                    <label>
+                      <input
+                        defaultChecked={participant.universityCompleted}
+                        name="completed"
+                        type="checkbox"
+                      />
+                      <span className="nivaa-sr-only">
+                        Universitet fullført for {participant.name}
+                      </span>
+                    </label>
+                    <small>
+                      {participant.universityCompleted
+                        ? "Universitet fullført"
+                        : "Ikke kontrollert"}
+                    </small>
+                    <button className={styles.inlineButton} type="submit">
+                      Lagre
+                      <span className="nivaa-sr-only">
+                        {" "}
+                        universitetsstatus for {participant.name}
+                      </span>
+                    </button>
+                  </form>
+                ) : participant.status !== "withdrawn" ? (
+                  <span className={styles.notRequired}>Ikke påkrevd</span>
+                ) : null}
+              </div>
+
+              <div className={styles.lifecycle}>
+                {participant.status === "active" ? (
+                  <details className={styles.withdraw}>
+                    <summary className={styles.inlineButton}>
+                      Trekk…
+                      <span className="nivaa-sr-only"> {participant.name}</span>
+                    </summary>
+                    <form action={withdrawEnrollmentAction}>
+                      <input
+                        name="courseRunId"
+                        type="hidden"
+                        value={courseRunId}
+                      />
+                      <input
+                        name="enrollmentId"
+                        type="hidden"
+                        value={participant.id}
+                      />
+                      <label htmlFor={`withdraw-reason-${participant.id}`}>
+                        Begrunnelse for å trekke {participant.name}
+                      </label>
+                      <input
+                        className={styles.reasonInput}
+                        id={`withdraw-reason-${participant.id}`}
+                        name="reason"
+                        required
+                        type="text"
+                      />
+                      <button
+                        className="nivaa-button nivaa-button--secondary"
+                        type="submit"
+                      >
+                        Trekk deltaker
+                      </button>
+                    </form>
+                  </details>
+                ) : null}
+                {participant.status === "withdrawn" ? (
+                  <form action={reopenEnrollmentAction}>
+                    <input
+                      name="courseRunId"
+                      type="hidden"
+                      value={courseRunId}
+                    />
+                    <input
+                      name="enrollmentId"
+                      type="hidden"
+                      value={participant.id}
+                    />
+                    {participant.statusReason ? (
+                      <small>Begrunnelse: {participant.statusReason}</small>
+                    ) : null}
+                    <button className={styles.inlineButton} type="submit">
+                      Gjenåpne
+                    </button>
+                  </form>
+                ) : null}
+              </div>
+            </article>
+          );
+        })}
+      </section>
     </main>
   );
 }
