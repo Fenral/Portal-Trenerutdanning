@@ -15,9 +15,11 @@ type ProfileRow = Readonly<{
   normalized_email: string | null;
   club_name: string | null;
   birth_year: number | null;
+  gender: string | null;
 }>;
 
-const PROFILE_COLUMNS = "id,display_name,normalized_email,club_name,birth_year";
+const PROFILE_COLUMNS =
+  "id,display_name,normalized_email,club_name,birth_year,gender";
 
 function personFrom(
   profile: ProfileRow,
@@ -28,6 +30,7 @@ function personFrom(
     displayName: profile.display_name ?? "",
     clubName: profile.club_name ?? "",
     birthYear: profile.birth_year ?? null,
+    gender: profile.gender ?? null,
     enrolled: options.enrolled,
     onCourse: options.onCourse,
   };

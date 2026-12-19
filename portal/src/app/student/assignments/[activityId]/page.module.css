@@ -299,3 +299,15 @@
   text-decoration: underline;
   text-underline-offset: 0.25rem;
 }
+
+.progress {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+}
+
+.progress progress {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--nivaa-primary, currentColor);
+}

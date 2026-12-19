@@ -1,0 +1,510 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+
+import { randomBytes } from "node:crypto";
+
+import { buildInvitationToken } from "@/features/access/invitations/token";
+
+/**
+ * Brukeradministrasjon for utdanningsansvarlig. Alt her kjører med
+ * tjenestenøkkelen og MÅ derfor bare kalles etter at innlogget bruker er
+ * bekreftet som administrator (se `requireAdministratorActor`).
+ *
+ * Ingen passord deles ut. Personen får en personlig lenke som virker én gang
+ * og lager passordet sitt selv. Portalen lagrer bare en hash av lenkens kode.
+ */
+
+export type AccountRole = "student" | "course_teacher" | "administrator";
+
+export type IssuedCredential = Readonly<{
+  profileId: string;
+  displayName: string;
+  email: string;
+  /** Koden i den personlige lenken. Vises én gang, lagres bare som hash. */
+  loginToken: string;
+  expiresAt: string;
+  /** true = ny innlogging, false = ny lenke til eksisterende innlogging. */
+  created: boolean;
+  /** Satt når lenka er forsøkt sendt på e-post. */
+  emailed?: boolean;
+}>;
+
+export type AccountErrorCode =
+  | "INVALID_INPUT"
+  | "COURSE_REQUIRED"
+  | "COURSE_NOT_FOUND"
+  | "PROFILE_NOT_FOUND"
+  | "EMAIL_HAS_UNLINKED_LOGIN"
+  | "SELF_DEACTIVATION"
+  | "ENROLLMENT_WITHDRAWN"
+  | "FAILED";
+
+export class AccountError extends Error {
+  constructor(readonly code: AccountErrorCode) {
+    super(code);
+    this.name = "AccountError";
+  }
+}
+
+export const personInputSchema = z.object({
+  displayName: z.string().trim().min(2).max(120),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3)
+    .max(254)
+    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/),
+  clubName: z.string().trim().max(120).optional(),
+  phone: z.string().trim().max(40).optional(),
+  role: z.enum(["student", "course_teacher", "administrator"]),
+  // z.guid, ikke z.uuid: faste ID-er i databasen har ikke gyldige versjonsbiter.
+  courseRunId: z.guid().optional(),
+});
+
+export type PersonInput = z.infer<typeof personInputSchema>;
+
+type Actor = Readonly<{ profileId: string; userId: string }>;
+
+function fail(code: AccountErrorCode): never {
+  throw new AccountError(code);
+}
+
+async function audit(
+  adminClient: SupabaseClient,
+  actor: Actor,
+  action: string,
+  entityType: string,
+  entityId: string,
+  afterData: Record<string, unknown>,
+): Promise<void> {
+  // Revisjonssporet skal aldri inneholde passord, bare hva som ble gjort.
+  const { error } = await adminClient.from("audit_events").insert({
+    actor_profile_id: actor.profileId,
+    action,
+    entity_type: entityType,
+    entity_id: entityId,
+    after_data: afterData,
+  });
+  if (error) fail("FAILED");
+}
+
+async function findOrCreateProfile(
+  adminClient: SupabaseClient,
+  input: PersonInput,
+): Promise<{ id: string; displayName: string; created: boolean }> {
+  const existing = await adminClient
+    .from("profiles")
+    .select("id,display_name")
+    .eq("normalized_email", input.email)
+    .maybeSingle();
+  if (existing.error) fail("FAILED");
+  if (existing.data) {
+    return {
+      id: existing.data.id,
+      displayName: existing.data.display_name,
+      created: false,
+    };
+  }
+
+  const inserted = await adminClient
+    .from("profiles")
+    .insert({
+      display_name: input.displayName,
+      normalized_email: input.email,
+      club_name: input.clubName || null,
+      phone: input.phone || null,
+    })
+    .select("id,display_name")
+    .single();
+  if (inserted.error || !inserted.data) fail("FAILED");
+
+  return {
+    id: inserted.data.id,
+    displayName: inserted.data.display_name,
+    created: true,
+  };
+}
+
+async function assertCourseRunExists(
+  adminClient: SupabaseClient,
+  courseRunId: string,
+): Promise<void> {
+  const run = await adminClient
+    .from("course_runs")
+    .select("id")
+    .eq("id", courseRunId)
+    .maybeSingle();
+  if (run.error) fail("FAILED");
+  if (!run.data) fail("COURSE_NOT_FOUND");
+}
+
+async function grantRole(
+  adminClient: SupabaseClient,
+  actor: Actor,
+  profileId: string,
+  role: "course_teacher" | "administrator",
+  courseRunId: string | null,
+): Promise<void> {
+  let query = adminClient
+    .from("role_assignments")
+    .select("id")
+    .eq("profile_id", profileId)
+    .eq("role", role)
+    .is("revoked_at", null)
+    .limit(1);
+  query = courseRunId
+    ? query.eq("course_run_id", courseRunId)
+    : query.is("course_run_id", null).is("course_template_id", null);
+
+  const existing = await query;
+  if (existing.error) fail("FAILED");
+  if ((existing.data ?? []).length > 0) return;
+
+  const inserted = await adminClient
+    .from("role_assignments")
+    .insert({
+      profile_id: profileId,
+      role,
+      course_run_id: courseRunId,
+      granted_by: actor.profileId,
+    })
+    .select("id")
+    .single();
+  if (inserted.error || !inserted.data) fail("FAILED");
+
+  await audit(
+    adminClient,
+    actor,
+    "role.granted",
+    "role_assignment",
+    inserted.data.id,
+    { profileId, role, courseRunId },
+  );
+}
+
+async function enroll(
+  adminClient: SupabaseClient,
+  actor: Actor,
+  profileId: string,
+  courseRunId: string,
+): Promise<void> {
+  const existing = await adminClient
+    .from("enrollments")
+    .select("id,status")
+    .eq("profile_id", profileId)
+    .eq("course_run_id", courseRunId)
+    .maybeSingle();
+  if (existing.error) fail("FAILED");
+  // En trukket deltaker gjenåpnes på kurssiden (med begrunnelse og logg),
+  // ikke stille herfra.
+  if (existing.data?.status === "withdrawn") fail("ENROLLMENT_WITHDRAWN");
+  if (existing.data) return;
+
+  const inserted = await adminClient
+    .from("enrollments")
+    .insert({
+      profile_id: profileId,
+      course_run_id: courseRunId,
+      status: "active",
+    })
+    .select("id")
+    .single();
+  if (inserted.error || !inserted.data) fail("FAILED");
+
+  await audit(
+    adminClient,
+    actor,
+    "enrollment.created",
+    "enrollment",
+    inserted.data.id,
+    { profileId, courseRunId },
+  );
+}
+
+/**
+ * Oppretter personen (eller finner den på e-post) og legger til rollen.
+ * Finnes e-posten fra før, beholdes navn og kontaktinfo som de er.
+ */
+export async function addPerson(
+  adminClient: SupabaseClient,
+  actor: Actor,
+  rawInput: unknown,
+): Promise<{
+  profileId: string;
+  displayName: string;
+  email: string;
+  createdProfile: boolean;
+}> {
+  const parsed = personInputSchema.safeParse(rawInput);
+  if (!parsed.success) fail("INVALID_INPUT");
+  const input = parsed.data;
+
+  // En kurslærer kan legges inn før kurset finnes, og velges som kursleder
+  // når kurset opprettes. En deltaker hører alltid til et kurs.
+  if (input.role === "student" && !input.courseRunId) {
+    fail("COURSE_REQUIRED");
+  }
+  if (input.courseRunId) {
+    await assertCourseRunExists(adminClient, input.courseRunId);
+  }
+
+  const profile = await findOrCreateProfile(adminClient, input);
+  if (profile.created) {
+    await audit(adminClient, actor, "person.created", "profile", profile.id, {
+      role: input.role,
+    });
+  }
+
+  if (input.role === "administrator") {
+    await grantRole(adminClient, actor, profile.id, "administrator", null);
+  } else if (input.role === "course_teacher") {
+    if (input.courseRunId)
+      await grantRole(
+        adminClient,
+        actor,
+        profile.id,
+        "course_teacher",
+        input.courseRunId,
+      );
+  } else {
+    await enroll(adminClient, actor, profile.id, input.courseRunId!);
+  }
+
+  return {
+    profileId: profile.id,
+    displayName: profile.displayName,
+    email: input.email,
+    createdProfile: profile.created,
+  };
+}
+
+export const LOGIN_LINK_DAYS = 14;
+
+/** Et passord ingen kjenner: kontoen kan bare åpnes med den personlige lenken. */
+function unknownPassword(): string {
+  return randomBytes(36).toString("base64url");
+}
+
+async function createLoginLink(
+  adminClient: SupabaseClient,
+  actor: Actor,
+  profileId: string,
+  userId: string,
+): Promise<{ loginToken: string; expiresAt: string }> {
+  // Eldre, ubrukte lenker til samme person skal ikke lenger virke.
+  const cleared = await adminClient
+    .from("login_links")
+    .delete()
+    .eq("profile_id", profileId)
+    .is("used_at", null);
+  if (cleared.error) fail("FAILED");
+
+  const token = buildInvitationToken();
+  const expiresAt = new Date(
+    Date.now() + LOGIN_LINK_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  const inserted = await adminClient.from("login_links").insert({
+    profile_id: profileId,
+    user_id: userId,
+    token_hash: token.tokenHash,
+    created_by: actor.profileId,
+    expires_at: expiresAt,
+  });
+  if (inserted.error) fail("FAILED");
+
+  return { loginToken: token.rawToken, expiresAt };
+}
+
+/**
+ * Lager innlogging for en person og en personlig lenke der de velger passord.
+ * Har personen innlogging fra før, slutter det gamle passordet å virke.
+ */
+export async function issueLogin(
+  adminClient: SupabaseClient,
+  actor: Actor,
+  profileId: string,
+): Promise<IssuedCredential> {
+  const profile = await adminClient
+    .from("profiles")
+    .select("id,display_name,normalized_email")
+    .eq("id", profileId)
+    .maybeSingle();
+  if (profile.error) fail("FAILED");
+  if (
+    !profile.data ||
+    profile.data.normalized_email.endsWith("@anonymisert.invalid")
+  ) {
+    fail("PROFILE_NOT_FOUND");
+  }
+
+  const account = await adminClient
+    .from("user_accounts")
+    .select("user_id,normalized_email")
+    .eq("profile_id", profileId)
+    // Etter en sammenslåing kan en person ha flere innlogginger: velg den
+    // aktive, og del ut den e-posten som faktisk hører til innloggingen.
+    .order("is_active", { ascending: false })
+    .order("linked_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (account.error) fail("FAILED");
+
+  const email = profile.data.normalized_email;
+
+  if (account.data) {
+    const updated = await adminClient.auth.admin.updateUserById(
+      account.data.user_id,
+      {
+        password: unknownPassword(),
+        app_metadata: { must_change_password: true },
+      },
+    );
+    if (updated.error) fail("FAILED");
+    const link = await createLoginLink(
+      adminClient,
+      actor,
+      profileId,
+      account.data.user_id,
+    );
+
+    await audit(
+      adminClient,
+      actor,
+      "account.password_reset",
+      "profile",
+      profileId,
+      {},
+    );
+    return {
+      profileId,
+      displayName: profile.data.display_name,
+      email: account.data.normalized_email,
+      ...link,
+      created: false,
+    };
+  }
+
+  const created = await adminClient.auth.admin.createUser({
+    email,
+    password: unknownPassword(),
+    email_confirm: true,
+    app_metadata: { must_change_password: true },
+    user_metadata: { full_name: profile.data.display_name },
+  });
+  if (created.error || !created.data.user) {
+    if (created.error?.code === "email_exists")
+      fail("EMAIL_HAS_UNLINKED_LOGIN");
+    fail("FAILED");
+  }
+
+  const linked = await adminClient.from("user_accounts").insert({
+    user_id: created.data.user.id,
+    profile_id: profileId,
+    normalized_email: email,
+    is_active: true,
+  });
+  if (linked.error) {
+    // Ikke la en innlogging uten person bli liggende igjen.
+    await adminClient.auth.admin.deleteUser(created.data.user.id);
+    fail("FAILED");
+  }
+
+  const link = await createLoginLink(
+    adminClient,
+    actor,
+    profileId,
+    created.data.user.id,
+  );
+
+  await audit(adminClient, actor, "account.created", "profile", profileId, {});
+  return {
+    profileId,
+    displayName: profile.data.display_name,
+    email,
+    ...link,
+    created: true,
+  };
+}
+
+/** Sperrer eller gjenåpner innloggingen. Data og historikk beholdes. */
+export async function setLoginActive(
+  adminClient: SupabaseClient,
+  actor: Actor,
+  profileId: string,
+  active: boolean,
+): Promise<void> {
+  if (!active && profileId === actor.profileId) fail("SELF_DEACTIVATION");
+
+  const accounts = await adminClient
+    .from("user_accounts")
+    .select("user_id")
+    .eq("profile_id", profileId);
+  if (accounts.error) fail("FAILED");
+  if ((accounts.data ?? []).length === 0) fail("PROFILE_NOT_FOUND");
+
+  // Alle innloggingene til personen, ikke bare én.
+  for (const account of accounts.data ?? []) {
+    const banned = await adminClient.auth.admin.updateUserById(
+      account.user_id,
+      { ban_duration: active ? "none" : "876000h" },
+    );
+    if (banned.error) fail("FAILED");
+  }
+
+  const updated = await adminClient
+    .from("user_accounts")
+    .update({ is_active: active })
+    .eq("profile_id", profileId);
+  if (updated.error) fail("FAILED");
+
+  await audit(
+    adminClient,
+    actor,
+    active ? "account.reactivated" : "account.deactivated",
+    "profile",
+    profileId,
+    {},
+  );
+}
+
+/** Profilene på et kurs (deltakere og kurslærere) som ikke har innlogging. */
+export async function profilesWithoutLogin(
+  adminClient: SupabaseClient,
+  courseRunId: string,
+): Promise<string[]> {
+  const [enrollments, roles] = await Promise.all([
+    adminClient
+      .from("enrollments")
+      .select("profile_id")
+      .eq("course_run_id", courseRunId)
+      .neq("status", "withdrawn"),
+    adminClient
+      .from("role_assignments")
+      .select("profile_id")
+      .eq("course_run_id", courseRunId)
+      .is("revoked_at", null),
+  ]);
+  if (enrollments.error || roles.error) fail("FAILED");
+
+  const profileIds = [
+    ...new Set(
+      [...(enrollments.data ?? []), ...(roles.data ?? [])].map(
+        (row) => row.profile_id as string,
+      ),
+    ),
+  ];
+  if (profileIds.length === 0) return [];
+
+  const withLogin = new Set<string>();
+  for (let start = 0; start < profileIds.length; start += 100) {
+    const accounts = await adminClient
+      .from("user_accounts")
+      .select("profile_id")
+      .in("profile_id", profileIds.slice(start, start + 100));
+    if (accounts.error) fail("FAILED");
+    for (const row of accounts.data ?? []) withLogin.add(row.profile_id);
+  }
+
+  return profileIds.filter((id) => !withLogin.has(id));
+}

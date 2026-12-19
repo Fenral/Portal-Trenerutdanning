@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AdminShell } from "@/components/shell/AdminShell";
+import { requireSignedInUser } from "@/features/access/session";
 import { isAdministrator } from "@/features/access/require-administrator";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/environment";
@@ -24,12 +25,10 @@ export default async function AdminLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   const serverClient = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await serverClient.auth.getUser();
+  const user = await requireSignedInUser(serverClient);
   const adminClient = createSupabaseAdminClient();
 
-  if (!user || !(await isAdministrator(user.id, adminClient))) {
+  if (!(await isAdministrator(user.id, adminClient))) {
     notFound();
   }
 

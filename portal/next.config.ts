@@ -61,12 +61,12 @@ const contentSecurityPolicy = [
   `img-src 'self' data: blob:${storageSource}`,
   `media-src 'self' blob:${storageSource}`,
   "font-src 'self' data:",
-  // Kun 'self': all Supabase-trafikk går server-side, så nettleseren har
-  // ingenting å koble til utenfor egen origin. Et supabase-wildcard her ville
-  // vært en gratis eksfiltreringskanal for et injisert inline-script
-  // (script-src har 'unsafe-inline') — mot et hvilket som helst
-  // angriperkontrollert supabase-prosjekt.
-  `connect-src 'self'${
+  // 'self' pluss den ene Supabase-origin-en: innleveringer lastes opp rett
+  // fra nettleseren til lagringen (filer opptil 1 GB kan ikke gå via
+  // serveren). Aldri et supabase-wildcard: det ville vært en gratis
+  // eksfiltreringskanal for et injisert inline-script (script-src har
+  // 'unsafe-inline') mot et hvilket som helst angriperkontrollert prosjekt.
+  `connect-src 'self'${storageSource}${
     isDevelopment ? " ws://localhost:* ws://127.0.0.1:*" : ""
   }`,
   "frame-src https://www.youtube-nocookie.com https://ondemand.trackmangolf.com",
@@ -84,6 +84,10 @@ const roleSurfaceHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Utviklingsindikatoren («Rendering…») har role="status" og kolliderer med
+  // portalens egne statusmeldinger, både for skjermlesere under utvikling og
+  // for nettlesertestene. Gjelder kun `next dev`.
+  devIndicators: false,
   // E2e kjører mot http://127.0.0.1:3100; uten denne blokkerer dev-serverens
   // cross-origin-vern klient-chunks (403) når serveren er startet med et
   // annet hostname, og hydrering uteblir. Gjelder kun `next dev`.

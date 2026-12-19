@@ -101,6 +101,7 @@ export async function previewCheckinImportAction(
             email: row.person!.email,
             clubName: row.person!.clubName,
             birthYear: row.person!.birthYear,
+            gender: row.person!.gender ?? null,
           })),
       ),
       rows: plan.rows.map((row) => ({

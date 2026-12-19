@@ -116,15 +116,18 @@ describe("CSP: signert Supabase-media etter /resources-redirect", () => {
   });
 
   /**
-   * connect-src var `'self' https://*.supabase.co https://*.supabase.in` —
-   * en wildcard-kanal ingen klientkode bruker (all Supabase-trafikk går
-   * server-side). Sammen med `'unsafe-inline'` på script-src var det gratis
-   * eksfiltrering til et hvilket som helst angriperkontrollert prosjekt.
+   * connect-src var en gang `'self' https://*.supabase.co https://*.supabase.in`:
+   * sammen med `'unsafe-inline'` på script-src var det gratis eksfiltrering
+   * til et hvilket som helst angriperkontrollert prosjekt. Nå slippes bare
+   * den ene origin-en portalen selv bruker gjennom, fordi innleveringer
+   * lastes opp rett fra nettleseren til lagringen.
    */
-  it("connect-src er kun 'self' — ingen wildcard, heller ikke Supabase-origin-en", async () => {
+  it("connect-src er 'self' og kun den eksakte Supabase-origin-en", async () => {
     const csp = await cspWithEnv("https://demo.supabase.co");
 
-    expect(directive(csp, "connect-src")).toBe("connect-src 'self'");
+    expect(directive(csp, "connect-src")).toBe(
+      "connect-src 'self' https://demo.supabase.co",
+    );
   });
 
   it("ingen host-wildcard noe sted i CSP-en", async () => {

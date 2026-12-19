@@ -172,3 +172,43 @@
     grid-column: auto;
   }
 }
+
+.pathCard {
+  margin-top: var(--nivaa-space-default);
+  padding: var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-warning);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-warning-soft);
+}
+
+.pathCard h2 {
+  margin-bottom: var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.pathCard p {
+  margin: 0;
+}
+
+.pathForm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-compact);
+}
+
+.pathForm label {
+  font-weight: 600;
+}
+
+.pathForm select {
+  min-width: 0;
+  min-height: 2.75rem;
+  flex: 1 1 14rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+}

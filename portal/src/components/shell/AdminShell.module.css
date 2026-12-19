@@ -333,3 +333,49 @@
     display: none;
   }
 }
+
+.signOut {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.signOut button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+  gap: var(--nivaa-space-tight);
+  cursor: pointer;
+}
+
+.signOut button:hover {
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+}
+
+.signOut svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+@media (max-width: 40rem) {
+  .signOut span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

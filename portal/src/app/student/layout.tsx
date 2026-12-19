@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { StudentShell } from "@/components/shell/StudentShell";
+import { requireSignedInUser } from "@/features/access/session";
 import { loadStudentIdentity } from "@/features/content/student-data";
 import { countUnreadMessages } from "@/features/messaging/data";
 import { isDemoMode } from "@/lib/supabase/environment";
@@ -15,11 +15,7 @@ export default async function StudentLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   const client = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
-
-  if (!user) notFound();
+  await requireSignedInUser(client);
 
   const identity = await loadStudentIdentity(client);
   const unreadMessages = await countUnreadMessages(client, identity.profileId);

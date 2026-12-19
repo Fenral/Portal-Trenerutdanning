@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import styles from "./StudentShell.module.css";
+import { signOutAction } from "@/features/access/sign-out";
 import { BRAND_WORDMARK } from "@/lib/brand";
 
 type IconName =
@@ -241,6 +242,14 @@ export function TeacherShell({
             <Icon name="submissions" />
             <span>{courseTitle}</span>
           </div>
+          <form action={signOutAction} className={styles.signOut}>
+            <button type="submit">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M14 4.5H6.5v15H14M10.5 12h9M16.5 8.5 20 12l-3.5 3.5" />
+              </svg>
+              <span>Logg ut</span>
+            </button>
+          </form>
         </header>
         <div className={styles.content}>{children}</div>
       </div>

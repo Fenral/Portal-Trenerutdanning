@@ -1,0 +1,84 @@
+.shell {
+  min-height: 100vh;
+  padding: clamp(1rem, 4vw, 3rem);
+  background: var(--nivaa-canvas);
+}
+
+.card {
+  width: min(100%, 44rem);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-card);
+}
+
+.card h1 {
+  margin-bottom: var(--nivaa-space-default);
+}
+
+.card h2 {
+  margin: var(--nivaa-space-comfortable) 0 var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.card ul {
+  padding-left: 1.25rem;
+}
+
+.card li {
+  margin-bottom: var(--nivaa-space-micro);
+}
+
+.card small {
+  color: var(--nivaa-text-muted);
+}
+
+.accept {
+  display: grid;
+  margin-top: var(--nivaa-space-comfortable);
+  padding-top: var(--nivaa-space-default);
+  border-top: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-default);
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  font-weight: 600;
+  gap: var(--nivaa-space-tight);
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+  margin-top: 0.15rem;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-default);
+}
+
+.signOut button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nivaa-text-muted);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.error {
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-error);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+  font-weight: 600;
+}

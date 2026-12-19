@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { copyLearningPath } from "@/features/courses/copy-learning-path";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function textValue(formData: FormData, name: string): string {
@@ -86,4 +87,20 @@ export async function setUniversityCompletionAction(
   revalidatePath("/student");
   revalidatePath("/student/certificates");
   redirect(`${detailPath}?notice=university-saved`);
+}
+
+export async function copyLearningPathAction(
+  formData: FormData,
+): Promise<never> {
+  const courseRunId = textValue(formData, "courseRunId");
+  const sourceCourseRunId = textValue(formData, "sourceCourseRunId");
+  const detailPath = `/admin/courses/${courseRunId}`;
+
+  // Databasefunksjonen avviser alle andre enn utdanningsansvarlig.
+  const client = await createSupabaseServerClient();
+  const result = await copyLearningPath(client, sourceCourseRunId, courseRunId);
+
+  revalidatePath(detailPath);
+  revalidatePath("/student");
+  redirect(`${detailPath}?notice=${result.ok ? "path-copied" : "path-error"}`);
 }

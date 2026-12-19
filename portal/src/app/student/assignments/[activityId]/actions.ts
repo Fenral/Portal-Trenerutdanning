@@ -1,76 +1,179 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
 import { submitAssignmentVersion } from "@/features/assessment/assignments/submit";
-import { storeCleanAssignmentUpload } from "@/features/assessment/assignments/upload";
+import {
+  ASSIGNMENT_BUCKET,
+  UploadRejectedError,
+  beginAssignmentUpload,
+  finishAssignmentUpload,
+} from "@/features/assessment/assignments/upload";
+import { SIGNATURE_BYTES } from "@/lib/files/scan-upload";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getSupabasePublicEnvironment } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const databaseIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-function textValue(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value.trim() : "";
-}
+export type UploadNotice =
+  "file-required" | "file-type" | "file-size" | "deadline" | "error";
 
-export async function submitAssignmentAction(
-  formData: FormData,
-): Promise<never> {
-  const activityId = textValue(formData, "activityId");
-  const enrollmentId = textValue(formData, "enrollmentId");
+export type BeginUploadResult =
+  | Readonly<{ ok: false; notice: UploadNotice }>
+  | Readonly<{
+      ok: true;
+      assetId: string;
+      /** null i testmodus: nettleseren hopper over selve opplastingen. */
+      target: Readonly<{
+        endpoint: string;
+        bucket: string;
+        path: string;
+        apiKey: string;
+        accessToken: string;
+      }> | null;
+    }>;
 
-  if (!databaseIdPattern.test(activityId)) redirect("/student");
+export type FinishUploadResult = Readonly<
+  { ok: true } | { ok: false; notice: UploadNotice }
+>;
 
-  const assignmentPath = `/student/assignments/${activityId}`;
-  const file = formData.get("document");
-
-  if (!(file instanceof File) || file.size === 0) {
-    redirect(`${assignmentPath}?notice=file-required`);
-  }
-
+async function currentActor() {
   const client = await createSupabaseServerClient();
   const {
     data: { user },
   } = await client.auth.getUser();
+  if (!user) return null;
 
-  if (!user) redirect("/student");
-
-  const profileResult = await client
+  const profile = await client
     .from("profiles")
     .select("id")
     .limit(1)
     .maybeSingle();
+  if (profile.error || !profile.data) return null;
 
-  if (profileResult.error || !profileResult.data) {
-    redirect(`${assignmentPath}?notice=error`);
+  const {
+    data: { session },
+  } = await client.auth.getSession();
+
+  return {
+    client,
+    profileId: profile.data.id as string,
+    accessToken: session?.access_token ?? null,
+  };
+}
+
+function noticeFor(error: unknown): UploadNotice {
+  if (error instanceof UploadRejectedError) {
+    if (error.code === "file_type_mismatch") return "file-type";
+    if (error.code === "file_too_large") return "file-size";
+    if (error.code === "file_empty") return "file-required";
+    return "error";
   }
+  const message = error instanceof Error ? error.message : "";
+  return message.includes("assignment_deadline_passed") ? "deadline" : "error";
+}
+
+export async function beginAssignmentUploadAction(input: {
+  filename: string;
+  mimeType: string;
+  byteSize: number;
+  headHex: string;
+}): Promise<BeginUploadResult> {
+  const actor = await currentActor();
+  if (!actor) return { ok: false, notice: "error" };
+
+  if (
+    typeof input.filename !== "string" ||
+    typeof input.mimeType !== "string" ||
+    typeof input.byteSize !== "number" ||
+    typeof input.headHex !== "string" ||
+    !/^(?:[0-9a-f]{2}){0,16}$/i.test(input.headHex)
+  ) {
+    return { ok: false, notice: "error" };
+  }
+
+  const head = Uint8Array.from(
+    (input.headHex.match(/../g) ?? []).slice(0, SIGNATURE_BYTES),
+    (pair) => Number.parseInt(pair, 16),
+  );
 
   try {
-    const adminClient = createSupabaseAdminClient();
-    const stored = await storeCleanAssignmentUpload(file, {
-      adminClient,
-      actorProfileId: profileResult.data.id,
-      scannerUrl: process.env.CLAMAV_SCANNER_URL,
-    });
-    await submitAssignmentVersion(client, {
-      activityId,
-      enrollmentId,
-      mediaAssetId: stored.mediaAssetId,
-      note: textValue(formData, "note"),
-    });
+    const begun = await beginAssignmentUpload(
+      {
+        filename: input.filename,
+        mimeType: input.mimeType,
+        byteSize: input.byteSize,
+        head,
+      },
+      {
+        adminClient: createSupabaseAdminClient(),
+        actorProfileId: actor.profileId,
+      },
+    );
+
+    if (!begun.storagePath) {
+      return { ok: true, assetId: begun.assetId, target: null };
+    }
+    if (!actor.accessToken) return { ok: false, notice: "error" };
+
+    const environment = getSupabasePublicEnvironment();
+    return {
+      ok: true,
+      assetId: begun.assetId,
+      target: {
+        endpoint: `${environment.url}/storage/v1/upload/resumable`,
+        bucket: ASSIGNMENT_BUCKET,
+        path: begun.storagePath,
+        apiKey: environment.publishableKey,
+        accessToken: actor.accessToken,
+      },
+    };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    const notice = message.includes("file_type_mismatch")
-      ? "file-type"
-      : message.includes("assignment_deadline_passed")
-        ? "deadline"
-        : "error";
-    redirect(`${assignmentPath}?notice=${notice}`);
+    return { ok: false, notice: noticeFor(error) };
+  }
+}
+
+/** Nytt tilgangstoken til en opplasting som varer lenger enn en time. */
+export async function refreshUploadTokenAction(): Promise<string | null> {
+  const actor = await currentActor();
+  return actor?.accessToken ?? null;
+}
+
+export async function finishAssignmentUploadAction(input: {
+  assetId: string;
+  activityId: string;
+  enrollmentId: string;
+  note: string;
+}): Promise<FinishUploadResult> {
+  if (
+    !databaseIdPattern.test(String(input.assetId)) ||
+    !databaseIdPattern.test(String(input.activityId))
+  ) {
+    return { ok: false, notice: "error" };
   }
 
-  revalidatePath(assignmentPath);
+  const actor = await currentActor();
+  if (!actor) return { ok: false, notice: "error" };
+
+  try {
+    const stored = await finishAssignmentUpload(input.assetId, {
+      adminClient: createSupabaseAdminClient(),
+      actorProfileId: actor.profileId,
+      scannerUrl: process.env.CLAMAV_SCANNER_URL,
+      allowUnscanned: process.env.ALLOW_UNSCANNED_UPLOADS === "true",
+    });
+    await submitAssignmentVersion(actor.client, {
+      activityId: input.activityId,
+      enrollmentId: String(input.enrollmentId),
+      mediaAssetId: stored.mediaAssetId,
+      note: String(input.note ?? "").trim(),
+    });
+  } catch (error) {
+    return { ok: false, notice: noticeFor(error) };
+  }
+
+  revalidatePath(`/student/assignments/${input.activityId}`);
   revalidatePath("/student");
-  redirect(`${assignmentPath}?notice=submitted`);
+  return { ok: true };
 }

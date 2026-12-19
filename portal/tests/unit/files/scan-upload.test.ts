@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { scanUpload, validateUploadMetadata } from "@/lib/files/scan-upload";
+import {
+  matchesDeclaredType,
+  mimeTypeForFilename,
+  scanUpload,
+  validateUploadMetadata,
+} from "@/lib/files/scan-upload";
 
 const PDF_BYTES = Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]);
 const CORRELATION_ID = "40000000-0000-4000-8000-000000000001";
@@ -116,5 +121,36 @@ describe("scanUpload", () => {
       ok: false,
       errorCode: "scanner_unavailable",
     });
+  });
+});
+
+describe("matchesDeclaredType", () => {
+  const pdfHead = new TextEncoder().encode("%PDF-1.7\n1 0 obj");
+  const movHead = Uint8Array.from([
+    0, 0, 0, 0x14, 0x66, 0x74, 0x79, 0x70, 0x71, 0x74, 0x20, 0x20, 0, 0, 0, 0,
+  ]);
+
+  it("godtar en fil der ending, type og innhold stemmer", () => {
+    expect(matchesDeclaredType("oppgave.PDF", "application/pdf", pdfHead)).toBe(
+      true,
+    );
+    expect(matchesDeclaredType("sving.mov", "video/quicktime", movHead)).toBe(
+      true,
+    );
+  });
+
+  it("avviser når innholdet ikke er det endingen sier", () => {
+    expect(matchesDeclaredType("sving.mp4", "video/mp4", pdfHead)).toBe(false);
+    expect(matchesDeclaredType("oppgave.pdf", "video/mp4", pdfHead)).toBe(
+      false,
+    );
+    expect(matchesDeclaredType("skript.html", "text/html", pdfHead)).toBe(
+      false,
+    );
+  });
+
+  it("finner typen fra filendingen", () => {
+    expect(mimeTypeForFilename("Sving 1.MOV")).toBe("video/quicktime");
+    expect(mimeTypeForFilename("ukjent.exe")).toBeNull();
   });
 });

@@ -19,6 +19,8 @@ export type CheckinPerson = Readonly<{
   displayName: string;
   clubName: string;
   birthYear: number | null;
+  /** Kjønn slik påmeldingen oppgir det (fritekst, f.eks. «Kvinne»). */
+  gender?: string | null;
   /** Aktiv påmelding på valgt kursgjennomføring. */
   enrolled: boolean;
   /**
@@ -57,12 +59,33 @@ const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
   lastName: ["etternavn"],
   fullName: ["navn", "deltaker"],
   email: ["e-post", "epost", "e-postadresse", "email"],
-  club: ["klubb", "klubbnavn", "organisasjon"],
+  // Checkin kaller klubbfeltet «Bedrift/organisasjon» (bekreftet av NGF).
+  club: ["klubb", "klubbnavn", "organisasjon", "bedrift/organisasjon"],
   birthYear: ["fødselsår", "fodselsar", "årstall"],
+  birthDate: ["fødselsdato", "fodselsdato"],
+  gender: ["kjønn", "kjonn"],
   phone: ["mobil", "telefon", "mobilnummer"],
   status: ["status", "betalingsstatus", "ordrestatus"],
   eventId: ["arrangement", "arrangements-id", "arrangementsid"],
 };
+
+/**
+ * Kolonner i Checkins deltakereksport som vi kjenner, men bevisst ikke bruker:
+ * ordre og faktura hører til betalingen, og billett har ingen verdi for NGF.
+ * Venteliste-kolonnen ignoreres også: alle som står på lista importeres
+ * (besluttet av Sivert 2026-12-19). De stopper derfor ikke importen slik en
+ * ukjent kolonne gjør.
+ */
+const IGNORED_COLUMNS: readonly string[] = [
+  "ordre",
+  "fakturamottaker",
+  "stillingstittel",
+  "billett",
+  "påmeldt",
+  "billett – venteliste",
+  "billett - venteliste",
+  "venteliste",
+];
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -76,7 +99,7 @@ function resolveColumns(header: readonly string[]): Map<string, number> {
 
   header.forEach((rawLabel, index) => {
     const label = normalizeHeader(rawLabel);
-    if (label === "") return;
+    if (label === "" || IGNORED_COLUMNS.includes(label)) return;
 
     const field = Object.keys(COLUMN_ALIASES).find((key) =>
       COLUMN_ALIASES[key].includes(label),
@@ -109,6 +132,30 @@ function cell(row: readonly string[], index: number | undefined): string {
   return index === undefined ? "" : (row[index] ?? "").trim();
 }
 
+/** Excel teller dager fra 30.12.1899; Checkin kan levere datoen som tall. */
+const EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30);
+
+/** Årstallet i en fødselsdato: 24.12.1990, 1990-12-24 eller Excel-serienummer. */
+export function yearFromBirthDate(value: string): number | null {
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+
+  const norwegian = /^\d{1,2}[./-]\d{1,2}[./-](\d{4})$/.exec(trimmed);
+  if (norwegian) return Number(norwegian[1]);
+
+  const iso = /^(\d{4})-\d{1,2}-\d{1,2}/.exec(trimmed);
+  if (iso) return Number(iso[1]);
+
+  if (/^\d{4,6}(\.\d+)?$/.test(trimmed)) {
+    const serial = Number.parseFloat(trimmed);
+    return new Date(
+      EXCEL_EPOCH_MS + Math.floor(serial) * 86_400_000,
+    ).getUTCFullYear();
+  }
+
+  return null;
+}
+
 function personFromRow(
   row: readonly string[],
   columns: Map<string, number>,
@@ -117,7 +164,11 @@ function personFromRow(
   const first = cell(row, columns.get("firstName"));
   const last = cell(row, columns.get("lastName"));
   const birthYearRaw = cell(row, columns.get("birthYear"));
-  const parsedYear = Number.parseInt(birthYearRaw, 10);
+  const parsedYear =
+    birthYearRaw !== ""
+      ? Number.parseInt(birthYearRaw, 10)
+      : (yearFromBirthDate(cell(row, columns.get("birthDate"))) ?? Number.NaN);
+  const gender = cell(row, columns.get("gender")).slice(0, 40);
 
   return {
     email: cell(row, columns.get("email")).toLowerCase(),
@@ -133,6 +184,7 @@ function personFromRow(
       Number.isInteger(parsedYear) && parsedYear >= 1900 && parsedYear <= 2100
         ? parsedYear
         : null,
+    gender: gender === "" ? null : gender,
     enrolled: true,
   };
 }
@@ -216,7 +268,9 @@ export function planCheckinImport(
     }
 
     // Ugyldig fødselsår avviser ikke raden — det ignoreres, men skal synes.
-    const birthYearRaw = cell(row, columns.get("birthYear"));
+    const birthYearRaw =
+      cell(row, columns.get("birthYear")) ||
+      cell(row, columns.get("birthDate"));
     const birthYearNote =
       birthYearRaw !== "" && person.birthYear === null
         ? `Fødselsår «${birthYearRaw}» er ugyldig og ignoreres.`
@@ -287,6 +341,11 @@ export function planCheckinImport(
       changes.push("klubb");
     if (person.birthYear !== null && match.birthYear !== person.birthYear)
       changes.push("fødselsår");
+    if (
+      person.gender &&
+      comparableName(match.gender ?? "") !== comparableName(person.gender)
+    )
+      changes.push("kjønn");
 
     // Profilen finnes globalt, men er ikke på dette kurset: lagringen vil
     // oppdatere profilen og opprette påmeldingen. Det skal forhåndsvisningen

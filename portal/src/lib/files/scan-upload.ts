@@ -1,4 +1,4 @@
-const MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 1024 * 1024 * 1024;
 
 const MIME_RULES = {
   "application/pdf": { extensions: ["pdf"], container: "pdf" },
@@ -23,6 +23,8 @@ const MIME_RULES = {
   "image/jpeg": { extensions: ["jpg", "jpeg"], container: "jpeg" },
   "image/png": { extensions: ["png"], container: "png" },
   "video/mp4": { extensions: ["mp4"], container: "mp4" },
+  // Video rett fra iPhone. Samme beholder som MP4 (ISO base media).
+  "video/quicktime": { extensions: ["mov"], container: "mp4" },
 } as const;
 
 type SupportedMimeType = keyof typeof MIME_RULES;
@@ -97,6 +99,38 @@ function extensionOf(filename: string) {
 
 function isSupportedMimeType(value: string): value is SupportedMimeType {
   return Object.hasOwn(MIME_RULES, value);
+}
+
+/** Antall byte fra starten av fila som trengs for å kjenne igjen typen. */
+export const SIGNATURE_BYTES = 16;
+
+/** MIME-typen vi forventer for en filending, eller null når den ikke støttes. */
+export function mimeTypeForFilename(filename: string): string | null {
+  const extension = extensionOf(filename);
+  for (const [mimeType, rule] of Object.entries(MIME_RULES)) {
+    if ((rule.extensions as readonly string[]).includes(extension)) {
+      return mimeType;
+    }
+  }
+  return null;
+}
+
+/**
+ * Stemmer filending, oppgitt type og de første bytene i fila overens?
+ * Brukes både i nettleseren (rask tilbakemelding) og på serveren (kontroll
+ * mot det som faktisk ble lagret).
+ */
+export function matchesDeclaredType(
+  filename: string,
+  declaredMimeType: string,
+  head: Uint8Array,
+): boolean {
+  if (!isSupportedMimeType(declaredMimeType)) return false;
+  const rule = MIME_RULES[declaredMimeType];
+  return (
+    (rule.extensions as readonly string[]).includes(extensionOf(filename)) &&
+    matchesContainer(head, rule.container)
+  );
 }
 
 export function validateUploadMetadata(input: UploadInput): UploadCheckResult {
