@@ -244,6 +244,7 @@ export function ParticipantList({
               >
                 <div className={styles.participantIdentity}>
                   <strong>{participant.studentName}</strong>
+                  <span className="nivaa-sr-only">, </span>
                   <small>
                     {participant.clubName} · {participant.courseTitle}
                   </small>
