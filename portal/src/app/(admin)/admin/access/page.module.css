@@ -179,6 +179,7 @@
   font-weight: 600;
 }
 
+.grantForm input,
 .grantForm select {
   width: 100%;
   min-width: 0;
@@ -223,4 +224,10 @@
 .grantShortcut {
   color: var(--nivaa-primary);
   font-weight: 600;
+}
+
+.searchHint {
+  margin: var(--nivaa-space-tight) 0 var(--nivaa-space-default);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
 }

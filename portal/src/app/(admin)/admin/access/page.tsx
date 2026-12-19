@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { safeSearchTerm } from "@/features/access/accounts/list-people";
 import { isAdministrator } from "@/features/access/require-administrator";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -14,6 +15,8 @@ export const metadata = {
 };
 
 export const dynamic = "force-dynamic";
+
+const PERSON_SEARCH_LIMIT = 50;
 
 type AssignmentRow = Readonly<{
   id: string;
@@ -44,7 +47,7 @@ const notices: Readonly<
   "grant-ok": { ok: true, text: "Tilgangen er tildelt." },
   "grant-incomplete": {
     ok: false,
-    text: "Velg både kursgjennomføring, person og rolle.",
+    text: "Velg både kurs, person og rolle.",
   },
   "grant-forbidden": {
     ok: false,
@@ -54,7 +57,7 @@ const notices: Readonly<
     ok: false,
     text: "Bare kurslærer og kursleder kan tildeles her.",
   },
-  "grant-course": { ok: false, text: "Fant ikke kursgjennomføringen." },
+  "grant-course": { ok: false, text: "Fant ikke kurset." },
   "grant-profile": {
     ok: false,
     text: "Fant ikke personen, eller personen er anonymisert.",
@@ -73,7 +76,9 @@ const notices: Readonly<
 
 export default async function AdminAccessPage({
   searchParams,
-}: Readonly<{ searchParams: Promise<{ notice?: string; kurs?: string }> }>) {
+}: Readonly<{
+  searchParams: Promise<{ notice?: string; kurs?: string; person?: string }>;
+}>) {
   const [serverClient, query] = await Promise.all([
     createSupabaseServerClient(),
     searchParams,
@@ -87,16 +92,15 @@ export default async function AdminAccessPage({
     notFound();
   }
 
-  const [assignmentsResult, profilesResult, runsResult] = await Promise.all([
+  const personQuery = (query.person ?? "").trim().slice(0, 80);
+  const personTerm = safeSearchTerm(personQuery);
+
+  const [assignmentsResult, runsResult] = await Promise.all([
     adminClient
       .from("role_assignments")
       .select("id,role,course_run_id,profile_id")
       .neq("role", "student")
       .is("revoked_at", null),
-    adminClient
-      .from("profiles")
-      .select("id,display_name,club_name,normalized_email")
-      .order("display_name"),
     adminClient
       .from("course_runs")
       .select("id,title,start_year")
@@ -104,14 +108,57 @@ export default async function AdminAccessPage({
       .order("title"),
   ]);
 
-  for (const result of [assignmentsResult, profilesResult, runsResult]) {
+  for (const result of [assignmentsResult, runsResult]) {
     if (result.error) throw new Error("ACCESS_OVERVIEW_QUERY_FAILED");
   }
 
   const assignments = (assignmentsResult.data ?? []) as AssignmentRow[];
-  const profileRows = (profilesResult.data ?? []) as ProfileRow[];
-  const profiles = new Map(profileRows.map((profile) => [profile.id, profile]));
+  const staffIds = [
+    ...new Set(assignments.map((assignment) => assignment.profile_id)),
+  ];
+
+  // Siden henter bare personene den viser: de som har en rolle, og treff på
+  // søket i «Gi tilgang». Hele personlista ble for tung å sende hver gang.
+  const profileColumns = "id,display_name,club_name,normalized_email";
+  const [staffResult, candidatesResult] = await Promise.all([
+    staffIds.length > 0
+      ? adminClient.from("profiles").select(profileColumns).in("id", staffIds)
+      : Promise.resolve({ data: [], error: null }),
+    personTerm
+      ? adminClient
+          .from("profiles")
+          .select(profileColumns)
+          .not("normalized_email", "like", "%@anonymisert.invalid")
+          .not("normalized_email", "like", "%@trenerutdanning.invalid")
+          .or(
+            `display_name.ilike.%${personTerm}%,normalized_email.ilike.%${personTerm}%,club_name.ilike.%${personTerm}%`,
+          )
+          .order("display_name")
+          .limit(PERSON_SEARCH_LIMIT + 1)
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (staffResult.error || candidatesResult.error) {
+    throw new Error("ACCESS_OVERVIEW_QUERY_FAILED");
+  }
+
+  const staffRows = (staffResult.data ?? []) as ProfileRow[];
+  const profiles = new Map(staffRows.map((profile) => [profile.id, profile]));
   const runs = (runsResult.data ?? []) as RunRow[];
+
+  const searchRows = candidatesResult.data as ProfileRow[] | null;
+  const tooManyCandidates =
+    searchRows !== null && searchRows.length > PERSON_SEARCH_LIMIT;
+  const candidates: ProfileRow[] =
+    searchRows !== null
+      ? searchRows.slice(0, PERSON_SEARCH_LIMIT)
+      : staffRows
+          .filter(
+            (profile) =>
+              !profile.normalized_email.endsWith("@anonymisert.invalid"),
+          )
+          .toSorted((a, b) =>
+            a.display_name.localeCompare(b.display_name, "nb"),
+          );
 
   const courseRoles = ["course_lead", "course_teacher"] as const;
   const systemRoles = ["administrator", "editor"] as const;
@@ -149,8 +196,8 @@ export default async function AdminAccessPage({
           <p className={styles.eyebrow}>Administrator · tilganger</p>
           <h1>Kurslærere og tilganger</h1>
           <p>
-            Hvem som har kursansvar per kursgjennomføring, og hvem som har
-            roller i hele portalen.
+            Hvem som har kursansvar på hvert kurs, og hvem som har roller i hele
+            portalen.
           </p>
         </div>
         {unstaffedCount > 0 ? (
@@ -176,17 +223,54 @@ export default async function AdminAccessPage({
       ) : null}
 
       <section aria-labelledby="grant-title" className={styles.card}>
-        <h2 id="grant-title">Gi tilgang til en kursgjennomføring</h2>
+        <h2 id="grant-title">Gi tilgang til et kurs</h2>
+        <form
+          action="/admin/access#grant-title"
+          className={styles.grantForm}
+          method="get"
+          role="search"
+        >
+          {query.kurs ? (
+            <input name="kurs" type="hidden" value={query.kurs} />
+          ) : null}
+          <div className={styles.grantField}>
+            <label htmlFor="person-search">Finn person</label>
+            <input
+              defaultValue={personQuery}
+              id="person-search"
+              maxLength={80}
+              name="person"
+              placeholder="Navn, e-post eller klubb"
+              type="search"
+            />
+          </div>
+          <button
+            className="nivaa-button nivaa-button--secondary"
+            type="submit"
+          >
+            Søk
+          </button>
+        </form>
+        <p className={styles.searchHint}>
+          {searchRows === null
+            ? "Lista under viser dem som allerede har en rolle. Søk for å finne andre."
+            : candidates.length === 0
+              ? `Ingen personer passer til «${personQuery}». Personen må finnes under Brukere først.`
+              : tooManyCandidates
+                ? `Viser de ${PERSON_SEARCH_LIMIT} første treffene. Skriv mer av navnet for å snevre inn.`
+                : `${candidates.length} treff på «${personQuery}». Velg personen under.`}
+        </p>
+
         <form action={grantCourseRoleAction} className={styles.grantForm}>
           <div className={styles.grantField}>
-            <label htmlFor="grant-run">Kursgjennomføring</label>
+            <label htmlFor="grant-run">Kurs</label>
             <select
               defaultValue={query.kurs ?? ""}
               id="grant-run"
               name="courseRunId"
               required
             >
-              <option value="">Velg kursgjennomføring</option>
+              <option value="">Velg kurs</option>
               {runs.map((run) => (
                 <option key={run.id} value={run.id}>
                   {run.title}
@@ -197,19 +281,19 @@ export default async function AdminAccessPage({
 
           <div className={styles.grantField}>
             <label htmlFor="grant-profile">Person</label>
-            <select id="grant-profile" name="profileId" required>
+            <select
+              defaultValue={candidates.length === 1 ? candidates[0]?.id : ""}
+              id="grant-profile"
+              name="profileId"
+              required
+            >
               <option value="">Velg person</option>
-              {profileRows
-                .filter(
-                  (profile) =>
-                    !profile.normalized_email.endsWith("@anonymisert.invalid"),
-                )
-                .map((profile) => (
-                  <option key={profile.id} value={profile.id}>
-                    {profile.display_name}
-                    {profile.club_name ? ` · ${profile.club_name}` : ""}
-                  </option>
-                ))}
+              {candidates.map((profile) => (
+                <option key={profile.id} value={profile.id}>
+                  {profile.display_name}
+                  {profile.club_name ? ` · ${profile.club_name}` : ""}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -228,9 +312,9 @@ export default async function AdminAccessPage({
       </section>
 
       <section aria-labelledby="course-access-title" className={styles.card}>
-        <h2 id="course-access-title">Kursansvar per kursgjennomføring</h2>
+        <h2 id="course-access-title">Kursansvar per kurs</h2>
         {sortedRuns.length === 0 ? (
-          <p className={styles.empty}>Ingen kursgjennomføringer finnes ennå.</p>
+          <p className={styles.empty}>Ingen kurs finnes ennå.</p>
         ) : (
           <ul className={styles.runList}>
             {sortedRuns.map(({ run, assignments: runAssignments }) => (
