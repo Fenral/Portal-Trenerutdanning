@@ -134,6 +134,11 @@ function summarize(
 
 /* Trenerflyten: partikler som beveger seg fra klubbene til kursstedene.
    Med en klubb valgt vises bare dens reiser. */
+/** Kartnål (SVG) med spissen nederst på punktet. */
+function pinSvg(fill: string): string {
+  return `<svg viewBox="0 0 22 30" width="22" height="30" aria-hidden="true"><path d="M11 1C5.5 1 1 5.4 1 10.9c0 7.4 10 18.1 10 18.1s10-10.7 10-18.1C21 5.4 16.5 1 11 1z" fill="${fill}" stroke="#ffffff" stroke-width="1.5"/><circle cx="11" cy="11" r="3.6" fill="#ffffff"/></svg>`;
+}
+
 /**
  * Én reise som partikler i en bue fra klubb til kurssted. Kjøreruten tegnes
  * ikke (Sivert 19.12): fra og til er nok. Km og tid i tabellen kommer
@@ -327,7 +332,7 @@ export function LocationMap({
     };
   }, []);
 
-  /* Kursstedene, med størrelse etter antall deltakere. */
+  /* Kursstedene som kartnåler. */
   useEffect(() => {
     const L = leafletRef.current;
     const layer = courseLayerRef.current;
@@ -341,26 +346,24 @@ export function LocationMap({
     for (const course of visibleCourses) {
       if (!hasPoint(course)) continue;
       const isSelected = course.id === selectedId;
-      /* I trenerflyten skal partiklene synes, så kursprikkene krymper. */
-      const radius =
-        view === "flyt"
-          ? 6 + Math.sqrt(course.participantCount) * 1.6
-          : 7 + Math.sqrt(course.participantCount) * 4;
-      const marker = L.circleMarker([course.lat, course.lng], {
-        radius,
-        color: isSelected ? gold : "#ffffff",
-        weight: isSelected ? 4 : 2,
-        fillColor: course.participantCount > 0 ? primary : muted,
-        fillOpacity: 0.9,
+      /* Kartnål uten tall: nålen viser bare hvor kurset er. */
+      const fill = isSelected
+        ? gold
+        : course.participantCount > 0
+          ? primary
+          : muted;
+      const marker = L.marker([course.lat, course.lng], {
+        icon: L.divIcon({
+          className: styles.pin,
+          html: pinSvg(fill),
+          iconSize: [22, 30],
+          iconAnchor: [11, 29],
+          popupAnchor: [0, -26],
+        }),
+        keyboard: true,
+        title: course.locationName ?? course.title,
+        zIndexOffset: isSelected ? 1000 : 0,
       });
-      marker.bindTooltip(
-        `<strong>${String(course.participantCount)}</strong>`,
-        {
-          permanent: true,
-          direction: "center",
-          className: styles.countLabel,
-        },
-      );
       marker.bindPopup(
         () => {
           const box = document.createElement("div");
@@ -621,7 +624,7 @@ export function LocationMap({
                 <span data-dot="club" /> Golfklubb
               </>
             ) : null}
-            <span data-dot="course" /> Kurssted, tallet er deltakere
+            <span data-dot="course" /> Kurssted
             <span data-dot="ok" /> Under grensen
             <span data-dot="overnight" /> Over grensen
           </p>

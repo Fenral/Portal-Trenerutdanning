@@ -238,7 +238,9 @@
 
 .legend [data-dot="course"] {
   margin-left: 0;
+  border-radius: 50% 50% 50% 0;
   background: var(--nivaa-primary);
+  transform: rotate(-45deg);
 }
 
 .legend [data-dot="club"] {
@@ -254,19 +256,16 @@
   background: var(--nivaa-brand-red);
 }
 
-/* Høyere spesifisitet enn leaflet.css, som ellers gir tallet hvit boks. */
-:global(.leaflet-tooltip).countLabel {
-  padding: 0;
+/* Kartnål: leaflet.css gir divIcon hvit boks og kant, det fjernes her. */
+:global(.leaflet-marker-icon).pin {
   border: 0;
   background: transparent;
-  box-shadow: none;
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
+  cursor: pointer;
 }
 
-:global(.leaflet-tooltip).countLabel::before {
-  display: none;
+:global(.leaflet-marker-icon).pin svg {
+  display: block;
 }
 
 .panel {
