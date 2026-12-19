@@ -95,3 +95,22 @@ test("course lead gets 404 on the direct /admin URL", async ({ page }) => {
     page.getByRole("heading", { name: "Driftsoversikt" }),
   ).toHaveCount(0);
 });
+
+test("brukerlista filtreres og deles i sider på serveren", async ({ page }) => {
+  await page.goto("/test-login?as=admin");
+  await page.goto("/admin/brukere");
+
+  await page
+    .getByLabel("Søk på navn, e-post eller klubb")
+    .fill("finnes-ikke-x");
+  await page.getByLabel("Innlogging").selectOption("mangler");
+  await page.getByRole("button", { name: "Vis", exact: true }).click();
+
+  await expect(page).toHaveURL(/q=finnes-ikke-x/);
+  await expect(page).toHaveURL(/innlogging=mangler/);
+  await expect(
+    page.getByText("Ingen personer passer til søket."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Nullstill" }).click();
+  await expect(page).toHaveURL(/\/admin\/brukere$/);
+});
