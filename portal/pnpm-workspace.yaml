@@ -10,3 +10,4 @@ ignoredBuiltDependencies:
 overrides:
   "@asamuzakjp/css-color>@csstools/css-color-parser": 4.2.1
   "@typescript-eslint/eslint-plugin>ignore": 7.0.6
+  "postcss>source-map-js": ^1.2.2
