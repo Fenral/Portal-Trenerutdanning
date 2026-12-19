@@ -121,6 +121,11 @@
   width: auto;
 }
 
+.card[data-sheet="top"] {
+  top: max(var(--nivaa-space-compact), env(safe-area-inset-top));
+  bottom: auto;
+}
+
 @keyframes guide-in {
   from {
     opacity: 0;

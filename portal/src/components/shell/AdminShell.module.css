@@ -267,70 +267,33 @@
   }
 }
 
+/* Mobil: sidefeltet viker for et lavt toppfelt og fanelinjen nederst
+   (MobileNav). Menyen og Logg ut ligger der. */
 @media (max-width: 48rem) {
   .frame {
     display: block;
+    /* Høyden fanelinjen tar; innhold og klebrige elementer holder seg over den. */
+    --nivaa-bottom-nav: calc(4.125rem + env(safe-area-inset-bottom));
   }
 
   .sidebar {
-    position: sticky;
-    height: auto;
-    min-height: 0;
-    padding: var(--nivaa-space-tight) var(--nivaa-space-default);
-    border-right: 0;
-    border-bottom: 1px solid var(--nivaa-border);
-  }
-
-  .brand {
-    min-height: 2.75rem;
-  }
-
-  .brandMark {
-    width: 1.875rem;
-    height: 1.875rem;
-  }
-
-  .navigationBlock {
-    overflow-x: auto;
-    padding-top: var(--nivaa-space-tight);
-    scrollbar-width: none;
-  }
-
-  .navigationBlock::-webkit-scrollbar {
     display: none;
-  }
-
-  .navigationLabel,
-  .profile,
-  .navigationItem[data-disabled] {
-    display: none;
-  }
-
-  .navigationBlock ul {
-    display: flex;
-  }
-
-  .navigationItem {
-    padding: 0 var(--nivaa-space-default);
-    grid-template-columns: 1.25rem auto;
-    white-space: nowrap;
   }
 
   .topbar {
-    position: static;
-    min-height: 3.75rem;
+    min-height: 3.5rem;
+    padding: var(--nivaa-brand-line) var(--nivaa-space-default) 0;
+    gap: var(--nivaa-space-tight);
   }
 
-  .topbarMeta > span:first-child,
-  .context > span:first-child,
-  .context > span:nth-child(2) {
+  .context,
+  .topbarMeta,
+  .signOut {
     display: none;
   }
-}
 
-@media (max-width: 28rem) {
-  .topbarMeta {
-    display: none;
+  .content {
+    padding-bottom: var(--nivaa-bottom-nav);
   }
 }
 

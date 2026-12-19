@@ -6,6 +6,13 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import {
+  MobileBrand,
+  MobileContext,
+  MobileTabBar,
+  splitMobileNavigation,
+  type MobileNavItem,
+} from "./MobileNav";
 import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./AdminShell.module.css";
 import { signOutAction } from "@/features/access/sign-out";
@@ -42,6 +49,23 @@ const navigationItems: readonly NavigationItem[] = [
   { label: "Rapporter", icon: "reports", href: "/admin/reports" },
   { label: "Innsikt", icon: "insights", href: "/admin/insights/ai-query" },
 ];
+
+/** Fanene på mobil (etter adresse), i denne rekkefølgen; resten ligger
+ *  under «Mer». */
+const MOBILE_PRIMARY_HREFS = [
+  "/admin",
+  "/admin/courses",
+  "/admin/brukere",
+  "/admin/reports",
+];
+
+/** «Oversikt» (/admin) er prefiks for alle admin-sider og markeres derfor
+ *  kun på eksakt treff. */
+function isNavigationItemCurrent(item: NavigationItem, pathname: string) {
+  return item.href === "/admin"
+    ? pathname === "/admin"
+    : pathname.startsWith(item.href);
+}
 
 function NavigationIcon({ name }: { name: IconName }) {
   if (name === "access") {
@@ -171,6 +195,21 @@ export function AdminShell({
     roleLabel === "Redaktør"
       ? navigationItems.filter((item) => !editorHiddenLabels.has(item.label))
       : navigationItems;
+  const currentItem = availableNavigationItems.find((item) =>
+    isNavigationItemCurrent(item, pathname),
+  );
+  const mobileNavigation = splitMobileNavigation(
+    availableNavigationItems.map((item): MobileNavItem => ({
+      key: item.href,
+      label: item.label,
+      href: item.href,
+      icon: <NavigationIcon name={item.icon} />,
+      current: item === currentItem,
+      guide: item.label,
+    })),
+    MOBILE_PRIMARY_HREFS,
+    (item) => item.key,
+  );
 
   return (
     <div className={styles.frame}>
@@ -195,12 +234,7 @@ export function AdminShell({
           <nav aria-label="Hovedmeny">
             <ul>
               {availableNavigationItems.map((item) => {
-                // «Oversikt» (/admin) er prefiks for alle admin-sider og
-                // markeres derfor kun på eksakt treff.
-                const isCurrent =
-                  item.href === "/admin"
-                    ? pathname === "/admin"
-                    : pathname.startsWith(item.href);
+                const isCurrent = isNavigationItemCurrent(item, pathname);
 
                 return (
                   <li key={item.label}>
@@ -234,6 +268,11 @@ export function AdminShell({
 
       <div className={styles.workspace}>
         <header className={styles.topbar}>
+          <MobileBrand href="/admin/courses" />
+          <MobileContext
+            subtitle={currentItem ? contextLabel : null}
+            title={currentItem?.label ?? contextLabel}
+          />
           <div className={styles.context}>
             <span>Trenerutdanning</span>
             <span aria-hidden="true">/</span>
@@ -270,6 +309,14 @@ export function AdminShell({
         </header>
         <div className={styles.content}>{children}</div>
       </div>
+
+      <MobileTabBar
+        demoRole={demoMode ? "admin" : undefined}
+        more={mobileNavigation.more}
+        primary={mobileNavigation.primary}
+        roleLabel={roleLabel}
+        userName={userName}
+      />
     </div>
   );
 }

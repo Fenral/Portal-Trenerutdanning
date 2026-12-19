@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Titillium_Web } from "next/font/google";
 import type { ReactNode } from "react";
 
@@ -22,6 +22,12 @@ export const metadata: Metadata = {
     template: "%s",
   },
   description: "Læringsportal for trenerutdanningen i norsk golf.",
+};
+
+// «cover» gjør safe-area-variablene virksomme, slik at fanelinjen nederst på
+// mobil holder seg over hjemindikatoren.
+export const viewport: Viewport = {
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

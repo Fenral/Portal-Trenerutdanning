@@ -61,15 +61,30 @@ function writeStored(key: string, value: string) {
   }
 }
 
+type Placement = Readonly<{
+  top: number;
+  left: number;
+  /** Mobil: kortet er et ark øverst eller nederst i stedet for en boble. */
+  sheet: false | "top" | "bottom";
+}>;
+
 function placeCard(
   target: Rect | null,
   card: { width: number; height: number },
-): { top: number; left: number; sheet: boolean } {
+): Placement {
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
 
   if (viewportWidth < SHEET_BREAKPOINT) {
-    return { top: 0, left: 0, sheet: true };
+    // Arket legger seg nederst, med mindre målet står der selv — som
+    // fanelinjen på mobil. Da flyttes arket til toppen så målet synes.
+    const targetBelowMiddle =
+      target !== null && target.top + target.height / 2 > viewportHeight / 2;
+    return {
+      top: 0,
+      left: 0,
+      sheet: targetBelowMiddle ? "top" : "bottom",
+    };
   }
   if (!target) {
     return {
@@ -143,11 +158,7 @@ export function PortalGuide({
   const [steps, setSteps] = useState<readonly GuideStep[]>([]);
   const [index, setIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
-  const [position, setPosition] = useState<{
-    top: number;
-    left: number;
-    sheet: boolean;
-  } | null>(null);
+  const [position, setPosition] = useState<Placement | null>(null);
 
   const step = phase === "tour" ? steps[index] : undefined;
 

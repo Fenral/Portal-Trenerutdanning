@@ -6,6 +6,13 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import {
+  MobileBrand,
+  MobileContext,
+  MobileTabBar,
+  splitMobileNavigation,
+  type MobileNavItem,
+} from "./MobileNav";
 import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./StudentShell.module.css";
 import { signOutAction } from "@/features/access/sign-out";
@@ -30,6 +37,14 @@ type NavigationItem = Readonly<{
   href: string;
   isCurrent?: (pathname: string) => boolean;
 }>;
+
+/** Fanene på mobil, i denne rekkefølgen; resten ligger under «Mer».
+ *  «Innleveringer» er /teacher, arbeidskøen kurslæreren starter i. */
+const MOBILE_PRIMARY = ["Innleveringer", "Deltakere", "Oppmøte", "Praksis"];
+
+function isNavigationItemCurrent(item: NavigationItem, pathname: string) {
+  return item.isCurrent?.(pathname) ?? pathname.startsWith(item.href);
+}
 
 function Icon({ name }: Readonly<{ name: IconName }>) {
   if (name === "courses") {
@@ -176,6 +191,21 @@ export function TeacherShell({
     { label: "Tavle", icon: "board", href: "/teacher/tavle" },
     { label: "Meldinger", icon: "inbox", href: "/teacher/inbox" },
   ];
+  const currentItem = navigation.find((item) =>
+    isNavigationItemCurrent(item, pathname),
+  );
+  const mobileNavigation = splitMobileNavigation(
+    navigation.map((item): MobileNavItem => ({
+      key: item.label,
+      label: item.label,
+      href: item.href,
+      icon: <Icon name={item.icon} />,
+      current: item === currentItem,
+      guide: item.label,
+    })),
+    MOBILE_PRIMARY,
+    (item) => item.key,
+  );
 
   return (
     <div className={styles.frame}>
@@ -203,9 +233,7 @@ export function TeacherShell({
         <nav aria-label="Hovedmeny" className={styles.navigation}>
           <ul>
             {navigation.map((item) => {
-              const current = item.href
-                ? (item.isCurrent?.(pathname) ?? pathname.startsWith(item.href))
-                : false;
+              const current = isNavigationItemCurrent(item, pathname);
 
               return (
                 <li key={item.label}>
@@ -238,6 +266,11 @@ export function TeacherShell({
 
       <div className={styles.workspace}>
         <header className={styles.topbar}>
+          <MobileBrand href="/teacher" />
+          <MobileContext
+            subtitle={courseTitle}
+            title={currentItem?.label ?? "Lærer"}
+          />
           <div className={styles.context}>
             <span>Trenerutdanning</span>
             <span aria-hidden="true">/</span>
@@ -266,6 +299,14 @@ export function TeacherShell({
         </header>
         <div className={styles.content}>{children}</div>
       </div>
+
+      <MobileTabBar
+        demoRole={demoMode ? "teacher" : undefined}
+        more={mobileNavigation.more}
+        primary={mobileNavigation.primary}
+        roleLabel="Kurslærer"
+        userName={userName}
+      />
     </div>
   );
 }
