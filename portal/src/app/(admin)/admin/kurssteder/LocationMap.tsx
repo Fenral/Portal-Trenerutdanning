@@ -184,23 +184,20 @@ function drawFlows(
   L: typeof Leaflet,
   layer: Leaflet.LayerGroup,
   {
-    clubFlows,
     selectedClub,
     coursesById,
     threshold,
-    onClub,
   }: Readonly<{
-    clubFlows: readonly ClubFlow[];
     selectedClub: ClubFlow | null;
     coursesById: ReadonlyMap<string, CourseLocation>;
     threshold: number;
-    onClub: (key: string) => void;
   }>,
 ): Leaflet.LatLngBounds | null {
   const warning = cssVar("--nivaa-brand-red", "#c8102e");
   const ok = cssVar("--nivaa-success", "#2f7d4f");
   const clubColor = cssVar("--nivaa-accent-active", "#5fb3cd");
-  const shown = selectedClub ? [selectedClub] : clubFlows;
+  /* Én klubb om gangen; alle samtidig ble uoversiktlig. */
+  const shown = selectedClub ? [selectedClub] : [];
   const bounds = L.latLngBounds([]);
 
   for (const club of shown) {
@@ -224,17 +221,15 @@ function drawFlows(
   }
 
   for (const club of shown) {
-    const isSelected = club.key === selectedClub?.key;
     L.circleMarker([club.lat, club.lng], {
-      radius: 4 + Math.sqrt(club.total) * 2,
+      radius: 7,
       color: "#ffffff",
-      weight: isSelected ? 3 : 1.5,
+      weight: 3,
       fillColor: clubColor,
       fillOpacity: 1,
       pane: "routes",
     })
       .bindTooltip(`${club.clubName} · ${String(club.total)} deltakere`)
-      .on("click", () => onClub(club.key))
       .addTo(layer);
   }
 
@@ -289,8 +284,25 @@ export function LocationMap({
     () => new Map(courses.map((course) => [course.id, course])),
     [courses],
   );
+  const clubsByName = useMemo(
+    () =>
+      [...clubFlows].sort((a, b) => a.clubName.localeCompare(b.clubName, "nb")),
+    [clubFlows],
+  );
+  /* I trenerflyten vises alltid én klubb: valgt klubb, ellers den største. */
   const selectedClub =
-    clubFlows.find((club) => club.key === selectedClubKey) ?? null;
+    clubFlows.find((club) => club.key === selectedClubKey) ??
+    clubFlows[0] ??
+    null;
+
+  function stepClub(delta: number) {
+    if (clubsByName.length === 0) return;
+    const index = clubsByName.findIndex(
+      (club) => club.key === selectedClub?.key,
+    );
+    const next = (index + delta + clubsByName.length) % clubsByName.length;
+    showClub(clubsByName[next].key);
+  }
 
   function showCourse(courseId: string) {
     setView("steder");
@@ -384,10 +396,7 @@ export function LocationMap({
       marker.addTo(layer);
     }
 
-    if (
-      (view === "steder" && !selectedId) ||
-      (view === "flyt" && !selectedClubKey)
-    ) {
+    if (view === "steder" && !selectedId) {
       const points = visibleCourses.filter(hasPoint);
       if (points.length > 1) {
         mapRef.current?.fitBounds(
@@ -396,7 +405,7 @@ export function LocationMap({
         );
       }
     }
-  }, [mapReady, visibleCourses, selectedId, view, selectedClubKey]);
+  }, [mapReady, visibleCourses, selectedId, view]);
 
   /* Hent ekte veiruter for det som er valgt, én om gangen (OSRM-demoserveren
      tåler ikke mange kall i slengen). */
@@ -442,11 +451,9 @@ export function LocationMap({
     layer.clearLayers();
     if (view === "flyt") {
       const bounds = drawFlows(L, layer, {
-        clubFlows,
         selectedClub,
         coursesById,
         threshold,
-        onClub: (key) => setSelectedClubKey(key),
       });
       if (bounds) {
         mapRef.current?.fitBounds(bounds.pad(0.1), { maxZoom: 9 });
@@ -491,15 +498,7 @@ export function LocationMap({
     // routeVersion: tegn på nytt når en ny veirute er hentet. drawFlows
     // leser bare tilstand som allerede står i lista.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    mapReady,
-    selected,
-    threshold,
-    routeVersion,
-    view,
-    clubFlows,
-    selectedClubKey,
-  ]);
+  }, [mapReady, selected, threshold, routeVersion, view, selectedClub]);
 
   const totals = useMemo(() => {
     let participants = 0;
@@ -557,23 +556,39 @@ export function LocationMap({
               </button>
             ))}
           </div>
-          <label className={styles.threshold}>
-            <span className="nivaa-sr-only">Klubb</span>
-            <select
-              aria-label="Vis reiseveien fra én klubb"
-              onChange={(event) => showClub(event.target.value || null)}
-              value={view === "flyt" ? (selectedClubKey ?? "") : ""}
+          <div className={styles.clubPicker}>
+            <label htmlFor="klubbvalg">Klubb</label>
+            <button
+              aria-label="Forrige klubb"
+              disabled={clubsByName.length < 2}
+              onClick={() => stepClub(-1)}
+              type="button"
             >
-              <option value="">Alle klubber</option>
-              {[...clubFlows]
-                .sort((a, b) => a.clubName.localeCompare(b.clubName, "nb"))
-                .map((club) => (
-                  <option key={club.key} value={club.key}>
-                    {club.clubName} ({club.total})
-                  </option>
-                ))}
+              ‹
+            </button>
+            <select
+              id="klubbvalg"
+              onChange={(event) => showClub(event.target.value || null)}
+              value={view === "flyt" ? (selectedClub?.key ?? "") : ""}
+            >
+              {view === "flyt" && selectedClub ? null : (
+                <option value="">Velg klubb …</option>
+              )}
+              {clubsByName.map((club) => (
+                <option key={club.key} value={club.key}>
+                  {club.clubName} ({club.total})
+                </option>
+              ))}
             </select>
-          </label>
+            <button
+              aria-label="Neste klubb"
+              disabled={clubsByName.length < 2}
+              onClick={() => stepClub(1)}
+              type="button"
+            >
+              ›
+            </button>
+          </div>
         </div>
         <label className={styles.threshold}>
           Overnatting når kjøring én vei er over
@@ -636,7 +651,6 @@ export function LocationMap({
               club={selectedClub}
               clubs={clubFlows}
               coursesById={coursesById}
-              onBack={() => setSelectedClubKey(null)}
               onSelectClub={showClub}
               onSelectCourse={showCourse}
               routeVersion={routeVersion}
@@ -840,7 +854,6 @@ function ClubPanel({
   club,
   clubs,
   coursesById,
-  onBack,
   onSelectClub,
   onSelectCourse,
   threshold,
@@ -848,7 +861,6 @@ function ClubPanel({
   club: ClubFlow | null;
   clubs: readonly ClubFlow[];
   coursesById: ReadonlyMap<string, CourseLocation>;
-  onBack: () => void;
   onSelectClub: (key: string) => void;
   onSelectCourse: (courseId: string) => void;
   /** Bare for å tegne på nytt når en ekte rute er hentet. */
@@ -865,6 +877,48 @@ function ClubPanel({
     return total;
   }
 
+  const clubList =
+    clubs.length === 0 ? (
+      <p className={styles.empty}>Ingen deltakere med kjent klubb ennå.</p>
+    ) : (
+      <ol className={styles.courseList}>
+        {clubs.map((flow) => {
+          const overnight = overnightFor(flow);
+          return (
+            <li key={flow.key}>
+              <button
+                aria-current={flow.key === club?.key ? "true" : undefined}
+                onClick={() => onSelectClub(flow.key)}
+                type="button"
+              >
+                <span>
+                  <strong>{flow.clubName}</strong>
+                  <small>
+                    Til{" "}
+                    {flow.destinations
+                      .map(
+                        ({ courseId }) =>
+                          coursesById.get(courseId)?.locationName ??
+                          coursesById.get(courseId)?.title ??
+                          "",
+                      )
+                      .join(", ")}
+                  </small>
+                </span>
+                <span className={styles.listCount}>{flow.total}</span>
+                <span
+                  className={styles.listOvernight}
+                  title="Trenger trolig overnatting"
+                >
+                  {overnight > 0 ? `${String(overnight)} overnatt.` : ""}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    );
+
   if (!club) {
     return (
       <>
@@ -872,48 +926,9 @@ function ClubPanel({
           <div>
             <p className={styles.kicker}>Trenerflyt</p>
             <h2>Hvor trenerne kommer fra</h2>
-            <p className={styles.address}>
-              Partiklene går fra klubben til kursstedet. Velg en klubb for å se
-              reiseveien derfra.
-            </p>
           </div>
         </div>
-        {clubs.length === 0 ? (
-          <p className={styles.empty}>Ingen deltakere med kjent klubb ennå.</p>
-        ) : (
-          <ol className={styles.courseList}>
-            {clubs.map((flow) => {
-              const overnight = overnightFor(flow);
-              return (
-                <li key={flow.key}>
-                  <button onClick={() => onSelectClub(flow.key)} type="button">
-                    <span>
-                      <strong>{flow.clubName}</strong>
-                      <small>
-                        Til{" "}
-                        {flow.destinations
-                          .map(
-                            ({ courseId }) =>
-                              coursesById.get(courseId)?.locationName ??
-                              coursesById.get(courseId)?.title ??
-                              "",
-                          )
-                          .join(", ")}
-                      </small>
-                    </span>
-                    <span className={styles.listCount}>{flow.total}</span>
-                    <span
-                      className={styles.listOvernight}
-                      title="Trenger trolig overnatting"
-                    >
-                      {overnight > 0 ? `${String(overnight)} overnatt.` : ""}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        )}
+        {clubList}
       </>
     );
   }
@@ -932,9 +947,6 @@ function ClubPanel({
               : `${String(club.destinations.length)} kurs`}
           </p>
         </div>
-        <button className={styles.linkButton} onClick={onBack} type="button">
-          Alle klubber
-        </button>
       </div>
       <dl className={styles.panelFigures}>
         <div data-tone="warning">
@@ -986,6 +998,8 @@ function ClubPanel({
           })}
         </tbody>
       </table>
+      <h3 className={styles.otherClubs}>Andre klubber</h3>
+      {clubList}
     </>
   );
 }
