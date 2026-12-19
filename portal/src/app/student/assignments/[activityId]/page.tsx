@@ -10,7 +10,9 @@ import {
 } from "@/features/assessment/assignments/submit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-import { submitAssignmentAction } from "./actions";
+import { maxUploadBytes } from "@/features/assessment/assignments/upload";
+
+import { AssignmentUploadForm } from "./AssignmentUploadForm";
 import styles from "./page.module.css";
 import { pageTitle } from "@/lib/brand";
 
@@ -78,6 +80,10 @@ function noticeCopy(notice: string | undefined): ReactNode | null {
         .
       </>
     );
+  if (notice === "file-size")
+    return "Fila er for stor. Se grensen under filvalget.";
+  if (notice === "upload-failed")
+    return "Opplastingen ble avbrutt. Sjekk nettforbindelsen og prøv igjen.";
   if (notice === "error")
     return "Innleveringen kunne ikke registreres. Prøv igjen.";
   if (notice === "submitted") return "Ny versjon er sendt til kurslæreren.";
@@ -182,61 +188,12 @@ export default async function StudentAssignmentPage({
           ) : null}
 
           {canSubmit ? (
-            <form
-              action={submitAssignmentAction}
-              className={styles.uploadForm}
-              encType="multipart/form-data"
-            >
-              <input
-                name="activityId"
-                type="hidden"
-                value={assignment.activityId}
-              />
-              <input
-                name="enrollmentId"
-                type="hidden"
-                value={assignment.enrollmentId}
-              />
-              <div>
-                <p className={styles.eyebrow}>
-                  {assignment.versions.length === 0
-                    ? "Lever oppgaven"
-                    : "Ny versjon"}
-                </p>
-                <h2>
-                  {assignment.versions.length === 0
-                    ? "Last opp dokumentet"
-                    : "Last opp utbedret dokument"}
-                </h2>
-              </div>
-              <label className={styles.fileField}>
-                <span>Velg dokument</span>
-                <input
-                  accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
-                  name="document"
-                  required
-                  type="file"
-                />
-                <small>PDF, Word, Excel eller PowerPoint</small>
-              </label>
-              <label className={styles.textField}>
-                <span>Merknad til lærer</span>
-                <textarea
-                  maxLength={2000}
-                  name="note"
-                  placeholder="Kort beskjed om det du leverer"
-                  rows={4}
-                />
-              </label>
-              <button
-                className="nivaa-button nivaa-button--primary"
-                type="submit"
-              >
-                {assignment.versions.length === 0
-                  ? "Send inn"
-                  : "Send inn på nytt"}
-              </button>
-            </form>
+            <AssignmentUploadForm
+              activityId={assignment.activityId}
+              enrollmentId={assignment.enrollmentId}
+              firstVersion={assignment.versions.length === 0}
+              maxBytes={maxUploadBytes()}
+            />
           ) : null}
 
           <section className={styles.history}>
