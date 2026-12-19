@@ -1,18 +1,20 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
-import { loadCoursePortfolio } from "@/features/courses/portfolio";
 import {
-  REPORT_TYPES,
-  reportDefinitions,
-} from "@/features/reporting/definitions";
-import { nifCourseIdsForTemplate } from "@/features/reporting/nif-report-data";
+  loadCoursePortfolio,
+  loadParticipantCounts,
+  type CourseRunView,
+} from "@/features/courses/portfolio";
+import { selectTrainerOneCourses } from "@/features/reporting/t1-statistics";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-import styles from "./page.module.css";
 import { pageTitle } from "@/lib/brand";
 import { countLabel } from "@/lib/plural";
+
+import { CourseReportPanel } from "./CourseReportPanel";
+import styles from "./page.module.css";
 
 export const metadata = {
   title: pageTitle("Rapporter"),
@@ -20,7 +22,68 @@ export const metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminReportsPage() {
+type ReportsPageProps = Readonly<{
+  searchParams: Promise<
+    Readonly<Record<string, string | string[] | undefined>>
+  >;
+}>;
+
+function LevelSection({
+  code,
+  name,
+  courses,
+  counts,
+}: {
+  code: "T2" | "T3";
+  name: string;
+  courses: readonly CourseRunView[];
+  counts: ReadonlyMap<string, number>;
+}) {
+  const headingId = `reports-${code.toLowerCase()}`;
+  return (
+    <section aria-labelledby={headingId} className={styles.reports}>
+      <div className={styles.sectionHeading}>
+        <div className={styles.levelHeading}>
+          <span className={styles.level}>{code}</span>
+          <div>
+            <h2 id={headingId}>{name}</h2>
+            <p>Ett kurs per år. Rapportene lastes ned rett herfra.</p>
+          </div>
+        </div>
+        <strong>{countLabel(courses.length, "kurs", "kurs")}</strong>
+      </div>
+      {courses.length === 0 ? (
+        <p className={styles.empty}>Ingen kurs på {name} ennå.</p>
+      ) : (
+        <div className={styles.reportList}>
+          {courses.map((course) => (
+            <article className={styles.courseReportCard} key={course.id}>
+              <div className={styles.courseReportHeader}>
+                <div className={styles.reportIdentity}>
+                  <h3>
+                    <Link href={`/admin/reports/kurs/${course.id}`}>
+                      {course.title}
+                    </Link>
+                  </h3>
+                  <p>
+                    {course.displayYear}
+                    {course.locationName ? ` · ${course.locationName}` : ""}
+                    {` · ${countLabel(counts.get(course.id) ?? 0, "deltaker", "deltakere")}`}
+                  </p>
+                </div>
+              </div>
+              <CourseReportPanel course={course} />
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default async function AdminReportsPage({
+  searchParams,
+}: ReportsPageProps) {
   const serverClient = await createSupabaseServerClient();
   const {
     data: { user },
@@ -28,7 +91,30 @@ export default async function AdminReportsPage() {
   const adminClient = createSupabaseAdminClient();
   if (!user || !(await isAdministrator(user.id, adminClient))) notFound();
 
-  const courses = await loadCoursePortfolio(adminClient);
+  const parameters = await searchParams;
+  const rawYear = Number(
+    Array.isArray(parameters.ar) ? parameters.ar[0] : parameters.ar,
+  );
+  const [courses, counts] = await Promise.all([
+    loadCoursePortfolio(adminClient),
+    loadParticipantCounts(adminClient),
+  ]);
+  const trainerOne = selectTrainerOneCourses(courses, {
+    year: Number.isInteger(rawYear) ? rawYear : null,
+    courseIds: [],
+  });
+  const trainerOneParticipants = trainerOne.available.reduce(
+    (sum, course) => sum + (counts.get(course.id) ?? 0),
+    0,
+  );
+  const byYearDescending = (left: CourseRunView, right: CourseRunView) =>
+    right.startYear - left.startYear;
+  const trainerTwo = courses
+    .filter((course) => course.templateCode === "T2")
+    .sort(byYearDescending);
+  const trainerThree = courses
+    .filter((course) => course.templateCode === "T3")
+    .sort(byYearDescending);
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
@@ -37,121 +123,127 @@ export default async function AdminReportsPage() {
           <p className={styles.eyebrow}>Administrator · rapportering</p>
           <h1>Rapporter</h1>
           <p>
-            Last ned kursrapporter og NIF-årsrapporten. Alle rapporter bygger på
-            samme definisjoner som portalen viser, og kullsnitt holder deltakere
-            som har trukket seg utenfor.
+            Rapporter per kurs på Trener 1, 2 og 3, og statistikk for Trener 1
+            totalt eller for kursene du velger. Deltakere som har trukket seg
+            holdes utenfor snittene.
           </p>
         </div>
         <span className={styles.formatBadge}>Excel · PDF</span>
       </header>
 
-      <section aria-labelledby="course-run-reports" className={styles.reports}>
+      <section aria-labelledby="reports-t1" className={styles.reports}>
         <div className={styles.sectionHeading}>
-          <div>
-            <h2 id="course-run-reports">Kursrapporter</h2>
-            <p>Sju rapporttyper per kursgjennomføring, som Excel eller PDF.</p>
+          <div className={styles.levelHeading}>
+            <span className={styles.level}>T1</span>
+            <div>
+              <h2 id="reports-t1">Trener 1</h2>
+              <p>
+                Klikk på et kurs for rapportene. Hak av kurs for å ta ut
+                statistikk for dem.
+              </p>
+            </div>
           </div>
-          <strong>{courses.length} kursgjennomføringer</strong>
+          <strong>
+            {countLabel(trainerOne.available.length, "kurs", "kurs")}
+            {" · "}
+            {countLabel(trainerOneParticipants, "deltaker", "deltakere")}
+          </strong>
         </div>
 
-        <div className={styles.reportList}>
-          {courses.map((course) => (
-            <article className={styles.courseReportCard} key={course.id}>
-              <div className={styles.courseReportHeader}>
-                <div className={styles.level}>
-                  <span>{course.templateCode}</span>
-                </div>
-                <div className={styles.reportIdentity}>
-                  <h3>{course.title}</h3>
-                  <p>
-                    {course.displayYear}
-                    {course.locationName ? ` · ${course.locationName}` : ""}
-                  </p>
-                </div>
-              </div>
-              <ul className={styles.reportTypeList}>
-                {REPORT_TYPES.map((type) => {
-                  const definition = reportDefinitions[type];
-                  return (
-                    <li className={styles.reportTypeRow} key={type}>
-                      <span className={styles.reportTypeLabel}>
-                        {definition.label}
+        {trainerOne.years.length > 1 ? (
+          <nav aria-label="År for Trener 1" className={styles.yearTabs}>
+            {trainerOne.years.map((year) => (
+              <Link
+                aria-current={year === trainerOne.year ? "page" : undefined}
+                className={styles.yearTab}
+                href={`/admin/reports?ar=${year}`}
+                key={year}
+              >
+                {year}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
+
+        {trainerOne.available.length === 0 ? (
+          <p className={styles.empty}>Ingen Trener 1-kurs ennå.</p>
+        ) : (
+          <form action="/admin/reports/trener-1" method="get">
+            <input name="ar" type="hidden" value={trainerOne.year ?? ""} />
+            <div className={styles.statsBar}>
+              <span>
+                <strong>Statistikk</strong> for Trener 1 {trainerOne.year ?? ""}
+              </span>
+              <span className={styles.statsActions}>
+                <button
+                  className="nivaa-button nivaa-button--secondary"
+                  type="submit"
+                >
+                  Statistikk for valgte
+                </button>
+                <Link
+                  className="nivaa-button nivaa-button--primary"
+                  href={`/admin/reports/trener-1?ar=${trainerOne.year ?? ""}`}
+                >
+                  Trener 1 totalt
+                </Link>
+              </span>
+            </div>
+            <ul className={styles.courseList}>
+              {trainerOne.available.map((course) => {
+                const place = course.locationName ?? course.title;
+                return (
+                  <li className={styles.courseRow} key={course.id}>
+                    <label className={styles.courseCheck}>
+                      <input name="kurs" type="checkbox" value={course.id} />
+                      <span className="nivaa-sr-only">
+                        Velg {place} til statistikk
                       </span>
-                      <span className={styles.formatLinks}>
-                        <a
-                          aria-label={`${definition.label} for ${course.title} ${course.displayYear}${course.locationName ? ` ${course.locationName}` : ""} som Excel`}
-                          className={styles.formatLink}
-                          href={`/api/reports/${type}/${course.id}?format=xlsx`}
-                        >
-                          Excel
-                        </a>
-                        <a
-                          aria-label={`${definition.label} for ${course.title} ${course.displayYear}${course.locationName ? ` ${course.locationName}` : ""} som PDF`}
-                          className={styles.formatLink}
-                          href={`/api/reports/${type}/${course.id}?format=pdf`}
-                        >
-                          PDF
-                        </a>
+                    </label>
+                    <Link
+                      className={styles.courseLink}
+                      href={`/admin/reports/kurs/${course.id}`}
+                    >
+                      <span className={styles.courseName}>{place}</span>
+                      <span className={styles.courseMeta}>
+                        {course.displayYear}
+                        {" · "}
+                        {countLabel(
+                          counts.get(course.id) ?? 0,
+                          "deltaker",
+                          "deltakere",
+                        )}
+                        {" · "}
+                        {countLabel(
+                          course.sessions.length,
+                          "samling",
+                          "samlinger",
+                        )}
                       </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </article>
-          ))}
-        </div>
+                      <span aria-hidden="true" className={styles.chevron}>
+                        Rapporter ›
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </form>
+        )}
       </section>
 
-      <section aria-labelledby="nif-reports" className={styles.reports}>
-        <div className={styles.sectionHeading}>
-          <div>
-            <h2 id="nif-reports">NIF-årsrapport</h2>
-            <p>
-              Ferdig Excel-rapport med kursdata, kontaktinformasjon og
-              registrert oppmøte. Deltakere som har trukket seg tas automatisk
-              ut.
-            </p>
-          </div>
-          <strong>{courses.length} rapporter klare</strong>
-        </div>
-
-        <div className={styles.reportList}>
-          {courses.map((course) => {
-            const courseIds = nifCourseIdsForTemplate(course.templateCode);
-
-            return (
-              <article className={styles.reportCard} key={course.id}>
-                <div className={styles.level}>
-                  <span>{course.templateCode}</span>
-                </div>
-                <div className={styles.reportIdentity}>
-                  <h3>{course.title}</h3>
-                  <p>
-                    {course.displayYear}
-                    {course.locationName ? ` · ${course.locationName}` : ""}
-                  </p>
-                  <small>
-                    {courseIds.length
-                      ? `NIF-ID ${courseIds.join(" / ")}`
-                      : "Kurs-ID kan fylles inn i Excel før innsending"}
-                  </small>
-                </div>
-                <div className={styles.reportMeta}>
-                  <span>
-                    {countLabel(course.sessions.length, "samling", "samlinger")}
-                  </span>
-                  <a
-                    className="nivaa-button nivaa-button--primary"
-                    href={`/admin/reports/nif/${course.id}`}
-                  >
-                    Last ned NIF-rapport
-                  </a>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+      <LevelSection
+        code="T2"
+        counts={counts}
+        courses={trainerTwo}
+        name="Trener 2"
+      />
+      <LevelSection
+        code="T3"
+        counts={counts}
+        courses={trainerThree}
+        name="Trener 3"
+      />
 
       <aside className={styles.note}>
         <strong>Om delvis fravær</strong>

@@ -722,11 +722,28 @@ async function buildDeadlinesReport(
   });
 }
 
-async function buildCompletionReport(
+export type CompletionFact = Readonly<{
+  enrollmentId: string;
+  profileId: string;
+  status: EnrollmentStatus;
+  progress: number;
+  attendance: EnrollmentAttendance;
+  practiceApproved: boolean;
+  complete: boolean;
+  missing: readonly string[];
+}>;
+
+/**
+ * Fullføringsgrunnlaget per påmelding i ett kurs: progresjon, oppmøte,
+ * praksisporten og samlet vurdering. Brukes av fullføringsrapporten og av
+ * Trener 1-statistikken, slik at begge teller fullført på nøyaktig samme måte.
+ */
+export async function loadCompletionFacts(
   adminClient: SupabaseClient,
   courseRunId: string,
-  generatedAt: Date,
-): Promise<ReportTable> {
+): Promise<
+  Readonly<{ base: ParticipantBase; facts: readonly CompletionFact[] }>
+> {
   const base = await loadParticipantBase(adminClient, courseRunId);
   const enrollmentIds = base.enrollments.map((enrollment) => enrollment.id);
   const [
@@ -765,6 +782,40 @@ async function buildCompletionReport(
       row.completed,
     ]),
   );
+
+  const facts = base.enrollments.map((enrollment): CompletionFact => {
+    const progress = progressByEnrollment.get(enrollment.id) ?? 0;
+    const attendance =
+      attendanceByEnrollment.get(enrollment.id) ?? emptyAttendance();
+    const practiceApproved = practiceMet.get(enrollment.id) ?? false;
+    const evaluation = evaluateCompletion({
+      level: base.template.level as 1 | 2 | 3,
+      progress,
+      attendance,
+      practiceApproved,
+      universityCompleted: universityByEnrollment.get(enrollment.id) ?? null,
+    });
+    return {
+      enrollmentId: enrollment.id,
+      profileId: enrollment.profile_id,
+      status: enrollment.status,
+      progress,
+      attendance,
+      practiceApproved,
+      complete: evaluation.complete,
+      missing: evaluation.missing,
+    };
+  });
+
+  return { base, facts };
+}
+
+async function buildCompletionReport(
+  adminClient: SupabaseClient,
+  courseRunId: string,
+  generatedAt: Date,
+): Promise<ReportTable> {
+  const { base, facts } = await loadCompletionFacts(adminClient, courseRunId);
   const gateLabels: Readonly<Record<string, string>> = {
     progress: "progresjon",
     attendance: "oppmøte",
@@ -773,36 +824,26 @@ async function buildCompletionReport(
   };
 
   let completedCount = 0;
-  const rows = base.enrollments.map((enrollment) => {
-    const identity = participantIdentity(base, enrollment.profile_id);
-    const practiceApproved = practiceMet.get(enrollment.id) ?? false;
-    const evaluation = evaluateCompletion({
-      level: base.template.level as 1 | 2 | 3,
-      progress: progressByEnrollment.get(enrollment.id) ?? 0,
-      attendance:
-        attendanceByEnrollment.get(enrollment.id) ?? emptyAttendance(),
-      practiceApproved,
-      universityCompleted: universityByEnrollment.get(enrollment.id) ?? null,
-    });
-    if (evaluation.complete && enrollment.status !== "withdrawn") {
+  const rows = facts.map((fact) => {
+    const identity = participantIdentity(base, fact.profileId);
+    if (fact.complete && fact.status !== "withdrawn") {
       completedCount += 1;
     }
     return [
       identity.name,
       identity.email,
-      progressByEnrollment.get(enrollment.id) ?? 0,
-      (attendanceByEnrollment.get(enrollment.id) ?? emptyAttendance())
-        .displayPercentage,
-      practiceApproved ? "Ja" : "Nei",
-      evaluation.complete ? "Ja" : "Nei",
-      evaluation.missing.map((gate) => gateLabels[gate] ?? gate).join(", ") ||
+      fact.progress,
+      fact.attendance.displayPercentage,
+      fact.practiceApproved ? "Ja" : "Nei",
+      fact.complete ? "Ja" : "Nei",
+      fact.missing.map((gate) => gateLabels[gate] ?? gate).join(", ") ||
         "Ingen",
-      ENROLLMENT_STATUS_LABELS[enrollment.status],
+      ENROLLMENT_STATUS_LABELS[fact.status],
     ];
   });
 
-  const activeCount = base.enrollments.filter(
-    (enrollment) => enrollment.status !== "withdrawn",
+  const activeCount = facts.filter(
+    (fact) => fact.status !== "withdrawn",
   ).length;
 
   return tableFor(reportDefinitions.completion, base, generatedAt, {

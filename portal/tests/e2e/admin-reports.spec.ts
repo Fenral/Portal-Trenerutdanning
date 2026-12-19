@@ -9,7 +9,7 @@ test("administrator downloads the generated NIF workbook", async ({ page }) => {
   await page.goto("/admin/reports");
 
   await expect(
-    page.getByRole("heading", { name: "NIF-årsrapport" }),
+    page.getByRole("heading", { name: "Trener 2", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Rapporter" })).toHaveAttribute(
     "aria-current",
@@ -41,7 +41,7 @@ test("administrator downloads course reports as Excel and PDF", async ({
   await page.goto("/admin/reports");
 
   await expect(
-    page.getByRole("heading", { name: "Kursrapporter" }),
+    page.getByRole("heading", { name: "Trener 3", exact: true }),
   ).toBeVisible();
 
   const excelDownloadPromise = page.waitForEvent("download");
@@ -69,4 +69,53 @@ test("administrator downloads course reports as Excel and PDF", async ({
   const pdfPath = await pdfDownload.path();
   if (!pdfPath) throw new Error("Course report download path missing");
   expect((await readFile(pdfPath)).subarray(0, 5).toString()).toBe("%PDF-");
+});
+
+test("administrator opens a Trener 1 course and takes out statistics", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/test-login?as=admin");
+  await page.goto("/admin/reports");
+
+  const trainerOne = page.getByRole("region", { name: "Trener 1" });
+  await trainerOne.getByRole("link", { name: /Oslo GK/ }).click();
+  await expect(page.getByRole("heading", { name: "Oslo GK" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Oppmøte for .*Oslo GK som Excel/ }),
+  ).toBeVisible();
+
+  await page.goto("/admin/reports");
+  await trainerOne.getByRole("link", { name: "Trener 1 totalt" }).click();
+  await expect(
+    page.getByRole("heading", { name: /^Trener 1 totalt/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Totalt" })).toBeVisible();
+
+  await page.goto("/admin/reports");
+  await trainerOne.getByLabel("Velg Oslo GK til statistikk").check();
+  await trainerOne.getByLabel("Velg Fana GK til statistikk").check();
+  await trainerOne
+    .getByRole("button", { name: "Statistikk for valgte" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Statistikk for valgte kurs" }),
+  ).toBeVisible();
+  await expect(page.getByText(/^2 av \d+ kurs/)).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page
+    .getByRole("link", { name: "Last ned statistikken som Excel" })
+    .click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe(
+    "statistikk-trener-1-2026-2-kurs.xlsx",
+  );
+
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(
+    results.violations.filter(
+      ({ impact }) => impact === "serious" || impact === "critical",
+    ),
+  ).toEqual([]);
 });
