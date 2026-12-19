@@ -1,68 +1,89 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { requireTeacherCourseScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
+import {
+  defaultAttendanceSessionId,
+  notStartedReason,
+} from "@/features/attendance/batch";
 import { matrixCell, matrixRowTotal } from "@/features/attendance/matrix";
 import type { AttendanceRecord } from "@/features/attendance/percentage";
-import { sortDemoParticipants } from "@/features/demo/participants";
 import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
+import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { SessionAttendance } from "../sessions/session-attendance";
+import { loadTeacherAttendance } from "../sessions/teacher-session-data";
 import styles from "../teacher.module.css";
 
 import matrixStyles from "./attendance.module.css";
 
 export const dynamic = "force-dynamic";
 
-export default async function TeacherAttendancePage() {
+export const metadata = {
+  title: pageTitle("Oppmøte"),
+};
+
+const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
+  "attendance-saved": { text: "✓ Oppmøtet er lagret." },
+  "attendance-partial": {
+    text: "✕ Noe av oppmøtet ble ikke lagret. Kontroller radene og lagre på nytt.",
+    error: true,
+  },
+  "attendance-error": {
+    text: "✕ Oppmøtet kunne ikke lagres. Prøv igjen.",
+    error: true,
+  },
+  "invalid-attendance": {
+    text: "✕ Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
+    error: true,
+  },
+  "attendance-not-started": {
+    text: "✕ Oppmøte kan først føres når samlingen har startet.",
+    error: true,
+  },
+};
+
+type PageProps = Readonly<{
+  searchParams: Promise<Record<string, string | undefined>>;
+}>;
+
+/**
+ * Oppmøte: velg samling og før oppmøte for alle deltakerne i én liste med
+ * én lagring (laget for telefon på samlingen), med kursets oversikt under.
+ */
+export default async function TeacherAttendancePage({
+  searchParams,
+}: PageProps) {
+  const query = await searchParams;
   const client = await createSupabaseServerClient();
-  const access = await resolveTeacherCourseAccess(client);
+  const access = await requireTeacherCourseScope(
+    client,
+    "/teacher/attendance",
+    query,
+  );
   if (!access.isTeacher) notFound();
   const run = access.run;
+  const now = new Date();
 
-  // Samme samlingsfilter som oppmøteføringen: regulære, påkrevde samlinger.
+  // Samme samlingsfilter som oppmøtekravet: regulære, påkrevde samlinger.
   const sessions = run
-    ? await loadCourseSessionInfos(client, run.id, new Date(), {
+    ? await loadCourseSessionInfos(client, run.id, now, {
         attendanceTrackedOnly: true,
       })
     : [];
-  const [enrollmentsResult, attendanceResult] = run
-    ? await Promise.all([
-        client
-          .from("enrollments")
-          .select("id,profile_id")
-          .eq("course_run_id", run.id)
-          .neq("status", "withdrawn"),
-        client
-          .from("attendance_records")
-          .select("enrollment_id,session_id,planned_minutes,present_minutes")
-          .eq("course_run_id", run.id),
-      ])
-    : [
-        { data: [], error: null },
-        { data: [], error: null },
-      ];
-  if (enrollmentsResult.error || attendanceResult.error) {
-    throw new Error("TEACHER_ATTENDANCE_QUERY_FAILED");
-  }
+  const attendance = run
+    ? await loadTeacherAttendance(
+        client,
+        run.id,
+        sessions.map((session) => session.id),
+      )
+    : null;
+  const participants = attendance?.participants ?? [];
 
-  const enrollmentRows = enrollmentsResult.data ?? [];
-  const profilesResult = enrollmentRows.length
-    ? await client
-        .from("profiles")
-        .select("id,display_name,club_name")
-        .in(
-          "id",
-          enrollmentRows.map((row) => row.profile_id),
-        )
-    : { data: [], error: null };
-  if (profilesResult.error) throw new Error("TEACHER_ATTENDANCE_QUERY_FAILED");
-  const profileById = new Map(
-    (profilesResult.data ?? []).map((profile) => [profile.id, profile]),
-  );
-
-  const recordByEnrollmentAndSession = new Map<string, AttendanceRecord>(
-    (attendanceResult.data ?? []).map((record) => [
+  const recordByKey = new Map<string, AttendanceRecord>(
+    (attendance?.records ?? []).map((record) => [
       `${record.enrollment_id}:${record.session_id}`,
       {
         plannedMinutes: record.planned_minutes,
@@ -70,134 +91,222 @@ export default async function TeacherAttendancePage() {
       },
     ]),
   );
+  const recordedBySession = new Map<string, number>();
+  for (const record of attendance?.records ?? []) {
+    recordedBySession.set(
+      record.session_id,
+      (recordedBySession.get(record.session_id) ?? 0) + 1,
+    );
+  }
 
-  const rows = sortDemoParticipants(
-    enrollmentRows.map((row) => {
-      const profile = profileById.get(row.profile_id);
-      const records = sessions.map((session) =>
-        recordByEnrollmentAndSession.get(`${row.id}:${session.id}`),
-      );
+  const requested = sessions.find((session) => session.id === query.samling);
+  const selectedId =
+    requested?.id ??
+    defaultAttendanceSessionId(
+      sessions.map((session) => ({
+        id: session.id,
+        startsAt: session.startsAt ?? null,
+        endsAt: session.endsAt ?? null,
+      })),
+      now,
+    );
+  const selected = sessions.find((session) => session.id === selectedId);
+  const notice = query.notice ? NOTICES[query.notice] : undefined;
 
-      return {
-        enrollmentId: row.id as string,
-        name: profile?.display_name ?? "Ukjent deltaker",
-        club: profile?.club_name ?? "Ukjent klubb",
-        cells: records.map((record) => matrixCell(record)),
-        total: matrixRowTotal(records),
-      };
-    }),
-    (row) => row.name,
-  );
+  const rows = participants.map((participant) => {
+    const records = sessions.map((session) =>
+      recordByKey.get(`${participant.enrollmentId}:${session.id}`),
+    );
+    return {
+      enrollmentId: participant.enrollmentId,
+      name: participant.name,
+      club: participant.club ?? "Ukjent klubb",
+      cells: records.map((record) => matrixCell(record)),
+      total: matrixRowTotal(records),
+    };
+  });
+
+  const sessionHref = (sessionId: string) =>
+    withTeacherScope(`/teacher/attendance?samling=${sessionId}`, run?.id);
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <header className={styles.hero}>
-        <div>
-          <p className={styles.eyebrow}>{run?.title ?? "Kursplan"}</p>
-          <h1>Oppmøte</h1>
-          <p>
-            Fravær føres i hele timer per samling. Totalen viser
-            oppmøteprosenten mot 80&nbsp;%-kravet. Klikk på en deltaker for
-            detaljer og føring.
-          </p>
-        </div>
-        <div className={styles.queueCount}>
-          <strong>{rows.length}</strong>
-          <span>deltakere</span>
-        </div>
+      <header className={matrixStyles.header}>
+        <h1>Oppmøte</h1>
+        <p>
+          Velg samling og før oppmøte for alle på én gang. Fravær føres i hele
+          timer.
+        </p>
       </header>
 
-      {sessions.length === 0 || rows.length === 0 ? (
+      {notice ? (
+        <p
+          className={matrixStyles.notice}
+          data-tone={notice.error ? "error" : undefined}
+          role={notice.error ? "alert" : "status"}
+        >
+          {notice.text}
+        </p>
+      ) : null}
+
+      {sessions.length === 0 || participants.length === 0 ? (
         <section aria-label="Oppmøtematrise" className={styles.queue}>
           <div className={styles.empty}>
             <h2>Ingen oppmøtedata ennå</h2>
-            <p>Matrisen vises når kurset har samlinger og deltakere.</p>
+            <p>Oppmøtet kan føres når kurset har samlinger og deltakere.</p>
           </div>
         </section>
       ) : (
-        <section aria-label="Oppmøtematrise">
-          <div
-            aria-label="Oppmøtematrise, ruller horisontalt"
-            className={matrixStyles.scroller}
-            role="region"
-            tabIndex={0}
-          >
-            <table className={matrixStyles.matrix}>
-              <thead>
-                <tr>
-                  <th scope="col">Deltaker</th>
-                  {sessions.map((session) => (
-                    <th key={session.id} scope="col">
-                      {session.title}
+        <>
+          <nav aria-label="Velg samling" className={matrixStyles.picker}>
+            <ul>
+              {sessions.map((session) => {
+                const recorded = recordedBySession.get(session.id) ?? 0;
+                const started = !notStartedReason(session.startsAt, now);
+                const current = session.id === selected?.id;
+                return (
+                  <li key={session.id}>
+                    <Link
+                      aria-current={current ? "page" : undefined}
+                      data-locked={!started || undefined}
+                      href={sessionHref(session.id)}
+                      replace
+                      scroll={false}
+                    >
+                      <strong>{session.title}</strong>
                       <small>{session.dateLabel}</small>
-                    </th>
-                  ))}
-                  <th scope="col">Totalt</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.enrollmentId}>
-                    <th scope="row">
-                      <Link
-                        className={matrixStyles.rowLink}
-                        href={`/teacher/participants/${row.enrollmentId}`}
-                      >
-                        <strong>{row.name}</strong>
-                        <small>{row.club}</small>
-                      </Link>
-                    </th>
-                    {row.cells.map((cell, index) => (
-                      <td
-                        className={matrixStyles.cell}
-                        data-state={cell.state}
-                        key={sessions[index].id}
-                      >
-                        {cell.symbol}
-                        {cell.state === "unrecorded" ? (
-                          <span className="nivaa-sr-only"> {cell.label}</span>
-                        ) : (
-                          ` ${cell.label}`
-                        )}
-                      </td>
+                      <small className={matrixStyles.pickerState}>
+                        {!started
+                          ? "Ikke startet"
+                          : recorded >= participants.length
+                            ? "✓ Ført"
+                            : recorded > 0
+                              ? `${recorded} av ${participants.length} ført`
+                              : "Ikke ført"}
+                      </small>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          {selected ? (
+            <section
+              aria-labelledby="registration-title"
+              className={matrixStyles.registration}
+            >
+              <h2 id="registration-title">
+                {selected.title}
+                <small>{selected.scheduleLabel}</small>
+              </h2>
+              <SessionAttendance
+                key={selected.id}
+                notStartedReason={notStartedReason(selected.startsAt, now)}
+                participants={attendance?.participantsFor(selected.id) ?? []}
+                returnPath={sessionHref(selected.id)}
+                sessionId={selected.id}
+                sessionStartsAt={selected.startsAt}
+                sessionTitle={selected.title}
+              />
+            </section>
+          ) : null}
+
+          <section
+            aria-labelledby="overview-title"
+            className={matrixStyles.overview}
+          >
+            <h2 id="overview-title">Oversikt for kurset</h2>
+            <p>
+              Totalen viser oppmøteprosenten mot 80&nbsp;%-kravet. Åpne en
+              deltaker for detaljer.
+            </p>
+            <div
+              aria-label="Oppmøtematrise, ruller horisontalt"
+              className={matrixStyles.scroller}
+              role="region"
+              tabIndex={0}
+            >
+              <table className={matrixStyles.matrix}>
+                <thead>
+                  <tr>
+                    <th scope="col">Deltaker</th>
+                    {sessions.map((session) => (
+                      <th key={session.id} scope="col">
+                        {session.title}
+                        <small>{session.dateLabel}</small>
+                      </th>
                     ))}
-                    <td>
-                      <span
-                        className={matrixStyles.total}
-                        data-tone={
-                          row.total.complete
-                            ? row.total.meetsRequirement
-                              ? "success"
-                              : "danger"
-                            : undefined
-                        }
-                      >
-                        <strong>
-                          {row.total.recorded
-                            ? `${row.total.percentage} %`
-                            : "—"}
-                        </strong>
-                        <small>
-                          {!row.total.recorded
-                            ? "Ikke ført"
-                            : !row.total.complete
-                              ? `◇ ${row.total.recordedCount} av ${row.total.sessionCount} ført`
-                              : row.total.meetsRequirement
-                                ? "✓ Oppfylt"
-                                : "✕ Under 80 %"}
-                        </small>
-                      </span>
-                    </td>
+                    <th scope="col">Totalt</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className={matrixStyles.legend}>
-            — ikke ført · ✓ til stede · △ delvis fravær i timer · ✕ fraværende
-            hele samlingen · ◇ totalen gjelder kun førte samlinger
-          </p>
-        </section>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.enrollmentId}>
+                      <th scope="row">
+                        <Link
+                          className={matrixStyles.rowLink}
+                          href={withTeacherScope(
+                            `/teacher/participants/${row.enrollmentId}`,
+                            run?.id,
+                          )}
+                        >
+                          <strong>{row.name}</strong>
+                          <small>{row.club}</small>
+                        </Link>
+                      </th>
+                      {row.cells.map((cell, index) => (
+                        <td
+                          className={matrixStyles.cell}
+                          data-state={cell.state}
+                          key={sessions[index].id}
+                        >
+                          {cell.symbol}
+                          {cell.state === "unrecorded" ? (
+                            <span className="nivaa-sr-only"> {cell.label}</span>
+                          ) : (
+                            ` ${cell.label}`
+                          )}
+                        </td>
+                      ))}
+                      <td>
+                        <span
+                          className={matrixStyles.total}
+                          data-tone={
+                            row.total.complete
+                              ? row.total.meetsRequirement
+                                ? "success"
+                                : "danger"
+                              : undefined
+                          }
+                        >
+                          <strong>
+                            {row.total.recorded
+                              ? `${row.total.percentage} %`
+                              : "—"}
+                          </strong>
+                          <small>
+                            {!row.total.recorded
+                              ? "Ikke ført"
+                              : !row.total.complete
+                                ? `◇ ${row.total.recordedCount} av ${row.total.sessionCount} ført`
+                                : row.total.meetsRequirement
+                                  ? "✓ Oppfylt"
+                                  : "✕ Under 80 %"}
+                          </small>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className={matrixStyles.legend}>
+              — ikke ført · ✓ til stede · △ delvis fravær i timer · ✕ fraværende
+              hele samlingen · ◇ totalen gjelder kun førte samlinger
+            </p>
+          </section>
+        </>
       )}
     </main>
   );

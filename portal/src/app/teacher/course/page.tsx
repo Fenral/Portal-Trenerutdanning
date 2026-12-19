@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import { ContentDocumentDraft } from "@/features/content/document-schema";
 import { ContentRenderer } from "@/features/learning/ContentRenderer";
 import { StudyTrack } from "@/features/learning/StudyTrack";
@@ -30,11 +30,19 @@ function assertNoQueryError(error: { message: string } | null): void {
   if (error) throw new Error(`TEACHER_COURSE_QUERY_FAILED:${error.message}`);
 }
 
-export default async function TeacherCoursePage() {
+export default async function TeacherCoursePage({
+  searchParams,
+}: Readonly<{
+  searchParams: Promise<Record<string, string | undefined>>;
+}>) {
   const client = await createSupabaseServerClient();
   // Server-autorisasjon: kun kurslærer/kursleder ser lesevisningen, og kun
   // for en kjøring de har rolle på (via run eller mal).
-  const access = await resolveTeacherCourseAccess(client);
+  const access = await requireTeacherCourseScope(
+    client,
+    "/teacher/course",
+    await searchParams,
+  );
   if (!access.isTeacher || !access.run) notFound();
   const run = access.run;
 

@@ -12,6 +12,10 @@ import styles from "./participants.module.css";
 
 type AbsenceNoteFieldProps = Readonly<{
   note: string;
+  /** Feltnavnet i skjemaet; flere rader i samme skjema trenger egne navn. */
+  name?: string;
+  /** Kalles når læreren endrer notatet, så raden regnes som endret. */
+  onTouch?: () => void;
   /** Når samlingens start er kjent, vises en timeplan i stedet for fritekst. */
   schedule?: Readonly<{
     startsAt: string;
@@ -27,12 +31,29 @@ type AbsenceNoteFieldProps = Readonly<{
  * feltet tilbake til fritekst. Notatet sendes alltid med, så et eksisterende
  * notat bevares selv om det aldri åpnes.
  */
-export function AbsenceNoteField({ note, schedule }: AbsenceNoteFieldProps) {
-  if (!schedule) return <FreeTextNote note={note} />;
-  return <ScheduleNote note={note} schedule={schedule} />;
+export function AbsenceNoteField({
+  name = "absenceNote",
+  note,
+  onTouch,
+  schedule,
+}: AbsenceNoteFieldProps) {
+  if (!schedule)
+    return <FreeTextNote name={name} note={note} onTouch={onTouch} />;
+  return (
+    <ScheduleNote
+      name={name}
+      note={note}
+      onTouch={onTouch}
+      schedule={schedule}
+    />
+  );
 }
 
-function FreeTextNote({ note }: Readonly<{ note: string }>) {
+function FreeTextNote({
+  name,
+  note,
+  onTouch,
+}: Readonly<{ name: string; note: string; onTouch?: () => void }>) {
   return (
     <details className={styles.absenceNoteDetails} open={note.length > 0}>
       <summary
@@ -45,7 +66,8 @@ function FreeTextNote({ note }: Readonly<{ note: string }>) {
         <input
           defaultValue={note}
           maxLength={200}
-          name="absenceNote"
+          name={name}
+          onChange={onTouch}
           placeholder="f.eks. fredag etter lunsj"
           type="text"
         />
@@ -55,10 +77,14 @@ function FreeTextNote({ note }: Readonly<{ note: string }>) {
 }
 
 function ScheduleNote({
+  name,
   note,
+  onTouch,
   schedule,
 }: Readonly<{
+  name: string;
   note: string;
+  onTouch?: () => void;
   schedule: NonNullable<AbsenceNoteFieldProps["schedule"]>;
 }>) {
   const labels = useMemo(
@@ -80,6 +106,7 @@ function ScheduleNote({
       : [...selected, index];
     setSelected(next);
     setTouched(true);
+    onTouch?.();
     if (next.length > 0) schedule.onHoursChange(next.length);
   }
 
@@ -90,7 +117,7 @@ function ScheduleNote({
       >
         Legg til når
       </summary>
-      <input name="absenceNote" type="hidden" value={value} />
+      <input name={name} type="hidden" value={value} />
       <div
         aria-label="Timeplan: marker timene med fravær"
         className={styles.absenceSlots}

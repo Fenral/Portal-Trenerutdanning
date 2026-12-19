@@ -1,6 +1,12 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import {
+  requireTeacherCourseScope,
+  requireTeacherRunScope,
+} from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
+import { notStartedReason } from "@/features/attendance/batch";
 import { summarizeSessionAttendance } from "@/features/attendance/session-summary";
 import { loadTeacherSessionResources } from "@/features/content/student-data";
 import {
@@ -37,7 +43,7 @@ export const metadata = {
 
 type PageProps = Readonly<{
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }>;
 
 const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
@@ -54,6 +60,14 @@ const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
     error: true,
   },
   "attendance-saved": { text: "✓ Oppmøtet er lagret." },
+  "attendance-partial": {
+    text: "✕ Noe av oppmøtet ble ikke lagret. Kontroller radene og lagre på nytt.",
+    error: true,
+  },
+  "attendance-not-started": {
+    text: "✕ Oppmøte kan først føres når samlingen har startet.",
+    error: true,
+  },
   "attendance-error": {
     text: "✕ Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
     error: true,
@@ -73,11 +87,27 @@ export default async function TeacherSessionPage({
   searchParams,
 }: PageProps) {
   const client = await createSupabaseServerClient();
-  const [{ sessionId }, query, access] = await Promise.all([
-    params,
-    searchParams,
-    resolveTeacherCourseAccess(client),
-  ]);
+  const [{ sessionId }, query] = await Promise.all([params, searchParams]);
+  const pathname = `/teacher/sessions/${sessionId}`;
+  // En samling hører til ett kurs: URL-en rettes til det kurset, så skallet
+  // og siden viser det samme. «Felles for kurset» følger kursvalget.
+  let access;
+  if (sessionId === SHARED_FILES_ID) {
+    access = await requireTeacherCourseScope(client, pathname, query);
+  } else {
+    const owner = await client
+      .from("course_sessions")
+      .select("course_run_id")
+      .eq("id", sessionId)
+      .maybeSingle();
+    if (owner.error || !owner.data) notFound();
+    access = await requireTeacherRunScope(
+      client,
+      pathname,
+      query,
+      owner.data.course_run_id as string,
+    );
+  }
   if (!access.isTeacher || !access.run) notFound();
   const run = access.run;
 
@@ -90,7 +120,7 @@ export default async function TeacherSessionPage({
     loadTeacherSessionResources(client, run.id),
   ]);
   const grouped = groupSessionResources(sessions, resources);
-  const backHref = "/teacher/sessions";
+  const backHref = withTeacherScope("/teacher/sessions", run.id);
 
   const notice = query.notice ? NOTICES[query.notice] : undefined;
   const noticeNode = notice ? (
@@ -182,10 +212,16 @@ export default async function TeacherSessionPage({
     fileGroups: fileGroups(files),
     prepare: [],
     previous: previous
-      ? { title: previous.title, href: `/teacher/sessions/${previous.id}` }
+      ? {
+          title: previous.title,
+          href: withTeacherScope(`/teacher/sessions/${previous.id}`, run.id),
+        }
       : null,
     next: next
-      ? { title: next.title, href: `/teacher/sessions/${next.id}` }
+      ? {
+          title: next.title,
+          href: withTeacherScope(`/teacher/sessions/${next.id}`, run.id),
+        }
       : null,
   };
 
@@ -223,12 +259,27 @@ export default async function TeacherSessionPage({
                   : "◇ Oppmøte er ikke registrert ennå."}
               </p>
               <SessionAttendance
+                collapsible
+                notStartedReason={notStartedReason(session.startsAt, now)}
                 participants={attendance.participantsFor(session.id)}
-                returnPath={`/teacher/sessions/${session.id}`}
+                returnPath={withTeacherScope(
+                  `/teacher/sessions/${session.id}`,
+                  run.id,
+                )}
                 sessionId={session.id}
                 sessionStartsAt={session.startsAt}
                 sessionTitle={session.title}
               />
+              <p>
+                <Link
+                  href={withTeacherScope(
+                    `/teacher/attendance?samling=${session.id}`,
+                    run.id,
+                  )}
+                >
+                  Åpne i Oppmøte
+                </Link>
+              </p>
             </section>
           ) : null,
         }}

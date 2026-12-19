@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
 import { matchesName } from "@/features/courses/name-search";
 import { countLabel } from "@/lib/plural";
@@ -86,11 +87,14 @@ function rowLabel(
 
 export function ParticipantList({
   followUpByEnrollment,
+  courseRunId = null,
   kravId = null,
   participants,
 }: Readonly<{
   /** Oppfølgingssignal per påmelding, fra `loadFollowUpByEnrollment`. */
   followUpByEnrollment: Readonly<Record<string, FollowUpSignal>>;
+  /** Kurset i ?kurs=, så lenkene beholder kursvalget. */
+  courseRunId?: string | null;
   /** Aktivitets-id fra ?krav= — filtrerer lista til kullet med kravet. */
   kravId?: string | null;
   participants: readonly TeacherParticipantListItem[];
@@ -186,7 +190,9 @@ export function ParticipantList({
           ) : (
             <>Fant ikke arbeidskravet lenken pekte på — viser alle deltakere.</>
           )}{" "}
-          <Link href="/teacher/participants">Vis uten kravfilter</Link>
+          <Link href={withTeacherScope("/teacher/participants", courseRunId)}>
+            Vis uten kravfilter
+          </Link>
         </p>
       ) : null}
 
@@ -268,7 +274,10 @@ export function ParticipantList({
                 })}
                 className={styles.participantRow}
                 data-sort-percentage={percentage}
-                href={`/teacher/participants/${participant.enrollmentId}`}
+                href={withTeacherScope(
+                  `/teacher/participants/${participant.enrollmentId}`,
+                  participant.courseRunId,
+                )}
                 key={participant.enrollmentId}
               >
                 <div className={styles.participantIdentity}>

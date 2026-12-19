@@ -22,7 +22,7 @@ test("teacher records absence in whole hours and sees live attendance", async ({
   const firstSession = page.getByRole("article").filter({
     hasText: "Samling 1",
   });
-  await firstSession.getByLabel("Registrer fravær").check();
+  await firstSession.getByLabel("Fravær", { exact: true }).check();
   await firstSession.getByLabel("Timer fravær").fill("7");
 
   await expect(

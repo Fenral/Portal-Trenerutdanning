@@ -1,14 +1,15 @@
+import Link from "next/link";
+
 import { Status } from "@/components/ui/Status";
+import { withTeacherScope } from "@/features/access/teacher-scope";
 
 import styles from "./MyCourses.module.css";
 import type { TeacherCourseCard } from "./teacher-courses";
 
 export function TeacherCourses({
   cards,
-  selectAction,
 }: Readonly<{
   cards: readonly TeacherCourseCard[];
-  selectAction: (formData: FormData) => Promise<void>;
 }>) {
   const single = cards.length === 1;
 
@@ -20,7 +21,7 @@ export function TeacherCourses({
         <p>
           {single
             ? "Du er kurslærer på ett kurs. Sidene dine viser alltid det kurset."
-            : `Du er kurslærer på ${cards.length} kurs. Velg hvilket kurs sidene dine skal vise. Du kan bytte når som helst her.`}
+            : `Du er kurslærer på ${cards.length} kurs. Velg hvilket kurs sidene dine skal vise. Du kan også bytte i kursvalget i menyen.`}
         </p>
       </header>
 
@@ -65,20 +66,13 @@ export function TeacherCourses({
               </div>
 
               <div>
-                <form action={selectAction}>
-                  <input
-                    name="courseRunId"
-                    type="hidden"
-                    value={card.courseRunId}
-                  />
-                  <button
-                    aria-label={`${card.selected ? "Åpne kurset" : "Bytt til dette kurset"}: ${card.title}`}
-                    className={`nivaa-button nivaa-button--${card.selected ? "secondary" : "primary"}`}
-                    type="submit"
-                  >
-                    {card.selected ? "Åpne kurset" : "Bytt til dette kurset"}
-                  </button>
-                </form>
+                <Link
+                  aria-label={`${card.selected ? "Åpne kurset" : "Bytt til dette kurset"}: ${card.title}`}
+                  className={`nivaa-button nivaa-button--${card.selected ? "secondary" : "primary"}`}
+                  href={withTeacherScope("/teacher", card.courseRunId)}
+                >
+                  {card.selected ? "Åpne kurset" : "Bytt til dette kurset"}
+                </Link>
               </div>
             </article>
           ))}

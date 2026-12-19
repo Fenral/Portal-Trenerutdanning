@@ -52,7 +52,9 @@ test("teacher adds an optional absence note with an extra tap", async ({
   const firstSession = page
     .getByRole("article")
     .filter({ hasText: "Samling 1" });
-  await expect(firstSession.getByLabel("Registrer fravær")).toBeChecked();
+  await expect(
+    firstSession.getByLabel("Fravær", { exact: true }),
+  ).toBeChecked();
   await expect(firstSession.getByText("△ 4 t fravær")).toBeVisible();
 
   // Ekstratrykket: «Legg til når» åpner timeplanen for samlingen.
@@ -73,9 +75,7 @@ test("teacher adds an optional absence note with an extra tap", async ({
     if (pressed !== index < 4) await slot.click();
   }
   await expect(firstSession.getByLabel("Timer fravær")).toHaveValue("4");
-  await firstSession
-    .getByRole("button", { name: "Lagre oppmøte for Samling 1" })
-    .click();
+  await page.getByRole("button", { name: "Lagre oppmøte" }).click();
 
   await expect(page.getByText("Oppmøtet er lagret.")).toBeVisible();
   await expect(
@@ -83,6 +83,54 @@ test("teacher adds an optional absence note with an extra tap", async ({
       /△ 4 t fravær · Når: \d\d–\d\d, \d\d–\d\d, \d\d–\d\d, \d\d–\d\d$/,
     ),
   ).toBeVisible();
+});
+
+test("teacher registers a whole session on one phone screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/test-login?as=teacher-t3");
+  await page.goto("/teacher/attendance");
+  await expect(page).toHaveURL(/\/teacher\/attendance\?kurs=[0-9a-f-]{36}/);
+
+  const picker = page.getByRole("navigation", { name: "Velg samling" });
+  await picker.getByRole("link", { name: /^Samling 2/ }).click();
+  await expect(page).toHaveURL(/samling=[0-9a-f-]{36}/);
+  const registration = page.getByRole("region", { name: /^Samling 2/ });
+
+  // Nora har ikke oppmøte ført: ett trykk på «Fravær» fører hele samlingen.
+  const nora = registration
+    .getByRole("listitem")
+    .filter({ hasText: "Nora Nordmann" });
+  await expect(nora.getByText("◇ Ikke registrert")).toBeVisible();
+  const absent = nora.getByLabel("Fravær", { exact: true });
+  const box = await absent.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await absent.check();
+  await expect(nora.getByText("● Ikke lagret")).toBeVisible();
+  await expect(nora.getByLabel("Timer fravær")).not.toHaveValue("0");
+  await expect(
+    registration.getByRole("button", { name: "Lagre oppmøte" }),
+  ).toBeEnabled();
+
+  // Ingen sidescroll på telefon; matrisen ruller i sin egen boks.
+  const documentWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth,
+  );
+  expect(documentWidth).toBeLessThanOrEqual(390);
+
+  // Samlinger som ikke har startet kan ikke føres (demo: Samling 5, 7. feb 2027).
+  if (Date.now() < Date.parse("2027-02-07T08:00:00Z")) {
+    await picker.getByRole("link", { name: /^Samling 5/ }).click();
+    const locked = page.getByRole("region", { name: /^Samling 5/ });
+    await expect(locked.getByText(/Samlingen har ikke startet/)).toBeVisible();
+    await expect(
+      locked.getByRole("button", { name: "Lagre oppmøte" }),
+    ).toHaveCount(0);
+    await expect(
+      locked.getByLabel("Til stede", { exact: true }).first(),
+    ).toBeDisabled();
+  }
 });
 
 test("/teacher/attendance has no serious accessibility findings", async ({

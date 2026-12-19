@@ -6,7 +6,8 @@ import { loadTeacherDashboard } from "@/features/teacher-dashboard/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "./teacher.module.css";
-import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { requireTeacherCourseScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
@@ -87,10 +88,13 @@ function QueueRow({
 
 export default async function TeacherPage({
   searchParams,
-}: Readonly<{ searchParams: Promise<{ notice?: string }> }>) {
+}: Readonly<{
+  searchParams: Promise<Record<string, string | undefined>>;
+}>) {
   const query = await searchParams;
   const client = await createSupabaseServerClient();
-  const access = await resolveTeacherCourseAccess(client);
+  const access = await requireTeacherCourseScope(client, "/teacher", query);
+  const runId = access.run?.id ?? null;
   const dashboard = await loadTeacherDashboard(client, access.run?.id ?? null);
   const {
     awaitingTeacher,
@@ -160,7 +164,7 @@ export default async function TeacherPage({
         </a>
         <Link
           className={styles.signal}
-          href="/teacher/practice"
+          href={withTeacherScope("/teacher/practice", runId)}
           data-empty={practiceWaiting === 0}
         >
           <strong>{practiceWaiting}</strong>
@@ -172,7 +176,7 @@ export default async function TeacherPage({
         </Link>
         <Link
           className={styles.signal}
-          href="/teacher/inbox"
+          href={withTeacherScope("/teacher/inbox", runId)}
           data-empty={unreadMessages === 0}
         >
           <strong>{unreadMessages}</strong>
@@ -184,7 +188,12 @@ export default async function TeacherPage({
           className={styles.signal}
           data-empty={!sessionMissingAttendance}
           data-warning={Boolean(sessionMissingAttendance) || undefined}
-          href="/teacher/sessions"
+          href={withTeacherScope(
+            sessionMissingAttendance
+              ? `/teacher/attendance?samling=${sessionMissingAttendance.id}`
+              : "/teacher/sessions",
+            runId,
+          )}
         >
           <strong aria-hidden="true">
             {sessionMissingAttendance ? "⚠" : "✓"}

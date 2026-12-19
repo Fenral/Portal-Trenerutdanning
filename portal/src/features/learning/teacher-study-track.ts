@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { withTeacherScope } from "@/features/access/teacher-scope";
+
 import {
   buildStudyTrack,
   type StudyTrackView,
@@ -108,7 +110,10 @@ export async function loadTeacherStudyTrack(
       detail: null,
       date: deadline ? new Date(deadline) : null,
       // Deltakerlista er der læreren ser hvem som har levert hva.
-      href: `/teacher/participants?krav=${activity.id}`,
+      href: withTeacherScope(
+        `/teacher/participants?krav=${activity.id}`,
+        courseRunId,
+      ),
       state:
         deadline && new Date(deadline).getTime() < now.getTime()
           ? "overdue"
@@ -126,7 +131,8 @@ export async function loadTeacherStudyTrack(
     })),
     requirements,
     now,
-    sessionHref: (id) => `/teacher/sessions/${id}`,
-    goalHref: "/teacher/participants",
+    sessionHref: (id) =>
+      withTeacherScope(`/teacher/sessions/${id}`, courseRunId),
+    goalHref: withTeacherScope("/teacher/participants", courseRunId),
   });
 }

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { requireTeacherRunScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
+
 import { loadPracticePlanForStaff } from "@/features/practice/plan-data";
 import type { PracticePlan } from "@/features/practice/plan-model";
 import { PracticeReport } from "@/features/practice/PracticeReport";
@@ -22,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ enrollmentId: string; activityId: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }>;
 
 const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
@@ -64,6 +67,12 @@ export default async function TeacherPracticeReportPage({
     notFound();
   }
 
+  await requireTeacherRunScope(
+    client,
+    `/teacher/practice/krav/${enrollmentId}/${activityId}`,
+    query,
+    plan.courseRunId,
+  );
   const [{ data: run }, supervisorStatus] = await Promise.all([
     client
       .from("course_runs")
@@ -80,7 +89,9 @@ export default async function TeacherPracticeReportPage({
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link href="/teacher/practice">← Praksis til oppfølging</Link>
+      <Link href={withTeacherScope("/teacher/practice", plan.courseRunId)}>
+        ← Praksis til oppfølging
+      </Link>
       <PracticeReport
         courseLabel={(run?.title as string | undefined) ?? null}
         notice={

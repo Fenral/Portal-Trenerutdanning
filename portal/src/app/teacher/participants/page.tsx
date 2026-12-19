@@ -1,3 +1,4 @@
+import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import { loadTeacherParticipants } from "@/features/attendance/teacher-data";
 import { loadFollowUpByEnrollment } from "@/features/pace/teacher-follow-up-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -11,12 +12,19 @@ export const dynamic = "force-dynamic";
 
 export default async function TeacherParticipantsPage({
   searchParams,
-}: Readonly<{ searchParams: Promise<{ krav?: string }> }>) {
+}: Readonly<{
+  searchParams: Promise<Record<string, string | undefined>>;
+}>) {
   const client = await createSupabaseServerClient();
-  const [{ krav }, participants] = await Promise.all([
-    searchParams,
-    loadTeacherParticipants(client),
-  ]);
+  const query = await searchParams;
+  const access = await requireTeacherCourseScope(
+    client,
+    "/teacher/participants",
+    query,
+  );
+  const runId = access.run?.id ?? null;
+  const krav = query.krav;
+  const participants = await loadTeacherParticipants(client, runId);
   const followUpByEnrollment = await loadFollowUpByEnrollment(
     client,
     participants,
@@ -36,6 +44,7 @@ export default async function TeacherParticipantsPage({
       </header>
 
       <ParticipantList
+        courseRunId={runId}
         kravId={krav ?? null}
         followUpByEnrollment={followUpByEnrollment}
         participants={participants}

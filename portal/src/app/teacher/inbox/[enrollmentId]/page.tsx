@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import {
+  enrollmentCourseRunId,
+  requireTeacherRunScope,
+} from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
+
 import { MessageThread } from "@/components/ui/MessageThread";
 import threadStyles from "@/components/ui/MessageThread.module.css";
 import { ThreadNotice } from "@/components/ui/ThreadNotice";
@@ -31,7 +37,7 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "error" }> = {
 
 type PageProps = Readonly<{
   params: Promise<{ enrollmentId: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }>;
 
 export default async function TeacherThreadPage({
@@ -40,6 +46,13 @@ export default async function TeacherThreadPage({
 }: PageProps) {
   const [{ enrollmentId }, query] = await Promise.all([params, searchParams]);
   const client = await createSupabaseServerClient();
+  const access = await requireTeacherRunScope(
+    client,
+    `/teacher/inbox/${enrollmentId}`,
+    query,
+    await enrollmentCourseRunId(client, enrollmentId),
+  );
+  const runId = access.run?.id ?? null;
   const thread = await loadTeacherThread(client, enrollmentId);
   if (!thread) notFound();
 
@@ -47,7 +60,10 @@ export default async function TeacherThreadPage({
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link className={styles.backLink} href="/teacher/inbox">
+      <Link
+        className={styles.backLink}
+        href={withTeacherScope("/teacher/inbox", runId)}
+      >
         ← Alle samtaler
       </Link>
 
@@ -57,7 +73,12 @@ export default async function TeacherThreadPage({
           <h1>{thread.participantName}</h1>
           <p>
             {thread.participantClub ?? "Uten klubb"} ·{" "}
-            <Link href={`/teacher/participants/${thread.enrollmentId}`}>
+            <Link
+              href={withTeacherScope(
+                `/teacher/participants/${thread.enrollmentId}`,
+                runId,
+              )}
+            >
               Åpne deltakerprofilen
             </Link>
           </p>

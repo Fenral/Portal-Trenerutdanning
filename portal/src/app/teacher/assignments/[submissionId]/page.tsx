@@ -2,6 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AttachmentPreview } from "@/features/assessment/assignments/AttachmentPreview";
+import { requireTeacherRunScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
+
 import { describeReviewDecision } from "@/features/assessment/assignments/review-decision";
 import { loadTeacherAssignment } from "@/features/assessment/assignments/teacher-data";
 import { countLabel } from "@/lib/plural";
@@ -20,7 +23,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ submissionId: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -47,11 +50,20 @@ export default async function TeacherAssignmentPage({
   const client = await createSupabaseServerClient();
   const assignment = await loadTeacherAssignment(client, submissionId);
   if (!assignment) notFound();
+  await requireTeacherRunScope(
+    client,
+    `/teacher/assignments/${submissionId}`,
+    query,
+    assignment.courseRunId,
+  );
   const canReview = assignment.status === "submitted";
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link className={styles.backLink} href="/teacher">
+      <Link
+        className={styles.backLink}
+        href={withTeacherScope("/teacher", assignment.courseRunId)}
+      >
         ← Til vurderingskøen
       </Link>
 

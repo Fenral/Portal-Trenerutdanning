@@ -1,0 +1,162 @@
+/* Til stede / Fravær: to store trykkflater, valgt flate bærer farge, ikon
+   og tekst. Bygd på ekte radioknapper, så tastatur og skjermleser får
+   vanlig radiogruppe-oppførsel. */
+
+.choice {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nivaa-space-tight) var(--nivaa-space-compact);
+}
+
+.segmented {
+  display: inline-grid;
+  overflow: hidden;
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  grid-template-columns: 1fr 1fr;
+}
+
+.segmented label {
+  position: relative;
+  display: inline-flex;
+  min-width: 6.5rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--nivaa-space-default);
+  color: var(--nivaa-on-surface);
+  cursor: pointer;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  gap: 0.375rem;
+  touch-action: manipulation;
+  transition: background-color var(--nivaa-transition-fast);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.segmented label + label {
+  border-left: 1px solid var(--nivaa-border-control);
+}
+
+/* Radioknappen dekker hele flaten, usynlig: trykk treffer den direkte. */
+.segmented input {
+  position: absolute;
+  margin: 0;
+  appearance: none;
+  cursor: inherit;
+  inset: 0;
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .segmented label:hover:not(:has(input:disabled)) {
+    background: var(--nivaa-surface-subtle);
+  }
+}
+
+.segmented label:has(input:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
+}
+
+.segmented label[data-tone="present"]:has(input:checked) {
+  background: var(--nivaa-success-soft);
+  color: var(--nivaa-success);
+  font-weight: 700;
+}
+
+.segmented label[data-tone="absent"]:has(input:checked) {
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+  font-weight: 700;
+}
+
+/* Valgt flate får også et tegn, så valget ikke bæres av farge alene.
+   Tegnet er pynt: «/ ""» holder det utenfor det tilgjengelige navnet. */
+.segmented label[data-tone="present"]:has(input:checked)::before {
+  content: "✓" / "";
+}
+
+.segmented label[data-tone="absent"]:has(input:checked)::before {
+  content: "✕" / "";
+}
+
+.segmented label:has(input:disabled) {
+  background: var(--nivaa-disabled);
+  color: var(--nivaa-on-disabled);
+  cursor: not-allowed;
+}
+
+.hours {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nivaa-space-micro);
+}
+
+.step {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  touch-action: manipulation;
+}
+
+.step:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.step:disabled {
+  background: var(--nivaa-disabled);
+  color: var(--nivaa-on-disabled);
+  cursor: not-allowed;
+}
+
+.hours input {
+  width: 3.25rem;
+  min-height: 2.75rem;
+  padding: 0 var(--nivaa-space-tight);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  font: inherit;
+  /* 16 px hindrer at iOS zoomer inn ved fokus. */
+  font-size: var(--nivaa-font-size-body);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: center;
+}
+
+.hours input:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.hoursUnit {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  white-space: nowrap;
+}
+
+.disabledReason {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.note {
+  flex-basis: 100%;
+}
