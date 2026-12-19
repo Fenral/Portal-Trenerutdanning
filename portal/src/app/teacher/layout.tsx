@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { TeacherShell } from "@/components/shell/TeacherShell";
 import { requireSignedInUser } from "@/features/access/session";
 import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
-import { isDemoMode } from "@/lib/supabase/environment";
+import { isDemoMode, isE2ETestMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function TeacherLayout({
@@ -32,6 +32,8 @@ export default async function TeacherLayout({
     <TeacherShell
       courseTitle={access.run?.title ?? "Aktivt kurs"}
       demoMode={isDemoMode()}
+      guideAutoStart={!isE2ETestMode()}
+      userKey={access.profileId}
       userName={profileResult.data?.display_name ?? "Kurslærer"}
     >
       {children}

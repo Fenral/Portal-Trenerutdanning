@@ -5,7 +5,7 @@ import { AdminShell } from "@/components/shell/AdminShell";
 import { requireSignedInUser } from "@/features/access/session";
 import { isAdministrator } from "@/features/access/require-administrator";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { isDemoMode } from "@/lib/supabase/environment";
+import { isDemoMode, isE2ETestMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function displayNameFor(user: {
@@ -33,7 +33,12 @@ export default async function AdminLayout({
   }
 
   return (
-    <AdminShell demoMode={isDemoMode()} userName={displayNameFor(user)}>
+    <AdminShell
+      demoMode={isDemoMode()}
+      guideAutoStart={!isE2ETestMode()}
+      userKey={user.id}
+      userName={displayNameFor(user)}
+    >
       {children}
     </AdminShell>
   );

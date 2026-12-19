@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./StudentShell.module.css";
 import { signOutAction } from "@/features/access/sign-out";
 import { BRAND_WORDMARK } from "@/lib/brand";
@@ -126,11 +127,17 @@ export function TeacherShell({
   children,
   courseTitle,
   demoMode = false,
+  guideAutoStart = true,
+  userKey,
   userName,
 }: Readonly<{
   children: ReactNode;
   courseTitle: string;
   demoMode?: boolean;
+  /** Av i automatiske tester; se PortalGuide. */
+  guideAutoStart?: boolean;
+  /** Stabil id for brukeren (profil-id), brukt av velkomstguiden. */
+  userKey?: string;
   userName: string;
 }>) {
   const pathname = usePathname();
@@ -206,6 +213,7 @@ export function TeacherShell({
                     aria-current={current ? "page" : undefined}
                     className={styles.navigationItem}
                     data-active={current || undefined}
+                    data-guide={item.label}
                     href={item.href}
                   >
                     <Icon name={item.icon} />
@@ -242,6 +250,11 @@ export function TeacherShell({
             <Icon name="submissions" />
             <span>{courseTitle}</span>
           </div>
+          <PortalGuide
+            autoStart={guideAutoStart}
+            role="teacher"
+            userKey={userKey ?? userName}
+          />
           <form action={signOutAction} className={styles.signOut}>
             <button type="submit">
               <svg aria-hidden="true" viewBox="0 0 24 24">

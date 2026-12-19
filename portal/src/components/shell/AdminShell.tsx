@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./AdminShell.module.css";
 import { signOutAction } from "@/features/access/sign-out";
 import { BRAND_WORDMARK } from "@/lib/brand";
@@ -133,6 +134,8 @@ function initialsFor(name: string): string {
 export function AdminShell({
   children,
   demoMode = false,
+  guideAutoStart = true,
+  userKey,
   userName,
   roleLabel = "Administrator",
   contextLabel = "Administrasjon",
@@ -140,6 +143,10 @@ export function AdminShell({
 }: {
   children: ReactNode;
   demoMode?: boolean;
+  /** Av i automatiske tester; se PortalGuide. */
+  guideAutoStart?: boolean;
+  /** Stabil id for brukeren. Uten den vises ingen velkomstguide. */
+  userKey?: string;
   userName: string;
   roleLabel?: "Administrator" | "Redaktør";
   contextLabel?: string;
@@ -201,6 +208,7 @@ export function AdminShell({
                       aria-current={isCurrent ? "page" : undefined}
                       className={styles.navigationItem}
                       data-active={isCurrent || undefined}
+                      data-guide={item.label}
                       href={item.href}
                     >
                       <NavigationIcon name={item.icon} />
@@ -243,6 +251,14 @@ export function AdminShell({
               {initialsFor(userName)}
             </span>
           </div>
+          {/* Redaktørens meny mangler punktene rundturen viser. */}
+          {userKey && roleLabel === "Administrator" ? (
+            <PortalGuide
+              autoStart={guideAutoStart}
+              role="admin"
+              userKey={userKey}
+            />
+          ) : null}
           <form action={signOutAction} className={styles.signOut}>
             <button type="submit">
               <svg aria-hidden="true" viewBox="0 0 24 24">

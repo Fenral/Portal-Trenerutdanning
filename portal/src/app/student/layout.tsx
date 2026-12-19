@@ -4,7 +4,7 @@ import { StudentShell } from "@/components/shell/StudentShell";
 import { requireSignedInUser } from "@/features/access/session";
 import { loadStudentIdentity } from "@/features/content/student-data";
 import { countUnreadMessages } from "@/features/messaging/data";
-import { isDemoMode } from "@/lib/supabase/environment";
+import { isDemoMode, isE2ETestMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 // Alt under /student er personlig data; ingenting her kan prerendres. Gjør
@@ -24,7 +24,9 @@ export default async function StudentLayout({
     <StudentShell
       courses={identity.courses}
       demoMode={isDemoMode()}
+      guideAutoStart={!isE2ETestMode()}
       unreadMessages={unreadMessages}
+      userKey={identity.profileId ?? identity.displayName}
       userName={identity.displayName}
     >
       {children}
