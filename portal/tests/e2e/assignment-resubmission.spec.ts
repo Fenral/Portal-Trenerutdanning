@@ -70,6 +70,21 @@ test("student improves an assignment after teacher feedback", async ({
   await page
     .getByRole("link", { name: /^Selma Dahl .*Planlegg en inkluderende golf/ })
     .click();
+  // Læreren ser den nyeste PDF-en rett på siden; nedlastingen står ved siden
+  // av. Den eldre versjonen er lukket og lastes ikke før den åpnes.
+  await expect(
+    page.getByTitle("Innlevert PDF: utbedret-versjon.pdf"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Last ned utbedret-versjon.pdf" }),
+  ).toBeVisible();
+  await expect(
+    page.getByTitle("Innlevert PDF: forste-versjon.pdf"),
+  ).toBeHidden();
+  await page.getByText("forste-versjon.pdf", { exact: true }).click();
+  await expect(
+    page.getByTitle("Innlevert PDF: forste-versjon.pdf"),
+  ).toBeVisible();
   await page.getByLabel("Tilbakemelding").fill("Godkjent etter utbedring.");
   await page.getByRole("button", { name: "Godkjenn" }).click();
   await expect(

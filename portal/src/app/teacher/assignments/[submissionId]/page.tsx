@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AttachmentPreview } from "@/features/assessment/assignments/AttachmentPreview";
 import { describeReviewDecision } from "@/features/assessment/assignments/review-decision";
 import { loadTeacherAssignment } from "@/features/assessment/assignments/teacher-data";
 import { countLabel } from "@/lib/plural";
@@ -104,7 +105,9 @@ export default async function TeacherAssignmentPage({
               </span>
             </div>
             <ol>
-              {assignment.versions.map((version) => (
+              {/* Versjonene kommer nyeste først; bare den har åpen
+                  forhåndsvisning, eldre versjoner åpnes ved behov. */}
+              {assignment.versions.map((version, versionIndex) => (
                 <li key={version.id}>
                   <div>
                     <strong>Versjon {version.versionNumber}</strong>
@@ -114,12 +117,11 @@ export default async function TeacherAssignmentPage({
                   </div>
                   {version.note ? <p>{version.note}</p> : null}
                   {version.attachments.map((attachment) => (
-                    <a
-                      href={`/resources/${attachment.id}?download=1`}
+                    <AttachmentPreview
+                      attachment={attachment}
                       key={attachment.id}
-                    >
-                      Last ned {attachment.filename}
-                    </a>
+                      open={versionIndex === 0}
+                    />
                   ))}
                 </li>
               ))}
