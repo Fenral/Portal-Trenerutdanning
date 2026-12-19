@@ -4,6 +4,7 @@ import type {
   StudentLearningPathView,
 } from "./student-learning-data";
 import { submissionOutcome } from "./submission-state";
+import { withCourseScope } from "@/features/courses/my-courses";
 
 /** Siden for ett tema (en modul) i læringsløpet. */
 export function themeHref(courseRunId: string, moduleId: string): string {
@@ -93,7 +94,10 @@ export function activityHref(
     activity.activityType === "assignment" &&
     activity.access.state === "open"
   ) {
-    return `/student/assignments/${activity.id}`;
+    return withCourseScope(
+      `/student/assignments/${activity.id}`,
+      learningPath.courseRunId,
+    );
   }
 
   if (

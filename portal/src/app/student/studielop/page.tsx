@@ -1,6 +1,6 @@
-import { COURSE_SCOPE_PARAM } from "@/features/courses/my-courses";
 import { StudyTrack } from "@/features/learning/StudyTrack";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
+import { requireCourseScope } from "@/features/courses/course-scope";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -26,7 +26,7 @@ export default async function StudyTrackPage({ searchParams }: PageProps) {
   // studentens påmeldinger, og det andre kursets løp var ikke nåbart.
   const learningPath = await loadStudentLearningPath(
     client,
-    query[COURSE_SCOPE_PARAM],
+    await requireCourseScope(client, "/student/studielop", query),
   );
 
   if (!learningPath) {

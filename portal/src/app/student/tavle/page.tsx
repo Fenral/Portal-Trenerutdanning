@@ -8,6 +8,7 @@ import {
   COURSE_SCOPE_PARAM,
   MY_COURSES_PATH,
 } from "@/features/courses/my-courses";
+import { requireCourseScope } from "@/features/courses/course-scope";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -38,7 +39,7 @@ export default async function StudentBoardPage({ searchParams }: PageProps) {
   ]);
   const learningPath = await loadStudentLearningPath(
     client,
-    query[COURSE_SCOPE_PARAM],
+    await requireCourseScope(client, "/student/tavle", query),
   );
   if (!learningPath) redirect(MY_COURSES_PATH);
 

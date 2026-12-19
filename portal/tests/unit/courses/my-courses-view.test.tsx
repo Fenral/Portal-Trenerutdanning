@@ -69,7 +69,7 @@ describe("MyCourses", () => {
     ).toHaveAttribute("href", "/student/courses/run-2");
 
     // Status er tekst + symbol, aldri farge alene.
-    expect(screen.getByText("Frist nærmer seg")).toBeVisible();
+    expect(screen.getByText("Frist snart")).toBeVisible();
     expect(screen.getByText("Trener 1")).toBeVisible();
     expect(screen.getByText("Trener 2")).toBeVisible();
 

@@ -19,6 +19,8 @@ body {
   font-weight: 400;
   line-height: 1.6;
   text-rendering: optimizeLegibility;
+  /* viewport-fit=cover: hold innholdet unna kameraøya i liggende format. */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
 button,
@@ -108,4 +110,9 @@ h3 {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Mobilens bunnark (skallene): siden bak ruller ikke mens et ark er åpent. */
+html:has(dialog[open][data-mobile-sheet]) {
+  overflow: hidden;
 }

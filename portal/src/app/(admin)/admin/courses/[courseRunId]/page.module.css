@@ -343,3 +343,67 @@
 .participant:last-child {
   border-radius: 0 0 var(--nivaa-radius-surface) var(--nivaa-radius-surface);
 }
+
+/* Oppsettlista etter at kurset er opprettet. */
+.setupCard {
+  margin-top: var(--nivaa-space-default);
+  padding: var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+}
+
+.setupCard h2 {
+  margin-bottom: var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-h3);
+}
+
+.setupList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: var(--nivaa-space-tight);
+}
+
+.setupList li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight) var(--nivaa-space-compact);
+}
+
+.setupList li[data-done="true"] > span:nth-child(2) {
+  color: var(--nivaa-text-muted);
+}
+
+.setupList a {
+  margin-left: auto;
+  color: var(--nivaa-primary);
+  font-weight: 600;
+}
+
+.setupMark {
+  display: inline-grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  border: 1.5px solid var(--nivaa-border-strong);
+  border-radius: var(--nivaa-radius-pill);
+  place-items: center;
+}
+
+li[data-done="true"] .setupMark {
+  border-color: var(--nivaa-success);
+  background: var(--nivaa-success);
+}
+
+.setupMark svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: none;
+  stroke: var(--nivaa-surface);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.25;
+}

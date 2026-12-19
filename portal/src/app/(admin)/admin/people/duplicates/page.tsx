@@ -441,8 +441,14 @@ export default async function AdminDuplicatesPage({
                 type="text"
               />
 
-              <label className={styles.confirmCheck}>
-                <input name="confirm" required type="checkbox" value="yes" />
+              <label className={`nivaa-check ${styles.confirmCheck}`}>
+                <input
+                  className="nivaa-checkbox"
+                  name="confirm"
+                  required
+                  type="checkbox"
+                  value="yes"
+                />
                 <span>
                   Jeg godkjenner at denne deltakeren anonymiseres varig.
                 </span>
@@ -508,8 +514,14 @@ export default async function AdminDuplicatesPage({
                 </p>
               ) : null}
 
-              <label className={styles.confirmCheck}>
-                <input name="confirm" required type="checkbox" value="yes" />
+              <label className={`nivaa-check ${styles.confirmCheck}`}>
+                <input
+                  className="nivaa-checkbox"
+                  name="confirm"
+                  required
+                  type="checkbox"
+                  value="yes"
+                />
                 <span>
                   Jeg bekrefter varig anonymisering av valgt deltaker. Dette kan
                   ikke angres.

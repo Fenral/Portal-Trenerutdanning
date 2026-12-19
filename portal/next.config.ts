@@ -86,6 +86,8 @@ const roleSurfaceHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Ikke fortell hvilket rammeverk som kjører.
+  poweredByHeader: false,
   // Utviklingsindikatoren («Rendering…») har role="status" og kolliderer med
   // portalens egne statusmeldinger, både for skjermlesere under utvikling og
   // for nettlesertestene. Gjelder kun `next dev`.
@@ -104,28 +106,22 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/student", headers: roleSurfaceHeaders },
-      { source: "/student/:path*", headers: roleSurfaceHeaders },
-      { source: "/teacher", headers: roleSurfaceHeaders },
-      { source: "/teacher/:path*", headers: roleSurfaceHeaders },
-      { source: "/admin", headers: roleSurfaceHeaders },
-      { source: "/admin/:path*", headers: roleSurfaceHeaders },
-      { source: "/editor", headers: roleSurfaceHeaders },
-      { source: "/editor/:path*", headers: roleSurfaceHeaders },
-      // Aktivering og callback er de mest utsatte sidene vi har: her setter
-      // brukeren passord. De fikk tidligere bare no-store og no-referrer, og
-      // manglet dermed rammevernet resten av portalen har. no-referrer og
-      // no-store beholdes og vinner, siden de står sist.
-      {
-        source: "/activate",
+      // Rammevern, CSP og HSTS på ALLE sider, også innlogging, personlig
+      // lenke, passordbytte og personvern. Tidligere sto de bare på
+      // rolleflatene, så /logg-inn kunne rammes inn (clickjacking).
+      { source: "/:path*", headers: roleSurfaceHeaders },
+      // Aktivering, callback og innloggingssidene: her settes passord. De får
+      // i tillegg no-store og no-referrer, som vinner fordi de står sist.
+      ...[
+        "/activate",
+        "/auth/callback",
+        "/logg-inn",
+        "/ny-tilgang",
+        "/bytt-passord",
+      ].map((source) => ({
+        source,
         headers: [...roleSurfaceHeaders, ...sensitivePageHeaders],
-      },
-      {
-        source: "/auth/callback",
-        headers: [...roleSurfaceHeaders, ...sensitivePageHeaders],
-      },
-      // Rollevelgeren på roten skal heller ikke kunne rammes inn.
-      { source: "/", headers: roleSurfaceHeaders },
+      })),
     ];
   },
 };

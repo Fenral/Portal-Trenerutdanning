@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { loadStudentAttendanceOverview } from "@/features/attendance/student-data";
 import type { MatrixRowTotal } from "@/features/attendance/matrix";
+import { ATTENDANCE_NOT_RECORDED } from "@/features/attendance/student-overview";
 import { withCourseScope } from "@/features/courses/my-courses";
 import {
   examNote,
@@ -65,11 +66,11 @@ function attendanceGate(
   total: MatrixRowTotal | null,
   courseRunId: string,
 ): RequirementGate {
-  let progress = "Ingen samlinger er ført ennå";
+  let progress = `Oppmøte ${ATTENDANCE_NOT_RECORDED.toLowerCase()}`;
   if (total?.recorded) {
     progress = total.complete
       ? `${total.percentage} %`
-      : `${total.percentage} % så langt · ${total.recordedCount} av ${total.sessionCount} samlinger ført`;
+      : `${total.percentage} % så langt · ${total.recordedCount} av ${total.sessionCount} samlinger registrert`;
   }
   return {
     id: "attendance",
@@ -137,7 +138,7 @@ export function buildStudyPlanView(
     note: examNote(activity),
     href: activity.exam?.registeredByTeacher
       ? null
-      : `/student/assignments/${activity.id}`,
+      : withCourseScope(`/student/assignments/${activity.id}`, courseRunId),
   }));
   const examModuleId = examActivities[0]?.moduleId ?? null;
 
@@ -148,7 +149,7 @@ export function buildStudyPlanView(
       title: "Pensum",
       rule: plan.authorization.pensum,
       done: pensum.length > 0 && pensumDone === pensum.length,
-      progress: `${pensumDone} av ${pensum.length} fullført`,
+      progress: `${pensumDone} av ${pensum.length} pensumaktiviteter fullført`,
       href: `/student/courses/${courseRunId}`,
       linkLabel: "Pensum",
     },

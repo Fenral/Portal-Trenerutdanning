@@ -26,6 +26,7 @@ import type { StudentLearningPathView } from "./student-learning-data";
 import { submissionOutcome } from "./submission-state";
 
 import styles from "./LearningOverview.module.css";
+import { requirementProgressRest } from "./progress";
 
 /**
  * Forsiden i læringsløpet: kurset, ett neste steg og temaene. Hvert tema har
@@ -115,13 +116,13 @@ export function LearningOverview({
         <h1>{learningPath.courseTitle}</h1>
         <div className={styles.total}>
           <span>
-            <strong>{learningPath.completedRequiredCount}</strong> av{" "}
-            {learningPath.totalRequiredCount} fullført
+            <strong>{learningPath.completedRequiredCount}</strong>
+            {requirementProgressRest(learningPath.totalRequiredCount)}
           </span>
           {/* Verdien kommer fra enrollment_progress i databasen. Klamringen
               hindrer at en stale rad gir et fyll som renner over sporet. */}
           <div
-            aria-label="Total progresjon i pensumet"
+            aria-label="Fremdrift mot godkjenning"
             aria-valuemax={100}
             aria-valuemin={0}
             aria-valuenow={totalPercentage}

@@ -8,6 +8,7 @@ import {
   homePathForUser,
   mustChangePassword,
 } from "@/features/access/session";
+import { allowAttempt } from "@/features/access/attempt-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -23,6 +24,8 @@ export async function signInAction(formData: FormData): Promise<never> {
   const password = typeof rawPassword === "string" ? rawPassword : "";
 
   if (!email || !password) fail("mangler");
+
+  if (!(await allowAttempt("innlogging", email))) fail("for-mange");
 
   const client = await createSupabaseServerClient();
   const { data, error } = await client.auth.signInWithPassword({

@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { processOutboxOnce } from "@/features/notifications/process-outbox";
 import { createNotificationTransportFromEnvironment } from "@/features/notifications/smtp-transport";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { getApplicationUrl } from "@/lib/supabase/environment";
+import { getApplicationUrl, isDemoMode } from "@/lib/supabase/environment";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +35,14 @@ export async function GET(request: Request): Promise<Response> {
 
   if (!isAuthorizedCronRequest(request.headers.get("authorization"), secret)) {
     return new Response(null, { status: 401 });
+  }
+
+  // Demoen deler database med produktsiden fram til lansering. Behandlet
+  // demoen køen, ville varsler fra produktsiden blitt «levert» av demoen
+  // (til konsollen eller med lenker til demonettstedet). Bare produktsiden
+  // sender varsler.
+  if (isDemoMode()) {
+    return new Response(null, { status: 204 });
   }
 
   const portalUrl = getApplicationUrl();

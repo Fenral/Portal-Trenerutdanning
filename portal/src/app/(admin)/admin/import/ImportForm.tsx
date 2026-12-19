@@ -168,8 +168,14 @@ export function ImportForm({
                 opprette de nye deltakerne og oppdatere de endrede. Rader merket
                 «Uendret», «Mulig duplikat» og «Avvist» røres ikke.
               </p>
-              <label className={styles.confirmCheck}>
-                <input name="confirm" required type="checkbox" value="yes" />
+              <label className={`nivaa-check ${styles.confirmCheck}`}>
+                <input
+                  className="nivaa-checkbox"
+                  name="confirm"
+                  required
+                  type="checkbox"
+                  value="yes"
+                />
                 <span>
                   Jeg har sett gjennom listen og vil gjennomføre importen.
                 </span>

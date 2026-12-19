@@ -330,12 +330,6 @@
   cursor: pointer;
 }
 
-.courseCheck input {
-  width: 1.15rem;
-  height: 1.15rem;
-  accent-color: var(--nivaa-primary);
-}
-
 .courseLink {
   display: grid;
   align-items: center;
@@ -485,10 +479,6 @@
   border-color: var(--nivaa-primary);
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
-}
-
-.chip input {
-  accent-color: var(--nivaa-primary);
 }
 
 .chooser + .yearTabs {

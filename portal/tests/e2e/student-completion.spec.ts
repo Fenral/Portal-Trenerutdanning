@@ -11,7 +11,7 @@ test("a student can complete a reach-end lesson and sees updated progress", asyn
     .click();
 
   const progress = page.getByRole("progressbar", {
-    name: "Total progresjon i pensumet",
+    name: "Fremdrift mot godkjenning",
   });
   await expect(progress).toHaveAttribute("aria-valuenow", "20");
   await page

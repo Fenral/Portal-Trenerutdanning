@@ -1,5 +1,6 @@
 import { clampPercentage } from "@/components/ui/Progress";
 import { sessionDateLabel } from "@/features/learning/course-timeline";
+import { deadlineStatus } from "@/features/learning/deadline-status";
 
 /** Kontaktveien i tomtilstanden. Endres ett sted. */
 export const COURSE_SUPPORT_EMAIL = "kurs@golfforbundet.no";
@@ -27,6 +28,48 @@ export function withCourseScope(
   return courseRunId
     ? `${href}?${COURSE_SCOPE_PARAM}=${encodeURIComponent(courseRunId)}`
     : href;
+}
+
+/**
+ * ÉN regel for hvilket kurs som er aktivt: kurset i ?kurs= hvis studenten er
+ * påmeldt det, ellers det første i identitetens rekkefølge (aktivt før
+ * fullført, nyeste kull, så tittel). Skallet (sidefelt, topbar, brukerkort)
+ * og sidene bruker samme funksjon, så de kan ikke navngi hvert sitt kurs.
+ */
+export function resolveActiveCourse<Course extends Readonly<{ id: string }>>(
+  courses: readonly Course[],
+  requestedCourseRunId: string | null | undefined,
+): Course | null {
+  return (
+    courses.find((course) => course.id === requestedCourseRunId) ??
+    courses[0] ??
+    null
+  );
+}
+
+/**
+ * En kursavhengig side åpnet uten ?kurs= sendes til samme side MED det
+ * aktive kurset i URL-en. Da leser skall og innhold samme parameter, og
+ * lenker videre bærer kurset med seg. Øvrige parametre beholdes.
+ * Returnerer null når URL-en allerede har kurs, eller studenten ikke har noe.
+ */
+export function courseScopeRedirect(
+  pathname: string,
+  query: Readonly<Record<string, string | string[] | undefined>>,
+  courses: readonly Readonly<{ id: string }>[],
+): string | null {
+  if (query[COURSE_SCOPE_PARAM]) return null;
+  const active = resolveActiveCourse(courses, null);
+  if (!active) return null;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value]) {
+      params.append(key, item);
+    }
+  }
+  params.set(COURSE_SCOPE_PARAM, active.id);
+  return `${pathname}?${params.toString()}`;
 }
 
 const OSLO_ISO_DATE = new Intl.DateTimeFormat("sv-SE", {
@@ -125,8 +168,6 @@ export type MyCoursesInput = Readonly<{
   }>[];
 }>;
 
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
 const FULL_DATE = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
   month: "long",
@@ -134,10 +175,10 @@ const FULL_DATE = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
 });
 
+/** Samme fristregel som resten av portalen (deadlineStatus). */
 function urgencyFor(at: Date, now: Date): MyCourseEvent["urgency"] {
-  const distance = at.getTime() - now.getTime();
-  if (distance < 0) return "overdue";
-  return distance <= SEVEN_DAYS_MS ? "soon" : "upcoming";
+  const status = deadlineStatus({ deadline: at, now });
+  return status === "overdue" || status === "soon" ? status : "upcoming";
 }
 
 export type CourseSessionInput = Readonly<{

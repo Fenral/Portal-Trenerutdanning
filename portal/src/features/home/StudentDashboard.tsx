@@ -19,6 +19,8 @@ import {
   opensExternally,
   themeHref,
 } from "@/features/learning/activity-links";
+import { DEADLINE_STATUS_LABEL } from "@/features/learning/deadline-status";
+import { requirementProgressRest } from "@/features/learning/progress";
 import { ExternalIcon } from "@/features/learning/icons";
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
 import type { StudentNotificationList } from "@/features/notifications/student-notifications";
@@ -39,7 +41,7 @@ const EVENT_FORMAT = new Intl.DateTimeFormat("nb-NO", {
 });
 
 function whenLabel(item: UrgentItem): string {
-  if (item.overdue) return "Utløpt";
+  if (item.overdue) return DEADLINE_STATUS_LABEL.overdue;
   if (item.daysLeft === 0) return "Frist i dag";
   if (item.daysLeft === 1) return "Frist i morgen";
   return `Om ${item.daysLeft} dager`;
@@ -128,9 +130,10 @@ export function StudentDashboard({
 
       <dl className={styles.stats} aria-label="Status i tall">
         <div>
-          <dt>Pensum</dt>
+          <dt>Fremdrift</dt>
           <dd>
-            <strong>{stats.steps.done}</strong> av {stats.steps.total} steg
+            <strong>{stats.steps.done}</strong>
+            {requirementProgressRest(stats.steps.total)}
           </dd>
         </div>
         <div>

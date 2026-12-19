@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   attendanceRequirementStatus,
   buildStudentAttendance,
+  studentAttendancePercentage,
 } from "@/features/attendance/student-overview";
 
 const sessions = [
@@ -23,7 +24,7 @@ describe("studentens oppmøteoversikt", () => {
 
     expect(overview.sessions.map((row) => row.cell.label)).toEqual([
       "Til stede",
-      "Ikke ført",
+      "Ikke registrert ennå",
     ]);
     expect(overview.sessions[0].title).toBe("Samling 1");
     expect(overview.total.recordedCount).toBe(1);
@@ -105,7 +106,7 @@ describe("studentens oppmøteoversikt", () => {
     ]);
     expect(partial.total.meetsRequirement).toBe(false);
     expect(attendanceRequirementStatus(partial.total)).toEqual({
-      label: "1 av 2 samlinger er ført",
+      label: "1 av 2 samlinger er registrert",
       tone: "info",
     });
   });
@@ -113,8 +114,26 @@ describe("studentens oppmøteoversikt", () => {
   it("sier ingenting er ført når læreren ikke har ført noe", () => {
     const overview = buildStudentAttendance(sessions, []);
     expect(attendanceRequirementStatus(overview.total)).toEqual({
-      label: "Ingen samlinger er ført ennå",
+      label: "Oppmøte ikke registrert ennå",
       tone: "neutral",
     });
+  });
+});
+
+describe("studentAttendancePercentage", () => {
+  it("teller ikke uregistrerte samlinger som 0 %", () => {
+    const none = buildStudentAttendance(sessions, []);
+    expect(studentAttendancePercentage(none.total)).toBeNull();
+
+    const one = buildStudentAttendance(sessions, [
+      {
+        sessionId: "s1",
+        plannedMinutes: 420,
+        presentMinutes: 420,
+        absenceNote: null,
+      },
+    ]);
+    // Bare den registrerte samlingen regnes med.
+    expect(studentAttendancePercentage(one.total)).toBe(100);
   });
 });

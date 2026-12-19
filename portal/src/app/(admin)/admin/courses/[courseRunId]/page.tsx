@@ -137,36 +137,55 @@ export default async function AdminCourseDetailPage({
   const enrollmentRows = enrollments.data ?? [];
   const enrollmentIds = enrollmentRows.map((enrollment) => enrollment.id);
   const profileIds = enrollmentRows.map((enrollment) => enrollment.profile_id);
-  const [profiles, progress, attendanceByEnrollment, university] =
-    await Promise.all([
-      profileIds.length
-        ? admin
-            .from("profiles")
-            .select("id,display_name,club_name,normalized_email")
-            .in("id", profileIds)
-        : Promise.resolve({ data: [], error: null }),
-      enrollmentIds.length
-        ? admin
-            .from("enrollment_progress")
-            .select("enrollment_id,percentage")
-            .in("enrollment_id", enrollmentIds)
-        : Promise.resolve({ data: [], error: null }),
-      // Samme samlingsutvalg som DB-porten og studentens egen flate.
-      loadAttendanceGate(
-        admin,
-        enrollmentRows.map((enrollment) => ({
-          id: enrollment.id,
-          courseRunId,
-        })),
-      ),
-      enrollmentIds.length
-        ? admin
-            .from("university_requirements")
-            .select("enrollment_id,completed")
-            .in("enrollment_id", enrollmentIds)
-        : Promise.resolve({ data: [], error: null }),
-    ]);
-  for (const result of [profiles, progress, university]) {
+  const [
+    profiles,
+    progress,
+    attendanceByEnrollment,
+    university,
+    teachers,
+    accounts,
+  ] = await Promise.all([
+    profileIds.length
+      ? admin
+          .from("profiles")
+          .select("id,display_name,club_name,normalized_email")
+          .in("id", profileIds)
+      : Promise.resolve({ data: [], error: null }),
+    enrollmentIds.length
+      ? admin
+          .from("enrollment_progress")
+          .select("enrollment_id,percentage")
+          .in("enrollment_id", enrollmentIds)
+      : Promise.resolve({ data: [], error: null }),
+    // Samme samlingsutvalg som DB-porten og studentens egen flate.
+    loadAttendanceGate(
+      admin,
+      enrollmentRows.map((enrollment) => ({
+        id: enrollment.id,
+        courseRunId,
+      })),
+    ),
+    enrollmentIds.length
+      ? admin
+          .from("university_requirements")
+          .select("enrollment_id,completed")
+          .in("enrollment_id", enrollmentIds)
+      : Promise.resolve({ data: [], error: null }),
+    admin
+      .from("role_assignments")
+      .select("id")
+      .eq("course_run_id", courseRunId)
+      .in("role", ["course_lead", "course_teacher"])
+      .is("revoked_at", null)
+      .limit(1),
+    profileIds.length
+      ? admin
+          .from("user_accounts")
+          .select("profile_id")
+          .in("profile_id", profileIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  for (const result of [profiles, progress, university, teachers, accounts]) {
     if (result.error) throw new Error(result.error.message);
   }
 
@@ -197,6 +216,39 @@ export default async function AdminCourseDetailPage({
     (participant) => participant.name,
   );
   const notice = query.notice ? notices[query.notice] : undefined;
+
+  // Oppsettlista etter at kurset er opprettet: hvert punkt leses av data som
+  // allerede finnes, og kortet forsvinner når alt er gjort.
+  const activeParticipants = participants.filter(
+    (participant) => participant.status !== "withdrawn",
+  );
+  const profilesWithLogin = new Set(
+    (accounts.data ?? []).map((account) => account.profile_id),
+  );
+  const setupSteps = [
+    {
+      label: "Kurslærer tildelt",
+      done: (teachers.data ?? []).length > 0,
+      href: "/admin/access",
+      action: "Tildel kurslærer",
+    },
+    {
+      label: "Deltakere lagt inn",
+      done: activeParticipants.length > 0,
+      href: "/admin/import",
+      action: "Importer deltakere",
+    },
+    {
+      label: "Innlogging sendt",
+      done:
+        activeParticipants.length > 0 &&
+        activeParticipants.every((participant) =>
+          profilesWithLogin.has(participant.profile_id),
+        ),
+      href: `/admin/brukere?kurs=${courseRunId}`,
+      action: "Lag innlogging",
+    },
+  ];
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
@@ -261,6 +313,32 @@ export default async function AdminCourseDetailPage({
               </Button>
             </form>
           )}
+        </section>
+      )}
+
+      {setupSteps.every((step) => step.done) ? null : (
+        <section aria-labelledby="setup-title" className={styles.setupCard}>
+          <h2 id="setup-title">Gjør kurset klart</h2>
+          <ul className={styles.setupList}>
+            {setupSteps.map((step) => (
+              <li data-done={step.done} key={step.label}>
+                <span aria-hidden="true" className={styles.setupMark}>
+                  {step.done ? (
+                    <svg viewBox="0 0 16 16">
+                      <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                    </svg>
+                  ) : null}
+                </span>
+                <span>
+                  {step.label}
+                  <span className="nivaa-sr-only">
+                    {step.done ? " (gjort)" : " (ikke gjort)"}
+                  </span>
+                </span>
+                {step.done ? null : <Link href={step.href}>{step.action}</Link>}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

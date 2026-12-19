@@ -6,6 +6,14 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import {
+  MobileBrand,
+  MobileContext,
+  MobileCourseSwitcher,
+  MobileTabBar,
+  splitMobileNavigation,
+  type MobileNavItem,
+} from "./MobileNav";
 import { StudentPageTip } from "@/components/guide/PageTip";
 import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./StudentShell.module.css";
@@ -13,6 +21,7 @@ import type { StudentCourseRef } from "@/features/content/student-data";
 import {
   COURSE_SCOPE_PARAM,
   MY_COURSES_PATH,
+  resolveActiveCourse,
   withCourseScope,
 } from "@/features/courses/my-courses";
 import { signOutAction } from "@/features/access/sign-out";
@@ -56,6 +65,9 @@ export function switchCourseHref(pathname: string, courseRunId: string) {
     ? withCourseScope(section, courseRunId)
     : `${MY_COURSES_PATH}/${courseRunId}`;
 }
+
+/** Fanene på mobil, i denne rekkefølgen; resten ligger under «Mer». */
+const MOBILE_PRIMARY = ["Hjem", "Pensum", "Praksis", "Innleveringer"];
 
 type NavigationItem = Readonly<{
   label: string;
@@ -214,8 +226,9 @@ export function StudentShell({
     ? (pathname.slice(MY_COURSES_PATH.length + 1).split("/")[0] ?? null)
     : null;
   const scopeId = pathCourseId ?? searchParams.get(COURSE_SCOPE_PARAM);
-  const activeCourse =
-    courses.find((course) => course.id === scopeId) ?? courses[0] ?? null;
+  // Samme regel som sidene (resolveActiveCourse); sidene uten ?kurs=
+  // omdirigeres til URL-en med det løste kurset, så de to aldri spriker.
+  const activeCourse = resolveActiveCourse(courses, scopeId);
   const courseRunId = activeCourse?.id ?? null;
   // Velgeren lister kursene i nivårekkefølge: Trener 1, Trener 2, Trener 3.
   const sortedCourses = courses
@@ -294,6 +307,21 @@ export function StudentShell({
     : pathname === MY_COURSES_PATH
       ? "Mine kurs"
       : "Min læring";
+
+  const mobileNavigation = splitMobileNavigation(
+    navigation.map((item): MobileNavItem => ({
+      key: item.label,
+      label: item.label,
+      href: item.href,
+      icon: <Icon name={item.icon} />,
+      current: currentItem?.label === item.label,
+      badge: item.badge ? countLabel(item.badge, "ulest", "uleste") : undefined,
+      guide: item.label,
+    })),
+    MOBILE_PRIMARY,
+    (item) => item.key,
+  );
+  const hasCourseSwitch = Boolean(activeCourse && courses.length > 1);
 
   return (
     <div className={styles.frame}>
@@ -391,6 +419,21 @@ export function StudentShell({
 
       <div className={styles.workspace}>
         <header className={styles.topbar}>
+          <MobileBrand href={withCourseScope("/student", courseRunId)} />
+          <MobileContext
+            subtitle={hasCourseSwitch ? null : activeCourse?.title}
+            title={breadcrumb}
+          />
+          {hasCourseSwitch && activeCourse ? (
+            <MobileCourseSwitcher
+              courses={sortedCourses.map((course) => ({
+                id: course.id,
+                title: course.title,
+                href: switchCourseHref(pathname, course.id),
+                active: course.id === activeCourse.id,
+              }))}
+            />
+          ) : null}
           <div className={styles.context}>
             <span>Trenerutdanning</span>
             <span aria-hidden="true">/</span>
@@ -428,6 +471,14 @@ export function StudentShell({
           {children}
         </div>
       </div>
+
+      <MobileTabBar
+        demoRole={demoMode ? "student" : undefined}
+        more={mobileNavigation.more}
+        primary={mobileNavigation.primary}
+        roleLabel={courseTitle}
+        userName={userName}
+      />
     </div>
   );
 }

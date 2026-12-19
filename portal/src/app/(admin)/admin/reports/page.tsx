@@ -195,7 +195,12 @@ export default async function AdminReportsPage({
                 return (
                   <li className={styles.courseRow} key={course.id}>
                     <label className={styles.courseCheck}>
-                      <input name="kurs" type="checkbox" value={course.id} />
+                      <input
+                        className="nivaa-checkbox"
+                        name="kurs"
+                        type="checkbox"
+                        value={course.id}
+                      />
                       <span className="nivaa-sr-only">
                         Velg {place} til statistikk
                       </span>
@@ -245,7 +250,7 @@ export default async function AdminReportsPage({
         name="Trener 3"
       />
 
-      <aside className={styles.note}>
+      <aside aria-label="Om delvis fravær" className={styles.note}>
         <strong>Om delvis fravær</strong>
         <p>
           Fullt oppmøte vises som «x», fullt fravær som «o» og delvis oppmøte

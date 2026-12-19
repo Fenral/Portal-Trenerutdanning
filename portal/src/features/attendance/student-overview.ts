@@ -43,6 +43,13 @@ type RecordInput = Readonly<{
   absenceNote: string | null;
 }>;
 
+/**
+ * Studentens ord for en samling kurslæreren ikke har ført ennå. «Ikke ført»
+ * er lærerens arbeidsord; for studenten leste det som fravær. Tallet teller
+ * heller ikke som 0 %: prosenten regnes bare over registrerte samlinger.
+ */
+export const ATTENDANCE_NOT_RECORDED = "Ikke registrert ennå";
+
 export function buildStudentAttendance(
   sessions: readonly SessionInput[],
   records: readonly RecordInput[],
@@ -59,7 +66,9 @@ export function buildStudentAttendance(
         sessionId: session.id,
         title: session.title,
         dateLabel: session.dateLabel,
-        cell: matrixCell(record),
+        cell: record
+          ? matrixCell(record)
+          : { ...matrixCell(undefined), label: ATTENDANCE_NOT_RECORDED },
         absenceNote: record?.absenceNote ?? null,
       };
     }),
@@ -82,15 +91,28 @@ export function attendanceRequirementStatus(
   total: MatrixRowTotal,
 ): Readonly<{ label: string; tone: StatusTone }> {
   if (!total.recorded) {
-    return { label: "Ingen samlinger er ført ennå", tone: "neutral" };
+    return {
+      label: `Oppmøte ${ATTENDANCE_NOT_RECORDED.toLowerCase()}`,
+      tone: "neutral",
+    };
   }
   if (!total.complete) {
     return {
-      label: `${total.recordedCount} av ${total.sessionCount} samlinger er ført`,
+      label: `${total.recordedCount} av ${total.sessionCount} samlinger er registrert`,
       tone: "info",
     };
   }
   return total.meetsRequirement
     ? { label: "Kravet er oppfylt", tone: "success" }
     : { label: "Under kravet på 80 %", tone: "error" };
+}
+
+/**
+ * Oppmøteprosenten studenten ser: null når ingen samling er registrert, så
+ * flaten viser «–» og ikke et misvisende 0 %.
+ */
+export function studentAttendancePercentage(
+  total: MatrixRowTotal,
+): number | null {
+  return total.recorded ? total.percentage : null;
 }

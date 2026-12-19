@@ -219,6 +219,7 @@ export default async function TrainerOneStatisticsPage({
             {selection.available.map((course) => (
               <label className={styles.chip} key={course.id}>
                 <input
+                  className="nivaa-checkbox"
                   defaultChecked={
                     !selection.isAll && selectedIds.has(course.id)
                   }

@@ -313,3 +313,49 @@ describe("buildStudyTrack", () => {
     expect(track.nowIndex).toBe(1);
   });
 });
+
+describe("buildStudyTrack: «Neste» og «Nå» peker aldri bakover", () => {
+  it("foreslår ikke en passert frist som neste", () => {
+    const track = buildStudyTrack({
+      sessions,
+      requirements: [
+        {
+          id: "gammel",
+          title: "Arbeidskrav 1",
+          kind: "deadline" as const,
+          date: new Date("2026-08-30T21:59:00Z"),
+          href: "/student/assignments/a1",
+          state: "overdue" as const,
+        },
+      ],
+      now,
+    });
+
+    expect(track.nextLabel).not.toContain("Arbeidskrav 1");
+    expect(track.nextLabel).toContain("Samling 2");
+  });
+
+  it("markerer ikke målstreken som «current» når alle samlinger er over", () => {
+    const after = new Date("2026-12-01T10:00:00Z");
+    const track = buildStudyTrack({ sessions, requirements: [], now: after });
+
+    expect(track.nodes.at(-1)?.state).toBe("upcoming");
+    expect(track.nodes.some((node) => node.state === "current")).toBe(false);
+    expect(track.nextLabel).toBeNull();
+  });
+
+  it("skiller pågående samling fra neste", () => {
+    const during = new Date("2026-11-10T10:00:00Z");
+    const ongoing = buildStudyTrack({
+      sessions,
+      requirements: [],
+      now: during,
+    });
+    const before = buildStudyTrack({ sessions, requirements: [], now });
+
+    expect(ongoing.nodes[1].state).toBe("current");
+    expect(ongoing.nodes[1].ongoing).toBe(true);
+    expect(before.nodes[1].state).toBe("current");
+    expect(before.nodes[1].ongoing).toBe(false);
+  });
+});

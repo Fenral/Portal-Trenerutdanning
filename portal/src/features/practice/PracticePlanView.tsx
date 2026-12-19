@@ -128,11 +128,14 @@ function StatusPill({
 
 function RequirementCard({
   footer,
+  headingLevel = 3,
   plan,
   requirement,
   logOpen,
 }: Readonly<{
   footer?: ReactNode;
+  /** 3 rett under en h2 (obligatoriske), 4 under «Dine valg» (h3). */
+  headingLevel?: 3 | 4;
   plan: PracticePlan;
   requirement: PracticeRequirement;
   logOpen: boolean;
@@ -149,6 +152,7 @@ function RequirementCard({
     ? Math.min(100, Math.round((counted / requirement.minMinutes) * 100))
     : 0;
   const editable = logOpen && state !== "approved" && state !== "submitted";
+  const Heading = headingLevel === 4 ? "h4" : "h3";
 
   return (
     <li
@@ -157,7 +161,7 @@ function RequirementCard({
       id={`krav-${requirement.id}`}
     >
       <div className={styles.requirementHead}>
-        <h4>{requirement.title}</h4>
+        <Heading>{requirement.title}</Heading>
         <StatusPill requirement={requirement} />
       </div>
       <p className={styles.requirementText}>{requirement.description}</p>
@@ -566,6 +570,7 @@ export function PracticePlanView({
           <ul className={styles.requirements}>
             {chosen.map((requirement) => (
               <RequirementCard
+                headingLevel={4}
                 footer={
                   logOpen &&
                   requirement.status !== "submitted" &&

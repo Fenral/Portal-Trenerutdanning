@@ -132,7 +132,11 @@ export default async function TeacherCoursePage() {
           className={cardStyles.card}
         >
           <h2 id="teacher-track-title">Kullets løp</h2>
-          <StudyTrack headingId="teacher-track-title" track={track} />
+          <StudyTrack
+            headingId="teacher-track-title"
+            subheadingLevel={3}
+            track={track}
+          />
         </section>
       ) : null}
 

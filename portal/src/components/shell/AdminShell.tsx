@@ -6,6 +6,13 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
+import {
+  MobileBrand,
+  MobileContext,
+  MobileTabBar,
+  splitMobileNavigation,
+  type MobileNavItem,
+} from "./MobileNav";
 import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./AdminShell.module.css";
 import { signOutAction } from "@/features/access/sign-out";
@@ -16,6 +23,8 @@ type IconName =
   | "chart"
   | "content"
   | "courses"
+  | "duplicates"
+  | "import"
   | "insights"
   | "map"
   | "people"
@@ -37,11 +46,31 @@ const navigationItems: readonly NavigationItem[] = [
   { label: "Deltakere", icon: "people", href: "/admin/deltakere" },
   { label: "Brukere", icon: "people", href: "/admin/brukere" },
   { label: "Tilganger", icon: "access", href: "/admin/access" },
-  { label: "Import", icon: "people", href: "/admin/import" },
+  { label: "Import", icon: "import", href: "/admin/import" },
   { label: "Innhold", icon: "content", href: "/editor/content" },
   { label: "Rapporter", icon: "reports", href: "/admin/reports" },
   { label: "Innsikt", icon: "insights", href: "/admin/insights/ai-query" },
 ];
+
+/** Fanene på mobil (etter adresse), i denne rekkefølgen; resten ligger
+ *  under «Mer». */
+const MOBILE_PRIMARY_HREFS = [
+  "/admin",
+  "/admin/courses",
+  "/admin/brukere",
+  "/admin/reports",
+];
+
+/** «Oversikt» (/admin) er prefiks for alle admin-sider og markeres derfor
+ *  kun på eksakt treff. */
+function isNavigationItemCurrent(item: NavigationItem, pathname: string) {
+  if (item.href === "/admin") return pathname === "/admin";
+  return (
+    pathname.startsWith(item.href) ||
+    // Duplikatsiden hører til under Deltakere.
+    (item.href === "/admin/deltakere" && pathname.startsWith("/admin/people"))
+  );
+}
 
 function NavigationIcon({ name }: { name: IconName }) {
   if (name === "access") {
@@ -75,6 +104,24 @@ function NavigationIcon({ name }: { name: IconName }) {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <circle cx="9" cy="8" r="3" />
         <path d="M3.5 20v-2.5A4.5 4.5 0 0 1 8 13h2a4.5 4.5 0 0 1 4.5 4.5V20M15 5.5a3 3 0 0 1 0 5.5M17 13.5a4.5 4.5 0 0 1 3.5 4.4V20" />
+      </svg>
+    );
+  }
+
+  if (name === "duplicates") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="8" cy="9" r="2.5" />
+        <circle cx="16" cy="9" r="2.5" />
+        <path d="M3.5 19v-1.5A3.5 3.5 0 0 1 7 14h2a3.5 3.5 0 0 1 3 1.7A3.5 3.5 0 0 1 15 14h2a3.5 3.5 0 0 1 3.5 3.5V19" />
+      </svg>
+    );
+  }
+
+  if (name === "import") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15v4a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4" />
       </svg>
     );
   }
@@ -171,10 +218,25 @@ export function AdminShell({
     roleLabel === "Redaktør"
       ? navigationItems.filter((item) => !editorHiddenLabels.has(item.label))
       : navigationItems;
+  const currentItem = availableNavigationItems.find((item) =>
+    isNavigationItemCurrent(item, pathname),
+  );
+  const mobileNavigation = splitMobileNavigation(
+    availableNavigationItems.map((item): MobileNavItem => ({
+      key: item.href,
+      label: item.label,
+      href: item.href,
+      icon: <NavigationIcon name={item.icon} />,
+      current: item === currentItem,
+      guide: item.label,
+    })),
+    MOBILE_PRIMARY_HREFS,
+    (item) => item.key,
+  );
 
   return (
     <div className={styles.frame}>
-      <aside className={styles.sidebar}>
+      <aside aria-label="Sidemeny" className={styles.sidebar}>
         <Link className={styles.brand} href="/admin/courses">
           <Image
             alt=""
@@ -195,15 +257,7 @@ export function AdminShell({
           <nav aria-label="Hovedmeny">
             <ul>
               {availableNavigationItems.map((item) => {
-                // «Oversikt» (/admin) er prefiks for alle admin-sider og
-                // markeres derfor kun på eksakt treff.
-                const isCurrent =
-                  item.href === "/admin"
-                    ? pathname === "/admin"
-                    : pathname.startsWith(item.href) ||
-                      // Duplikatsiden hører til under Deltakere.
-                      (item.href === "/admin/deltakere" &&
-                        pathname.startsWith("/admin/people"));
+                const isCurrent = isNavigationItemCurrent(item, pathname);
 
                 return (
                   <li key={item.label}>
@@ -237,6 +291,11 @@ export function AdminShell({
 
       <div className={styles.workspace}>
         <header className={styles.topbar}>
+          <MobileBrand href="/admin/courses" />
+          <MobileContext
+            subtitle={currentItem ? contextLabel : null}
+            title={currentItem?.label ?? contextLabel}
+          />
           <div className={styles.context}>
             <span>Trenerutdanning</span>
             <span aria-hidden="true">/</span>
@@ -273,6 +332,14 @@ export function AdminShell({
         </header>
         <div className={styles.content}>{children}</div>
       </div>
+
+      <MobileTabBar
+        demoRole={demoMode ? "admin" : undefined}
+        more={mobileNavigation.more}
+        primary={mobileNavigation.primary}
+        roleLabel={roleLabel}
+        userName={userName}
+      />
     </div>
   );
 }

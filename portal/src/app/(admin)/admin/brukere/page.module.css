@@ -88,11 +88,6 @@
   gap: var(--nivaa-space-tight);
 }
 
-.check input {
-  width: 1.125rem;
-  height: 1.125rem;
-}
-
 .formActions {
   display: flex;
 }

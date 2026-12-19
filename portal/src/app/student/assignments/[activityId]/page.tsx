@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import type { StatusTone } from "@/components/ui/Status";
@@ -8,6 +8,7 @@ import {
   loadStudentAssignment,
   type StudentAssignment,
 } from "@/features/assessment/assignments/submit";
+import { COURSE_SCOPE_PARAM } from "@/features/courses/my-courses";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { maxUploadBytes } from "@/features/assessment/assignments/upload";
@@ -24,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ activityId: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; [COURSE_SCOPE_PARAM]?: string }>;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -107,6 +108,15 @@ export default async function StudentAssignmentPage({
     assignment = await loadStudentAssignment(client, activityId);
   } catch {
     notFound();
+  }
+
+  // Innleveringen hører til ett kurs. Skallet leser kurset fra ?kurs=, så
+  // URL-en rettes til innleveringens kurs før noe vises.
+  if (query[COURSE_SCOPE_PARAM] !== assignment.courseRunId) {
+    const target = new URLSearchParams();
+    if (query.notice) target.set("notice", query.notice);
+    target.set(COURSE_SCOPE_PARAM, assignment.courseRunId);
+    redirect(`/student/assignments/${activityId}?${target.toString()}`);
   }
 
   const canSubmit =
