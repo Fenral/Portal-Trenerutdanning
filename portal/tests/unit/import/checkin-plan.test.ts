@@ -233,3 +233,108 @@ describe("planCheckinImport", () => {
     expect(plan.rows).toHaveLength(1);
   });
 });
+
+describe("planCheckinImport med Checkins deltakereksport", () => {
+  // Kolonnene slik Checkin eksporterer dem (Trener 1, desember 2026).
+  // Alle personer her er oppdiktet.
+  const checkinHeader = [
+    "Ordre",
+    "Navn",
+    "Fakturamottaker",
+    "Stillingstittel",
+    "Bedrift/organisasjon",
+    "Telefon",
+    "E-post",
+    "Kjønn",
+    "Billett",
+    "Påmeldt",
+    "Billett – Venteliste",
+  ];
+
+  function checkinRow(
+    name: string,
+    email: string,
+    club: string,
+    gender: string,
+    waitlist = "",
+  ): string[] {
+    return [
+      "100001",
+      name,
+      "Testklubben GK",
+      "",
+      club,
+      "99999999",
+      email,
+      gender,
+      "",
+      "46000",
+      waitlist,
+    ];
+  }
+
+  it("godtar originaleksporten og leser klubb og kjønn", () => {
+    const plan = planCheckinImport(
+      [
+        checkinHeader,
+        checkinRow("Ola Testesen", "ola@eksempel.invalid", "Losby GK", "Mann"),
+      ],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("ny");
+    expect(plan.rows[0].person?.clubName).toBe("Losby GK");
+    expect(plan.rows[0].person?.gender).toBe("Mann");
+  });
+
+  it("tar med dem som står på venteliste", () => {
+    const plan = planCheckinImport(
+      [
+        checkinHeader,
+        checkinRow(
+          "Kari Prøvesen",
+          "kari@eksempel.invalid",
+          "Hof",
+          "Kvinne",
+          "Ja",
+        ),
+      ],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("ny");
+  });
+
+  it("melder endret kjønn som oppdatering", () => {
+    const plan = planCheckinImport(
+      [
+        checkinHeader,
+        checkinRow("Kari Nordmann", "kari@klubb.no", "Losby GK", "Kvinne"),
+      ],
+      [{ ...existing[0], gender: null }],
+    );
+
+    expect(plan.rows[0].status).toBe("oppdater");
+    expect(plan.rows[0].changes).toEqual(["kjønn"]);
+  });
+
+  it("stopper fortsatt en fil med en kolonne vi ikke kjenner", () => {
+    expect(() =>
+      planCheckinImport([[...checkinHeader, "Allergier"], []], []),
+    ).toThrow(/Allergier/);
+  });
+
+  it("henter fødselsår fra en fødselsdato", () => {
+    const plan = planCheckinImport(
+      [
+        ["Navn", "E-post", "Bedrift/organisasjon", "Fødselsdato"],
+        ["Ola Testesen", "ola@eksempel.invalid", "Hof", "24.12.1990"],
+        ["Per Testesen", "per@eksempel.invalid", "Hof", "33232"],
+      ],
+      [],
+    );
+
+    expect(plan.rows[0].person?.birthYear).toBe(1990);
+    expect(plan.rows[1].person?.birthYear).toBe(1990);
+  });
+});
