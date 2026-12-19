@@ -54,7 +54,8 @@ export function SessionsOverview({
   items,
   shared,
 }: Readonly<{
-  attendance: (Tone & { percentage: number }) | null;
+  /** percentage er null når ingen samling er registrert ennå. */
+  attendance: (Tone & { percentage: number | null }) | null;
   items: readonly SessionListItem[];
   shared: Readonly<{ count: number; href: string }> | null;
 }>) {
@@ -69,11 +70,21 @@ export function SessionsOverview({
             Oppmøte
           </h2>
           <div className={styles.attendanceProgress}>
-            <Progress
-              ariaLabel="Ditt oppmøte mot 80 %-kravet"
-              label="Ditt oppmøte"
-              value={attendance.percentage}
-            />
+            {attendance.percentage === null ? (
+              <div className="nivaa-progress__label">
+                <span>Ditt oppmøte</span>
+                <strong>
+                  <span aria-hidden="true">–</span>
+                  <span className="nivaa-sr-only">Ikke registrert ennå</span>
+                </strong>
+              </div>
+            ) : (
+              <Progress
+                ariaLabel="Ditt oppmøte mot 80 %-kravet"
+                label="Ditt oppmøte"
+                value={attendance.percentage}
+              />
+            )}
           </div>
           <Status tone={attendance.tone}>{attendance.label}</Status>
           <p className={styles.attendanceRule}>

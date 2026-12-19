@@ -320,9 +320,13 @@
   gap: var(--nivaa-space-tight);
 }
 
-.requirementHead h4 {
+/* h3 eller h4 etter plass i dokumentet; samme utseende som før (h4). */
+.requirementHead :is(h3, h4) {
   margin: 0;
   font-size: 1.0625rem;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-wrap: inherit;
 }
 
 .requirementText {

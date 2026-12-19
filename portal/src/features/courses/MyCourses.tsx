@@ -11,13 +11,14 @@ import {
   type MyCourseEvent,
 } from "./my-courses";
 import type { PendingCourse } from "./my-courses-data";
+import { DEADLINE_STATUS_LABEL } from "@/features/learning/deadline-status";
+import { requirementProgressLabel } from "@/features/learning/progress";
 
 /**
- * ÉN formulering for en passert frist på tvers av kortets merke og ledetekst.
- * «Frist forfalt» over «Frist gikk ut: …» tvang studenten til å avgjøre om
- * dette var én frist eller to. Ordlyden er den innleveringssiden bruker.
+ * ÉN formulering for en passert frist, den samme som Hjem og Innleveringer
+ * bruker (deadlineStatus): «Utløpt», i feilfarge.
  */
-const DEADLINE_PASSED = "Fristen er utløpt";
+const DEADLINE_PASSED = DEADLINE_STATUS_LABEL.overdue;
 
 function CalendarIcon() {
   return (
@@ -51,10 +52,13 @@ function eventLead(event: MyCourseEvent): string {
   if (event.kind === "session") {
     return event.urgency === "ongoing" ? "Samlingen pågår nå" : "Neste samling";
   }
-  return event.urgency === "overdue" ? DEADLINE_PASSED : "Neste frist";
+  return event.urgency === "overdue"
+    ? `${DEADLINE_PASSED} frist`
+    : "Neste frist";
 }
 
-function eventTone(event: MyCourseEvent): "warning" | "neutral" {
+function eventTone(event: MyCourseEvent): "error" | "warning" | "neutral" {
+  if (event.urgency === "overdue") return "error";
   return event.urgency === "upcoming" ? "neutral" : "warning";
 }
 
@@ -70,7 +74,9 @@ function UrgencyBadge({ event }: Readonly<{ event: MyCourseEvent }>) {
   if (event.urgency === "soon") {
     return (
       <Status tone="warning">
-        {event.kind === "deadline" ? "Frist nærmer seg" : "Samling denne uka"}
+        {event.kind === "deadline"
+          ? DEADLINE_STATUS_LABEL.soon
+          : "Samling denne uka"}
       </Status>
     );
   }
@@ -111,7 +117,10 @@ function ActiveCourse({
         <div className={styles.progress}>
           <Progress
             ariaLabel={`Progresjon i ${card.title}`}
-            label={`${card.progress.completedCount} av ${card.progress.totalCount} krav gjennomført`}
+            label={requirementProgressLabel(
+              card.progress.completedCount,
+              card.progress.totalCount,
+            )}
             value={card.progress.percentage}
           />
         </div>

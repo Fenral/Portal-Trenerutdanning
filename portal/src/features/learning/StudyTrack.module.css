@@ -350,7 +350,7 @@
   border-top: 1px solid var(--nivaa-border);
 }
 
-.undated h3 {
+.undated :is(h2, h3) {
   margin-bottom: var(--nivaa-space-tight);
   color: var(--nivaa-text-muted);
 }

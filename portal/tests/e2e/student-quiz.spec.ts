@@ -14,7 +14,7 @@ test("a student passes the knowledge test and updates the learning path", async 
 
   // Andre tester bruker også Selma, så tallet sammenlignes med seg selv.
   const progress = page.getByRole("progressbar", {
-    name: "Total progresjon i pensumet",
+    name: "Fremdrift mot godkjenning",
   });
   const before = Number(await progress.getAttribute("aria-valuenow"));
 

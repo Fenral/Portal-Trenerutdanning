@@ -135,7 +135,9 @@ describe("studieplan: krav for godkjenning", () => {
     const view = buildStudyPlanView(learningPath, attendance);
     const byId = new Map(view?.gates.map((gate) => [gate.id, gate]));
     expect(byId.get("attendance")?.done).toBe(true);
-    expect(byId.get("pensum")?.progress).toBe("1 av 2 fullført");
+    expect(byId.get("pensum")?.progress).toBe(
+      "1 av 2 pensumaktiviteter fullført",
+    );
     expect(byId.get("practice")?.progress).toBe(
       "46,5 t av 75 t · 1 av 2 obligatoriske · 1 av 2 valgfrie",
     );
@@ -152,7 +154,7 @@ describe("studieplan: krav for godkjenning", () => {
     const view = buildStudyPlanView(learningPath, null);
     expect(view?.gates[0]).toMatchObject({
       done: false,
-      progress: "Ingen samlinger er ført ennå",
+      progress: "Oppmøte ikke registrert ennå",
     });
   });
 

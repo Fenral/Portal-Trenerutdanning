@@ -13,6 +13,7 @@ import type { StudentCourseRef } from "@/features/content/student-data";
 import {
   COURSE_SCOPE_PARAM,
   MY_COURSES_PATH,
+  resolveActiveCourse,
   withCourseScope,
 } from "@/features/courses/my-courses";
 import { signOutAction } from "@/features/access/sign-out";
@@ -214,8 +215,9 @@ export function StudentShell({
     ? (pathname.slice(MY_COURSES_PATH.length + 1).split("/")[0] ?? null)
     : null;
   const scopeId = pathCourseId ?? searchParams.get(COURSE_SCOPE_PARAM);
-  const activeCourse =
-    courses.find((course) => course.id === scopeId) ?? courses[0] ?? null;
+  // Samme regel som sidene (resolveActiveCourse); sidene uten ?kurs=
+  // omdirigeres til URL-en med det løste kurset, så de to aldri spriker.
+  const activeCourse = resolveActiveCourse(courses, scopeId);
   const courseRunId = activeCourse?.id ?? null;
   // Velgeren lister kursene i nivårekkefølge: Trener 1, Trener 2, Trener 3.
   const sortedCourses = courses

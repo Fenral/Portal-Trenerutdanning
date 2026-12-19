@@ -28,6 +28,8 @@ export type TrackNode = Readonly<{
   subtitle: string | null;
   href: string;
   state: TrackState;
+  /** Samlingen pågår akkurat nå (startet, ikke avsluttet). Bare da står «Nå». */
+  ongoing?: boolean;
 }>;
 
 export type TrackFlag = Readonly<{
@@ -144,6 +146,9 @@ export function buildStudyTrack(
     subtitle: session.locationText,
     href: sessionHref(session.id),
     state: session.endsAt.getTime() < now.getTime() ? "done" : "upcoming",
+    ongoing:
+      session.startsAt.getTime() <= now.getTime() &&
+      session.endsAt.getTime() >= now.getTime(),
   }));
 
   // Løpet skal ha en synlig målstrek, også før noen samlinger finnes.
@@ -169,7 +174,9 @@ export function buildStudyTrack(
   const nowIndex = firstOpenIndex === -1 ? nodes.length : firstOpenIndex;
 
   // Neste node markeres «current» slik at øyet og aria-current peker likt.
-  if (nowIndex < nodes.length) {
+  // Bare en samling som pågår eller kommer kan være «current»: målstreken
+  // har ingen dato, og etter siste samling skal den ikke stå som «Nå».
+  if (nowIndex < nodes.length && nodes[nowIndex].kind === "session") {
     nodes[nowIndex] = { ...nodes[nowIndex], state: "current" };
   }
 
@@ -304,6 +311,8 @@ export function buildStudyTrack(
       requirement.state === "failed"
     )
       continue;
+    // «Neste» peker aldri bakover: en passert frist er «Utløpt», ikke neste.
+    if ((requirement.date as Date).getTime() < now.getTime()) continue;
     upcomingDated.push({
       at: (requirement.date as Date).getTime(),
       label: `${requirement.title} ${dateLabel(requirement.date as Date, now)}`,
@@ -311,16 +320,12 @@ export function buildStudyTrack(
   }
   upcomingDated.sort((left, right) => left.at - right.at);
 
-  const nextNode = nodes[nowIndex];
-
   return {
     nodes,
     flags,
     undated,
     nowIndex,
     todayLabel: FULL_DATE.format(now),
-    nextLabel:
-      upcomingDated[0]?.label ??
-      (nextNode ? `${nextNode.title} ${nextNode.dateLabel}` : null),
+    nextLabel: upcomingDated[0]?.label ?? null,
   };
 }

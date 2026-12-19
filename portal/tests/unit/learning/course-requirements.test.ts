@@ -34,7 +34,7 @@ describe("buildRequirementInputs", () => {
     );
 
     expect(requirement.deadline).toBeNull();
-    expect(requirement.href).toBe("/student/practice");
+    expect(requirement.href).toBe("/student/practice?kurs=run-1");
   });
 
   it("lenker quiz til quizsiden og beholder fristen", () => {

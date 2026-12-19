@@ -18,7 +18,7 @@ test("student sees one next action and an exact reason for a locked test", async
   // Andre tester fullfører steg for samme demostudent, så tallet er ikke
   // fast: det skal være underveis, verken 0 eller 100.
   await expect(
-    page.getByRole("progressbar", { name: "Total progresjon i pensumet" }),
+    page.getByRole("progressbar", { name: "Fremdrift mot godkjenning" }),
   ).toHaveAttribute("aria-valuenow", /^[1-9]\d?$/);
   await expect(
     page.getByRole("link", {
