@@ -15,7 +15,6 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   reopenEnrollmentAction,
   setUniversityCompletionAction,
-  withdrawEnrollmentAction,
   copyLearningPathAction,
 } from "./actions";
 import { Status, type StatusTone } from "@/components/ui/Status";
@@ -25,6 +24,7 @@ import { ConsumeNotice } from "@/components/ui/ConsumeNotice";
 import { countLabel } from "@/lib/plural";
 
 import styles from "./page.module.css";
+import { WithdrawParticipant } from "./WithdrawParticipant";
 import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
@@ -137,36 +137,55 @@ export default async function AdminCourseDetailPage({
   const enrollmentRows = enrollments.data ?? [];
   const enrollmentIds = enrollmentRows.map((enrollment) => enrollment.id);
   const profileIds = enrollmentRows.map((enrollment) => enrollment.profile_id);
-  const [profiles, progress, attendanceByEnrollment, university] =
-    await Promise.all([
-      profileIds.length
-        ? admin
-            .from("profiles")
-            .select("id,display_name,club_name,normalized_email")
-            .in("id", profileIds)
-        : Promise.resolve({ data: [], error: null }),
-      enrollmentIds.length
-        ? admin
-            .from("enrollment_progress")
-            .select("enrollment_id,percentage")
-            .in("enrollment_id", enrollmentIds)
-        : Promise.resolve({ data: [], error: null }),
-      // Samme samlingsutvalg som DB-porten og studentens egen flate.
-      loadAttendanceGate(
-        admin,
-        enrollmentRows.map((enrollment) => ({
-          id: enrollment.id,
-          courseRunId,
-        })),
-      ),
-      enrollmentIds.length
-        ? admin
-            .from("university_requirements")
-            .select("enrollment_id,completed")
-            .in("enrollment_id", enrollmentIds)
-        : Promise.resolve({ data: [], error: null }),
-    ]);
-  for (const result of [profiles, progress, university]) {
+  const [
+    profiles,
+    progress,
+    attendanceByEnrollment,
+    university,
+    teachers,
+    accounts,
+  ] = await Promise.all([
+    profileIds.length
+      ? admin
+          .from("profiles")
+          .select("id,display_name,club_name,normalized_email")
+          .in("id", profileIds)
+      : Promise.resolve({ data: [], error: null }),
+    enrollmentIds.length
+      ? admin
+          .from("enrollment_progress")
+          .select("enrollment_id,percentage")
+          .in("enrollment_id", enrollmentIds)
+      : Promise.resolve({ data: [], error: null }),
+    // Samme samlingsutvalg som DB-porten og studentens egen flate.
+    loadAttendanceGate(
+      admin,
+      enrollmentRows.map((enrollment) => ({
+        id: enrollment.id,
+        courseRunId,
+      })),
+    ),
+    enrollmentIds.length
+      ? admin
+          .from("university_requirements")
+          .select("enrollment_id,completed")
+          .in("enrollment_id", enrollmentIds)
+      : Promise.resolve({ data: [], error: null }),
+    admin
+      .from("role_assignments")
+      .select("id")
+      .eq("course_run_id", courseRunId)
+      .in("role", ["course_lead", "course_teacher"])
+      .is("revoked_at", null)
+      .limit(1),
+    profileIds.length
+      ? admin
+          .from("user_accounts")
+          .select("profile_id")
+          .in("profile_id", profileIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  for (const result of [profiles, progress, university, teachers, accounts]) {
     if (result.error) throw new Error(result.error.message);
   }
 
@@ -197,6 +216,40 @@ export default async function AdminCourseDetailPage({
     (participant) => participant.name,
   );
   const notice = query.notice ? notices[query.notice] : undefined;
+  const universityRequired = template.data.level >= 2;
+
+  // Oppsettlista etter at kurset er opprettet: hvert punkt leses av data som
+  // allerede finnes, og kortet forsvinner når alt er gjort.
+  const activeParticipants = participants.filter(
+    (participant) => participant.status !== "withdrawn",
+  );
+  const profilesWithLogin = new Set(
+    (accounts.data ?? []).map((account) => account.profile_id),
+  );
+  const setupSteps = [
+    {
+      label: "Kurslærer tildelt",
+      done: (teachers.data ?? []).length > 0,
+      href: "/admin/access",
+      action: "Tildel kurslærer",
+    },
+    {
+      label: "Deltakere lagt inn",
+      done: activeParticipants.length > 0,
+      href: "/admin/import",
+      action: "Importer deltakere",
+    },
+    {
+      label: "Innlogging sendt",
+      done:
+        activeParticipants.length > 0 &&
+        activeParticipants.every((participant) =>
+          profilesWithLogin.has(participant.profile_id),
+        ),
+      href: `/admin/brukere?kurs=${courseRunId}`,
+      action: "Lag innlogging",
+    },
+  ];
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
@@ -264,131 +317,165 @@ export default async function AdminCourseDetailPage({
         </section>
       )}
 
-      <section aria-label="Deltakere i kullet" className={styles.participants}>
-        {participants.map((participant) => {
-          const signal =
-            statusSignals[participant.status] ?? statusSignals.active;
-          return (
-            <article className={styles.participant} key={participant.id}>
-              <div className={styles.identity}>
-                <strong>{participant.name}</strong>
-                <small>
-                  {participant.club} · {participant.email}
-                </small>
-              </div>
-              <dl>
-                <div>
-                  <dt>Progresjon</dt>
-                  <dd>{participant.progress} %</dd>
-                </div>
-                <div>
-                  <dt>Oppmøte</dt>
-                  <dd>{participant.attendance} %</dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>
-                    <Status tone={statusTone(signal.tone)}>
-                      {signal.label}
-                    </Status>
-                  </dd>
-                </div>
-              </dl>
-
-              <div className={styles.lifecycle}>
-                {participant.status === "active" ? (
-                  <form action={withdrawEnrollmentAction}>
-                    <input
-                      name="courseRunId"
-                      type="hidden"
-                      value={courseRunId}
-                    />
-                    <input
-                      name="enrollmentId"
-                      type="hidden"
-                      value={participant.id}
-                    />
-                    <label htmlFor={`withdraw-reason-${participant.id}`}>
-                      Begrunnelse for å trekke {participant.name}
-                    </label>
-                    <input
-                      className={styles.reasonInput}
-                      id={`withdraw-reason-${participant.id}`}
-                      name="reason"
-                      required
-                      type="text"
-                    />
-                    <button
-                      className="nivaa-button nivaa-button--secondary"
-                      type="submit"
-                    >
-                      Trekk deltaker
-                    </button>
-                  </form>
-                ) : null}
-                {participant.status === "withdrawn" ? (
-                  <form action={reopenEnrollmentAction}>
-                    <input
-                      name="courseRunId"
-                      type="hidden"
-                      value={courseRunId}
-                    />
-                    <input
-                      name="enrollmentId"
-                      type="hidden"
-                      value={participant.id}
-                    />
-                    {participant.statusReason ? (
-                      <small>Begrunnelse: {participant.statusReason}</small>
-                    ) : null}
-                    <button
-                      className="nivaa-button nivaa-button--secondary"
-                      type="submit"
-                    >
-                      Gjenåpne
-                    </button>
-                  </form>
-                ) : null}
-              </div>
-
-              {participant.status !== "withdrawn" &&
-              template.data.level >= 2 ? (
-                <form action={setUniversityCompletionAction}>
-                  <input name="courseRunId" type="hidden" value={courseRunId} />
-                  <input
-                    name="enrollmentId"
-                    type="hidden"
-                    value={participant.id}
-                  />
-                  <label>
-                    <input
-                      defaultChecked={participant.universityCompleted}
-                      name="completed"
-                      type="checkbox"
-                    />
-                    <span>Universitet fullført for {participant.name}</span>
-                  </label>
-                  <small>
-                    {participant.universityCompleted
-                      ? "Universitet fullført"
-                      : "Ikke kontrollert"}
-                  </small>
-                  <button
-                    className="nivaa-button nivaa-button--secondary"
-                    type="submit"
-                  >
-                    Lagre universitetsstatus for {participant.name}
-                  </button>
-                </form>
-              ) : participant.status !== "withdrawn" ? (
-                <span className={styles.notRequired}>
-                  Universitet ikke påkrevd
+      {setupSteps.every((step) => step.done) ? null : (
+        <section aria-labelledby="setup-title" className={styles.setupCard}>
+          <h2 id="setup-title">Gjør kurset klart</h2>
+          <ul className={styles.setupList}>
+            {setupSteps.map((step) => (
+              <li data-done={step.done} key={step.label}>
+                <span aria-hidden="true" className={styles.setupMark}>
+                  {step.done ? (
+                    <svg viewBox="0 0 16 16">
+                      <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                    </svg>
+                  ) : null}
                 </span>
-              ) : null}
-            </article>
-          );
-        })}
-      </section>
+                <span>
+                  {step.label}
+                  <span className="nivaa-sr-only">
+                    {step.done ? " (gjort)" : " (ikke gjort)"}
+                  </span>
+                </span>
+                {step.done ? null : <Link href={step.href}>{step.action}</Link>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {participants.length === 0 ? (
+        <p className={styles.empty}>
+          Ingen deltakere er lagt inn ennå.{" "}
+          <Link href="/admin/import">Importer deltakere</Link>
+        </p>
+      ) : (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <caption className="nivaa-sr-only">Deltakere i kullet</caption>
+            <thead>
+              <tr>
+                <th scope="col">Deltaker</th>
+                <th className={styles.numeric} scope="col">
+                  Progresjon
+                </th>
+                <th className={styles.numeric} scope="col">
+                  Oppmøte
+                </th>
+                <th scope="col">Status</th>
+                {universityRequired ? <th scope="col">Universitet</th> : null}
+                <th scope="col">
+                  <span className="nivaa-sr-only">Handlinger</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {participants.map((participant) => {
+                const signal =
+                  statusSignals[participant.status] ?? statusSignals.active;
+                const withdrawn = participant.status === "withdrawn";
+                return (
+                  <tr key={participant.id}>
+                    <th scope="row">
+                      {participant.name}
+                      <small>
+                        {participant.club}
+                        {participant.email ? ` · ${participant.email}` : ""}
+                      </small>
+                    </th>
+                    <td className={styles.numeric}>{participant.progress} %</td>
+                    <td className={styles.numeric}>
+                      {participant.attendance} %
+                    </td>
+                    <td>
+                      <Status tone={statusTone(signal.tone)}>
+                        {signal.label}
+                      </Status>
+                      {withdrawn && participant.statusReason ? (
+                        <small>Begrunnelse: {participant.statusReason}</small>
+                      ) : null}
+                    </td>
+                    {universityRequired ? (
+                      <td>
+                        {withdrawn ? null : (
+                          <form
+                            action={setUniversityCompletionAction}
+                            className={styles.universityForm}
+                          >
+                            <input
+                              name="courseRunId"
+                              type="hidden"
+                              value={courseRunId}
+                            />
+                            <input
+                              name="enrollmentId"
+                              type="hidden"
+                              value={participant.id}
+                            />
+                            <label>
+                              <input
+                                defaultChecked={participant.universityCompleted}
+                                name="completed"
+                                type="checkbox"
+                              />
+                              <span>
+                                <span className="nivaa-sr-only">
+                                  Universitet{" "}
+                                </span>
+                                Fullført
+                                <span className="nivaa-sr-only">
+                                  {" "}
+                                  for {participant.name}
+                                </span>
+                              </span>
+                            </label>
+                            <Button className={styles.rowAction} type="submit">
+                              Lagre
+                              <span className="nivaa-sr-only">
+                                {" "}
+                                universitetsstatus for {participant.name}
+                              </span>
+                            </Button>
+                          </form>
+                        )}
+                      </td>
+                    ) : null}
+                    <td className={styles.rowActions}>
+                      {participant.status === "active" ? (
+                        <WithdrawParticipant
+                          courseRunId={courseRunId}
+                          enrollmentId={participant.id}
+                          name={participant.name}
+                        />
+                      ) : null}
+                      {withdrawn ? (
+                        <form action={reopenEnrollmentAction}>
+                          <input
+                            name="courseRunId"
+                            type="hidden"
+                            value={courseRunId}
+                          />
+                          <input
+                            name="enrollmentId"
+                            type="hidden"
+                            value={participant.id}
+                          />
+                          <Button className={styles.rowAction} type="submit">
+                            Gjenåpne
+                            <span className="nivaa-sr-only">
+                              {" "}
+                              {participant.name}
+                            </span>
+                          </Button>
+                        </form>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </main>
   );
 }

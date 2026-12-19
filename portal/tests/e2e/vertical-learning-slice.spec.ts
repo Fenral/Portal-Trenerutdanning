@@ -202,11 +202,8 @@ test("editor, student and staff complete one learning journey through diploma", 
       page.getByText("Universitetsstatusen er lagret."),
     ).toBeVisible();
     await expect(
-      page
-        .getByRole("article")
-        .filter({ hasText: "Selma Dahl" })
-        .getByText("Universitet fullført", { exact: true }),
-    ).toBeVisible();
+      page.getByLabel("Universitet fullført for Selma Dahl"),
+    ).toBeChecked();
 
     loadLocalEnvironment();
     const admin = createClient(
