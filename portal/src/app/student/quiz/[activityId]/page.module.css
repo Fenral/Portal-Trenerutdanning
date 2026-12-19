@@ -228,7 +228,8 @@
 
 .submitBar {
   position: sticky;
-  bottom: var(--nivaa-space-default);
+  /* Over fanelinjen på mobil (--nivaa-bottom-nav settes av skallet). */
+  bottom: calc(var(--nivaa-bottom-nav, 0px) + var(--nivaa-space-default));
   display: grid;
   align-items: center;
   margin-top: var(--nivaa-space-comfortable);

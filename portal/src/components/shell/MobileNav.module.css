@@ -1,0 +1,458 @@
+/* Mobilnavigasjonen (≤ 48 rem). Alt her er skjult på større skjermer, så
+   skrivebordsoppsettet er uendret. Fanelinjen er skifer som sidefeltet:
+   samme ramme, flyttet ned til tommelen. */
+
+.brand,
+.context,
+.courseButton,
+.tabBar {
+  display: none;
+}
+
+@media (max-width: 48rem) {
+  .brand {
+    display: inline-grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: 0 0 auto;
+    margin-left: calc(var(--nivaa-space-tight) * -1);
+    place-items: center;
+    border-radius: var(--nivaa-radius-control);
+  }
+
+  .brand img {
+    display: block;
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
+  }
+
+  .context {
+    display: grid;
+    min-width: 0;
+    flex: 1 1 auto;
+    line-height: 1.25;
+  }
+
+  .context strong,
+  .context small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .context strong {
+    font-size: var(--nivaa-font-size-body);
+    font-weight: 700;
+  }
+
+  .context small {
+    color: var(--nivaa-text-muted);
+    font-size: var(--nivaa-font-size-caption);
+  }
+
+  .courseButton {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 46%;
+    min-height: 2.75rem;
+    flex: 0 1 auto;
+    align-items: center;
+    padding: 0 var(--nivaa-space-tight) 0 var(--nivaa-space-compact);
+    border: 1px solid var(--nivaa-border-control);
+    border-radius: var(--nivaa-radius-field);
+    background: var(--nivaa-surface);
+    color: var(--nivaa-on-surface);
+    font: inherit;
+    font-size: var(--nivaa-font-size-body-sm);
+    font-weight: 600;
+    gap: var(--nivaa-space-micro);
+    cursor: pointer;
+  }
+
+  .courseButtonLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .courseButton svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+  }
+
+  .tabBar {
+    position: fixed;
+    z-index: 30;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: block;
+    /* Ingen sidemarg eller mellomrom: «Innleveringer» skal få plass på 360 px. */
+    padding: var(--nivaa-space-micro) env(safe-area-inset-right)
+      max(var(--nivaa-space-micro), env(safe-area-inset-bottom))
+      env(safe-area-inset-left);
+    border-top: 1px solid var(--nivaa-sidebar-border);
+    background: var(--nivaa-sidebar);
+    color: var(--nivaa-on-sidebar);
+  }
+
+  .tabBar ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    list-style: none;
+  }
+}
+
+.tab {
+  display: grid;
+  width: 100%;
+  min-height: 3.25rem;
+  align-content: center;
+  justify-items: center;
+  padding: var(--nivaa-space-micro) 0.125rem;
+  border: 0;
+  border-radius: var(--nivaa-radius-control);
+  background: transparent;
+  color: var(--nivaa-on-sidebar-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  gap: 0.125rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--nivaa-transition-fast),
+    color var(--nivaa-transition-fast);
+}
+
+.tab[data-active] {
+  background: var(--nivaa-accent);
+  color: var(--nivaa-on-accent);
+  font-weight: 700;
+}
+
+.tab:focus-visible {
+  outline: 3px solid var(--nivaa-on-sidebar);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .tab:not([data-active]):hover {
+    background: var(--nivaa-sidebar-raised);
+    color: var(--nivaa-on-sidebar);
+  }
+}
+
+/* 320 px: litt mindre etikett, så «Innleveringer» står uavkortet. */
+@media (max-width: 22rem) {
+  .tab {
+    padding-inline: 0;
+    font-size: 0.6875rem;
+  }
+}
+
+.tabIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.tabIcon svg,
+.sheetIcon svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+}
+
+.tabLabel {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ulest-markør: prikk på ikonet, tallet står i «Mer»-arket. */
+.dot {
+  position: absolute;
+  top: -0.125rem;
+  right: -0.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--nivaa-sidebar);
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-accent);
+}
+
+.tab[data-active] .dot {
+  border-color: var(--nivaa-accent);
+  background: var(--nivaa-on-accent);
+}
+
+/* Bunnark. */
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(85dvh, 40rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nivaa-radius-surface) var(--nivaa-radius-surface) 0 0;
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  box-shadow: var(--nivaa-shadow-menu);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet[open] {
+  animation: sheet-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.sheet::backdrop {
+  background: rgb(27 36 45 / 0.55);
+}
+
+@keyframes sheet-in {
+  from {
+    translate: 0 1.5rem;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] {
+    animation: none;
+  }
+
+  .tab {
+    transition: none;
+  }
+}
+
+.sheetPanel {
+  padding: var(--nivaa-space-default)
+    max(var(--nivaa-space-default), env(safe-area-inset-right))
+    max(var(--nivaa-space-comfortable), env(safe-area-inset-bottom))
+    max(var(--nivaa-space-default), env(safe-area-inset-left));
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--nivaa-space-tight);
+  gap: var(--nivaa-space-default);
+}
+
+.sheetHeader h2 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-h3);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sheetClose {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: calc(var(--nivaa-space-tight) * -1);
+  place-items: center;
+  border: 0;
+  border-radius: var(--nivaa-radius-control);
+  background: transparent;
+  color: var(--nivaa-text-muted);
+  cursor: pointer;
+}
+
+.sheetClose:hover {
+  background: var(--nivaa-surface-subtle);
+  color: var(--nivaa-on-surface);
+}
+
+.sheetClose svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.sheetLead {
+  margin: 0 0 var(--nivaa-space-compact);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.sheetList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: var(--nivaa-space-micro);
+  list-style: none;
+}
+
+.sheetLink {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  padding: 0 var(--nivaa-space-compact);
+  border-radius: var(--nivaa-radius-control);
+  color: var(--nivaa-on-surface);
+  font-size: var(--nivaa-font-size-body);
+  font-weight: 600;
+  text-decoration: none;
+  gap: var(--nivaa-space-compact);
+}
+
+.sheetLink > span:not(.sheetIcon, .sheetBadge) {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sheetLink:hover {
+  background: var(--nivaa-surface-subtle);
+}
+
+.sheetLink[data-active] {
+  background: var(--nivaa-accent);
+  color: var(--nivaa-on-accent);
+  font-weight: 700;
+}
+
+.sheetLink > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.sheetIcon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--nivaa-text-subtle);
+}
+
+.sheetLink[data-active] .sheetIcon {
+  color: inherit;
+}
+
+.sheetBadge {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  margin-top: var(--nivaa-space-default);
+  padding-top: var(--nivaa-space-default);
+  border-top: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-compact);
+}
+
+.avatar {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.accountName {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.accountName strong,
+.accountName small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountName strong {
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.accountName small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.signOut {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  gap: var(--nivaa-space-tight);
+  cursor: pointer;
+}
+
+.signOut:hover {
+  background: var(--nivaa-primary-soft);
+  color: var(--nivaa-on-primary-soft);
+}
+
+.signOut svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.demo {
+  margin-top: var(--nivaa-space-default);
+}
+
+.demoNote {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+}

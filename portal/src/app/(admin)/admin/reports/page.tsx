@@ -195,7 +195,12 @@ export default async function AdminReportsPage({
                 return (
                   <li className={styles.courseRow} key={course.id}>
                     <label className={styles.courseCheck}>
-                      <input name="kurs" type="checkbox" value={course.id} />
+                      <input
+                        className="nivaa-checkbox"
+                        name="kurs"
+                        type="checkbox"
+                        value={course.id}
+                      />
                       <span className="nivaa-sr-only">
                         Velg {place} til statistikk
                       </span>

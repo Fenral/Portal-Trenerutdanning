@@ -67,4 +67,10 @@
   .switcher > div {
     grid-template-columns: repeat(3, minmax(4.75rem, 1fr));
   }
+
+  /* På mobil ligger bytteren i «Mer»-arket: fulle trykkflater. */
+  .switcher a {
+    min-height: 2.75rem;
+    font-size: var(--nivaa-font-size-label);
+  }
 }

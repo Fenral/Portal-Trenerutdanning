@@ -283,8 +283,11 @@ export default async function AdminAccessPage({
                               type="hidden"
                               value={assignment.id}
                             />
-                            <label className={styles.confirmCheck}>
+                            <label
+                              className={`nivaa-check ${styles.confirmCheck}`}
+                            >
                               <input
+                                className="nivaa-checkbox"
                                 name="confirm"
                                 required
                                 type="checkbox"
