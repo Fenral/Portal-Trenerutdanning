@@ -1,0 +1,239 @@
+import { notFound } from "next/navigation";
+
+import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { summarizeSessionAttendance } from "@/features/attendance/session-summary";
+import { loadTeacherSessionResources } from "@/features/content/student-data";
+import {
+  SessionDetail,
+  type SessionDetailView,
+} from "@/features/learning/StudentSessions";
+import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
+import {
+  SHARED_FILES_ID,
+  sessionNumbers,
+  sessionTimings,
+} from "@/features/learning/session-pages";
+import {
+  groupProgramWithLinks,
+  loadSessionProgram,
+  sessionDays,
+} from "@/features/learning/session-program";
+import { groupSessionResources } from "@/features/learning/session-resources";
+import { pageTitle } from "@/lib/brand";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+import pageStyles from "@/app/student/sessions/page.module.css";
+
+import { NoteEditor, ProgramAddForm, ProgramItemEditor } from "../editors";
+import editorStyles from "../editors.module.css";
+import { SessionAttendance } from "../session-attendance";
+import { loadTeacherAttendance } from "../teacher-session-data";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: pageTitle("Samling"),
+};
+
+type PageProps = Readonly<{
+  params: Promise<{ sessionId: string }>;
+  searchParams: Promise<{ notice?: string }>;
+}>;
+
+const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
+  "note-saved": { text: "✓ Teksten er lagret." },
+  "note-error": { text: "✕ Teksten kunne ikke lagres.", error: true },
+  "program-saved": { text: "✓ Programmet er lagret." },
+  "program-deleted": { text: "✓ Programpunktet er slettet." },
+  "program-invalid": {
+    text: "✕ Sjekk programpunktet: dag, klokkeslett (til etter fra), tittel og at lenken er en https-adresse.",
+    error: true,
+  },
+  "program-error": {
+    text: "✕ Programmet kunne ikke lagres.",
+    error: true,
+  },
+  "attendance-saved": { text: "✓ Oppmøtet er lagret." },
+  "attendance-error": {
+    text: "✕ Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
+    error: true,
+  },
+  "invalid-attendance": {
+    text: "✕ Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
+    error: true,
+  },
+};
+
+/**
+ * Samlingssiden slik deltakerne ser den, med redigering for kurslæreren:
+ * teksten i Informasjon, programmet og oppmøtet.
+ */
+export default async function TeacherSessionPage({
+  params,
+  searchParams,
+}: PageProps) {
+  const client = await createSupabaseServerClient();
+  const [{ sessionId }, query, access] = await Promise.all([
+    params,
+    searchParams,
+    resolveTeacherCourseAccess(client),
+  ]);
+  if (!access.isTeacher || !access.run) notFound();
+  const run = access.run;
+
+  const now = new Date();
+  const [sessions, tracked, resources] = await Promise.all([
+    loadCourseSessionInfos(client, run.id, now),
+    loadCourseSessionInfos(client, run.id, now, {
+      attendanceTrackedOnly: true,
+    }),
+    loadTeacherSessionResources(client, run.id),
+  ]);
+  const grouped = groupSessionResources(sessions, resources);
+  const backHref = "/teacher/sessions";
+
+  const notice = query.notice ? NOTICES[query.notice] : undefined;
+  const noticeNode = notice ? (
+    <p
+      className={editorStyles.notice}
+      data-tone={notice.error ? "error" : undefined}
+      role={notice.error ? "alert" : "status"}
+    >
+      {notice.text}
+    </p>
+  ) : null;
+
+  const fileGroups = (files: typeof resources) => [
+    {
+      title: "Bare for kurslærere",
+      files: files.filter((file) => file.audience === "teachers"),
+    },
+    {
+      title: "Delt med deltakerne",
+      files: files.filter((file) => file.audience === "course_members"),
+    },
+  ];
+
+  if (sessionId === SHARED_FILES_ID) {
+    const view: SessionDetailView = {
+      courseTitle: run.title,
+      backHref,
+      kicker: "Hele kurset",
+      title: "Felles for kurset",
+      timing: null,
+      info: null,
+      program: [],
+      fileGroups: fileGroups(grouped.shared),
+      prepare: [],
+      previous: null,
+      next: null,
+    };
+    return (
+      <main className={pageStyles.page} id="main-content" tabIndex={-1}>
+        <SessionDetail view={view} />
+      </main>
+    );
+  }
+
+  const index = sessions.findIndex((session) => session.id === sessionId);
+  if (index === -1) notFound();
+  const session = sessions[index];
+  const isTracked = tracked.some((entry) => entry.id === session.id);
+
+  const [program, attendance] = await Promise.all([
+    loadSessionProgram(client, session.id),
+    isTracked ? loadTeacherAttendance(client, run.id, [session.id]) : null,
+  ]);
+  const files =
+    grouped.sessions.find((entry) => entry.session.id === session.id)
+      ?.resources ?? [];
+  const days =
+    session.startsAt && session.endsAt
+      ? sessionDays(session.startsAt, session.endsAt)
+      : [];
+  const numbers = sessionNumbers(sessions);
+  const number = numbers.get(session.id) ?? null;
+  const previous = sessions[index - 1] ?? null;
+  const next = sessions[index + 1] ?? null;
+  const summary = attendance
+    ? summarizeSessionAttendance(
+        attendance.records.map((record) => ({
+          sessionId: record.session_id,
+          plannedMinutes: record.planned_minutes,
+          presentMinutes: record.present_minutes,
+        })),
+      ).get(session.id)
+    : undefined;
+
+  const view: SessionDetailView = {
+    courseTitle: run.title,
+    backHref,
+    kicker: number ? `Samling ${number} av ${numbers.size}` : "Ungdomsdriven",
+    title: session.title,
+    timing: sessionTimings(sessions, now).get(session.id) ?? null,
+    info: {
+      scheduleLabel: session.scheduleLabel,
+      locationText: session.locationText,
+      countsTowardAttendance: isTracked,
+      attendance: null,
+      note: program.note,
+    },
+    program: groupProgramWithLinks(program.items, files),
+    fileGroups: fileGroups(files),
+    prepare: [],
+    previous: previous
+      ? { title: previous.title, href: `/teacher/sessions/${previous.id}` }
+      : null,
+    next: next
+      ? { title: next.title, href: `/teacher/sessions/${next.id}` }
+      : null,
+  };
+
+  return (
+    <main className={pageStyles.page} id="main-content" tabIndex={-1}>
+      <SessionDetail
+        slots={{
+          notice: noticeNode,
+          noteEditor: <NoteEditor body={program.note} sessionId={session.id} />,
+          programItemEditor: (item) => (
+            <ProgramItemEditor
+              days={days}
+              files={files}
+              item={item}
+              sessionId={session.id}
+            />
+          ),
+          programAdd: days.length ? (
+            <ProgramAddForm
+              days={days}
+              files={files}
+              open={program.items.length === 0}
+              sessionId={session.id}
+            />
+          ) : null,
+          attendance: attendance ? (
+            <section
+              aria-labelledby="attendance-title"
+              className={editorStyles.attendancePanel}
+            >
+              <h2 id="attendance-title">Oppmøte</h2>
+              <p>
+                {summary
+                  ? `✓ Oppmøte ført for ${summary.registered} av ${attendance.participants.length} deltakere · ${summary.withAbsence} med fravær`
+                  : "◇ Oppmøte er ikke registrert ennå."}
+              </p>
+              <SessionAttendance
+                participants={attendance.participantsFor(session.id)}
+                returnPath={`/teacher/sessions/${session.id}`}
+                sessionId={session.id}
+                sessionStartsAt={session.startsAt}
+                sessionTitle={session.title}
+              />
+            </section>
+          ) : null,
+        }}
+        view={view}
+      />
+    </main>
+  );
+}

@@ -37,6 +37,8 @@ export type CourseSessionInfo = Readonly<{
   scheduleLabel: string;
   /** Starttidspunkt (ISO), brukes til timeplanen i fraværsføringen. */
   startsAt?: string;
+  /** Sluttidspunkt (ISO). */
+  endsAt?: string;
   locationText: string | null;
   isYouthDrive: boolean;
 }>;
@@ -51,6 +53,7 @@ function toSessionInfo(session: SessionRow, now: Date): CourseSessionInfo {
     id: session.id,
     title: session.title,
     startsAt: session.starts_at,
+    endsAt: session.ends_at,
     dateLabel: sessionDateLabel(
       new Date(session.starts_at),
       new Date(session.ends_at),

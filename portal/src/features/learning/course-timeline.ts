@@ -1,4 +1,5 @@
 import { submissionOutcome } from "./submission-state";
+import { sessionPageHref } from "./session-pages";
 
 export type TimelineSessionInput = Readonly<{
   id: string;
@@ -151,7 +152,7 @@ export function buildCourseTimeline(
   }> = {},
 ): CourseTimelineView {
   const sessionHref =
-    options.sessionHref ?? ((id: string) => `/student/sessions#session-${id}`);
+    options.sessionHref ?? ((id: string) => sessionPageHref(id));
   const entries: { sortAt: Date; event: TimelineEvent }[] = [];
 
   for (const session of sessions) {

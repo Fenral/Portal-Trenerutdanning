@@ -13,6 +13,12 @@ test("student finds session files and shared course files", async ({
     page.getByRole("heading", { level: 1, name: "Samlinger" }),
   ).toBeVisible();
 
+  // Oversikten er én knapp per samling; filene ligger på samlingens side.
+  const sessionLink = (title: string) =>
+    page
+      .getByRole("navigation", { name: "Samlingene i kurset" })
+      .getByRole("link", { name: new RegExp(`^${title}(?!\\d)`) });
+
   for (const title of [
     "Samling 1",
     "Samling 2",
@@ -21,36 +27,49 @@ test("student finds session files and shared course files", async ({
     "Samling 5",
     "Samling 6",
   ]) {
-    await expect(
-      page.getByRole("heading", { exact: true, name: title }),
-    ).toBeVisible();
+    await expect(sessionLink(title)).toBeVisible();
   }
 
-  const sessionOne = page.getByRole("region", {
-    exact: true,
-    name: "Samling 1",
-  });
+  await sessionLink("Samling 2").click();
+  await expect(page).toHaveURL(/\/student\/sessions\/[0-9a-f-]+/);
   await expect(
-    sessionOne.getByText("Presentasjon fra Samling 1"),
+    page.getByRole("heading", { level: 1, name: "Samling 2" }),
   ).toBeVisible();
   await expect(
-    sessionOne.getByRole("link", { name: "Last ned" }),
-  ).toBeVisible();
-
-  const sessionTwo = page.getByRole("region", {
-    exact: true,
-    name: "Samling 2",
-  });
-  await expect(
-    sessionTwo.getByText("Filer til samlingen publiseres av kurslæreren."),
+    page
+      .getByRole("region", { name: "Program" })
+      .getByText("Kurslæreren legger ut programmet her."),
   ).toBeVisible();
 
-  const shared = page.getByRole("region", { name: "Felles for kurset" });
-  await expect(shared.getByText("Pensum som PDF")).toBeVisible();
-  await expect(shared.getByText("Observasjonsskjema")).toBeVisible();
+  // Pila mellom samlingene går til forrige samling.
+  await page
+    .getByRole("navigation", { name: "Andre samlinger" })
+    .getByRole("link", { name: /Forrige/ })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Samling 1" }),
+  ).toBeVisible();
+  const sessionOneFiles = page.getByRole("main");
+  await expect(
+    sessionOneFiles.getByText("Presentasjon fra Samling 1"),
+  ).toBeVisible();
+  await expect(
+    sessionOneFiles.getByRole("link", { name: "Last ned" }).first(),
+  ).toBeVisible();
 
   // Lærerfiler lekker ikke til studenten selv om de er koblet til samlingen.
   await expect(page.getByText("Undervisningspresentasjon")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Alle samlinger" }).click();
+  await page
+    .getByRole("navigation", { name: "Samlingene i kurset" })
+    .getByRole("link", { name: /^Felles for kurset/ })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Felles for kurset" }),
+  ).toBeVisible();
+  await expect(page.getByText("Pensum som PDF")).toBeVisible();
+  await expect(page.getByText("Observasjonsskjema")).toBeVisible();
 
   const download = await page.request.get(
     "/resources/a2300000-0000-0000-0000-000000000004?download=1",
@@ -91,14 +110,18 @@ test("editor moves a shared file to a session and back", async ({
   const studentPage = await browser.newPage();
   await studentPage.goto("/test-login?as=student");
   await studentPage.goto("/student/sessions");
-  const sessionTwo = studentPage.getByRole("region", {
-    exact: true,
-    name: "Samling 2",
+  const studentList = studentPage.getByRole("navigation", {
+    name: "Samlingene i kurset",
   });
-  await expect(sessionTwo.getByText("Observasjonsskjema")).toBeVisible();
-  const shared = studentPage.getByRole("region", {
-    name: "Felles for kurset",
-  });
+  const sharedHref = await studentList
+    .getByRole("link", { name: /^Felles for kurset/ })
+    .getAttribute("href");
+  await studentList.getByRole("link", { name: /^Samling 2(?!\d)/ }).click();
+  await expect(
+    studentPage.getByRole("main").getByText("Observasjonsskjema"),
+  ).toBeVisible();
+  await studentPage.goto(sharedHref ?? "/student/sessions/felles");
+  const shared = studentPage.getByRole("main");
   await expect(shared.getByText("Observasjonsskjema")).toHaveCount(0);
 
   // Tilbakestill til «Felles for kurset» så seed-tilstanden består.
@@ -123,7 +146,7 @@ test("editor moves a shared file to a session and back", async ({
   await studentPage.close();
 });
 
-test("timeline session click lands on the session card", async ({ page }) => {
+test("timeline session click lands on the session page", async ({ page }) => {
   await page.goto("/test-login?as=student");
   // Tidslinja ligger på Studieløpet, ikke på Hjem.
   await page
@@ -134,8 +157,8 @@ test("timeline session click lands on the session card", async ({ page }) => {
     .getByRole("link", { name: /Samling 1/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/student\/sessions#session-/);
+  await expect(page).toHaveURL(/\/student\/sessions\/[0-9a-f-]+/);
   await expect(
-    page.getByRole("region", { exact: true, name: "Samling 1" }),
+    page.getByRole("heading", { level: 1, name: "Samling 1" }),
   ).toBeVisible();
 });
