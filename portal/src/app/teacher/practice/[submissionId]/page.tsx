@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { requireTeacherRunScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
+
 import { loadAttestorsByEntry } from "@/features/practice/attestor-data";
 import { loadTeacherPractice } from "@/features/practice/teacher-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -18,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ submissionId: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -53,6 +56,12 @@ export default async function TeacherPracticePage({
   const client = await createSupabaseServerClient();
   const practice = await loadTeacherPractice(client, submissionId);
   if (!practice) notFound();
+  await requireTeacherRunScope(
+    client,
+    `/teacher/practice/${submissionId}`,
+    query,
+    practice.courseRunId,
+  );
 
   const attestorsByEntry = await loadAttestorsByEntry(
     client,
@@ -69,7 +78,10 @@ export default async function TeacherPracticePage({
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link className={styles.backLink} href="/teacher/practice">
+      <Link
+        className={styles.backLink}
+        href={withTeacherScope("/teacher/practice", practice.courseRunId)}
+      >
         ← Til praksiskøen
       </Link>
 

@@ -18,20 +18,20 @@ function text(formData: FormData, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
-/** Bare tavlesidene våre er lovlige returadresser. */
+/** Bare tavlesidene våre er lovlige returadresser (lærerens med ?kurs=). */
 function safeReturn(path: string): string {
-  return path === "/teacher/tavle" ||
+  return /^\/teacher\/tavle(\?kurs=[0-9a-f-]{36})?$/i.test(path) ||
     /^\/admin\/courses\/[\w-]+\/tavle$/.test(path)
     ? path
     : "/teacher/tavle";
 }
 
 function back(path: string, notice: string): never {
-  redirect(`${path}?notice=${notice}`);
+  redirect(`${path}${path.includes("?") ? "&" : "?"}notice=${notice}`);
 }
 
 function refresh(returnPath: string) {
-  revalidatePath(returnPath);
+  revalidatePath(returnPath.split("?")[0]);
   revalidatePath("/student");
   revalidatePath("/student/tavle");
 }

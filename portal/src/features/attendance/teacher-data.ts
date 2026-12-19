@@ -255,11 +255,15 @@ async function loadParticipantsForEnrollments(
 
 export async function loadTeacherParticipants(
   client: SupabaseClient,
+  courseRunId?: string | null,
 ): Promise<TeacherParticipantListItem[]> {
-  const enrollments = await client
+  let query = client
     .from("enrollments")
     .select("id,course_run_id,profile_id,status")
     .neq("status", "withdrawn");
+  // Med kursvalg: bare deltakerne på valgt kurs.
+  if (courseRunId) query = query.eq("course_run_id", courseRunId);
+  const enrollments = await query;
   assertNoQueryError(enrollments.error);
 
   return loadParticipantsForEnrollments(

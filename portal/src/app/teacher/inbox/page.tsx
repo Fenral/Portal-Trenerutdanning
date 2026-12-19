@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import threadStyles from "@/components/ui/MessageThread.module.css";
 import { ThreadList } from "@/components/ui/MessageThread";
+import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import { loadTeacherInbox } from "@/features/messaging/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -14,9 +15,18 @@ export const metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function TeacherInboxPage() {
+export default async function TeacherInboxPage({
+  searchParams,
+}: Readonly<{
+  searchParams: Promise<Record<string, string | undefined>>;
+}>) {
   const client = await createSupabaseServerClient();
-  const inbox = await loadTeacherInbox(client);
+  const access = await requireTeacherCourseScope(
+    client,
+    "/teacher/inbox",
+    await searchParams,
+  );
+  const inbox = await loadTeacherInbox(client, access.run?.id);
   if (!inbox) notFound();
 
   const unreadTotal = inbox.threads.reduce(

@@ -3,6 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import {
+  attendanceReturnPath,
+  hasSessionStarted,
+  parseAttendanceBatch,
+  withNotice,
+} from "@/features/attendance/batch";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function textValue(formData: FormData, name: string): string {
@@ -26,64 +32,79 @@ export async function sendReminderAction(formData: FormData): Promise<never> {
   redirect(`${detailPath}?notice=reminder-sent`);
 }
 
-export async function recordAttendanceAction(
+function revalidateAttendance() {
+  revalidatePath("/teacher/participants", "layout");
+  revalidatePath("/teacher/sessions", "layout");
+  revalidatePath("/teacher/attendance");
+  revalidatePath("/teacher");
+  revalidatePath("/student", "layout");
+}
+
+/**
+ * Oppmøte føres ikke for samlinger som ikke har startet (sperret i
+ * grensesnittet, og her). DB-funksjonen sperrer ikke selv: demo- og
+ * testdata fører fremtidige samlinger direkte.
+ */
+async function sessionsHaveStarted(
+  client: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  sessionIds: readonly string[],
+): Promise<boolean> {
+  const result = await client
+    .from("course_sessions")
+    .select("id,starts_at")
+    .in("id", [...new Set(sessionIds)]);
+  if (result.error) return false;
+  const now = new Date();
+  const rows = (result.data ?? []) as { id: string; starts_at: string }[];
+  return rows.every((row) => hasSessionStarted(row.starts_at, now));
+}
+
+/**
+ * Lagrer mange oppmøterader med én knapp: hele samlingen (Oppmøte-siden og
+ * samlingssiden) eller alle samlingene til én deltaker. Hver rad går
+ * gjennom `record_attendance`, som avgjør tilgangen per rad.
+ */
+export async function recordAttendanceBatchAction(
   formData: FormData,
 ): Promise<never> {
-  const enrollmentId = textValue(formData, "enrollmentId");
-  const sessionId = textValue(formData, "sessionId");
-  const plannedMinutes = Number(textValue(formData, "plannedMinutes"));
-  const absenceHours = Number(textValue(formData, "absenceHours"));
-  const absenceNote = textValue(formData, "absenceNote");
-  const absenceMinutes = absenceHours * 60;
-  // Skjemaet fører fravær i hele timer, men databasen kan ha eksakte
-  // minutter (f.eks. 210 av 420). Når læreren IKKE har endret timene —
-  // typisk for å lagre kun et notat — sender skjemaet eksakt verdi i
-  // presentMinutes, slik at avrunding aldri endrer oppmøteprosenten.
-  const exactPresent = textValue(formData, "presentMinutes");
-  const presentMinutes =
-    exactPresent === ""
-      ? plannedMinutes - absenceMinutes
-      : Number(exactPresent);
-  // Kun kjente lærersider som mål for retur; alt annet faller tilbake
-  // til deltakerprofilen.
-  const returnPath = textValue(formData, "returnPath");
-  const detailPath =
-    returnPath === "/teacher/sessions" ||
-    /^\/teacher\/sessions\/[0-9a-f-]{36}$/i.test(returnPath)
-      ? returnPath
-      : `/teacher/participants/${enrollmentId}`;
+  const returnRaw = formData.get("returnPath");
+  const back = attendanceReturnPath(
+    typeof returnRaw === "string" ? returnRaw : "",
+    "/teacher/attendance",
+  );
 
-  if (
-    !enrollmentId ||
-    !sessionId ||
-    !Number.isInteger(plannedMinutes) ||
-    plannedMinutes <= 0 ||
-    !Number.isInteger(absenceHours) ||
-    absenceHours < 0 ||
-    absenceMinutes > plannedMinutes ||
-    !Number.isInteger(presentMinutes) ||
-    presentMinutes < 0 ||
-    presentMinutes > plannedMinutes ||
-    absenceNote.length > 200
-  ) {
-    redirect(`${detailPath}?notice=invalid-attendance`);
-  }
+  const parsed = parseAttendanceBatch(formData);
+  if (!parsed.ok) redirect(withNotice(back, "invalid-attendance"));
 
   const client = await createSupabaseServerClient();
-  const result = await client.rpc("record_attendance", {
-    target_enrollment_id: enrollmentId,
-    target_session_id: sessionId,
-    target_planned_minutes: plannedMinutes,
-    target_present_minutes: presentMinutes,
-    target_reason: textValue(formData, "reason") || "Registrert av kurslærer",
-    target_absence_note: absenceNote || null,
-  });
+  if (
+    !(await sessionsHaveStarted(
+      client,
+      parsed.entries.map((entry) => entry.sessionId),
+    ))
+  ) {
+    redirect(withNotice(back, "attendance-not-started"));
+  }
 
-  if (result.error) redirect(`${detailPath}?notice=attendance-error`);
+  let saved = 0;
+  for (const entry of parsed.entries) {
+    const result = await client.rpc("record_attendance", {
+      target_enrollment_id: entry.enrollmentId,
+      target_session_id: entry.sessionId,
+      target_planned_minutes: entry.plannedMinutes,
+      target_present_minutes: entry.presentMinutes,
+      target_reason: "Registrert etter samling",
+      target_absence_note: entry.absenceNote,
+    });
+    if (result.error) {
+      if (saved > 0) revalidateAttendance();
+      redirect(
+        withNotice(back, saved > 0 ? "attendance-partial" : "attendance-error"),
+      );
+    }
+    saved += 1;
+  }
 
-  revalidatePath(`/teacher/participants/${enrollmentId}`);
-  revalidatePath("/teacher/participants");
-  revalidatePath("/teacher/sessions", "layout");
-  revalidatePath("/student");
-  redirect(`${detailPath}?notice=attendance-saved`);
+  revalidateAttendance();
+  redirect(withNotice(back, "attendance-saved"));
 }

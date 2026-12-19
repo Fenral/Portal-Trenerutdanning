@@ -2,13 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import {
   MobileBrand,
   MobileContext,
+  MobileCourseSwitcher,
   MobileTabBar,
   splitMobileNavigation,
   type MobileNavItem,
@@ -16,6 +17,12 @@ import {
 import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./StudentShell.module.css";
 import { signOutAction } from "@/features/access/sign-out";
+import {
+  COURSE_SCOPE_PARAM,
+  resolveTeacherRunId,
+  switchTeacherCourseHref,
+  withTeacherScope,
+} from "@/features/access/teacher-scope";
 import { BRAND_WORDMARK } from "@/lib/brand";
 
 type IconName =
@@ -42,8 +49,15 @@ type NavigationItem = Readonly<{
  *  «Innleveringer» er /teacher, arbeidskøen kurslæreren starter i. */
 const MOBILE_PRIMARY = ["Innleveringer", "Deltakere", "Oppmøte", "Praksis"];
 
+/** Flere kurs enn dette står ikke som liste i sidefeltet, men bak «Bytt kurs». */
+const SIDEBAR_COURSE_LIST_MAX = 4;
+
+export type TeacherCourseRef = Readonly<{ id: string; title: string }>;
+
 function isNavigationItemCurrent(item: NavigationItem, pathname: string) {
-  return item.isCurrent?.(pathname) ?? pathname.startsWith(item.href);
+  return (
+    item.isCurrent?.(pathname) ?? pathname.startsWith(item.href.split("?")[0])
+  );
 }
 
 function Icon({ name }: Readonly<{ name: IconName }>) {
@@ -140,14 +154,18 @@ function initialsFor(name: string): string {
 
 export function TeacherShell({
   children,
-  courseTitle,
+  courses,
+  defaultCourseId = null,
   demoMode = false,
   guideAutoStart = true,
   userKey,
   userName,
 }: Readonly<{
   children: ReactNode;
-  courseTitle: string;
+  /** Kursgjennomføringene læreren har rolle på, nyeste kull først. */
+  courses: readonly TeacherCourseRef[];
+  /** Kurset uten ?kurs= (nærmeste samling); samme regel som sidene. */
+  defaultCourseId?: string | null;
   demoMode?: boolean;
   /** Av i automatiske tester; se PortalGuide. */
   guideAutoStart?: boolean;
@@ -156,40 +174,65 @@ export function TeacherShell({
   userName: string;
 }>) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  // Kurset leses fra URL-en, slik sidene gjør (requireTeacherCourseScope).
+  // Sider uten ?kurs= omdirigeres til standardkurset, så de to aldri spriker.
+  const activeId = resolveTeacherRunId(
+    courses,
+    searchParams.get(COURSE_SCOPE_PARAM),
+    defaultCourseId ?? courses[0]?.id ?? null,
+  );
+  const activeCourse = courses.find((course) => course.id === activeId) ?? null;
+  const courseTitle = activeCourse?.title ?? "Ingen kurs";
+  const scoped = (href: string) => withTeacherScope(href, activeCourse?.id);
+  const hasCourseSwitch = Boolean(activeCourse && courses.length > 1);
+
   const navigation: readonly NavigationItem[] = [
     {
       label: "Mine kurs",
       icon: "courses",
-      href: "/teacher/courses",
+      href: scoped("/teacher/courses"),
       isCurrent: (path) => path === "/teacher/courses",
     },
     {
       label: "Pensum",
       icon: "learning",
-      href: "/teacher/course",
+      href: scoped("/teacher/course"),
       // «/teacher/courses» starter også med «/teacher/course».
       isCurrent: (path) =>
         path === "/teacher/course" || path.startsWith("/teacher/course/"),
     },
-    { label: "Samlinger", icon: "sessions", href: "/teacher/sessions" },
-    { label: "Praksis", icon: "practice", href: "/teacher/practice" },
+    {
+      label: "Samlinger",
+      icon: "sessions",
+      href: scoped("/teacher/sessions"),
+    },
+    { label: "Praksis", icon: "practice", href: scoped("/teacher/practice") },
     {
       label: "Eksamen",
       icon: "submissions",
-      href: "/teacher/eksamen",
+      href: scoped("/teacher/eksamen"),
       isCurrent: (path) => path.startsWith("/teacher/eksamen"),
     },
-    { label: "Deltakere", icon: "people", href: "/teacher/participants" },
-    { label: "Oppmøte", icon: "attendance", href: "/teacher/attendance" },
+    {
+      label: "Deltakere",
+      icon: "people",
+      href: scoped("/teacher/participants"),
+    },
+    {
+      label: "Oppmøte",
+      icon: "attendance",
+      href: scoped("/teacher/attendance"),
+    },
     {
       label: "Innleveringer",
       icon: "submissions",
-      href: "/teacher",
+      href: scoped("/teacher"),
       isCurrent: (path) =>
         path === "/teacher" || path.startsWith("/teacher/assignments"),
     },
-    { label: "Tavle", icon: "board", href: "/teacher/tavle" },
-    { label: "Meldinger", icon: "inbox", href: "/teacher/inbox" },
+    { label: "Tavle", icon: "board", href: scoped("/teacher/tavle") },
+    { label: "Meldinger", icon: "inbox", href: scoped("/teacher/inbox") },
   ];
   const currentItem = navigation.find((item) =>
     isNavigationItemCurrent(item, pathname),
@@ -210,7 +253,7 @@ export function TeacherShell({
   return (
     <div className={styles.frame}>
       <aside className={styles.sidebar}>
-        <Link className={styles.brand} href="/teacher">
+        <Link className={styles.brand} href={scoped("/teacher")}>
           <Image
             alt=""
             aria-hidden="true"
@@ -225,10 +268,52 @@ export function TeacherShell({
 
         {demoMode ? <DemoRoleSwitcher currentRole="teacher" /> : null}
 
-        <div className={styles.activeCourse}>
-          <small>Ditt kurs</small>
-          <strong>{courseTitle}</strong>
-        </div>
+        {/* Samme kursvalg som studenten: kursene står synlige øverst i
+            menyen, og alt under gjelder kurset som er valgt. Mange kurs
+            (Trener 1 har opptil ti kurssteder) samles bak «Bytt kurs». */}
+        {hasCourseSwitch &&
+        activeCourse &&
+        courses.length <= SIDEBAR_COURSE_LIST_MAX ? (
+          <nav
+            aria-label="Kursvalg"
+            className={styles.courseChooser}
+            data-guide="kursvalg"
+          >
+            <small>Kurs</small>
+            <ul>
+              {courses.map((course) => {
+                const isActive = course.id === activeCourse.id;
+                return (
+                  <li key={course.id}>
+                    <Link
+                      aria-current={isActive ? "true" : undefined}
+                      data-active={isActive || undefined}
+                      href={switchTeacherCourseHref(pathname, course.id)}
+                    >
+                      {course.title}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        ) : (
+          <div
+            className={styles.activeCourse}
+            data-guide={hasCourseSwitch ? "kursvalg" : undefined}
+          >
+            <small>Aktivt kurs</small>
+            <strong>{courseTitle}</strong>
+            {hasCourseSwitch ? (
+              <Link
+                className={styles.activeCourseSwitch}
+                href={scoped("/teacher/courses")}
+              >
+                Bytt kurs
+              </Link>
+            ) : null}
+          </div>
+        )}
 
         <nav aria-label="Hovedmeny" className={styles.navigation}>
           <ul>
@@ -266,11 +351,21 @@ export function TeacherShell({
 
       <div className={styles.workspace}>
         <header className={styles.topbar}>
-          <MobileBrand href="/teacher" />
+          <MobileBrand href={scoped("/teacher")} />
           <MobileContext
-            subtitle={courseTitle}
+            subtitle={hasCourseSwitch ? null : courseTitle}
             title={currentItem?.label ?? "Lærer"}
           />
+          {hasCourseSwitch && activeCourse ? (
+            <MobileCourseSwitcher
+              courses={courses.map((course) => ({
+                id: course.id,
+                title: course.title,
+                href: switchTeacherCourseHref(pathname, course.id),
+                active: course.id === activeCourse.id,
+              }))}
+            />
+          ) : null}
           <div className={styles.context}>
             <span>Trenerutdanning</span>
             <span aria-hidden="true">/</span>

@@ -1,0 +1,152 @@
+/* Oppmøte for hele samlingen: én rad per deltaker, store trykkflater og
+   én lagring. Mobil først; lagreknappen ligger klebrig over fanelinjen. */
+
+.collapsible > summary {
+  list-style: none;
+}
+
+.collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+
+.collapsible[open] > summary {
+  margin-bottom: var(--nivaa-space-default);
+}
+
+.sheet {
+  display: grid;
+  gap: var(--nivaa-space-default);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nivaa-space-compact);
+}
+
+.toolbar p {
+  margin: 0;
+  color: var(--nivaa-text-subtle);
+}
+
+.toolbar strong {
+  color: var(--nivaa-on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.locked {
+  margin: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface-subtle);
+  color: var(--nivaa-text-subtle);
+  font-weight: 600;
+}
+
+.empty {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+}
+
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--nivaa-border);
+  list-style: none;
+}
+
+.rows > li {
+  display: grid;
+  align-items: center;
+  padding: var(--nivaa-space-compact) 0;
+  border-bottom: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-tight) var(--nivaa-space-default);
+  grid-template-areas:
+    "person state"
+    "choice choice";
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.person {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  grid-area: person;
+  line-height: 1.3;
+}
+
+.person strong {
+  overflow-wrap: anywhere;
+}
+
+.person small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.state {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+  grid-area: state;
+  white-space: nowrap;
+}
+
+.state[data-state="saved"] {
+  color: var(--nivaa-primary);
+}
+
+.state[data-state="dirty"] {
+  color: var(--nivaa-warning);
+}
+
+.rows > li > :last-child {
+  grid-area: choice;
+}
+
+.saveBar {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--nivaa-space-compact) 0;
+  border-top: 1px solid var(--nivaa-border);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-compact);
+}
+
+.saveBar p {
+  margin: 0;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+/* Bred skjerm: navn, valg og status på én linje. */
+@media (min-width: 60rem) {
+  .rows > li {
+    grid-template-areas: "person choice state";
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr) 8.5rem;
+  }
+
+  .state {
+    text-align: right;
+  }
+}
+
+@media (max-width: 48rem) {
+  .saveBar {
+    /* Over fanelinjen nederst (MobileNav). */
+    bottom: var(--nivaa-bottom-nav, 0);
+  }
+
+  .save {
+    flex: 1 1 12rem;
+  }
+}

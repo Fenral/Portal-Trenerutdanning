@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import {
   loadPracticeRequirementQueue,
   loadPracticeRoster,
@@ -38,12 +38,20 @@ function formatDuration(minutes: number): string {
   return remainder === 0 ? `${hours} t` : `${hours} t ${remainder} min`;
 }
 
-export default async function TeacherPracticeQueuePage() {
+export default async function TeacherPracticeQueuePage({
+  searchParams,
+}: Readonly<{
+  searchParams: Promise<Record<string, string | undefined>>;
+}>) {
   const client = await createSupabaseServerClient();
-  const [practiceQueue, requirementQueue, access] = await Promise.all([
+  const access = await requireTeacherCourseScope(
+    client,
+    "/teacher/practice",
+    await searchParams,
+  );
+  const [practiceQueue, requirementQueue] = await Promise.all([
     loadTeacherPracticeQueue(client),
     loadPracticeRequirementQueue(client),
-    resolveTeacherCourseAccess(client),
   ]);
   const roster = access.run
     ? await loadPracticeRoster(client, access.run.id)

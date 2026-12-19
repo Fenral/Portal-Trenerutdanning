@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Status } from "@/components/ui/Status";
-import { resolveTeacherCourseAccess } from "@/features/access/teacher-course";
+import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import {
   loadExamOverview,
   type ExamCell,
@@ -89,7 +89,11 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
     createSupabaseServerClient(),
     searchParams,
   ]);
-  const access = await resolveTeacherCourseAccess(client);
+  const access = await requireTeacherCourseScope(
+    client,
+    "/teacher/eksamen",
+    query,
+  );
   const notice = query.notice ? NOTICES[query.notice] : undefined;
 
   if (!access.run) {

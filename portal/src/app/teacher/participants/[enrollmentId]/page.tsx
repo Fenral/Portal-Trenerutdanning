@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import {
+  enrollmentCourseRunId,
+  requireTeacherRunScope,
+} from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import { loadTeacherParticipant } from "@/features/attendance/teacher-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -12,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ enrollmentId: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }>;
 
 export default async function TeacherParticipantPage({
@@ -21,6 +26,13 @@ export default async function TeacherParticipantPage({
 }: PageProps) {
   const [{ enrollmentId }, query] = await Promise.all([params, searchParams]);
   const client = await createSupabaseServerClient();
+  const access = await requireTeacherRunScope(
+    client,
+    `/teacher/participants/${enrollmentId}`,
+    query,
+    await enrollmentCourseRunId(client, enrollmentId),
+  );
+  const runId = access.run?.id ?? null;
   const participant = await loadTeacherParticipant(client, enrollmentId);
   if (!participant) notFound();
 
@@ -30,7 +42,10 @@ export default async function TeacherParticipantPage({
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link className={styles.backLink} href="/teacher/participants">
+      <Link
+        className={styles.backLink}
+        href={withTeacherScope("/teacher/participants", runId)}
+      >
         ← Alle deltakere
       </Link>
       {reminderNotice ? (
@@ -48,7 +63,7 @@ export default async function TeacherParticipantPage({
           <>
             <Link
               className="nivaa-button nivaa-button--secondary"
-              href={`/teacher/inbox/${enrollmentId}`}
+              href={withTeacherScope(`/teacher/inbox/${enrollmentId}`, runId)}
             >
               Send melding
             </Link>
@@ -66,6 +81,10 @@ export default async function TeacherParticipantPage({
         enrollmentId={enrollmentId}
         notice={reminderNotice ? undefined : query.notice}
         participant={participant}
+        returnPath={withTeacherScope(
+          `/teacher/participants/${enrollmentId}`,
+          runId,
+        )}
       />
     </main>
   );

@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
 
 import {
-  absenceHoursFromMinutes,
-  numericHours,
-  wholeHours,
-} from "@/features/attendance/hours";
+  initialAttendanceDraft,
+  isAttendanceDraftDirty,
+  notStartedReason,
+  type AttendanceDraft,
+} from "@/features/attendance/batch";
+import { wholeHours } from "@/features/attendance/hours";
 import { matrixCell } from "@/features/attendance/matrix";
 import {
   attendanceDisplayPercentage,
@@ -15,8 +18,8 @@ import {
 } from "@/features/attendance/percentage";
 import { Progress } from "@/components/ui/Progress";
 
-import { AbsenceNoteField } from "../absence-note-field";
-import { recordAttendanceAction } from "../actions";
+import { AttendanceChoice } from "../../attendance/attendance-choice";
+import { recordAttendanceBatchAction } from "../actions";
 import styles from "../participants.module.css";
 
 type AttendanceSession = Readonly<{
@@ -27,13 +30,6 @@ type AttendanceSession = Readonly<{
   presentMinutes: number;
   recorded: boolean;
   absenceNote: string | null;
-}>;
-
-type AttendanceDraft = Readonly<{
-  absenceSelected: boolean;
-  absenceHours: string;
-  included: boolean;
-  touched: boolean;
 }>;
 
 type ParticipantAttendanceViewProps = Readonly<{
@@ -60,6 +56,10 @@ type ParticipantAttendanceViewProps = Readonly<{
   }>;
   notice?: string;
   actions?: ReactNode;
+  /** Hvor lagringen sender læreren tilbake (profilen, med ?kurs=). */
+  returnPath?: string;
+  /** Tidspunktet «ikke startet» måles mot; settes i tester. */
+  now?: Date;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -71,31 +71,53 @@ function remainingAbsenceText(hours: number): string {
   return `${hours} ${hours === 1 ? "time" : "timer"} fravær igjen`;
 }
 
+function SaveButton({ changes }: Readonly<{ changes: number }>) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      className="nivaa-button nivaa-button--primary"
+      disabled={changes === 0 || pending}
+      type="submit"
+    >
+      {pending ? "Lagrer …" : "Lagre oppmøte"}
+    </button>
+  );
+}
+
+const NOTICE_TEXT: Readonly<Record<string, string>> = {
+  "attendance-saved": "Oppmøtet er lagret.",
+  "attendance-partial":
+    "Noe av oppmøtet ble ikke lagret. Kontroller samlingene og lagre på nytt.",
+  "attendance-not-started":
+    "Oppmøte kan først føres når samlingen har startet.",
+};
+
 export function ParticipantAttendanceView({
   enrollmentId,
   participant,
   notice,
   actions,
+  returnPath,
+  now,
 }: ParticipantAttendanceViewProps) {
   const [drafts, setDrafts] = useState<Record<string, AttendanceDraft>>(() =>
     Object.fromEntries(
-      participant.sessions.map((session) => {
-        const initialAbsence = absenceHoursFromMinutes(
-          session.plannedMinutes,
-          session.presentMinutes,
-        );
-        return [
-          session.id,
-          {
-            absenceSelected: session.recorded && initialAbsence > 0,
-            absenceHours: String(initialAbsence),
-            included: session.recorded,
-            touched: false,
-          },
-        ];
-      }),
+      participant.sessions.map((session) => [
+        session.id,
+        initialAttendanceDraft(session),
+      ]),
     ),
   );
+  const [renderedAt] = useState(() => now ?? new Date());
+  const changes = Object.values(drafts).filter(isAttendanceDraftDirty).length;
+
+  // Ulagrede endringer skal ikke forsvinne ved et feiltrykk.
+  useEffect(() => {
+    if (changes === 0) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [changes]);
 
   const attendance = useMemo(() => {
     let recordedMinutes = 0;
@@ -108,19 +130,16 @@ export function ParticipantAttendanceView({
       const draft = drafts[session.id];
       totalCourseMinutes += session.plannedMinutes;
 
-      const sessionAbsenceMinutes = draft?.touched
-        ? numericHours(
-            draft.absenceSelected ? draft.absenceHours : "0",
-            wholeHours(session.plannedMinutes),
-          ) * 60
+      const sessionAbsenceMinutes = draft?.hoursTouched
+        ? (draft.status === "absent" ? draft.absenceHours : 0) * 60
         : session.plannedMinutes - session.presentMinutes;
 
-      if (draft?.included) {
+      if (draft && draft.status !== "unset") {
         recordedSessionCount += 1;
         recordedMinutes += session.plannedMinutes;
         presentMinutes += session.plannedMinutes - sessionAbsenceMinutes;
       }
-      if (session.recorded || draft?.touched) {
+      if (session.recorded || draft?.hoursTouched) {
         absenceMinutes += sessionAbsenceMinutes;
       }
     }
@@ -149,29 +168,8 @@ export function ParticipantAttendanceView({
     };
   }, [drafts, participant.sessions]);
 
-  function selectAbsence(sessionId: string, selected: boolean) {
-    setDrafts((current) => ({
-      ...current,
-      [sessionId]: {
-        ...current[sessionId],
-        absenceSelected: selected,
-        absenceHours: selected ? current[sessionId].absenceHours : "0",
-        included: true,
-        touched: true,
-      },
-    }));
-  }
-
-  function changeAbsenceHours(sessionId: string, value: string) {
-    setDrafts((current) => ({
-      ...current,
-      [sessionId]: {
-        ...current[sessionId],
-        absenceHours: value,
-        included: true,
-        touched: true,
-      },
-    }));
+  function update(sessionId: string, draft: AttendanceDraft) {
+    setDrafts((current) => ({ ...current, [sessionId]: draft }));
   }
 
   return (
@@ -217,9 +215,8 @@ export function ParticipantAttendanceView({
           className={styles.notice}
           role={notice === "attendance-saved" ? "status" : "alert"}
         >
-          {notice === "attendance-saved"
-            ? "Oppmøtet er lagret."
-            : "Oppmøtet kunne ikke lagres. Kontroller fraværstimene."}
+          {NOTICE_TEXT[notice] ??
+            "Oppmøtet kunne ikke lagres. Kontroller fraværstimene."}
         </p>
       ) : null}
 
@@ -271,44 +268,34 @@ export function ParticipantAttendanceView({
           <p className={styles.eyebrow}>Føres etter hver samling</p>
           <h2>Oppmøte per samling</h2>
         </div>
-        <ol>
-          {participant.sessions.map((session) => {
-            const draft = drafts[session.id];
-            const plannedHours = wholeHours(session.plannedMinutes);
-            const cell = session.recorded
-              ? matrixCell({
-                  plannedMinutes: session.plannedMinutes,
-                  presentMinutes: session.presentMinutes,
-                })
-              : null;
+        <form action={recordAttendanceBatchAction}>
+          <input
+            name="returnPath"
+            type="hidden"
+            value={returnPath ?? `/teacher/participants/${enrollmentId}`}
+          />
+          <ol>
+            {participant.sessions.map((session) => {
+              const draft = drafts[session.id];
+              const plannedHours = wholeHours(session.plannedMinutes);
+              const lockedReason = notStartedReason(
+                session.startsAt,
+                renderedAt,
+              );
+              const dirty = isAttendanceDraftDirty(draft);
+              const cell = session.recorded
+                ? matrixCell({
+                    plannedMinutes: session.plannedMinutes,
+                    presentMinutes: session.presentMinutes,
+                  })
+                : null;
 
-            return (
-              <li key={session.id}>
-                <article>
-                  <form
-                    action={recordAttendanceAction}
+              return (
+                <li key={session.id}>
+                  <article
+                    aria-label={session.title}
                     className={styles.sessionRow}
                   >
-                    <input
-                      name="enrollmentId"
-                      type="hidden"
-                      value={enrollmentId}
-                    />
-                    <input name="sessionId" type="hidden" value={session.id} />
-                    <input
-                      name="plannedMinutes"
-                      type="hidden"
-                      value={session.plannedMinutes}
-                    />
-                    {session.recorded && !draft.touched ? (
-                      // Timene er urørt (f.eks. lagring av kun notat):
-                      // behold eksakte minutter i stedet for avrundede timer.
-                      <input
-                        name="presentMinutes"
-                        type="hidden"
-                        value={session.presentMinutes}
-                      />
-                    ) : null}
                     <span className={styles.sessionName}>
                       <strong>{session.title}</strong>
                       <time dateTime={session.startsAt}>
@@ -321,56 +308,41 @@ export function ParticipantAttendanceView({
                     >
                       {plannedHours} t
                     </span>
-                    <label className={styles.absenceChoice}>
-                      <input
-                        checked={draft.absenceSelected}
-                        onChange={(event) =>
-                          selectAbsence(session.id, event.target.checked)
-                        }
-                        type="checkbox"
-                      />
-                      <span>Registrer fravær</span>
-                    </label>
-                    {draft.absenceSelected ? (
-                      <label className={styles.absenceHours}>
-                        <input
-                          aria-label="Timer fravær"
-                          inputMode="numeric"
-                          max={plannedHours}
-                          min="0"
-                          name="absenceHours"
-                          onChange={(event) =>
-                            changeAbsenceHours(session.id, event.target.value)
-                          }
-                          required
-                          step="1"
-                          type="number"
-                          value={draft.absenceHours}
-                        />
-                        <span aria-hidden="true">t fravær</span>
-                      </label>
-                    ) : (
-                      <input name="absenceHours" type="hidden" value="0" />
-                    )}
                     <span
                       className={styles.sessionStatus}
-                      data-recorded={session.recorded || undefined}
+                      data-recorded={(session.recorded && !dirty) || undefined}
                     >
-                      {session.recorded ? "Registrert" : "Ikke registrert"}
+                      {dirty
+                        ? "Ikke lagret"
+                        : session.recorded
+                          ? "Registrert"
+                          : lockedReason
+                            ? "Ikke startet"
+                            : "Ikke registrert"}
                     </span>
-                    <input
-                      name="reason"
-                      type="hidden"
-                      value="Registrert etter samling"
-                    />
-                    <button
-                      aria-label={`Lagre oppmøte for ${session.title}`}
-                      className={`nivaa-button nivaa-button--secondary ${styles.sessionSave}`}
-                      type="submit"
-                    >
-                      Lagre
-                    </button>
-                    {cell && cell.state !== "present" ? (
+                    <div className={styles.sessionChoice}>
+                      <AttendanceChoice
+                        disabledReason={
+                          lockedReason
+                            ? "Kan føres når samlingen starter."
+                            : null
+                        }
+                        draft={draft}
+                        label={session.title}
+                        onChange={(next) => update(session.id, next)}
+                        row={{
+                          rowKey: session.id,
+                          enrollmentId,
+                          sessionId: session.id,
+                          plannedMinutes: session.plannedMinutes,
+                          presentMinutes: session.presentMinutes,
+                          recorded: session.recorded,
+                          absenceNote: session.absenceNote,
+                          startsAt: session.startsAt,
+                        }}
+                      />
+                    </div>
+                    {cell && cell.state !== "present" && !dirty ? (
                       <p className={styles.absenceSummary}>
                         {cell.symbol} {cell.label}
                         {session.absenceNote
@@ -378,25 +350,20 @@ export function ParticipantAttendanceView({
                           : ""}
                       </p>
                     ) : null}
-                    {draft.absenceSelected ? (
-                      <AbsenceNoteField
-                        note={session.absenceNote ?? ""}
-                        schedule={{
-                          startsAt: session.startsAt,
-                          plannedHours,
-                          onHoursChange: (hours) =>
-                            changeAbsenceHours(session.id, String(hours)),
-                        }}
-                      />
-                    ) : (
-                      <input name="absenceNote" type="hidden" value="" />
-                    )}
-                  </form>
-                </article>
-              </li>
-            );
-          })}
-        </ol>
+                  </article>
+                </li>
+              );
+            })}
+          </ol>
+          <div className={styles.sessionSaveBar}>
+            <p aria-live="polite">
+              {changes === 0
+                ? "Ingen endringer å lagre"
+                : `${changes} ${changes === 1 ? "samling" : "samlinger"} ikke lagret`}
+            </p>
+            <SaveButton changes={changes} />
+          </div>
+        </form>
       </section>
     </>
   );

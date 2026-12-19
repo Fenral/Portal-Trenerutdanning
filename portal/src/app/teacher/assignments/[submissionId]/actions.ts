@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { withTeacherScope } from "@/features/access/teacher-scope";
+
 import { loadTeacherAssignmentQueue } from "@/features/assessment/assignments/teacher-data";
 import { reviewAssignment } from "@/features/assessment/assignments/review";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -78,6 +80,17 @@ export async function reviewAssignmentAction(
     redirect(`/teacher/assignments/${next.submissionId}?notice=neste`);
   }
 
-  // Tom kø: tilbake til oversikten med bekreftelse, ikke til en blank side.
-  redirect("/teacher?notice=ko-tom");
+  // Tom kø: tilbake til oversikten med bekreftelse, ikke til en blank side —
+  // for samme kurs, ellers viser /teacher standardkurset.
+  const owner = await client
+    .from("assignment_submissions")
+    .select("course_run_id")
+    .eq("id", submissionId)
+    .maybeSingle();
+  redirect(
+    withTeacherScope(
+      "/teacher?notice=ko-tom",
+      (owner.data?.course_run_id as string | undefined) ?? null,
+    ),
+  );
 }

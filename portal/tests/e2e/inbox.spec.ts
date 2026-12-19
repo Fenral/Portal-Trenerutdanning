@@ -89,7 +89,9 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
   await expect(emilRow).toContainText(/\d+ ulest/);
   await emilRow.click();
   // Vent til trådsiden faktisk er lastet: åpningen markerer som lest.
-  await expect(teacherPage).toHaveURL(/\/teacher\/inbox\/[0-9a-f-]+$/);
+  await expect(teacherPage).toHaveURL(
+    /\/teacher\/inbox\/[0-9a-f-]+(\?kurs=[0-9a-f-]{36})?$/,
+  );
   await expect(teacherPage.getByLabel("Melding til Emil Berg")).toBeVisible();
   await expect(teacherPage.getByText(studentReply)).toBeVisible();
 

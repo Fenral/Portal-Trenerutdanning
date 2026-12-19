@@ -67,8 +67,9 @@ async function loadProfileNames(
 /** Lærerens trådliste: én tråd per deltaker læreren har utvekslet meldinger med. */
 export async function loadTeacherInbox(
   client: SupabaseClient,
+  courseRunId?: string | null,
 ): Promise<TeacherInboxView | null> {
-  const access = await resolveTeacherCourseAccess(client);
+  const access = await resolveTeacherCourseAccess(client, courseRunId);
   if (!access.isTeacher) return null;
 
   const rows = await loadMessages(client);

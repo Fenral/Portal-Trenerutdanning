@@ -70,7 +70,7 @@ test("utdanningsansvarlig oppretter en kurslærer som lager eget passord med per
   await teacher.getByLabel("Nytt passord").fill(ownPassword);
   await teacher.getByLabel("Gjenta passordet").fill(ownPassword);
   await teacher.getByRole("button", { name: "Lagre passordet" }).click();
-  await expect(teacher).toHaveURL(/\/teacher$/);
+  await expect(teacher).toHaveURL(/\/teacher(\?kurs=[0-9a-f-]{36})?$/);
 
   // Kurslæreren når ikke administrasjonen.
   const adminResponse = await teacher.goto("/admin/brukere");
@@ -90,6 +90,6 @@ test("utdanningsansvarlig oppretter en kurslærer som lager eget passord med per
   await teacher.getByLabel("E-post", { exact: true }).fill(teacherEmail);
   await teacher.getByLabel("Passord", { exact: true }).fill(ownPassword);
   await teacher.getByRole("button", { name: "Logg inn" }).click();
-  await expect(teacher).toHaveURL(/\/teacher$/);
+  await expect(teacher).toHaveURL(/\/teacher(\?kurs=[0-9a-f-]{36})?$/);
   await teacherContext.close();
 });

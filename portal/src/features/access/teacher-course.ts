@@ -1,9 +1,13 @@
-import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** Lærerens valgte kursgjennomføring. Kun et hint — tilgangen avgjøres av rolle. */
-export const TEACHER_RUN_COOKIE = "nivaa_teacher_run";
+import {
+  COURSE_SCOPE_PARAM,
+  defaultTeacherRunId,
+  resolveTeacherRunId,
+  teacherScopeTarget,
+} from "./teacher-scope";
 
 export type TeacherCourseRun = Readonly<{
   id: string;
@@ -96,24 +100,151 @@ export async function resolveTeacherCourseRuns(
   };
 }
 
+async function loadDefaultRunId(
+  client: SupabaseClient,
+  runs: readonly TeacherCourseRun[],
+): Promise<string | null> {
+  if (runs.length <= 1) return runs[0]?.id ?? null;
+  const now = new Date();
+  const sessions = await client
+    .from("course_sessions")
+    .select("course_run_id,starts_at,ends_at")
+    .in(
+      "course_run_id",
+      runs.map((run) => run.id),
+    )
+    .gte("ends_at", now.toISOString())
+    .order("starts_at")
+    .limit(200);
+  assertNoQueryError(sessions.error);
+  return defaultTeacherRunId(
+    runs,
+    (
+      (sessions.data ?? []) as ReadonlyArray<{
+        course_run_id: string;
+        starts_at: string;
+        ends_at: string;
+      }>
+    ).map((row) => ({
+      courseRunId: row.course_run_id,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+    })),
+    now,
+  );
+}
+
+export type TeacherCourseScope = Readonly<
+  | { isTeacher: false; run: null; runs: readonly []; profileId: null }
+  | {
+      isTeacher: true;
+      run: TeacherCourseRun | null;
+      runs: readonly TeacherCourseRun[];
+      /** Kurset læreren får uten ?kurs= (nærmeste samling). */
+      defaultRunId: string | null;
+      profileId: string;
+    }
+>;
+
 /**
- * Kursgjennomføringen lærerflatene skal vise. Læreren kan velge én i
- * «Mine kurs»; valget ligger i en cookie og brukes KUN til å plukke blant
- * kjøringene rollen allerede gir. En forfalsket cookie gir derfor ingen
- * tilgang — den faller tilbake på den deterministiske førstekjøringen.
+ * Kursgjennomføringen lærerflatene skal vise: kurset i ?kurs= hvis læreren
+ * har rolle på det, ellers kurset med nærmeste samling. Parameteren er kun
+ * et valg blant kjøringene rollen allerede gir — en forfalsket verdi gir
+ * ingen tilgang, den faller tilbake på standardkurset.
  */
+export async function resolveTeacherCourseScope(
+  client: SupabaseClient,
+  requestedRunId?: string | null,
+): Promise<TeacherCourseScope> {
+  const access = await resolveTeacherCourseRuns(client);
+  if (!access.isTeacher) {
+    return { isTeacher: false, run: null, runs: [], profileId: null };
+  }
+  const requested =
+    requestedRunId && access.runs.some((run) => run.id === requestedRunId)
+      ? requestedRunId
+      : null;
+  const defaultRunId = await loadDefaultRunId(client, access.runs);
+  const runId = resolveTeacherRunId(access.runs, requested, defaultRunId);
+  return {
+    isTeacher: true,
+    run: access.runs.find((run) => run.id === runId) ?? null,
+    runs: access.runs,
+    defaultRunId,
+    profileId: access.profileId,
+  };
+}
+
+/** Kort form for kode som bare trenger valgt kurs og identitet. */
 export async function resolveTeacherCourseAccess(
   client: SupabaseClient,
+  requestedRunId?: string | null,
 ): Promise<TeacherCourseAccess> {
+  const scope = await resolveTeacherCourseScope(client, requestedRunId);
+  if (!scope.isTeacher) return { isTeacher: false, run: null, profileId: null };
+  return { isTeacher: true, run: scope.run, profileId: scope.profileId };
+}
+
+type Query = Readonly<Record<string, string | string[] | undefined>>;
+
+function requestedFrom(query: Query): string | null {
+  const value = query[COURSE_SCOPE_PARAM];
+  return typeof value === "string" && value ? value : null;
+}
+
+/**
+ * Kursavhengige lærersider kaller denne først. Uten gyldig ?kurs= sendes
+ * siden til seg selv med standardkurset, slik at sidefelt, topbar og innhold
+ * alltid viser samme kurs (samme regel som studentens requireCourseScope).
+ */
+export async function requireTeacherCourseScope(
+  client: SupabaseClient,
+  pathname: string,
+  query: Query,
+): Promise<TeacherCourseAccess> {
+  const requested = requestedFrom(query);
+  const scope = await resolveTeacherCourseScope(client, requested);
+  if (!scope.isTeacher) return { isTeacher: false, run: null, profileId: null };
+  if (scope.run && scope.run.id !== requested) {
+    redirect(teacherScopeTarget(pathname, query, scope.run.id));
+  }
+  return { isTeacher: true, run: scope.run, profileId: scope.profileId };
+}
+
+/**
+ * Detaljsider (én samling, én deltaker, én innlevering) hører til ett kurs.
+ * Står et annet kurs i ?kurs=, eller ingen, rettes URL-en til kurset siden
+ * gjelder, så skallet navngir samme kurs som innholdet. Kurs læreren ikke
+ * har rolle på endrer ingenting; tilgangen avgjøres av RLS som før.
+ */
+export async function requireTeacherRunScope(
+  client: SupabaseClient,
+  pathname: string,
+  query: Query,
+  courseRunId: string | null | undefined,
+): Promise<TeacherCourseAccess> {
+  const requested = requestedFrom(query);
   const access = await resolveTeacherCourseRuns(client);
   if (!access.isTeacher)
     return { isTeacher: false, run: null, profileId: null };
+  const run = access.runs.find((candidate) => candidate.id === courseRunId);
+  if (run && run.id !== requested) {
+    redirect(teacherScopeTarget(pathname, query, run.id));
+  }
+  return { isTeacher: true, run: run ?? null, profileId: access.profileId };
+}
 
-  const preferredId = (await cookies()).get(TEACHER_RUN_COOKIE)?.value;
-  const run =
-    access.runs.find((candidate) => candidate.id === preferredId) ??
-    access.runs[0] ??
-    null;
-
-  return { isTeacher: true, run, profileId: access.profileId };
+/** Kurset en kursplass hører til (RLS avgjør om læreren ser den). */
+export async function enrollmentCourseRunId(
+  client: SupabaseClient,
+  enrollmentId: string,
+): Promise<string | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(enrollmentId)) return null;
+  const result = await client
+    .from("enrollments")
+    .select("course_run_id")
+    .eq("id", enrollmentId)
+    .maybeSingle();
+  assertNoQueryError(result.error);
+  return (result.data?.course_run_id as string | undefined) ?? null;
 }

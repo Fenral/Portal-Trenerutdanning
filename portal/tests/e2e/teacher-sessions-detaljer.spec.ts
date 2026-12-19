@@ -85,15 +85,16 @@ test("teacher records absence on the session page", async ({ page }) => {
     .filter({ hasText: "Amalie Solberg" });
   await expect(participantRow.getByText("◇ Ikke registrert")).toBeVisible();
 
-  await participantRow.getByLabel("Registrer fravær").check();
+  await participantRow.getByLabel("Fravær", { exact: true }).check();
+  // «Fravær» starter på hele samlingen; timene kan justeres.
   await participantRow.getByLabel("Timer fravær").fill("2");
-  await participantRow
-    .getByRole("button", { name: "Lagre oppmøte for Amalie Solberg" })
-    .click();
+  await expect(attendance.getByText("1 endring ikke lagret")).toBeVisible();
+  // Én lagring for hele samlingen.
+  await attendance.getByRole("button", { name: "Lagre oppmøte" }).click();
 
   // Handlingen returnerer til samlingssiden – ikke deltakerprofilen.
   await expect(page).toHaveURL(
-    /\/teacher\/sessions\/[0-9a-f-]{36}\?notice=attendance-saved/,
+    /\/teacher\/sessions\/[0-9a-f-]{36}\?kurs=[0-9a-f-]{36}&notice=attendance-saved/,
   );
   await expect(page.getByText("✓ Oppmøtet er lagret.")).toBeVisible();
   await expect(
