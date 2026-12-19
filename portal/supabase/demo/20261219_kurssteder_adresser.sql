@@ -23,3 +23,11 @@ from (values
   ('Elverum',         'Starmoen, 2408 Elverum',               60.8747, 11.6691)
 ) as v(location_name, address, lat, lng)
 where r.location_name = v.location_name;
+
+-- Trener 2 holdes på Miklagard (Sivert 19.12.2026).
+update public.course_runs
+set location_name = 'Miklagard GK',
+    location_address = 'Væringvegen 24, 2040 Kløfta',
+    location_lat = 60.0734,
+    location_lng = 11.1743
+where id = 'b1020000-0000-0000-0000-000000000001';

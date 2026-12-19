@@ -112,7 +112,7 @@ const CLUBS: readonly (readonly [string, number, number])[] = [
   ["Mandal GK", 58.0368, 7.4214],
   ["Meland GK", 60.5422, 5.0856],
   ["Midt-Troms GK", 68.9888, 18.5182],
-  ["Miklagard GK", 60.0791, 11.1558],
+  ["Miklagard GK", 60.0734, 11.1743],
   ["Mjøsen GK", 60.9515, 10.6937],
   ["Ålesund GK", 62.4875, 6.7303],
   ["Modum GK", 59.9683, 10.0139],
