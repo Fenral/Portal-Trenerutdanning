@@ -148,7 +148,12 @@
 
 .figures [data-tone="warning"],
 .panelFigures [data-tone="warning"] {
-  border-left: 3px solid var(--nivaa-brand-red);
+  background: var(--nivaa-danger-soft);
+}
+
+.figures [data-tone="warning"] dd,
+.panelFigures [data-tone="warning"] dd {
+  color: var(--nivaa-danger);
 }
 
 /* Kart og panel */
