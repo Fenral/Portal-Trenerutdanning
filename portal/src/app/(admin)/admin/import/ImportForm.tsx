@@ -49,9 +49,9 @@ export function ImportForm({
     <>
       <form action={formAction} className={styles.uploadForm}>
         <div className={styles.field}>
-          <label htmlFor="import-run">Kursgjennomføring</label>
+          <label htmlFor="import-run">Kurs</label>
           <select id="import-run" name="courseRunId" required>
-            <option value="">Velg kursgjennomføring</option>
+            <option value="">Velg kurs</option>
             {courseRuns.map((run) => (
               <option key={run.id} value={run.id}>
                 {run.title}

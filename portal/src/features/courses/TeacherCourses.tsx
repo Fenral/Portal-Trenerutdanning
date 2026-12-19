@@ -19,17 +19,17 @@ export function TeacherCourses({
         <h1>Kursene dine</h1>
         <p>
           {single
-            ? "Du er lærer på ett kurs. Lærerflatene viser det hele tiden."
-            : `Du er lærer på ${cards.length} kursgjennomføringer. Velg hvilken lærerflatene skal vise — du kan bytte når som helst herfra.`}
+            ? "Du er kurslærer på ett kurs. Sidene dine viser alltid det kurset."
+            : `Du er kurslærer på ${cards.length} kurs. Velg hvilket kurs sidene dine skal vise. Du kan bytte når som helst her.`}
         </p>
       </header>
 
       {cards.length === 0 ? (
         <div className={`nivaa-card ${styles.empty}`}>
-          <h2>Ingen kursgjennomføringer er knyttet til deg</h2>
+          <h2>Du er ikke knyttet til noe kurs</h2>
           <p>
-            Lærerrollen din er registrert, men den er ikke koblet til en
-            kursgjennomføring ennå. Administrator kobler deg til kurset.
+            Du er registrert som kurslærer, men ikke koblet til et kurs ennå.
+            Utdanningsansvarlig kobler deg til kurset.
           </p>
         </div>
       ) : null}

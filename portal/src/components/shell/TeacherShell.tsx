@@ -9,6 +9,7 @@ import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import {
   MobileBrand,
   MobileContext,
+  HelpIcon,
   MobileTabBar,
   splitMobileNavigation,
   type MobileNavItem,
@@ -16,6 +17,7 @@ import {
 import { PortalGuide } from "@/components/guide/PortalGuide";
 import styles from "./StudentShell.module.css";
 import { signOutAction } from "@/features/access/sign-out";
+import { HELP_PATH } from "@/features/guide/steps";
 import { BRAND_WORDMARK } from "@/lib/brand";
 
 type IconName =
@@ -194,6 +196,9 @@ export function TeacherShell({
   const currentItem = navigation.find((item) =>
     isNavigationItemCurrent(item, pathname),
   );
+  const sectionLabel =
+    currentItem?.label ??
+    (pathname === HELP_PATH.teacher ? "Hjelp" : undefined);
   const mobileNavigation = splitMobileNavigation(
     navigation.map((item): MobileNavItem => ({
       key: item.label,
@@ -253,6 +258,16 @@ export function TeacherShell({
           </ul>
         </nav>
 
+        <Link
+          aria-current={pathname === HELP_PATH.teacher ? "page" : undefined}
+          className={`${styles.navigationItem} ${styles.helpLink}`}
+          data-active={pathname === HELP_PATH.teacher || undefined}
+          href={HELP_PATH.teacher}
+        >
+          <HelpIcon />
+          <span>Hjelp og ordliste</span>
+        </Link>
+
         <div className={styles.profile}>
           <span aria-hidden="true" className={styles.avatar}>
             {initialsFor(userName)}
@@ -269,12 +284,20 @@ export function TeacherShell({
           <MobileBrand href="/teacher" />
           <MobileContext
             subtitle={courseTitle}
-            title={currentItem?.label ?? "Lærer"}
+            title={sectionLabel ?? "Kurslærer"}
           />
           <div className={styles.context}>
             <span>Trenerutdanning</span>
             <span aria-hidden="true">/</span>
-            <strong>Lærer</strong>
+            {sectionLabel ? (
+              <>
+                <span>Kurslærer</span>
+                <span aria-hidden="true">/</span>
+                <strong>{sectionLabel}</strong>
+              </>
+            ) : (
+              <strong>Kurslærer</strong>
+            )}
             {demoMode ? (
               <span className={styles.demoBadge}>DEMO · fiktive data</span>
             ) : null}
@@ -301,6 +324,7 @@ export function TeacherShell({
       </div>
 
       <MobileTabBar
+        helpHref={HELP_PATH.teacher}
         demoRole={demoMode ? "teacher" : undefined}
         more={mobileNavigation.more}
         primary={mobileNavigation.primary}

@@ -253,7 +253,7 @@ export default async function AdminCourseDetailPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/admin/courses">
-        ← Kursgjennomføringer
+        ← Alle kurs
       </Link>
       <header className={styles.hero}>
         <div>

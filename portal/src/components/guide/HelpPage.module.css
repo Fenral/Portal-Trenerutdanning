@@ -1,0 +1,141 @@
+.page {
+  width: min(calc(100% - 2rem), var(--nivaa-content-max));
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) 0 var(--nivaa-space-section);
+}
+
+.header {
+  max-width: 44rem;
+  margin-bottom: var(--nivaa-space-comfortable);
+}
+
+.header h1 {
+  margin-bottom: var(--nivaa-space-tight);
+}
+
+.lead {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-lg);
+  line-height: 1.6;
+}
+
+.layout {
+  display: grid;
+  align-items: start;
+  gap: var(--nivaa-space-spacious);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 64rem) {
+  .layout {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .toc {
+    position: sticky;
+    top: var(--nivaa-space-default);
+  }
+}
+
+.toc h2 {
+  margin: 0 0 var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 600;
+}
+
+.toc ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 var(--nivaa-space-compact);
+  border-radius: var(--nivaa-radius-control);
+  color: var(--nivaa-on-surface);
+  font-size: var(--nivaa-font-size-body-sm);
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.toc a:hover {
+  background: var(--nivaa-surface-subtle);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.tour {
+  display: grid;
+  margin-top: var(--nivaa-space-default);
+  padding-top: var(--nivaa-space-default);
+  border-top: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-tight);
+  justify-items: start;
+}
+
+.tour p {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.article {
+  padding: 0 var(--nivaa-space-spacious);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-card);
+}
+
+.section {
+  max-width: 68ch;
+  padding: var(--nivaa-space-comfortable) 0;
+  /* Ankeret skal ikke havne under toppfeltet. */
+  scroll-margin-top: 5rem;
+}
+
+.section + .section {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.section h2 {
+  margin: 0 0 var(--nivaa-space-compact);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.section p,
+.section dd {
+  margin: 0;
+  font-size: var(--nivaa-font-size-body);
+  line-height: 1.6;
+}
+
+.section p + p,
+.section p + dl {
+  margin-top: var(--nivaa-space-compact);
+}
+
+.section dl {
+  display: grid;
+  margin: 0;
+  gap: var(--nivaa-space-compact);
+}
+
+.section dt {
+  font-weight: 700;
+}
+
+@media (max-width: 48rem) {
+  .article {
+    padding: 0 var(--nivaa-space-default);
+  }
+}

@@ -108,7 +108,7 @@ async function anyCourseRunId(client: SupabaseClient): Promise<string> {
   if (!id) {
     throw new AdminQueryError(
       "ADMIN_QUERY_COURSE_NOT_FOUND",
-      "Fant ingen kursgjennomføringer.",
+      "Fant ingen kurs.",
     );
   }
   return id;
@@ -192,7 +192,7 @@ export async function executeIntent(
     ) {
       throw new AdminQueryError(
         "ADMIN_QUERY_COURSE_NOT_FOUND",
-        "Fant ikke kursgjennomføringen. Kontroller kursvalget.",
+        "Fant ikke kurset. Kontroller kursvalget.",
       );
     }
     throw error;

@@ -48,7 +48,7 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
     course_progress: definition({
       id: "course_progress",
       label: "Kursstatus og progresjon",
-      description: "Deltakerprogresjon per kursgjennomføring med kullsnitt.",
+      description: "Fremdrift per deltaker på kurset, med snitt for kurset.",
       formula:
         "Progresjon = fullførte obligatoriske progresjonspoeng delt på alle obligatoriske progresjonspoeng. Kullsnitt = gjennomsnitt av progresjon for deltakere som ikke har trukket seg.",
       sourceTables: [

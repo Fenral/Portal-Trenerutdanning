@@ -235,6 +235,16 @@ export function MobileCourseSwitcher({
   );
 }
 
+/** Spørsmålstegn i sirkel: hjelp og ordliste. Samme tegn som «Rundtur». */
+export function HelpIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.8 9a2.4 2.4 0 1 1 3.6 2.1c-.9.5-1.4 1-1.4 2.1M12 17h.01" />
+    </svg>
+  );
+}
+
 function initialsFor(name: string): string {
   return name
     .split(/\s+/)
@@ -250,6 +260,7 @@ function initialsFor(name: string): string {
  */
 export function MobileTabBar({
   demoRole,
+  helpHref,
   more,
   primary,
   roleLabel,
@@ -257,6 +268,8 @@ export function MobileTabBar({
 }: Readonly<{
   /** Satt i demo: viser bytte av demovisning i «Mer». */
   demoRole?: DemoRole;
+  /** Hjelp og ordliste for rollen. Står nederst i «Mer»-arket. */
+  helpHref?: string;
   more: readonly MobileNavItem[];
   primary: readonly MobileNavItem[];
   roleLabel: string;
@@ -264,6 +277,8 @@ export function MobileTabBar({
 }>) {
   const [open, setOpen] = useState(false);
   useCloseOnNavigation(() => setOpen(false));
+  const pathname = usePathname();
+  const onHelp = helpHref !== undefined && pathname === helpHref;
   const currentInMore = more.find((item) => item.current);
   const moreHasBadge = more.some((item) => item.badge);
 
@@ -298,7 +313,7 @@ export function MobileTabBar({
               aria-expanded={open}
               aria-haspopup="dialog"
               className={styles.tab}
-              data-active={currentInMore ? true : undefined}
+              data-active={currentInMore || onHelp ? true : undefined}
               onClick={() => setOpen(true)}
               type="button"
             >
@@ -313,9 +328,9 @@ export function MobileTabBar({
                 ) : null}
               </span>
               <span className={styles.tabLabel}>Mer</span>
-              {currentInMore ? (
+              {currentInMore || onHelp ? (
                 <span className="nivaa-sr-only">
-                  , du er på {currentInMore.label}
+                  , du er på {currentInMore?.label ?? "Hjelp"}
                 </span>
               ) : null}
             </button>
@@ -346,6 +361,25 @@ export function MobileTabBar({
               ))}
             </ul>
           </nav>
+        ) : null}
+
+        {helpHref ? (
+          <ul className={`${styles.sheetList} ${styles.helpList}`}>
+            <li>
+              <Link
+                aria-current={onHelp ? "page" : undefined}
+                className={styles.sheetLink}
+                data-active={onHelp || undefined}
+                href={helpHref}
+                onClick={() => setOpen(false)}
+              >
+                <span className={styles.sheetIcon}>
+                  <HelpIcon />
+                </span>
+                <span>Hjelp og ordliste</span>
+              </Link>
+            </li>
+          </ul>
         ) : null}
 
         <div className={styles.account}>

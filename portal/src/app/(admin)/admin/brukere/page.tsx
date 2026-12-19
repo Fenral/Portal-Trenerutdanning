@@ -1,7 +1,12 @@
 import Link from "next/link";
 
 import { requireAdministratorActor } from "@/features/access/accounts/actor";
-import { listPeople } from "@/features/access/accounts/list-people";
+import {
+  listPeople,
+  parsePeopleFilter,
+  peopleFilterHref,
+  PEOPLE_PAGE_SIZE,
+} from "@/features/access/accounts/list-people";
 import { pageTitle } from "@/lib/brand";
 
 import { isLoginMailConfigured } from "@/features/access/accounts/login-mail";
@@ -21,40 +26,16 @@ type UsersPageProps = Readonly<{
   >;
 }>;
 
-function firstValue(value: string | string[] | undefined): string {
-  return (Array.isArray(value) ? value[0] : value) ?? "";
-}
-
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export default async function UsersPage({ searchParams }: UsersPageProps) {
   // Layouten er ikke en tilgangssperre: siden kan hentes uten at layouten
   // rendres på nytt. Siden bekrefter derfor selv at brukeren er admin.
   const { adminClient } = await requireAdministratorActor();
-  const parameters = await searchParams;
-  const query = firstValue(parameters.q).slice(0, 80);
-  const rawCourse = firstValue(parameters.kurs);
-  const courseRunId = uuidPattern.test(rawCourse) ? rawCourse : "";
-  const page = Math.max(
-    0,
-    Number.parseInt(firstValue(parameters.side), 10) || 0,
-  );
+  const filter = parsePeopleFilter(await searchParams);
+  const { people, courses, total } = await listPeople(adminClient, filter);
 
-  const { people, courses, hasMore } = await listPeople(adminClient, {
-    query,
-    courseRunId: courseRunId || undefined,
-    page,
-  });
-
-  const pageLink = (target: number) => {
-    const search = new URLSearchParams();
-    if (query) search.set("q", query);
-    if (courseRunId) search.set("kurs", courseRunId);
-    if (target > 0) search.set("side", String(target));
-    const suffix = search.toString();
-    return suffix ? `/admin/brukere?${suffix}` : "/admin/brukere";
-  };
+  const pageCount = Math.max(1, Math.ceil(total / PEOPLE_PAGE_SIZE));
+  const first = total === 0 ? 0 : (filter.page - 1) * PEOPLE_PAGE_SIZE + 1;
+  const last = Math.min(total, filter.page * PEOPLE_PAGE_SIZE);
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
@@ -70,19 +51,44 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
             ? "Lenkene sendes på e-post med en gang, og vises også her."
             : "E-post fra portalen er ikke satt opp ennå. Lenkene vises her, og du sender dem selv."}
         </p>
+        <p>
+          Vil du se fremdrift for deltakere per nivå, område eller klubb? Bruk{" "}
+          <Link href="/admin/deltakere">Deltakere</Link>.
+        </p>
       </header>
 
       <UserAdministration
         courses={courses}
-        filter={{ query, courseRunId }}
+        filter={filter}
         people={people}
+        summary={
+          total === 0
+            ? ""
+            : total <= PEOPLE_PAGE_SIZE
+              ? `${total} ${total === 1 ? "person" : "personer"}`
+              : `Viser ${first}–${last} av ${total} personer`
+        }
       />
 
-      {page > 0 || hasMore ? (
-        <nav aria-label="Sider" className={styles.pager}>
-          {page > 0 ? <Link href={pageLink(page - 1)}>Forrige</Link> : <span />}
-          <span>Side {page + 1}</span>
-          {hasMore ? <Link href={pageLink(page + 1)}>Neste</Link> : <span />}
+      {pageCount > 1 ? (
+        <nav aria-label="Sider i brukerlista" className={styles.pager}>
+          {filter.page > 1 ? (
+            <Link href={peopleFilterHref(filter, { page: filter.page - 1 })}>
+              <span aria-hidden="true">←</span> Forrige
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span aria-current="page">
+            Side {Math.min(filter.page, pageCount)} av {pageCount}
+          </span>
+          {filter.page < pageCount ? (
+            <Link href={peopleFilterHref(filter, { page: filter.page + 1 })}>
+              Neste <span aria-hidden="true">→</span>
+            </Link>
+          ) : (
+            <span />
+          )}
         </nav>
       ) : null}
     </main>

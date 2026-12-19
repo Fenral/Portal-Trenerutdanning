@@ -137,7 +137,7 @@ export default async function AdminCoursesPage() {
       <header className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Administrator · kursportefølje</p>
-          <h1>Kursgjennomføringer</h1>
+          <h1>Kurs</h1>
           <p>
             Velg trinn, kurssted og samling. Trener 1 kan foldes sammen når du
             vil arbeide med Trener 2 eller Trener 3.
@@ -146,7 +146,7 @@ export default async function AdminCoursesPage() {
         <div className={styles.heroAside}>
           <div className={styles.summary}>
             <span>
-              <strong>{portfolio.length}</strong> kursgjennomføringer
+              <strong>{portfolio.length}</strong> kurs
             </span>
             <span>
               <strong>{t1Runs.length}</strong> kurssteder på Trener 1
@@ -156,7 +156,7 @@ export default async function AdminCoursesPage() {
             className="nivaa-button nivaa-button--primary"
             href="/admin/courses/new"
           >
-            Ny kursgjennomføring
+            Opprett kurs
           </Link>
         </div>
       </header>
