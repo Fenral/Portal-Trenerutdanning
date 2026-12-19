@@ -48,13 +48,28 @@ function csvCell(value: string): string {
   return `"${guarded.replaceAll('"', '""')}"`;
 }
 
-function credentialsCsv(credentials: readonly IssuedCredential[]): string {
+const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Oslo",
+});
+
+function linkFor(origin: string, credential: IssuedCredential): string {
+  return `${origin}/ny-tilgang?kode=${credential.loginToken}`;
+}
+
+function credentialsCsv(
+  origin: string,
+  credentials: readonly IssuedCredential[],
+): string {
   const rows = [
-    ["Navn", "Brukernavn (e-post)", "Engangspassord"],
+    ["Navn", "Brukernavn (e-post)", "Personlig lenke", "Lenken virker til"],
     ...credentials.map((credential) => [
       credential.displayName,
       credential.email,
-      credential.temporaryPassword,
+      linkFor(origin, credential),
+      dateFormatter.format(new Date(credential.expiresAt)),
     ]),
   ];
   return "\uFEFF" + rows.map((row) => row.map(csvCell).join(";")).join("\r\n");
@@ -62,8 +77,8 @@ function credentialsCsv(credentials: readonly IssuedCredential[]): string {
 
 function CredentialPanel({
   state,
-  loginUrl,
-}: Readonly<{ state: AccountActionState; loginUrl: string }>) {
+  origin,
+}: Readonly<{ state: AccountActionState; origin: string }>) {
   const [copied, setCopied] = useState<string | null>(null);
 
   if (state.status === "idle") return null;
@@ -73,15 +88,16 @@ function CredentialPanel({
       `Hei ${credential.displayName},`,
       "",
       "du har fått tilgang til Trenerutdanning.",
-      `Adresse: ${loginUrl}`,
-      `Brukernavn: ${credential.email}`,
-      `Engangspassord: ${credential.temporaryPassword}`,
+      "Åpne lenken under og lag ditt eget passord:",
+      linkFor(origin, credential),
       "",
-      "Første gang du logger inn, lager du ditt eget passord.",
+      `Brukernavnet ditt er ${credential.email}.`,
+      `Lenken virker én gang, fram til ${dateFormatter.format(new Date(credential.expiresAt))}.`,
+      `Senere logger du inn på ${origin}/logg-inn.`,
     ].join("\n");
 
   const download = () => {
-    const blob = new Blob([credentialsCsv(state.credentials)], {
+    const blob = new Blob([credentialsCsv(origin, state.credentials)], {
       type: "text/csv;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
@@ -112,9 +128,9 @@ function CredentialPanel({
       {state.credentials.length > 0 ? (
         <>
           <p className={styles.resultWarning}>
-            Engangspassordene vises bare nå. Kopier eller last dem ned før du
-            går videre. De lagres ikke i portalen, og må byttes av brukeren ved
-            første innlogging.
+            Lenkene vises bare nå. Kopier meldingen eller last ned lista før du
+            går videre. Hver lenke virker én gang, og personen lager passordet
+            sitt selv. Mister du en lenke, lager du en ny med «Ny lenke».
           </p>
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -122,7 +138,7 @@ function CredentialPanel({
                 <tr>
                   <th scope="col">Navn</th>
                   <th scope="col">Brukernavn</th>
-                  <th scope="col">Engangspassord</th>
+                  <th scope="col">Personlig lenke</th>
                   <th scope="col">
                     <span className={styles.srOnly}>Handling</span>
                   </th>
@@ -134,7 +150,17 @@ function CredentialPanel({
                     <th scope="row">{credential.displayName}</th>
                     <td>{credential.email}</td>
                     <td>
-                      <code>{credential.temporaryPassword}</code>
+                      <input
+                        aria-label={`Personlig lenke til ${credential.displayName}`}
+                        className={styles.linkField}
+                        onFocus={(event) => event.currentTarget.select()}
+                        readOnly
+                        value={linkFor(origin, credential)}
+                      />
+                      <small>
+                        Virker til{" "}
+                        {dateFormatter.format(new Date(credential.expiresAt))}
+                      </small>
                     </td>
                     <td className={styles.rowActions}>
                       <Button onClick={() => void copy(credential)}>
@@ -184,11 +210,8 @@ export function UserAdministration({ people, courses, filter }: Props) {
   }
   const kept = addState.status === "error" ? (addState.values ?? {}) : {};
 
-  const loginUrl = useMemo(
-    () =>
-      typeof window === "undefined"
-        ? "/logg-inn"
-        : `${window.location.origin}/logg-inn`,
+  const origin = useMemo(
+    () => (typeof window === "undefined" ? "" : window.location.origin),
     [],
   );
   const busy = adding || issuing || bulking || toggling;
@@ -288,7 +311,7 @@ export function UserAdministration({ people, courses, filter }: Props) {
           </div>
           <label className={styles.check}>
             <input defaultChecked name="createLogin" type="checkbox" />
-            Lag innlogging med engangspassord nå
+            Lag innlogging og personlig lenke nå
           </label>
           <div className={styles.formActions}>
             <Button disabled={busy} priority="primary" type="submit">
@@ -302,15 +325,15 @@ export function UserAdministration({ people, courses, filter }: Props) {
             brukere og kurs.
           </p>
         ) : null}
-        <CredentialPanel loginUrl={loginUrl} state={addState} />
+        <CredentialPanel origin={origin} state={addState} />
       </section>
 
       <section aria-labelledby={`${formId}-bulk`} className={styles.card}>
         <h2 id={`${formId}-bulk`}>Lag innlogging for et helt kurs</h2>
         <p className={styles.hint}>
           Alle deltakere og kurslærere på kurset som ikke har innlogging fra
-          før, får brukernavn og engangspassord. De som allerede kan logge inn
-          berøres ikke.
+          før, får en personlig lenke for å lage passord. De som allerede kan
+          logge inn berøres ikke.
         </p>
         <form action={bulkAction} className={styles.inlineForm}>
           <div className={styles.field}>
@@ -333,7 +356,7 @@ export function UserAdministration({ people, courses, filter }: Props) {
             {bulking ? "Lager innlogging …" : "Lag innlogging"}
           </Button>
         </form>
-        <CredentialPanel loginUrl={loginUrl} state={bulkState} />
+        <CredentialPanel origin={origin} state={bulkState} />
       </section>
 
       <section aria-labelledby={`${formId}-list`} className={styles.card}>
@@ -367,8 +390,8 @@ export function UserAdministration({ people, courses, filter }: Props) {
           <Button type="submit">Vis</Button>
         </form>
 
-        <CredentialPanel loginUrl={loginUrl} state={issueState} />
-        <CredentialPanel loginUrl={loginUrl} state={activeState} />
+        <CredentialPanel origin={origin} state={issueState} />
+        <CredentialPanel origin={origin} state={activeState} />
 
         {people.length === 0 ? (
           <p className={styles.empty}>Ingen personer passer til søket.</p>
@@ -428,7 +451,7 @@ export function UserAdministration({ people, courses, filter }: Props) {
                         <Button disabled={busy} type="submit">
                           {person.login === "none"
                             ? "Lag innlogging"
-                            : "Nytt passord"}
+                            : "Ny lenke"}
                         </Button>
                       </form>
                       {person.login === "none" ? null : (

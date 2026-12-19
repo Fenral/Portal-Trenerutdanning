@@ -1,15 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-import { generateTemporaryPassword } from "./password";
+import { randomBytes } from "node:crypto";
+
+import { buildInvitationToken } from "@/features/access/invitations/token";
 
 /**
  * Brukeradministrasjon for utdanningsansvarlig. Alt her kjører med
  * tjenestenøkkelen og MÅ derfor bare kalles etter at innlogget bruker er
  * bekreftet som administrator (se `requireAdministratorActor`).
  *
- * Passord lagres aldri i klartekst: engangspassordet returneres én gang til
- * den som opprettet det, og brukeren tvinges til å bytte ved første innlogging.
+ * Ingen passord deles ut. Personen får en personlig lenke som virker én gang
+ * og lager passordet sitt selv. Portalen lagrer bare en hash av lenkens kode.
  */
 
 export type AccountRole = "student" | "course_teacher" | "administrator";
@@ -18,8 +20,10 @@ export type IssuedCredential = Readonly<{
   profileId: string;
   displayName: string;
   email: string;
-  temporaryPassword: string;
-  /** true = ny innlogging, false = nytt passord på eksisterende innlogging. */
+  /** Koden i den personlige lenken. Vises én gang, lagres bare som hash. */
+  loginToken: string;
+  expiresAt: string;
+  /** true = ny innlogging, false = ny lenke til eksisterende innlogging. */
   created: boolean;
 }>;
 
@@ -273,9 +277,46 @@ export async function addPerson(
   };
 }
 
+export const LOGIN_LINK_DAYS = 14;
+
+/** Et passord ingen kjenner: kontoen kan bare åpnes med den personlige lenken. */
+function unknownPassword(): string {
+  return randomBytes(36).toString("base64url");
+}
+
+async function createLoginLink(
+  adminClient: SupabaseClient,
+  actor: Actor,
+  profileId: string,
+  userId: string,
+): Promise<{ loginToken: string; expiresAt: string }> {
+  // Eldre, ubrukte lenker til samme person skal ikke lenger virke.
+  const cleared = await adminClient
+    .from("login_links")
+    .delete()
+    .eq("profile_id", profileId)
+    .is("used_at", null);
+  if (cleared.error) fail("FAILED");
+
+  const token = buildInvitationToken();
+  const expiresAt = new Date(
+    Date.now() + LOGIN_LINK_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  const inserted = await adminClient.from("login_links").insert({
+    profile_id: profileId,
+    user_id: userId,
+    token_hash: token.tokenHash,
+    created_by: actor.profileId,
+    expires_at: expiresAt,
+  });
+  if (inserted.error) fail("FAILED");
+
+  return { loginToken: token.rawToken, expiresAt };
+}
+
 /**
- * Lager innlogging for en person, eller nytt engangspassord hvis personen
- * allerede har en. Passordet må byttes ved første innlogging.
+ * Lager innlogging for en person og en personlig lenke der de velger passord.
+ * Har personen innlogging fra før, slutter det gamle passordet å virke.
  */
 export async function issueLogin(
   adminClient: SupabaseClient,
@@ -307,18 +348,23 @@ export async function issueLogin(
     .maybeSingle();
   if (account.error) fail("FAILED");
 
-  const temporaryPassword = generateTemporaryPassword();
   const email = profile.data.normalized_email;
 
   if (account.data) {
     const updated = await adminClient.auth.admin.updateUserById(
       account.data.user_id,
       {
-        password: temporaryPassword,
+        password: unknownPassword(),
         app_metadata: { must_change_password: true },
       },
     );
     if (updated.error) fail("FAILED");
+    const link = await createLoginLink(
+      adminClient,
+      actor,
+      profileId,
+      account.data.user_id,
+    );
 
     await audit(
       adminClient,
@@ -332,14 +378,14 @@ export async function issueLogin(
       profileId,
       displayName: profile.data.display_name,
       email: account.data.normalized_email,
-      temporaryPassword,
+      ...link,
       created: false,
     };
   }
 
   const created = await adminClient.auth.admin.createUser({
     email,
-    password: temporaryPassword,
+    password: unknownPassword(),
     email_confirm: true,
     app_metadata: { must_change_password: true },
     user_metadata: { full_name: profile.data.display_name },
@@ -362,12 +408,19 @@ export async function issueLogin(
     fail("FAILED");
   }
 
+  const link = await createLoginLink(
+    adminClient,
+    actor,
+    profileId,
+    created.data.user.id,
+  );
+
   await audit(adminClient, actor, "account.created", "profile", profileId, {});
   return {
     profileId,
     displayName: profile.data.display_name,
     email,
-    temporaryPassword,
+    ...link,
     created: true,
   };
 }

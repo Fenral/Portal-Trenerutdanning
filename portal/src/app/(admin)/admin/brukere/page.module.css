@@ -256,3 +256,22 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.linkField {
+  width: 100%;
+  min-width: 14rem;
+  min-height: 2.5rem;
+  padding: 0 var(--nivaa-space-tight);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.table td small {
+  display: block;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}

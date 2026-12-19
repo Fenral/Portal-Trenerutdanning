@@ -28,7 +28,7 @@ type LoginPageProps = Readonly<{
 const messages: Readonly<Record<string, string>> = {
   mangler: "Skriv inn både e-post og passord.",
   ugyldig:
-    "E-post eller passord er feil. Prøv igjen, eller be utdanningsansvarlig om et nytt passord.",
+    "E-post eller passord er feil. Prøv igjen, eller be utdanningsansvarlig om en ny lenke.",
 };
 
 function firstValue(value: string | string[] | undefined): string | undefined {
@@ -65,8 +65,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </div>
         <h1>Logg inn</h1>
         <p className={styles.lead}>
-          Brukernavnet er e-postadressen din. Passordet har du fått fra
-          utdanningsansvarlig.
+          Brukernavnet er e-postadressen din. Passordet laget du selv da du fikk
+          tilgang.
         </p>
 
         {error ? (
@@ -109,7 +109,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
         <p className={styles.help}>
           Har du glemt passordet? Ta kontakt med utdanningsansvarlig eller
-          kurslæreren din, så får du et nytt engangspassord.
+          kurslæreren din, så får du en ny lenke for å lage passord.
         </p>
       </section>
     </main>

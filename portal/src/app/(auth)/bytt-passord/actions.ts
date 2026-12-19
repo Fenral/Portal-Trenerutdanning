@@ -35,7 +35,7 @@ export async function changePasswordAction(formData: FormData): Promise<never> {
   const { error } = await client.auth.updateUser({ password });
   if (error) {
     // Supabase avviser bl.a. samme passord som før og for svake passord.
-    fail(error.code === "same_password" ? "same_as_temporary" : "rejected");
+    fail(error.code === "same_password" ? "same_as_current" : "rejected");
   }
 
   // Flagget kan bare fjernes med tjenestenøkkelen (app_metadata), og først

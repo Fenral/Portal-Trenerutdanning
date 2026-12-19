@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // Samme passord som seed.sql gir demobrukerne (se portal-ci.yml).
 const adminPassword = process.env.E2E_DEMO_PASSWORD ?? "Nivaa-demo-2026!";
 
-test("utdanningsansvarlig oppretter en kurslærer som logger inn og må bytte passord", async ({
+test("utdanningsansvarlig oppretter en kurslærer som lager eget passord med personlig lenke", async ({
   browser,
 }) => {
   const unique = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -48,8 +48,10 @@ test("utdanningsansvarlig oppretter en kurslærer som logger inn og må bytte pa
   await expect(addSection.getByRole("status")).toContainText(
     "Ellen E2E-lærer er lagt til.",
   );
-  const temporaryPassword = await addSection.locator("code").innerText();
-  expect(temporaryPassword).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+  const personalLink = await addSection
+    .getByLabel("Personlig lenke til Ellen E2E-lærer")
+    .inputValue();
+  expect(personalLink).toMatch(/\/ny-tilgang\?kode=[A-Za-z0-9_-]{40,}$/);
 
   await admin.getByRole("button", { name: "Logg ut" }).click();
   await adminContext.close();
@@ -57,12 +59,10 @@ test("utdanningsansvarlig oppretter en kurslærer som logger inn og må bytte pa
   const teacherContext = await browser.newContext();
   const teacher = await teacherContext.newPage();
 
-  await teacher.goto("/logg-inn");
-  await teacher.getByLabel("E-post", { exact: true }).fill(teacherEmail);
-  await teacher.getByLabel("Passord", { exact: true }).fill(temporaryPassword);
-  await teacher.getByRole("button", { name: "Logg inn" }).click();
+  await teacher.goto(personalLink);
+  await teacher.getByRole("button", { name: "Lag passord" }).click();
 
-  // Engangspassordet slipper ingen inn i portalen før det er byttet.
+  // Lenken slipper ingen inn i portalen før eget passord er laget.
   await expect(teacher).toHaveURL(/\/bytt-passord$/);
   await teacher.goto("/teacher");
   await expect(teacher).toHaveURL(/\/bytt-passord$/);
@@ -79,11 +79,17 @@ test("utdanningsansvarlig oppretter en kurslærer som logger inn og må bytte pa
   await teacher.goto("/teacher");
   await teacher.getByRole("button", { name: "Logg ut" }).click();
 
-  // Engangspassordet virker ikke etter byttet.
+  // Lenken virker bare én gang.
+  await teacher.goto(personalLink);
+  await expect(
+    teacher.getByText("Denne lenken er allerede brukt"),
+  ).toBeVisible();
+
+  // Det egne passordet virker.
   await teacher.goto("/logg-inn");
   await teacher.getByLabel("E-post", { exact: true }).fill(teacherEmail);
-  await teacher.getByLabel("Passord", { exact: true }).fill(temporaryPassword);
+  await teacher.getByLabel("Passord", { exact: true }).fill(ownPassword);
   await teacher.getByRole("button", { name: "Logg inn" }).click();
-  await expect(teacher.getByText("E-post eller passord er feil")).toBeVisible();
+  await expect(teacher).toHaveURL(/\/teacher$/);
   await teacherContext.close();
 });

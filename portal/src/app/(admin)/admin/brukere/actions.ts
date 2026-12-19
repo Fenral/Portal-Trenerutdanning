@@ -117,7 +117,7 @@ export async function issueLoginAction(
       status: "ok",
       message: credential.created
         ? `Innlogging er laget for ${credential.displayName}.`
-        : `${credential.displayName} har fått nytt engangspassord. Det gamle passordet virker ikke lenger.`,
+        : `${credential.displayName} har fått ny lenke. Det gamle passordet og eldre lenker virker ikke lenger.`,
       credentials: [credential],
     };
   } catch (error) {

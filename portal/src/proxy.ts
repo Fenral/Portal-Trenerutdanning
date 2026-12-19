@@ -65,7 +65,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // rutehåndterere og serverhandlinger som ikke går gjennom en layout.
   if (
     user?.app_metadata?.must_change_password === true &&
-    pathname !== CHANGE_PASSWORD_PATH
+    pathname !== CHANGE_PASSWORD_PATH &&
+    // En ny personlig lenke skal kunne åpnes selv om en halvferdig
+    // innlogging ligger igjen i nettleseren.
+    pathname !== "/ny-tilgang"
   ) {
     const destination = request.nextUrl.clone();
     destination.pathname = CHANGE_PASSWORD_PATH;

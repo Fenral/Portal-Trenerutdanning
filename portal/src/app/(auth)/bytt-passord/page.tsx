@@ -26,7 +26,7 @@ const messages: Readonly<Record<string, string>> = {
   too_short: `Passordet må ha minst ${MIN_PASSWORD_LENGTH} tegn.`,
   too_long: "Passordet kan ha høyst 72 tegn.",
   mismatch: "De to passordene er ikke like. Skriv dem inn på nytt.",
-  same_as_temporary: "Velg et annet passord enn det du har nå.",
+  same_as_current: "Velg et annet passord enn det du har nå.",
   rejected:
     "Passordet ble ikke godtatt. Velg et lengre passord som ikke er lett å gjette.",
 };
@@ -54,7 +54,7 @@ export default async function ChangePasswordPage({
         <h1>{forced ? "Lag ditt eget passord" : "Bytt passord"}</h1>
         <p className={styles.lead}>
           {forced
-            ? "Du har logget inn med et engangspassord. Velg et passord bare du kjenner før du går videre."
+            ? "Velg et passord bare du kjenner. Du bruker det sammen med e-postadressen din neste gang du logger inn."
             : "Velg et nytt passord for kontoen din."}
         </p>
 
