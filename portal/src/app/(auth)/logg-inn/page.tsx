@@ -109,6 +109,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </form>
 
         <p className={styles.help}>
+          Første gang? Du kan ikke registrere deg selv. Du får en personlig
+          lenke fra Norges Golfforbund, og der lager du passordet ditt.
+        </p>
+        <p className={styles.help}>
           Har du glemt passordet? Ta kontakt med utdanningsansvarlig eller
           kurslæreren din, så får du en ny lenke for å lage passord.
         </p>
