@@ -56,6 +56,27 @@ export function kravActivityFor(
  * forsvant for skjermleseren. Læreren skanner nettopp de tallene for å finne
  * hvem som trenger oppfølging.
  */
+function rowLabel(
+  row: Readonly<{
+    attendancePercentage: number;
+    kravLabel: string | null;
+    paceLabel: string;
+    percentage: number;
+    studentName: string;
+  }>,
+): string {
+  const progress =
+    row.kravLabel === null
+      ? `progresjon ${row.percentage} prosent`
+      : `arbeidskrav ${row.kravLabel.toLowerCase()}`;
+  return [
+    row.studentName,
+    row.paceLabel.toLowerCase(),
+    progress,
+    `oppmøte ${row.attendancePercentage} prosent`,
+  ].join(", ");
+}
+
 export function ParticipantList({
   kravId = null,
   paceByEnrollment,
@@ -237,6 +258,15 @@ export function ParticipantList({
 
             return (
               <Link
+                aria-label={rowLabel({
+                  attendancePercentage: participant.attendancePercentage,
+                  kravLabel: kravActivity
+                    ? `${kravActivity.completed ? "Fullført" : "Gjenstår"}`
+                    : null,
+                  paceLabel: signal.label,
+                  percentage,
+                  studentName: participant.studentName,
+                })}
                 className={styles.participantRow}
                 data-sort-percentage={percentage}
                 href={`/teacher/participants/${participant.enrollmentId}`}
@@ -244,16 +274,11 @@ export function ParticipantList({
               >
                 <div className={styles.participantIdentity}>
                   <strong>{participant.studentName}</strong>
-                  <span className="nivaa-sr-only">, </span>
                   <small>
                     {participant.clubName} · {participant.courseTitle}
                   </small>
                 </div>
-                {/* Lenkenavnet bygges av det synlige innholdet. Usynlige
-                    skilletegn gir skjermleseren pauser mellom feltene. */}
-                <span className="nivaa-sr-only">, </span>
                 <Status tone={statusTone(signal.tone)}>{signal.label}</Status>
-                <span className="nivaa-sr-only">, </span>
                 {kravActivity ? (
                   /* Kravfilteret svarer på «hvem mangler dette?», så kolonnen
                    viser kravstatus i stedet for total progresjon. */
@@ -277,7 +302,6 @@ export function ParticipantList({
                     ) : null}
                   </div>
                 )}
-                <span className="nivaa-sr-only">, </span>
                 <div className={styles.metric}>
                   <small>Oppmøte</small>
                   <strong>{participant.attendancePercentage} %</strong>
