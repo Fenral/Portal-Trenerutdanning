@@ -5,10 +5,12 @@ import "leaflet/dist/leaflet.css";
 import type * as Leaflet from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type {
-  ClubGroup,
-  CourseLocation,
-} from "@/features/locations/load-location-map";
+import {
+  arcPath,
+  buildClubFlows,
+  type ClubFlow,
+} from "@/features/locations/flows";
+import type { CourseLocation } from "@/features/locations/load-location-map";
 import {
   DEFAULT_OVERNIGHT_MINUTES,
   OVERNIGHT_OPTIONS_MINUTES,
@@ -23,6 +25,8 @@ import {
 import styles from "./page.module.css";
 
 type LevelFilter = "alle" | CourseLocation["level"];
+type View = "steder" | "flyt";
+type Point = Readonly<{ lat: number | null; lng: number | null }>;
 
 type Route = TravelEstimate & {
   /** [lat, lng]-punkter langs veien. Tom ved anslag (rett linje). */
@@ -40,7 +44,7 @@ const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 /* Ruter hentes én gang per side og deles mellom valg. */
 const routeCache = new Map<string, Route | "failed">();
 
-function routeKey(club: ClubGroup, course: CourseLocation): string {
+function routeKey(club: Point, course: Point): string {
   return `${club.lat},${club.lng}->${course.lat},${course.lng}`;
 }
 
@@ -88,7 +92,7 @@ function cssVar(name: string, fallback: string): string {
   return value || fallback;
 }
 
-function travelFor(club: ClubGroup, course: CourseLocation): Route | null {
+function travelFor(club: Point, course: Point): Route | null {
   if (!hasPoint(club) || !hasPoint(course)) return null;
   const cached = routeCache.get(routeKey(club, course));
   if (cached && cached !== "failed") return cached;
@@ -135,6 +139,83 @@ function summarize(
   return { overnight, dayTrip, unknown, totalKmRoundTrip };
 }
 
+/* Trenerflyten: partikler som beveger seg fra klubbene til kursstedene.
+   Med en klubb valgt vises bare dens reiser, langs ekte kjørerute. */
+function drawFlows(
+  L: typeof Leaflet,
+  layer: Leaflet.LayerGroup,
+  {
+    clubFlows,
+    selectedClub,
+    coursesById,
+    threshold,
+    onClub,
+  }: Readonly<{
+    clubFlows: readonly ClubFlow[];
+    selectedClub: ClubFlow | null;
+    coursesById: ReadonlyMap<string, CourseLocation>;
+    threshold: number;
+    onClub: (key: string) => void;
+  }>,
+): Leaflet.LatLngBounds | null {
+  const warning = cssVar("--nivaa-brand-red", "#c8102e");
+  const ok = cssVar("--nivaa-success", "#2f7d4f");
+  const clubColor = cssVar("--nivaa-accent-active", "#5fb3cd");
+  const shown = selectedClub ? [selectedClub] : clubFlows;
+  const bounds = L.latLngBounds([]);
+
+  for (const club of shown) {
+    for (const { courseId, count } of club.destinations) {
+      const course = coursesById.get(courseId);
+      if (!course || !hasPoint(course)) continue;
+      const travel = travelFor(club, course);
+      if (!travel || travel.km < 3) continue;
+      const overnight = needsOvernight(travel, threshold);
+      const color = overnight ? warning : ok;
+      const path =
+        selectedClub && travel.path.length > 1
+          ? travel.path
+          : arcPath(club, course);
+      const tooltip = `${club.clubName} → ${course.locationName ?? course.title}: ${String(count)} · ${formatKm(travel.km)} · ${formatDuration(travel.minutes)}`;
+      L.polyline(path, {
+        color,
+        weight: 1 + Math.min(count, 5) * 0.5,
+        opacity: 0.25,
+        pane: "routes",
+        interactive: false,
+      }).addTo(layer);
+      L.polyline(path, {
+        color,
+        weight: 3 + Math.min(count, 5),
+        opacity: 0.9,
+        pane: "routes",
+        className: styles.flowParticles,
+      })
+        .bindTooltip(tooltip, { sticky: true })
+        .addTo(layer);
+      bounds.extend([course.lat, course.lng]);
+      bounds.extend([club.lat, club.lng]);
+    }
+  }
+
+  for (const club of shown) {
+    const isSelected = club.key === selectedClub?.key;
+    L.circleMarker([club.lat, club.lng], {
+      radius: 4 + Math.sqrt(club.total) * 2,
+      color: "#ffffff",
+      weight: isSelected ? 3 : 1.5,
+      fillColor: clubColor,
+      fillOpacity: 1,
+      pane: "routes",
+    })
+      .bindTooltip(`${club.clubName} · ${String(club.total)} deltakere`)
+      .on("click", () => onClub(club.key))
+      .addTo(layer);
+  }
+
+  return bounds.isValid() ? bounds : null;
+}
+
 const levelLabels: Record<LevelFilter, string> = {
   alle: "Alle",
   T1: "Trener 1",
@@ -145,15 +226,19 @@ const levelLabels: Record<LevelFilter, string> = {
 export function LocationMap({
   courses,
   initialSelectedId,
+  initialView = "steder",
 }: Readonly<{
   courses: CourseLocation[];
   initialSelectedId: string | null;
+  initialView?: View;
 }>) {
   const [level, setLevel] = useState<LevelFilter>("alle");
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelectedId,
   );
   const [threshold, setThreshold] = useState<number>(DEFAULT_OVERNIGHT_MINUTES);
+  const [view, setView] = useState<View>(initialView);
+  const [selectedClubKey, setSelectedClubKey] = useState<string | null>(null);
   /* Teller som tvinger ny tegning når en rute kommer inn i hurtigbufferen. */
   const [routeVersion, setRouteVersion] = useState(0);
 
@@ -171,6 +256,26 @@ export function LocationMap({
   );
   const selected =
     visibleCourses.find((course) => course.id === selectedId) ?? null;
+  const clubFlows = useMemo(
+    () => buildClubFlows(visibleCourses),
+    [visibleCourses],
+  );
+  const coursesById = useMemo(
+    () => new Map(courses.map((course) => [course.id, course])),
+    [courses],
+  );
+  const selectedClub =
+    clubFlows.find((club) => club.key === selectedClubKey) ?? null;
+
+  function showCourse(courseId: string) {
+    setView("steder");
+    setSelectedId(courseId);
+  }
+
+  function showClub(key: string | null) {
+    setView("flyt");
+    setSelectedClubKey(key);
+  }
 
   /* Kartet lages én gang. Leaflet bruker window, så det lastes i nettleseren. */
   useEffect(() => {
@@ -216,7 +321,11 @@ export function LocationMap({
     for (const course of visibleCourses) {
       if (!hasPoint(course)) continue;
       const isSelected = course.id === selectedId;
-      const radius = 7 + Math.sqrt(course.participantCount) * 4;
+      /* I trenerflyten skal partiklene synes, så kursprikkene krymper. */
+      const radius =
+        view === "flyt"
+          ? 6 + Math.sqrt(course.participantCount) * 1.6
+          : 7 + Math.sqrt(course.participantCount) * 4;
       const marker = L.circleMarker([course.lat, course.lng], {
         radius,
         color: isSelected ? gold : "#ffffff",
@@ -246,13 +355,16 @@ export function LocationMap({
         },
         { closeButton: false },
       );
-      marker.on("click", () => setSelectedId(course.id));
+      marker.on("click", () => showCourse(course.id));
       marker.on("mouseover", () => marker.openPopup());
       marker.on("mouseout", () => marker.closePopup());
       marker.addTo(layer);
     }
 
-    if (!selectedId) {
+    if (
+      (view === "steder" && !selectedId) ||
+      (view === "flyt" && !selectedClubKey)
+    ) {
       const points = visibleCourses.filter(hasPoint);
       if (points.length > 1) {
         mapRef.current?.fitBounds(
@@ -261,30 +373,43 @@ export function LocationMap({
         );
       }
     }
-  }, [mapReady, visibleCourses, selectedId]);
+  }, [mapReady, visibleCourses, selectedId, view, selectedClubKey]);
 
-  /* Hent ekte veiruter for valgt kurs, én om gangen (OSRM-demoserveren
+  /* Hent ekte veiruter for det som er valgt, én om gangen (OSRM-demoserveren
      tåler ikke mange kall i slengen). */
+  const wantedRoutes = useMemo((): [Point, Point][] => {
+    if (view === "steder" && selected && hasPoint(selected)) {
+      return selected.clubs.filter(hasPoint).map((club) => [club, selected]);
+    }
+    if (view === "flyt" && selectedClub) {
+      return selectedClub.destinations
+        .map(({ courseId }) => coursesById.get(courseId))
+        .filter((course): course is CourseLocation =>
+          Boolean(course && hasPoint(course)),
+        )
+        .map((course) => [selectedClub, course]);
+    }
+    return [];
+  }, [view, selected, selectedClub, coursesById]);
+
   useEffect(() => {
-    if (!selected || !hasPoint(selected)) return;
-    const course = selected;
-    const missing = course.clubs.filter(
-      (club) => hasPoint(club) && !routeCache.has(routeKey(club, course)),
+    const missing = wantedRoutes.filter(
+      ([from, to]) => !routeCache.has(routeKey(from, to)),
     );
     if (missing.length === 0) return;
     let cancelled = false;
     void (async () => {
-      for (const club of missing) {
-        if (cancelled || !hasPoint(club)) return;
-        const route = await fetchRoute(club, course);
-        routeCache.set(routeKey(club, course), route ?? "failed");
+      for (const [from, to] of missing) {
+        if (cancelled || !hasPoint(from) || !hasPoint(to)) return;
+        const route = await fetchRoute(from, to);
+        routeCache.set(routeKey(from, to), route ?? "failed");
         if (!cancelled) setRouteVersion((value) => value + 1);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [selected]);
+  }, [wantedRoutes]);
 
   /* Reiseveier fra klubbene til valgt kurssted. */
   useEffect(() => {
@@ -292,6 +417,19 @@ export function LocationMap({
     const layer = routeLayerRef.current;
     if (!mapReady || !L || !layer) return;
     layer.clearLayers();
+    if (view === "flyt") {
+      const bounds = drawFlows(L, layer, {
+        clubFlows,
+        selectedClub,
+        coursesById,
+        threshold,
+        onClub: (key) => setSelectedClubKey(key),
+      });
+      if (bounds) {
+        mapRef.current?.fitBounds(bounds.pad(0.1), { maxZoom: 9 });
+      }
+      return;
+    }
     if (!selected || !hasPoint(selected)) return;
 
     const course = selected;
@@ -336,8 +474,18 @@ export function LocationMap({
     }
 
     mapRef.current?.fitBounds(bounds.pad(0.15), { maxZoom: 10 });
-    // routeVersion: tegn på nytt når en ny veirute er hentet.
-  }, [mapReady, selected, threshold, routeVersion]);
+    // routeVersion: tegn på nytt når en ny veirute er hentet. drawFlows
+    // leser bare tilstand som allerede står i lista.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    mapReady,
+    selected,
+    threshold,
+    routeVersion,
+    view,
+    clubFlows,
+    selectedClubKey,
+  ]);
 
   const totals = useMemo(() => {
     let participants = 0;
@@ -361,22 +509,57 @@ export function LocationMap({
   return (
     <section className={styles.mapSection} aria-label="Kart over kurssteder">
       <div className={styles.toolbar}>
-        <div className={styles.segmented} role="group" aria-label="Nivå">
-          {(Object.keys(levelLabels) as LevelFilter[]).map((key) => (
+        <div className={styles.toolGroup}>
+          <div className={styles.segmented} role="group" aria-label="Visning">
             <button
-              aria-pressed={level === key}
-              key={key}
-              onClick={() => {
-                setLevel(key);
-                if (selected && key !== "alle" && selected.level !== key) {
-                  setSelectedId(null);
-                }
-              }}
+              aria-pressed={view === "steder"}
+              onClick={() => setView("steder")}
               type="button"
             >
-              {levelLabels[key]}
+              Kurssteder
             </button>
-          ))}
+            <button
+              aria-pressed={view === "flyt"}
+              onClick={() => setView("flyt")}
+              type="button"
+            >
+              Trenerflyt
+            </button>
+          </div>
+          <div className={styles.segmented} role="group" aria-label="Nivå">
+            {(Object.keys(levelLabels) as LevelFilter[]).map((key) => (
+              <button
+                aria-pressed={level === key}
+                key={key}
+                onClick={() => {
+                  setLevel(key);
+                  if (selected && key !== "alle" && selected.level !== key) {
+                    setSelectedId(null);
+                  }
+                }}
+                type="button"
+              >
+                {levelLabels[key]}
+              </button>
+            ))}
+          </div>
+          <label className={styles.threshold}>
+            <span className="nivaa-sr-only">Klubb</span>
+            <select
+              aria-label="Vis reiseveien fra én klubb"
+              onChange={(event) => showClub(event.target.value || null)}
+              value={view === "flyt" ? (selectedClubKey ?? "") : ""}
+            >
+              <option value="">Alle klubber</option>
+              {[...clubFlows]
+                .sort((a, b) => a.clubName.localeCompare(b.clubName, "nb"))
+                .map((club) => (
+                  <option key={club.key} value={club.key}>
+                    {club.clubName} ({club.total})
+                  </option>
+                ))}
+            </select>
+          </label>
         </div>
         <label className={styles.threshold}>
           Overnatting når kjøring én vei er over
@@ -422,6 +605,11 @@ export function LocationMap({
         <div className={styles.mapFrame}>
           <div className={styles.map} ref={mapElement} />
           <p className={styles.legend}>
+            {view === "flyt" ? (
+              <>
+                <span data-dot="club" /> Golfklubb
+              </>
+            ) : null}
             <span data-dot="course" /> Kurssted, tallet er deltakere
             <span data-dot="ok" /> Under grensen
             <span data-dot="overnight" /> Over grensen
@@ -429,7 +617,18 @@ export function LocationMap({
         </div>
 
         <aside className={styles.panel}>
-          {selected ? (
+          {view === "flyt" ? (
+            <ClubPanel
+              club={selectedClub}
+              clubs={clubFlows}
+              coursesById={coursesById}
+              onBack={() => setSelectedClubKey(null)}
+              onSelectClub={showClub}
+              onSelectCourse={showCourse}
+              routeVersion={routeVersion}
+              threshold={threshold}
+            />
+          ) : selected ? (
             <>
               <div className={styles.panelHead}>
                 <div>
@@ -606,5 +805,173 @@ export function LocationMap({
         </aside>
       </div>
     </section>
+  );
+}
+
+function travelCell(travel: Route | null) {
+  if (!travel) return "–";
+  if (travel.km < 3) return "På stedet";
+  return (
+    <>
+      {formatKm(travel.km)}
+      <small>
+        {travel.source === "estimate" ? "ca. " : ""}
+        {formatDuration(travel.minutes)}
+      </small>
+    </>
+  );
+}
+
+function ClubPanel({
+  club,
+  clubs,
+  coursesById,
+  onBack,
+  onSelectClub,
+  onSelectCourse,
+  threshold,
+}: Readonly<{
+  club: ClubFlow | null;
+  clubs: readonly ClubFlow[];
+  coursesById: ReadonlyMap<string, CourseLocation>;
+  onBack: () => void;
+  onSelectClub: (key: string) => void;
+  onSelectCourse: (courseId: string) => void;
+  /** Bare for å tegne på nytt når en ekte rute er hentet. */
+  routeVersion: number;
+  threshold: number;
+}>) {
+  function overnightFor(flow: ClubFlow): number {
+    let total = 0;
+    for (const { courseId, count } of flow.destinations) {
+      const course = coursesById.get(courseId);
+      const travel = course ? travelFor(flow, course) : null;
+      if (travel && needsOvernight(travel, threshold)) total += count;
+    }
+    return total;
+  }
+
+  if (!club) {
+    return (
+      <>
+        <div className={styles.panelHead}>
+          <div>
+            <p className={styles.kicker}>Trenerflyt</p>
+            <h2>Hvor trenerne kommer fra</h2>
+            <p className={styles.address}>
+              Partiklene går fra klubben til kursstedet. Velg en klubb for å se
+              reiseveien derfra.
+            </p>
+          </div>
+        </div>
+        {clubs.length === 0 ? (
+          <p className={styles.empty}>Ingen deltakere med kjent klubb ennå.</p>
+        ) : (
+          <ol className={styles.courseList}>
+            {clubs.map((flow) => {
+              const overnight = overnightFor(flow);
+              return (
+                <li key={flow.key}>
+                  <button onClick={() => onSelectClub(flow.key)} type="button">
+                    <span>
+                      <strong>{flow.clubName}</strong>
+                      <small>
+                        Til{" "}
+                        {flow.destinations
+                          .map(
+                            ({ courseId }) =>
+                              coursesById.get(courseId)?.locationName ??
+                              coursesById.get(courseId)?.title ??
+                              "",
+                          )
+                          .join(", ")}
+                      </small>
+                    </span>
+                    <span className={styles.listCount}>{flow.total}</span>
+                    <span
+                      className={styles.listOvernight}
+                      title="Trenger trolig overnatting"
+                    >
+                      {overnight > 0 ? `${String(overnight)} overnatt.` : ""}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </>
+    );
+  }
+
+  const overnight = overnightFor(club);
+  return (
+    <>
+      <div className={styles.panelHead}>
+        <div>
+          <p className={styles.kicker}>Golfklubb</p>
+          <h2>{club.clubName}</h2>
+          <p className={styles.address}>
+            {club.total} deltakere på{" "}
+            {club.destinations.length === 1
+              ? "ett kurs"
+              : `${String(club.destinations.length)} kurs`}
+          </p>
+        </div>
+        <button className={styles.linkButton} onClick={onBack} type="button">
+          Alle klubber
+        </button>
+      </div>
+      <dl className={styles.panelFigures}>
+        <div data-tone="warning">
+          <dt>Overnatting</dt>
+          <dd>{overnight}</dd>
+        </div>
+        <div>
+          <dt>Dagstur</dt>
+          <dd>{club.total - overnight}</dd>
+        </div>
+      </dl>
+      <table className={styles.travelTable}>
+        <thead>
+          <tr>
+            <th scope="col">Kurssted</th>
+            <th scope="col">Delt.</th>
+            <th scope="col">Én vei</th>
+            <th scope="col">
+              <span className="nivaa-sr-only">Overnatting</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {club.destinations.map(({ courseId, count }) => {
+            const course = coursesById.get(courseId);
+            if (!course) return null;
+            const travel = travelFor(club, course);
+            return (
+              <tr key={courseId}>
+                <th scope="row">
+                  <button
+                    className={styles.linkButton}
+                    onClick={() => onSelectCourse(courseId)}
+                    type="button"
+                  >
+                    {course.locationName ?? course.title}
+                  </button>
+                  <small className={styles.levelNote}>{course.level}</small>
+                </th>
+                <td>{count}</td>
+                <td>{travelCell(travel)}</td>
+                <td>
+                  {travel && needsOvernight(travel, threshold) ? (
+                    <span className={styles.overnightTag}>Overnatting</span>
+                  ) : null}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </>
   );
 }
