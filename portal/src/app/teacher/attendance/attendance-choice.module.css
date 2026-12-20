@@ -160,3 +160,21 @@
 .note {
   flex-basis: 100%;
 }
+
+/* Mus og styreflate: lavere flater, så listen blir tett på PC. Telefon og
+   nettbrett (grov peker) beholder 44 px trykkflater. */
+@media (pointer: fine) {
+  .segmented label {
+    min-height: 2rem;
+  }
+
+  .step {
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.125rem;
+  }
+
+  .hours input {
+    min-height: 2rem;
+  }
+}
