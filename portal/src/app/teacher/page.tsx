@@ -128,7 +128,7 @@ function BeforeStartPanel({
     },
     {
       id: "pensum",
-      title: "Gå gjennom pensum og frister",
+      title: "Gå gjennom pensum",
       detail: "Temaene deltakerne skal lese før samling 1",
       href: withTeacherScope("/teacher/course", runId),
       done: null,

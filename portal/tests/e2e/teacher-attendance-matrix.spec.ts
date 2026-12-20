@@ -5,8 +5,13 @@ test("attendance matrix shows cell states for the demo cohort", async ({
   page,
 }) => {
   await page.goto("/test-login?as=teacher-t3");
+  // Oppmøte er en fane under Samlinger, som hos studenten.
   await page
     .getByRole("navigation", { name: "Hovedmeny" })
+    .getByRole("link", { name: "Samlinger", exact: true })
+    .click();
+  await page
+    .getByRole("navigation", { name: "Samlinger" })
     .getByRole("link", { name: "Oppmøte", exact: true })
     .click();
   await expect(

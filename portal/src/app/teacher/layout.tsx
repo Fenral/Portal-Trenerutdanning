@@ -36,7 +36,11 @@ export default async function TeacherLayout({
 
   return (
     <TeacherShell
-      courses={access.runs.map((run) => ({ id: run.id, title: run.title }))}
+      courses={access.runs.map((run) => ({
+        id: run.id,
+        title: run.title,
+        level: run.level,
+      }))}
       defaultCourseId={access.defaultRunId}
       demoMode={isDemoMode()}
       demoPhase={parseDemoPhase(

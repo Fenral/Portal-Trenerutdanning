@@ -73,22 +73,22 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
   teacher: {
     welcomeTitle: "Velkommen som kurslærer",
     welcomeBody:
-      "Her følger du deltakerne på kursene dine: oppmøte, innleveringer og beskjeder. Vil du ha en rask rundtur? Den tar under ett minutt.",
+      "Her følger du deltakerne på kursene dine: oppmøte, godkjenning og beskjeder. Vil du ha en rask rundtur? Den tar under ett minutt.",
     steps: [
       {
-        target: "Mine kurs",
-        title: "Kursene dine",
-        body: "Her ser du kursene du underviser på. Deltakere viser hver deltakers framdrift.",
+        target: "Hjem",
+        title: "Det som venter på deg",
+        body: "Hjem samler innleveringer og praksis til vurdering, uleste meldinger og samlinger der oppmøtet mangler. Menyen er den samme som deltakerne har.",
       },
       {
-        target: "Oppmøte",
+        target: "Samlinger",
         title: "Før oppmøte",
-        body: "Før oppmøte per samling. Oversikten viser hvem som er under kravet om 80 % oppmøte.",
+        body: "Under Samlinger, fanen Oppmøte, fører du fravær per samling. Oversikten viser hvem som er under kravet om 80 % oppmøte.",
       },
       {
-        target: "Innleveringer",
-        title: "Vurder innleveringer",
-        body: "Godkjenn eller underkjenn. Underkjenner du, skriver du en tilbakemelding og setter ny frist samtidig.",
+        target: "Deltakere",
+        title: "Følg hver deltaker",
+        body: "Her ser du hver deltakers framdrift mot kravene. Godkjenn eller underkjenn under Praksis og Eksamen.",
       },
       {
         target: "Tavle",

@@ -30,7 +30,8 @@ import {
 import { BRAND_WORDMARK } from "@/lib/brand";
 
 type IconName =
-  | "courses"
+  | "home"
+  | "plan"
   | "learning"
   | "sessions"
   | "practice"
@@ -50,13 +51,19 @@ type NavigationItem = Readonly<{
 }>;
 
 /** Fanene på mobil, i denne rekkefølgen; resten ligger under «Mer».
- *  «Innleveringer» er /teacher, arbeidskøen kurslæreren starter i. */
-const MOBILE_PRIMARY = ["Innleveringer", "Deltakere", "Oppmøte", "Praksis"];
+ *  Som studentens, men Samlinger i stedet for Pensum: oppmøtet føres der,
+ *  ofte fra telefonen på selve samlingen. */
+const MOBILE_PRIMARY = ["Hjem", "Samlinger", "Praksis", "Eksamen"];
 
 /** Flere kurs enn dette står ikke som liste i sidefeltet, men bak «Bytt kurs». */
 const SIDEBAR_COURSE_LIST_MAX = 4;
 
-export type TeacherCourseRef = Readonly<{ id: string; title: string }>;
+export type TeacherCourseRef = Readonly<{
+  id: string;
+  title: string;
+  /** Trener 1–3; Trener 1 har ingen eksamen, som hos studenten. */
+  level?: number | null;
+}>;
 
 function isNavigationItemCurrent(item: NavigationItem, pathname: string) {
   return (
@@ -65,12 +72,21 @@ function isNavigationItemCurrent(item: NavigationItem, pathname: string) {
 }
 
 function Icon({ name }: Readonly<{ name: IconName }>) {
-  if (name === "courses") {
-    // Stablede lag: flere kursgjennomføringer på samme konto.
+  if (name === "home") {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M12 3.5 3.5 7.75 12 12l8.5-4.25L12 3.5Z" />
-        <path d="m3.5 12 8.5 4.25L20.5 12M3.5 16.25 12 20.5l8.5-4.25" />
+        <path d="M4 10.5 12 4l8 6.5V20H5a1 1 0 0 1-1-1v-8.5Z" />
+        <path d="M9 20v-6h6v6" />
+      </svg>
+    );
+  }
+
+  if (name === "plan") {
+    // Sjekkliste: kravene for å bli godkjent (samme som studentens).
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <rect height="17" rx="1.5" width="14" x="5" y="4.5" />
+        <path d="M9 3v3h6V3M8.5 11.5l1.5 1.5 2.5-2.5M8.5 17l1.5 1.5 2.5-2.5M14.5 12h1.5M14.5 17.5h1.5" />
       </svg>
     );
   }
@@ -194,12 +210,22 @@ export function TeacherShell({
   const scoped = (href: string) => withTeacherScope(href, activeCourse?.id);
   const hasCourseSwitch = Boolean(activeCourse && courses.length > 1);
 
+  // Samme punkter i samme rekkefølge som studentens meny (StudentShell),
+  // men innholdet er oversikt og føring: hva som venter, oppmøte, godkjent.
+  // Deltakere står der studenten har «Mine diplomer»: det er kurslærerens
+  // vei til hver enkelt deltaker.
   const navigation: readonly NavigationItem[] = [
     {
-      label: "Mine kurs",
-      icon: "courses",
-      href: scoped("/teacher/courses"),
-      isCurrent: (path) => path === "/teacher/courses",
+      label: "Hjem",
+      icon: "home",
+      href: scoped("/teacher"),
+      isCurrent: (path) =>
+        path === "/teacher" || path.startsWith("/teacher/assignments"),
+    },
+    {
+      label: "Studieplan",
+      icon: "plan",
+      href: scoped("/teacher/studieplan"),
     },
     {
       label: "Pensum",
@@ -213,33 +239,30 @@ export function TeacherShell({
       label: "Samlinger",
       icon: "sessions",
       href: scoped("/teacher/sessions"),
+      // Oppmøteføringen er en fane under Samlinger, som hos studenten.
+      isCurrent: (path) =>
+        path.startsWith("/teacher/sessions") ||
+        path.startsWith("/teacher/attendance"),
     },
     { label: "Praksis", icon: "practice", href: scoped("/teacher/practice") },
-    {
-      label: "Eksamen",
-      icon: "submissions",
-      href: scoped("/teacher/eksamen"),
-      isCurrent: (path) => path.startsWith("/teacher/eksamen"),
-    },
+    // Trener 1 har ingen eksamen, så punktet vises ikke der (som hos studenten).
+    ...(activeCourse?.level === 1
+      ? []
+      : [
+          {
+            label: "Eksamen",
+            icon: "submissions",
+            href: scoped("/teacher/eksamen"),
+            isCurrent: (path: string) => path.startsWith("/teacher/eksamen"),
+          } satisfies NavigationItem,
+        ]),
+    { label: "Tavle", icon: "board", href: scoped("/teacher/tavle") },
+    { label: "Meldinger", icon: "inbox", href: scoped("/teacher/inbox") },
     {
       label: "Deltakere",
       icon: "people",
       href: scoped("/teacher/participants"),
     },
-    {
-      label: "Oppmøte",
-      icon: "attendance",
-      href: scoped("/teacher/attendance"),
-    },
-    {
-      label: "Innleveringer",
-      icon: "submissions",
-      href: scoped("/teacher"),
-      isCurrent: (path) =>
-        path === "/teacher" || path.startsWith("/teacher/assignments"),
-    },
-    { label: "Tavle", icon: "board", href: scoped("/teacher/tavle") },
-    { label: "Meldinger", icon: "inbox", href: scoped("/teacher/inbox") },
   ];
   const currentItem = navigation.find((item) =>
     isNavigationItemCurrent(item, pathname),
@@ -277,7 +300,11 @@ export function TeacherShell({
         </Link>
 
         {demoMode ? (
-          <DemoRoleSwitcher currentRole="teacher" phase={demoPhase} />
+          <DemoRoleSwitcher
+            currentLevel={activeCourse?.level ?? null}
+            currentRole="teacher"
+            phase={demoPhase}
+          />
         ) : null}
 
         {/* Samme kursvalg som studenten: kursene står synlige øverst i
