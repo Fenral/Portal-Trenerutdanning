@@ -443,7 +443,9 @@ begin
 
   -- Ingen festet gratulasjon på Tavla: Hjem gratulerer allerede, og en
   -- beskjed med samme budskap rett under ble dobbelt (Sivert 20.12).
-  delete from public.course_announcements
+  -- En eldre versjon av fila la den inn; den skjules (ikke slettes).
+  update public.course_announcements
+  set pinned = false, visible_until = date '2026-03-23'
   where id = 'd7a00000-0000-0000-0000-000000000021';
 end;
 $$;
