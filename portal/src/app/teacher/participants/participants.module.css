@@ -432,6 +432,18 @@
   font-size: var(--nivaa-font-size-caption);
 }
 
+.absenceSchedule {
+  display: grid;
+  min-width: 0;
+  gap: var(--nivaa-space-micro);
+}
+
+.absenceScheduleSum {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
 .absenceSlots {
   display: flex;
   flex-wrap: wrap;
@@ -454,9 +466,16 @@
 }
 
 .absenceSlot[aria-pressed="true"] {
-  border-color: var(--nivaa-danger);
-  background: var(--nivaa-danger-soft);
-  color: var(--nivaa-danger);
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+}
+
+/* Telefon og nettbrett: 44 px trykkflater. */
+@media (max-width: 60rem), (pointer: coarse) {
+  .absenceSlot {
+    min-height: 2.75rem;
+  }
 }
 
 .absenceSlot:focus-visible {

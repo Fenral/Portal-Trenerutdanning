@@ -20,15 +20,17 @@ type AbsenceNoteFieldProps = Readonly<{
   schedule?: Readonly<{
     startsAt: string;
     plannedHours: number;
+    /** Ført fravær i timer, vist ved timeplanen. */
+    absenceHours: number;
     onHoursChange: (hours: number) => void;
   }>;
 }>;
 
 /**
- * «Når» for et registrert fravær. Med kjent starttid åpner «Legg til når»
- * en timeplan for samlingen (én knapp per time); markerte timer blir
- * fraværstimene og lagres som notat («09–10, 13–14»). Uten starttid faller
- * feltet tilbake til fritekst. Notatet sendes alltid med, så et eksisterende
+ * «Når» for et registrert fravær. Med kjent starttid vises timeplanen for
+ * samlingen med en gang (én knapp per time); markerte timer blir
+ * fraværstimene og lagres som notat («09–10, 13–14»). Ingen markerte timer
+ * betyr hele samlingen. Uten starttid faller feltet tilbake til fritekst. Notatet sendes alltid med, så et eksisterende
  * notat bevares selv om det aldri åpnes.
  */
 export function AbsenceNoteField({
@@ -107,16 +109,16 @@ function ScheduleNote({
     setSelected(next);
     setTouched(true);
     onTouch?.();
-    if (next.length > 0) schedule.onHoursChange(next.length);
+    // Ingen markerte timer: fraværet gjelder hele samlingen.
+    schedule.onHoursChange(
+      next.length > 0 ? next.length : schedule.plannedHours,
+    );
   }
 
+  const whole = schedule.absenceHours >= schedule.plannedHours;
+
   return (
-    <details className={styles.absenceNoteDetails} open={note.length > 0}>
-      <summary
-        className={`nivaa-button nivaa-button--secondary ${styles.absenceNoteToggle}`}
-      >
-        Legg til når
-      </summary>
+    <div className={styles.absenceSchedule}>
       <input name={name} type="hidden" value={value} />
       <div
         aria-label="Timeplan: marker timene med fravær"
@@ -137,10 +139,18 @@ function ScheduleNote({
             </button>
           );
         })}
-        {!touched && selected.length === 0 && note ? (
-          <span className={styles.absenceSlotLegacy}>Notat: {note}</span>
-        ) : null}
       </div>
-    </details>
+      <p aria-live="polite" className={styles.absenceScheduleSum}>
+        {whole
+          ? `Fravær hele samlingen (${schedule.plannedHours} t)`
+          : `${schedule.absenceHours} av ${schedule.plannedHours} t fravær`}
+        {whole && selected.length === 0 ? (
+          <span> · marker timene hvis det bare var deler</span>
+        ) : null}
+        {!touched && selected.length === 0 && note ? (
+          <span className={styles.absenceSlotLegacy}> · Notat: {note}</span>
+        ) : null}
+      </p>
+    </div>
   );
 }

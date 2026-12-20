@@ -22,8 +22,8 @@ test("teacher records absence in whole hours and sees live attendance", async ({
   const firstSession = page.getByRole("article").filter({
     hasText: "Samling 1",
   });
+  // «Fravær» uten markerte timer gjelder hele samlingen (7 t).
   await firstSession.getByLabel("Fravær", { exact: true }).check();
-  await firstSession.getByLabel("Timer fravær").fill("7");
 
   await expect(
     page.getByText("83 % oppmøte – krav oppfylt", { exact: true }),
