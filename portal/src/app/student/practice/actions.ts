@@ -9,6 +9,7 @@ import { addPracticeEntry, submitPractice } from "@/features/practice/data";
 import {
   choosePracticeElective,
   logPracticeSession,
+  savePracticeSessionReflection,
   submitPracticeRequirement,
 } from "@/features/practice/plan-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -165,6 +166,36 @@ export async function removeAttestorAction(formData: FormData): Promise<never> {
   redirect(withNotice(path, "attestor-removed"));
 }
 
+/**
+ * Valgfri tid til planlegging og evaluering. Tomme felt betyr 0; ugyldige
+ * verdier gir null.
+ */
+function planningMinutes(formData: FormData): number | null {
+  const hoursText = textValue(formData, "planningHours");
+  const minuteText = textValue(formData, "planningMinutePart");
+  const hours = hoursText === "" ? 0 : Number(hoursText);
+  const minutePart = minuteText === "" ? 0 : Number(minuteText);
+  if (
+    !Number.isInteger(hours) ||
+    !Number.isInteger(minutePart) ||
+    hours < 0 ||
+    minutePart < 0 ||
+    minutePart > 59
+  ) {
+    return null;
+  }
+  const total = hours * 60 + minutePart;
+  return total <= 24 * 60 ? total : null;
+}
+
+function reflectionNotice(message: string): string {
+  return message.includes("PRACTICE_REQUIREMENT_LOCKED")
+    ? "requirement-locked"
+    : message.includes("PRACTICE_LOG_LOCKED")
+      ? "log-locked"
+      : "reflection-error";
+}
+
 function sessionMinutes(formData: FormData): number | null {
   const hours = integerValue(formData, "hours");
   const minutePart = integerValue(formData, "minutePart");
@@ -192,19 +223,24 @@ export async function logPracticeSessionAction(
   const minutes = sessionMinutes(formData);
   if (minutes === null) backTo(formData, "duration", "ny-okt");
 
+  const planning = planningMinutes(formData);
+  if (planning === null) backTo(formData, "duration", "ny-okt");
+  const plan = textValue(formData, "plan");
+  const evaluation = textValue(formData, "evaluation");
+  const category =
+    textValue(formData, "category") === "planning" ? "planning" : "delivery";
+
   const requirementValue = textValue(formData, "requirementId");
   const client = await createSupabaseServerClient();
 
+  let entryId: string | null = null;
   try {
-    await logPracticeSession(client, {
+    entryId = await logPracticeSession(client, {
       enrollmentId: textValue(formData, "enrollmentId"),
       activityId: textValue(formData, "activityId"),
       occurredOn: textValue(formData, "occurredOn"),
       minutes,
-      category:
-        textValue(formData, "category") === "planning"
-          ? "planning"
-          : "delivery",
+      category,
       theme: textValue(formData, "theme"),
       targetGroup: textValue(formData, "targetGroup"),
       requirementId: requirementValue === "" ? null : requirementValue,
@@ -224,8 +260,54 @@ export async function logPracticeSessionAction(
     backTo(formData, notice, "ny-okt");
   }
 
+  // Planlegging og evaluering på økta (Sivert 2026-12-20). Økta er lagret
+  // uansett; feiler dette, får deltakeren beskjed og kan legge det til på økta.
+  if (
+    category === "delivery" &&
+    entryId &&
+    (plan !== "" || evaluation !== "" || planning > 0)
+  ) {
+    try {
+      await savePracticeSessionReflection(client, {
+        entryId,
+        plan,
+        evaluation,
+        planningMinutes: planning,
+        idempotencyKey: textValue(formData, "planningIdempotencyKey") || null,
+      });
+    } catch {
+      revalidatePath("/student", "layout");
+      backTo(formData, "session-added-reflection-error", `okt-${entryId}`);
+    }
+  }
+
   revalidatePath("/student", "layout");
-  backTo(formData, "session-added", "okter");
+  backTo(formData, "session-added", entryId ? `okt-${entryId}` : "okter");
+}
+
+export async function saveSessionReflectionAction(
+  formData: FormData,
+): Promise<never> {
+  const entryId = textValue(formData, "entryId");
+  const planning = planningMinutes(formData);
+  if (planning === null) backTo(formData, "duration", `okt-${entryId}`);
+  const client = await createSupabaseServerClient();
+
+  try {
+    await savePracticeSessionReflection(client, {
+      entryId,
+      plan: textValue(formData, "plan"),
+      evaluation: textValue(formData, "evaluation"),
+      planningMinutes: planning,
+      idempotencyKey: textValue(formData, "planningIdempotencyKey") || null,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    backTo(formData, reflectionNotice(message), `okt-${entryId}`);
+  }
+
+  revalidatePath("/student", "layout");
+  backTo(formData, "reflection-saved", `okt-${entryId}`);
 }
 
 export async function chooseElectiveAction(formData: FormData): Promise<never> {

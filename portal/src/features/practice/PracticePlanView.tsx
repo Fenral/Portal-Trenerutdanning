@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import {
   chooseElectiveAction,
   logPracticeSessionAction,
-  submitPracticeAction,
   submitRequirementAction,
 } from "@/app/student/practice/actions";
 
@@ -20,13 +19,16 @@ import {
   mandatoryRequirements,
   requirementState,
   requirementStateLabels,
+  sessionRows,
   summarizePlan,
   type PracticePlan,
   type PracticeRequirement,
 } from "./plan-model";
 
+import { ReflectionFields, SessionReflection } from "./SessionReflection";
+import { SendWholePractice } from "./SendWholePractice";
 import { SupervisorPanel } from "./SupervisorPanel";
-import type { SupervisorStatus } from "./supervisor-link";
+import { wholePracticeRoute, type SupervisorStatus } from "./supervisor-link";
 
 import styles from "./PracticePlan.module.css";
 
@@ -49,6 +51,22 @@ function asDate(value: string): Date {
 
 const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
   "session-added": { text: "Økta er lagt til.", ok: true },
+  "session-added-reflection-error": {
+    text: "Økta er lagt til, men planlegging og evaluering ble ikke lagret. Legg det inn på økta under.",
+    ok: false,
+  },
+  "reflection-saved": {
+    text: "Planlegging og evaluering er lagret på økta.",
+    ok: true,
+  },
+  "reflection-error": {
+    text: "Planlegging og evaluering kunne ikke lagres. Prøv igjen.",
+    ok: false,
+  },
+  "log-locked": {
+    text: "Praksisen ligger til godkjenning, og loggen kan ikke endres nå.",
+    ok: false,
+  },
   "elective-chosen": {
     text: "Kravet er valgt. Du kan nå føre økter på det.",
     ok: true,
@@ -58,7 +76,7 @@ const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
     text: "Kravet er sendt til godkjenning.",
     ok: true,
   },
-  submitted: { text: "Hele praksisen er sendt til godkjenning.", ok: true },
+  submitted: { text: "Hele praksisen er sendt til kurslæreren.", ok: true },
   duration: {
     text: "Skriv inn en varighet mellom 1 minutt og 24 timer.",
     ok: false,
@@ -322,9 +340,12 @@ export function PracticePlanView({
   const electives = electiveRequirements(plan);
   const chosen = electives.filter((requirement) => requirement.chosen);
   const notChosen = electives.filter((requirement) => !requirement.chosen);
-  const logOpen =
-    plan.submissionStatus === null ||
-    plan.submissionStatus === "revision_required";
+  const withTeacher =
+    plan.submissionStatus !== null &&
+    plan.submissionStatus !== "revision_required";
+  // Loggen er også låst mens «Send hele praksisen» venter på veilederen.
+  const signoffPending = supervisorStatus?.signoffPending ?? false;
+  const logOpen = !withTeacher && !signoffPending;
   const finished =
     plan.submissionStatus === "approved_manual" ||
     plan.submissionStatus === "approved_auto";
@@ -336,6 +357,12 @@ export function PracticePlanView({
     plan.requirements.filter((r) => r.chosen).map((r) => r.id),
   );
   const loggable = loggableRequirements(plan);
+  const lockedRequirements = new Set(
+    plan.requirements
+      .filter((r) => r.status === "submitted" || r.status === "approved")
+      .map((r) => r.id),
+  );
+  const rows = sessionRows(plan.entries);
   const preselect = loggable.some((r) => r.id === preselectRequirementId)
     ? preselectRequirementId
     : "";
@@ -556,7 +583,9 @@ export function PracticePlanView({
               <span>Type</span>
               <select defaultValue="delivery" name="category">
                 <option value="delivery">Ledet eller deltok på økt</option>
-                <option value="planning">Planlegging og evaluering</option>
+                <option value="planning">
+                  Planlegging uten økt (f.eks. periodeplan)
+                </option>
               </select>
             </label>
             <div className={styles.duration}>
@@ -596,6 +625,14 @@ export function PracticePlanView({
                 type="text"
               />
             </label>
+            <details className={styles.formReflection}>
+              <summary>Legg til planlegging og evaluering (valgfritt)</summary>
+              <p className={styles.hint}>
+                Gjelder økter du leder. Evalueringen kan du også skrive senere,
+                på økta i lista.
+              </p>
+              <ReflectionFields />
+            </details>
             <div className={styles.formActions}>
               <button
                 className="nivaa-button nivaa-button--primary"
@@ -750,8 +787,8 @@ export function PracticePlanView({
         <header className={styles.groupHead}>
           <h2 id="okter-tittel">Økter</h2>
           <span className={styles.groupCount}>
-            {plan.entries.length} {plan.entries.length === 1 ? "økt" : "økter"}{" "}
-            · {formatHours(summary.totalMinutes)} t
+            {rows.length} {rows.length === 1 ? "økt" : "økter"} ·{" "}
+            {formatHours(summary.totalMinutes)} t
           </span>
         </header>
         {plan.entries.length === 0 ? (
@@ -771,31 +808,60 @@ export function PracticePlanView({
                 </tr>
               </thead>
               <tbody>
-                {plan.entries.map((entry) => {
+                {rows.map(({ entry, planningMinutes }) => {
                   const belongs =
                     entry.requirementId &&
                     chosenOrMandatory.has(entry.requirementId)
                       ? requirementTitle.get(entry.requirementId)
                       : null;
+                  const isSession = entry.category === "delivery";
+                  const editable =
+                    logOpen &&
+                    !(
+                      entry.requirementId &&
+                      lockedRequirements.has(entry.requirementId)
+                    );
                   return (
-                    <tr key={entry.id}>
-                      <td className={styles.nowrap}>
-                        {shortDate.format(asDate(entry.occurredOn))}
-                      </td>
-                      <td>{entry.targetGroup ?? "Ikke oppgitt"}</td>
-                      <td>
-                        {entry.theme}
-                        {entry.category === "planning" ? (
-                          <span className={styles.tag}>Planlegging</span>
-                        ) : null}
-                      </td>
-                      <td className={styles.muted}>
-                        {belongs ?? "Annen praksis"}
-                      </td>
-                      <td className={`${styles.num} ${styles.nowrap}`}>
-                        {formatMinutes(entry.minutes)}
-                      </td>
-                    </tr>
+                    <Fragment key={entry.id}>
+                      <tr
+                        className={isSession ? styles.sessionRow : undefined}
+                        id={`okt-${entry.id}`}
+                      >
+                        <td className={styles.nowrap}>
+                          {shortDate.format(asDate(entry.occurredOn))}
+                        </td>
+                        <td>{entry.targetGroup ?? "Ikke oppgitt"}</td>
+                        <td>
+                          {entry.theme}
+                          {entry.category === "planning" ? (
+                            <span className={styles.tag}>Planlegging</span>
+                          ) : null}
+                        </td>
+                        <td className={styles.muted}>
+                          {belongs ?? "Annen praksis"}
+                        </td>
+                        <td className={`${styles.num} ${styles.nowrap}`}>
+                          {formatMinutes(entry.minutes)}
+                          {planningMinutes > 0 ? (
+                            <small className={styles.planningAdd}>
+                              + {formatMinutes(planningMinutes)} planlegging
+                            </small>
+                          ) : null}
+                        </td>
+                      </tr>
+                      {isSession ? (
+                        <tr className={styles.reflectionRow}>
+                          <td colSpan={5}>
+                            <SessionReflection
+                              editable={editable}
+                              entry={entry}
+                              plan={plan}
+                              planningMinutes={planningMinutes}
+                            />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -804,47 +870,41 @@ export function PracticePlanView({
         )}
       </section>
 
-      <section
-        aria-labelledby="send-tittel"
-        className={styles.final}
-        data-ready={summary.readyToSubmit ? "true" : "false"}
-      >
-        <div>
-          <h2 id="send-tittel">
-            {finished
-              ? "Praksisen er godkjent"
-              : plan.submissionStatus === "submitted"
-                ? "Hele praksisen ligger til godkjenning"
-                : "Send hele praksisen"}
-          </h2>
-          {finished ? (
-            <p>Alle krav er godkjent, og praksisen er huket av i pensumet.</p>
-          ) : plan.submissionStatus === "submitted" ? (
-            <p>Loggen er låst mens kurslæreren går gjennom den.</p>
-          ) : summary.readyToSubmit ? (
+      {withTeacher ? (
+        <section
+          aria-labelledby="send-tittel"
+          className={styles.final}
+          data-ready={summary.readyToSubmit ? "true" : "false"}
+        >
+          <div>
+            <h2 id="send-tittel">
+              {finished
+                ? "Praksisen er godkjent"
+                : "Hele praksisen ligger til godkjenning"}
+            </h2>
             <p>
-              Alle krav er godkjent og totalen er nådd. Send loggen til endelig
-              godkjenning.
+              {finished
+                ? "Alle krav er godkjent, og praksisen er huket av i læringsløpet."
+                : "Loggen er låst mens kurslæreren går gjennom den."}
             </p>
-          ) : (
-            <p>
-              Kan sendes når dette er på plass: {summary.missing.join(", ")}.
-            </p>
-          )}
-        </div>
-        {logOpen ? (
-          <form action={submitPracticeAction}>
-            <Hidden plan={plan} />
-            <button
-              className="nivaa-button nivaa-button--primary"
-              disabled={!summary.readyToSubmit}
-              type="submit"
-            >
-              Send hele praksisen
-            </button>
-          </form>
-        ) : null}
-      </section>
+          </div>
+        </section>
+      ) : (
+        <SendWholePractice
+          activityId={plan.activityId}
+          courseRunId={plan.courseRunId}
+          enrollmentId={plan.enrollmentId}
+          missing={summary.missing}
+          pending={
+            signoffPending && supervisorStatus?.activeLink
+              ? supervisorStatus.activeLink
+              : null
+          }
+          ready={summary.readyToSubmit}
+          route={wholePracticeRoute(supervisorStatus, plan.entries.length)}
+          supervisor={plan.supervisor}
+        />
+      )}
     </main>
   );
 }

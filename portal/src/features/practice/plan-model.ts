@@ -38,6 +38,12 @@ export type PracticePlanEntry = Readonly<{
   targetGroup: string | null;
   requirementId: string | null;
   createdAt: string;
+  /** Planleggingsrad som hører til en økt: id-en til økta. */
+  sessionEntryId?: string | null;
+  /** Deltakerens plan for økta (mål og opplegg). */
+  plan?: string | null;
+  /** Deltakerens evaluering etter økta. */
+  evaluation?: string | null;
 }>;
 
 export type PracticePlan = Readonly<{
@@ -285,4 +291,42 @@ export function deadlineState(
       ? Math.round((toTime(plan.nextReviewOn) - toTime(today)) / day)
       : null,
   };
+}
+
+/**
+ * Økter med planlegging og evaluering samlet på økta.
+ *
+ * Sivert 2026-12-20: planlegging og evaluering skal ligge på økta. Tiden føres
+ * fortsatt som egne planleggingsrader (de teller som før), men radene som er
+ * knyttet til en økt vises sammen med den, ikke som egne linjer.
+ */
+export type PracticeSessionRow = Readonly<{
+  entry: PracticePlanEntry;
+  planningMinutes: number;
+}>;
+
+export function sessionRows(
+  entries: readonly PracticePlanEntry[],
+): PracticeSessionRow[] {
+  const sessionIds = new Set(
+    entries.filter((entry) => entry.category === "delivery").map((e) => e.id),
+  );
+  const planningBySession = new Map<string, number>();
+  for (const entry of entries) {
+    if (entry.sessionEntryId && sessionIds.has(entry.sessionEntryId)) {
+      planningBySession.set(
+        entry.sessionEntryId,
+        (planningBySession.get(entry.sessionEntryId) ?? 0) + entry.minutes,
+      );
+    }
+  }
+  return entries
+    .filter(
+      (entry) =>
+        !(entry.sessionEntryId && sessionIds.has(entry.sessionEntryId)),
+    )
+    .map((entry) => ({
+      entry,
+      planningMinutes: planningBySession.get(entry.id) ?? 0,
+    }));
 }

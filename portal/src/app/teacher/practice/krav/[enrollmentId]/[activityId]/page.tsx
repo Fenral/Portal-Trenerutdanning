@@ -171,7 +171,7 @@ export default async function TeacherPracticeReportPage({
                 id={`hint-${requirement.id}`}
               >
                 Valgfri ved godkjenning, påkrevd ved Send tilbake. Godkjent krav
-                gir hake i pensumet.
+                gir hake i læringsløpet.
               </span>
             </div>
           </form>

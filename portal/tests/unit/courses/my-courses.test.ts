@@ -54,6 +54,12 @@ describe("studentHomeRedirect", () => {
     expect(studentHomeRedirect(3, "run-1")).toBe("/student?kurs=run-1");
   });
 
+  it("åpner Hjem for det fullførte kurset når ingen kurs er aktive", () => {
+    expect(studentHomeRedirect(0, "run-ferdig")).toBe(
+      "/student?kurs=run-ferdig",
+    );
+  });
+
   it("sender studenten uten kurs til «Mine kurs», ikke til en blank side", () => {
     expect(studentHomeRedirect(0, null)).toBe(MY_COURSES_PATH);
   });

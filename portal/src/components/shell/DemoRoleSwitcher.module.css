@@ -21,6 +21,15 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* Tidspunkt i studiet: to valg under rollene. */
+.switcher .phaseLabel {
+  margin-top: var(--nivaa-space-compact);
+}
+
+.switcher > .phases {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .switcher a {
   display: grid;
   min-height: 2rem;
@@ -66,6 +75,11 @@
 
   .switcher > div {
     grid-template-columns: repeat(3, minmax(4.75rem, 1fr));
+  }
+
+  .switcher > .phases {
+    margin-top: var(--nivaa-space-tight);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   /* På mobil ligger bytteren i «Mer»-arket: fulle trykkflater. */

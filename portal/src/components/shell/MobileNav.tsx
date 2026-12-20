@@ -12,6 +12,8 @@ import {
   type ReactNode,
 } from "react";
 
+import type { DemoPhase } from "@/features/demo/phase";
+
 import { DemoRoleSwitcher, type DemoRole } from "./DemoRoleSwitcher";
 import styles from "./MobileNav.module.css";
 import { signOutAction } from "@/features/access/sign-out";
@@ -259,6 +261,7 @@ function initialsFor(name: string): string {
  * (navn, rolle, Logg ut) og — i demo — bytte av demovisning.
  */
 export function MobileTabBar({
+  demoPhase,
   demoRole,
   helpHref,
   more,
@@ -266,6 +269,8 @@ export function MobileTabBar({
   roleLabel,
   userName,
 }: Readonly<{
+  /** Demo: før studiestart eller midt i studiet. */
+  demoPhase?: DemoPhase;
   /** Satt i demo: viser bytte av demovisning i «Mer». */
   demoRole?: DemoRole;
   /** Hjelp og ordliste for rollen. Står nederst i «Mer»-arket. */
@@ -403,7 +408,7 @@ export function MobileTabBar({
         {demoRole ? (
           <div className={styles.demo}>
             <p className={styles.demoNote}>DEMO · fiktive data</p>
-            <DemoRoleSwitcher currentRole={demoRole} />
+            <DemoRoleSwitcher currentRole={demoRole} phase={demoPhase} />
           </div>
         ) : null}
       </MobileSheet>

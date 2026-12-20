@@ -204,7 +204,17 @@ test("B4: fullført kurs vises med status og lenke til diplomet", async ({
 }) => {
   await page.goto("/test-login?as=student-fullfort");
 
-  await expect(page).toHaveURL(/\/student\/courses$/);
+  // Uten aktive kurs åpner Hjem det fullførte kurset, med gratulasjon og
+  // diplom (Sivert 20.12.2026).
+  await expect(page).toHaveURL(/\/student\?kurs=/);
+  await expect(
+    page.getByRole("heading", { name: /Gratulerer, du har fullført/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Last ned diplom" }),
+  ).toBeVisible();
+
+  await page.goto("/student/courses");
   await expect(page.getByText("Fullførte kurs")).toBeVisible();
   await expect(page.getByText(/Diplomnr\. NGF-/)).toBeVisible();
 
