@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildHomeFeed,
   buildNextSession,
   buildStats,
   buildUrgent,
+  fractionOf,
 } from "@/features/home/student-dashboard";
 import type { CourseSessionInfo } from "@/features/learning/course-timeline-data";
 import type {
@@ -165,5 +167,73 @@ describe("buildStats", () => {
     const stats = buildStats(learningPath);
     expect(stats.steps).toEqual({ done: 1, total: 13 });
     expect(stats.practice).toBeNull();
+  });
+});
+
+describe("fractionOf", () => {
+  it("holder andelen mellom 0 og 1, og gir 0 uten total", () => {
+    expect(fractionOf(46.5, 75)).toBeCloseTo(0.62);
+    expect(fractionOf(90, 75)).toBe(1);
+    expect(fractionOf(3, 0)).toBe(0);
+  });
+});
+
+describe("buildUrgent", () => {
+  it("gir hovedknappen en tekst etter fristtype", () => {
+    const [item] = buildUrgent(
+      track([flag("a", "2026-12-20T10:00:00Z", "upcoming")]),
+      now,
+    );
+    expect(item.actionLabel).toBe("Åpne arbeidskravet");
+  });
+});
+
+describe("buildHomeFeed", () => {
+  it("slår sammen tavle og varsler, nyeste først, høyst tre", () => {
+    const announcement = (id: string, createdAt: string) => ({
+      id,
+      courseRunId: "run-1",
+      authorName: "Trenerutdanningen",
+      title: `Beskjed ${id}`,
+      body: "",
+      linkUrl: null,
+      pinned: false,
+      visibleUntil: null,
+      createdAt,
+    });
+    const feed = buildHomeFeed({
+      announcements: [
+        announcement("b1", "2026-12-17T08:00:00Z"),
+        announcement("b2", "2026-12-01T08:00:00Z"),
+      ],
+      notifications: [
+        {
+          id: "n1",
+          label: "Ny vurdering",
+          title: "Periodeplan",
+          detail: "Godkjent",
+          at: "2026-12-16T08:00:00Z",
+          href: "/student/assignments/x",
+        },
+        {
+          id: "n2",
+          label: "Ny vurdering",
+          title: "D-plane",
+          detail: "Godkjent",
+          at: "2026-11-01T08:00:00Z",
+          href: "/student/assignments/y",
+        },
+      ],
+      boardHref: "/student/tavle?kurs=run-1",
+      now,
+    });
+    expect(feed.map((item) => item.id)).toEqual([
+      "beskjed-b1",
+      "varsel-n1",
+      "beskjed-b2",
+    ]);
+    expect(feed[0].detail).toBe("Ny");
+    expect(feed[2].detail).toBeNull();
+    expect(feed[0].href).toBe("/student/tavle?kurs=run-1");
   });
 });

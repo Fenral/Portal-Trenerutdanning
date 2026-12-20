@@ -1,3 +1,7 @@
+import {
+  type Announcement,
+  isRecent,
+} from "@/features/announcements/announcements";
 import type { CourseSessionInfo } from "@/features/learning/course-timeline-data";
 import type {
   StudyTrackView,
@@ -20,6 +24,20 @@ import { deadlineStatus } from "@/features/learning/deadline-status";
 /** Hvor langt fram «haster» ser. */
 export const URGENT_WINDOW_DAYS = 14;
 
+/**
+ * Hvor mye Hjem viser før resten legges bak «Se alle» (Sivert 20.12, ut fra
+ * designresearchen: høy tetthet gir lengre søketid, og nye brukere trenger
+ * mindre informasjon og mer veiledning).
+ */
+export const HOME_LIMITS = Object.freeze({
+  /** Frister i Haster: den viktigste stort, så to til i kompakte rader. */
+  urgent: 3,
+  /** Temaer under «Les før samlingen». */
+  themes: 3,
+  /** Beskjeder og varsler til sammen i «Nytt». */
+  news: 3,
+});
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type UrgentItem = Readonly<{
@@ -27,6 +45,8 @@ export type UrgentItem = Readonly<{
   title: string;
   /** «Arbeidskrav», «Praksis» osv. */
   kindLabel: string;
+  /** Teksten på hovedknappen når fristen er den viktigste på Hjem. */
+  actionLabel: string;
   dateLabel: string;
   href: string;
   /** Fristen er passert, eller arbeidet må leveres på nytt etter fristen. */
@@ -63,6 +83,8 @@ export type DashboardStats = Readonly<{
     logged: string;
     required: string;
     done: boolean;
+    /** Andel ført, 0–1, for framdriftslinja. */
+    fraction: number;
   }> | null;
 }>;
 
@@ -79,6 +101,13 @@ const KIND_LABEL: Record<TrackFlag["kind"], string> = {
   practice: "Praksis",
   milestone: "Prøve",
   completion: "Pensum",
+};
+
+const ACTION_LABEL: Record<TrackFlag["kind"], string> = {
+  deadline: "Åpne arbeidskravet",
+  practice: "Gå til praksis",
+  milestone: "Ta prøven",
+  completion: "Gå til pensum",
 };
 
 function daysBetween(from: Date, to: Date): number {
@@ -123,6 +152,7 @@ export function buildUrgent(
       id: flag.id,
       title: flag.title,
       kindLabel: KIND_LABEL[flag.kind],
+      actionLabel: ACTION_LABEL[flag.kind],
       dateLabel: flag.dateLabel,
       href: flag.href,
       overdue,
@@ -180,6 +210,9 @@ export function buildStats(
     .flatMap((activity) => activity.practiceRequirements ?? [])
     .find((tick) => tick.kind === "total");
 
+  const logged = (practiceTotal?.note ?? "0 t ført").replace(/ ført$/, "");
+  const required = (practiceTotal?.title ?? "").replace(/ timer totalt$/, " t");
+
   return {
     steps: {
       done: learningPath.completedRequiredCount,
@@ -188,12 +221,82 @@ export function buildStats(
     practice: practiceTotal
       ? {
           // Tick-teksten er «12 t ført» og «45 timer totalt».
-          logged: (practiceTotal.note ?? "0 t ført").replace(/ ført$/, ""),
-          required: practiceTotal.title.replace(/ timer totalt$/, " t"),
+          logged,
+          required,
           done: practiceTotal.done,
+          fraction: practiceTotal.done
+            ? 1
+            : fractionOf(hoursIn(logged), hoursIn(required)),
         }
       : null,
   };
+}
+
+/** «46,5 t» → 46,5. Ukjent tekst gir 0. */
+function hoursIn(label: string): number {
+  const match = /(\d+(?:[.,]\d+)?)/.exec(label);
+  return match ? Number(match[1].replace(",", ".")) : 0;
+}
+
+/** Andel mellom 0 og 1; 0 når totalen mangler. */
+export function fractionOf(done: number, total: number): number {
+  if (!(total > 0)) return 0;
+  return Math.min(1, Math.max(0, done / total));
+}
+
+export type HomeFeedItem = Readonly<{
+  id: string;
+  /** «Lise (kurslærer)» eller «Ny vurdering». */
+  label: string;
+  title: string;
+  /** Utfallet eller «Ny», vist dempet. */
+  detail: string | null;
+  at: string;
+  href: string;
+}>;
+
+/**
+ * Tavle og Nytt for deg slått sammen til én rolig liste på Hjem: det nyeste
+ * først, begrenset til `limit`. Resten ligger bak lenkene til Tavle og
+ * Meldinger.
+ */
+export function buildHomeFeed(
+  input: Readonly<{
+    announcements: readonly Announcement[];
+    notifications: readonly Readonly<{
+      id: string;
+      label: string;
+      title: string;
+      detail: string;
+      at: string;
+      href: string;
+    }>[];
+    boardHref: string;
+    now: Date;
+    limit?: number;
+  }>,
+): readonly HomeFeedItem[] {
+  const items: HomeFeedItem[] = [
+    ...input.announcements.map((item) => ({
+      id: `beskjed-${item.id}`,
+      label: item.authorName,
+      title: item.title,
+      detail: isRecent(item, input.now) ? "Ny" : null,
+      at: item.createdAt,
+      href: input.boardHref,
+    })),
+    ...input.notifications.map((item) => ({
+      id: `varsel-${item.id}`,
+      label: item.label,
+      title: item.title,
+      detail: item.detail,
+      at: item.at,
+      href: item.href,
+    })),
+  ];
+  return items
+    .sort((left, right) => right.at.localeCompare(left.at))
+    .slice(0, input.limit ?? HOME_LIMITS.news);
 }
 
 export function buildStudentDashboard(

@@ -1,6 +1,18 @@
-/* Hjem for deltakeren: tett dashbord. Fire kort i et rutenett, nøkkeltall på
-   én rad over. Sivert ønsker tette, kompakte flater framfor store kort. */
+/* Hjem for deltakeren. Sivert 20.12, ut fra designresearchen
+   (research/design-2026): én hovedhandling øverst, mindre på skjermen, små
+   biter, sterk farge bare der det haster, og store trykkflater.
+
+   Hierarkiet fra PR 51 står:
+   1. Haster: full bredde øverst. Den viktigste fristen står stort med sin egen
+      hovedknapp; to til i kompakte rader; resten bak «Se alle». Varm flate
+      når noe haster, rød når noe har passert fristen; rolig linje når tomt.
+   2. Fortsett og Neste samling: hvite kort. Fortsett får hovedknappen bare
+      når ingenting haster.
+   3. Framdrift: to korte linjer med tynne stolper.
+   4. Nytt: Tavle og vurderinger i én dempet liste, høyst tre. */
 .page {
+  --home-target: 2.75rem; /* 44 px: over WCAG 2.5.8 (24 px), nær 1 cm */
+
   width: min(100%, 72rem);
   margin-inline: auto;
   padding: var(--nivaa-space-spacious) clamp(1rem, 4vw, 2rem)
@@ -25,46 +37,7 @@
   margin: 0 0 var(--nivaa-space-micro);
 }
 
-/* ---- Status i tall ---- */
-.stats {
-  display: grid;
-  margin: var(--nivaa-space-comfortable) 0 0;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-}
-
-.stats > div {
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-}
-
-.stats > div + div {
-  border-left: 1px solid var(--nivaa-border);
-}
-
-.stats dt {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.stats dd {
-  margin: var(--nivaa-space-micro) 0 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.stats dd strong {
-  color: var(--nivaa-on-surface);
-  font-size: 1.375rem;
-  font-weight: 700;
-}
-
-/* ---- Kortene ---- */
+/* ---- Felles ---- */
 .grid {
   display: grid;
   margin-top: var(--nivaa-space-default);
@@ -83,33 +56,9 @@
   gap: var(--nivaa-space-compact);
 }
 
-.wide {
-  grid-column: 1 / -1;
-}
-
-.cardHead a {
-  color: var(--nivaa-text-subtle);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 600;
-  text-underline-offset: 0.2em;
-}
-
-.back {
-  display: inline-block;
-  margin-bottom: var(--nivaa-space-default);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.lead {
-  max-width: 62ch;
-  margin: var(--nivaa-space-tight) 0 0;
-  color: var(--nivaa-text-muted);
-}
-
 .cardHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--nivaa-space-compact);
 }
@@ -124,6 +73,21 @@
   font-size: var(--nivaa-font-size-body-sm);
 }
 
+.cardHead a,
+.more {
+  display: inline-flex;
+  min-height: var(--home-target);
+  align-items: center;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.more {
+  justify-self: start;
+}
+
 .empty {
   margin: 0;
   color: var(--nivaa-text-muted);
@@ -131,7 +95,8 @@
 }
 
 .list,
-.themes {
+.themes,
+.progressList {
   display: grid;
   margin: 0;
   padding: 0;
@@ -144,8 +109,9 @@
 
 .row {
   display: flex;
+  min-height: var(--home-target);
   align-items: center;
-  padding: var(--nivaa-space-compact) 0;
+  padding: var(--nivaa-space-tight) 0;
   color: inherit;
   gap: var(--nivaa-space-default);
   text-decoration: none;
@@ -189,113 +155,19 @@
   font-size: var(--nivaa-font-size-caption);
 }
 
-.row[data-overdue] .when strong {
-  color: var(--nivaa-error);
-}
-
 .arrow {
   flex: none;
   color: var(--nivaa-text-muted);
 }
 
-/* ---- Neste samling ---- */
-.session {
-  display: flex;
-  align-items: center;
-  color: inherit;
-  gap: var(--nivaa-space-default);
-  text-decoration: none;
-}
-
-.session:hover strong {
-  text-decoration: underline;
-}
-
-.sessionNumber {
-  display: grid;
+.detail {
   flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  background: var(--nivaa-primary);
-  color: var(--nivaa-on-primary);
-  font-weight: 700;
-  place-items: center;
-}
-
-.subhead {
-  margin: var(--nivaa-space-tight) 0 0;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
-.themes {
-  gap: var(--nivaa-space-micro);
-}
-
-.themes a {
-  display: flex;
-  align-items: center;
-  color: inherit;
-  font-size: var(--nivaa-font-size-body-sm);
-  gap: var(--nivaa-space-compact);
-  text-decoration: none;
-}
-
-.themes a:hover span:last-child {
-  text-decoration: underline;
-}
-
-/* ---- Fortsett ---- */
-.continue {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--nivaa-space-default);
-}
-
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nivaa-space-compact);
-}
-
-.buttonIcon {
-  width: 1rem;
-  height: 1rem;
-}
-
-@media (max-width: 52rem) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .stats > div + div {
-    border-left: 0;
-  }
-
-  .stats > div:nth-child(even) {
-    border-left: 1px solid var(--nivaa-border);
-  }
-
-  .stats > div:nth-child(n + 3) {
-    border-top: 1px solid var(--nivaa-border);
-  }
-}
-
-/* ---- Hierarki (Sivert 19.12: «alt virker like viktig») ----
-   1. Haster: full bredde øverst, varm flate og tykk kant når noe haster,
-      rød når noe har passert fristen; rolig linje når ingenting haster.
-   2. Fortsett og Neste samling: vanlige kort, Fortsett med primærkant.
-   3. Status i tall.
-   4. Tavle og Nytt for deg: dempet, uten kortflate. */
+/* ---- 1. Haster ---- */
 .urgent {
   display: grid;
   margin-top: var(--nivaa-space-comfortable);
@@ -304,7 +176,7 @@
   border-left-width: 6px;
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-warning-soft);
-  gap: var(--nivaa-space-compact);
+  gap: var(--nivaa-space-tight);
 }
 
 .urgent[data-overdue] {
@@ -322,7 +194,7 @@
 
 .urgentHead h2 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h2);
+  font-size: var(--nivaa-font-size-h3);
 }
 
 .urgentCount {
@@ -335,13 +207,42 @@
   color: var(--nivaa-error);
 }
 
-.urgent .list li + li {
-  border-top-color: color-mix(in srgb, var(--nivaa-warning) 25%, transparent);
+/* Den viktigste fristen: stor tittel, når, og én hovedknapp. */
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-bottom: var(--nivaa-space-compact);
+  gap: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
 }
 
-.urgent .rowCopy strong {
-  font-size: 1.0625rem;
+.lead .rowCopy strong {
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
   font-weight: 700;
+  line-height: 1.2;
+}
+
+.leadWhen {
+  color: var(--nivaa-warning);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+}
+
+.leadWhen[data-overdue] {
+  color: var(--nivaa-error);
+}
+
+.mainButton {
+  flex: none;
+}
+
+.urgent .list {
+  border-top: 1px solid
+    color-mix(in srgb, var(--nivaa-warning) 25%, transparent);
+}
+
+.urgent .list li + li {
+  border-top-color: color-mix(in srgb, var(--nivaa-warning) 25%, transparent);
 }
 
 .urgent .when strong {
@@ -355,7 +256,7 @@
 
 .urgent[data-calm] {
   margin-top: var(--nivaa-space-default);
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
   border-color: var(--nivaa-border);
   border-left-color: var(--nivaa-success);
   background: var(--nivaa-surface);
@@ -369,23 +270,211 @@
   font-size: var(--nivaa-font-size-body);
 }
 
-.primary {
-  border-top: 3px solid var(--nivaa-primary);
+/* ---- Festet beskjed: rolig flate, høyst to linjer ---- */
+.pinned {
+  border-left: 3px solid var(--nivaa-border-strong);
+  background: var(--nivaa-surface);
+  color: inherit;
 }
 
-.quiet {
-  padding-inline: 0;
-  border-color: transparent;
-  background: transparent;
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.quiet .cardHead h2 {
+/* ---- 2. Fortsett og Neste samling ---- */
+.card[data-main] {
+  border-color: var(--nivaa-border-strong);
+}
+
+.continue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nivaa-space-default);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight);
+}
+
+.buttonIcon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.session {
+  display: flex;
+  min-height: var(--home-target);
+  align-items: center;
+  color: inherit;
+  gap: var(--nivaa-space-compact);
+  text-decoration: none;
+}
+
+.session:hover strong {
+  text-decoration: underline;
+}
+
+/* Tonet ned: kontur i stedet for hel primærfarge. */
+.sessionNumber {
+  display: grid;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1.5px solid var(--nivaa-border-strong);
+  border-radius: 50%;
+  color: var(--nivaa-on-surface);
+  font-weight: 700;
+  place-items: center;
+}
+
+.subhead {
+  margin: var(--nivaa-space-micro) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.themes a {
+  display: flex;
+  min-height: var(--home-target);
+  align-items: center;
+  color: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+  gap: var(--nivaa-space-compact);
+  text-decoration: none;
+}
+
+.themes a:hover span:last-child {
+  text-decoration: underline;
+}
+
+/* ---- 3. Framdrift: to korte linjer ---- */
+.progress {
+  margin-top: var(--nivaa-space-default);
+  padding: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+}
+
+.progressList {
+  gap: 0 var(--nivaa-space-spacious);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.progressRow {
+  display: grid;
+  min-height: var(--home-target);
+  align-content: center;
+  padding: var(--nivaa-space-tight) 0;
+  color: inherit;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.progressText {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nivaa-space-compact);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.progressText > span:first-child {
+  color: var(--nivaa-on-surface);
+  font-weight: 600;
+}
+
+.progressText strong {
+  color: var(--nivaa-on-surface);
+  font-weight: 700;
+}
+
+.progressRow:hover .progressText > span:first-child {
+  text-decoration: underline;
+}
+
+.bar {
+  display: block;
+  overflow: hidden;
+  height: 6px;
+  border-radius: var(--nivaa-radius-pill);
+  background: var(--nivaa-border);
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nivaa-text-subtle);
+}
+
+.review {
+  margin: 0 0 var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+/* ---- 4. Nytt: dempet, uten kortflate ---- */
+.news {
+  display: grid;
+  margin-top: var(--nivaa-space-comfortable);
+  gap: var(--nivaa-space-micro);
+}
+
+.news .cardHead h2 {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body);
 }
 
+.headLinks {
+  display: flex;
+  gap: var(--nivaa-space-default);
+}
+
+/* ---- Mobil ---- */
 @media (max-width: 52rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .urgent {
     padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  }
+
+  .progress {
+    padding-inline: var(--nivaa-space-default);
+  }
+}
+
+@media (max-width: 36rem) {
+  /* Hovedknappen i hele bredden, der tommelen når den. */
+  .mainButton,
+  .buttons {
+    width: 100%;
+  }
+
+  .buttons > * {
+    flex: 1 1 100%;
+  }
+
+  .urgent[data-calm] {
+    grid-auto-flow: row;
+    gap: var(--nivaa-space-micro);
+  }
+
+  .when small {
+    display: none;
   }
 }
