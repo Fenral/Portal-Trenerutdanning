@@ -292,7 +292,13 @@
 .subTicks a {
   color: var(--nivaa-on-surface);
   font-weight: 600;
+  text-decoration: none;
   text-underline-offset: 0.2em;
+}
+
+.subTicks a:hover,
+.subTicks a:focus-visible {
+  text-decoration: underline;
 }
 
 .subNote {
