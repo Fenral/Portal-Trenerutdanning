@@ -97,21 +97,8 @@ export function parseAttendanceBatch(form: FormLike): AttendanceBatchParse {
 }
 
 /**
- * Oppmøte kan bare føres for en samling som har startet. Uten kjent start
- * (skal ikke skje for regulære samlinger) er føring tillatt som før.
- */
-export function hasSessionStarted(
-  startsAt: string | null | undefined,
-  now: Date,
-): boolean {
-  if (!startsAt) return true;
-  const starts = new Date(startsAt).getTime();
-  return !Number.isFinite(starts) || starts <= now.getTime();
-}
-
-/**
  * Hvilken samling Oppmøte-siden åpner: den som pågår, ellers den sist
- * startede, ellers den første kommende (som da vises som ikke startet).
+ * startede, ellers den første kommende.
  */
 export function defaultAttendanceSessionId(
   sessions: readonly Readonly<{
@@ -245,20 +232,4 @@ export function setAbsenceHours(
 /** Raden skal lagres: læreren har valgt noe og endret noe. */
 export function isAttendanceDraftDirty(draft: AttendanceDraft): boolean {
   return draft.touched && draft.status !== "unset";
-}
-
-const startDateFormatter = new Intl.DateTimeFormat("nb-NO", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Europe/Oslo",
-});
-
-/** Kort grunn når føringen er sperret, ellers null. */
-export function notStartedReason(
-  startsAt: string | null | undefined,
-  now: Date,
-): string | null {
-  if (hasSessionStarted(startsAt, now) || !startsAt) return null;
-  return `Samlingen har ikke startet. Oppmøte kan føres fra ${startDateFormatter.format(new Date(startsAt))}.`;
 }

@@ -3,10 +3,7 @@ import { notFound } from "next/navigation";
 
 import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import { withTeacherScope } from "@/features/access/teacher-scope";
-import {
-  defaultAttendanceSessionId,
-  notStartedReason,
-} from "@/features/attendance/batch";
+import { defaultAttendanceSessionId } from "@/features/attendance/batch";
 import { matrixCell, matrixRowTotal } from "@/features/attendance/matrix";
 import type { AttendanceRecord } from "@/features/attendance/percentage";
 import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
@@ -37,10 +34,6 @@ const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
   },
   "invalid-attendance": {
     text: "✕ Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
-    error: true,
-  },
-  "attendance-not-started": {
-    text: "✕ Oppmøte kan først føres når samlingen har startet.",
     error: true,
   },
 };
@@ -162,13 +155,11 @@ export default async function TeacherAttendancePage({
             <ul>
               {sessions.map((session) => {
                 const recorded = recordedBySession.get(session.id) ?? 0;
-                const started = !notStartedReason(session.startsAt, now);
                 const current = session.id === selected?.id;
                 return (
                   <li key={session.id}>
                     <Link
                       aria-current={current ? "page" : undefined}
-                      data-locked={!started || undefined}
                       href={sessionHref(session.id)}
                       replace
                       scroll={false}
@@ -176,13 +167,11 @@ export default async function TeacherAttendancePage({
                       <strong>{session.title}</strong>
                       <small>{session.dateLabel}</small>
                       <small className={matrixStyles.pickerState}>
-                        {!started
-                          ? "Ikke startet"
-                          : recorded >= participants.length
-                            ? "✓ Ført"
-                            : recorded > 0
-                              ? `${recorded} av ${participants.length} ført`
-                              : "Ikke ført"}
+                        {recorded >= participants.length
+                          ? "✓ Ført"
+                          : recorded > 0
+                            ? `${recorded} av ${participants.length} ført`
+                            : "Ikke ført"}
                       </small>
                     </Link>
                   </li>
@@ -202,7 +191,6 @@ export default async function TeacherAttendancePage({
               </h2>
               <SessionAttendance
                 key={selected.id}
-                notStartedReason={notStartedReason(selected.startsAt, now)}
                 participants={attendance?.participantsFor(selected.id) ?? []}
                 returnPath={sessionHref(selected.id)}
                 sessionId={selected.id}

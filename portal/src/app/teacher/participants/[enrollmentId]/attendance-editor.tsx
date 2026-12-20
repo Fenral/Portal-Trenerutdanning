@@ -6,7 +6,6 @@ import { useFormStatus } from "react-dom";
 import {
   initialAttendanceDraft,
   isAttendanceDraftDirty,
-  notStartedReason,
   type AttendanceDraft,
 } from "@/features/attendance/batch";
 import { wholeHours } from "@/features/attendance/hours";
@@ -58,8 +57,6 @@ type ParticipantAttendanceViewProps = Readonly<{
   actions?: ReactNode;
   /** Hvor lagringen sender læreren tilbake (profilen, med ?kurs=). */
   returnPath?: string;
-  /** Tidspunktet «ikke startet» måles mot; settes i tester. */
-  now?: Date;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -88,8 +85,6 @@ const NOTICE_TEXT: Readonly<Record<string, string>> = {
   "attendance-saved": "Oppmøtet er lagret.",
   "attendance-partial":
     "Noe av oppmøtet ble ikke lagret. Kontroller samlingene og lagre på nytt.",
-  "attendance-not-started":
-    "Oppmøte kan først føres når samlingen har startet.",
 };
 
 export function ParticipantAttendanceView({
@@ -98,7 +93,6 @@ export function ParticipantAttendanceView({
   notice,
   actions,
   returnPath,
-  now,
 }: ParticipantAttendanceViewProps) {
   const [drafts, setDrafts] = useState<Record<string, AttendanceDraft>>(() =>
     Object.fromEntries(
@@ -108,7 +102,6 @@ export function ParticipantAttendanceView({
       ]),
     ),
   );
-  const [renderedAt] = useState(() => now ?? new Date());
   const changes = Object.values(drafts).filter(isAttendanceDraftDirty).length;
 
   // Ulagrede endringer skal ikke forsvinne ved et feiltrykk.
@@ -278,10 +271,6 @@ export function ParticipantAttendanceView({
             {participant.sessions.map((session) => {
               const draft = drafts[session.id];
               const plannedHours = wholeHours(session.plannedMinutes);
-              const lockedReason = notStartedReason(
-                session.startsAt,
-                renderedAt,
-              );
               const dirty = isAttendanceDraftDirty(draft);
               const cell = session.recorded
                 ? matrixCell({
@@ -316,17 +305,10 @@ export function ParticipantAttendanceView({
                         ? "Ikke lagret"
                         : session.recorded
                           ? "Registrert"
-                          : lockedReason
-                            ? "Ikke startet"
-                            : "Ikke registrert"}
+                          : "Ikke registrert"}
                     </span>
                     <div className={styles.sessionChoice}>
                       <AttendanceChoice
-                        disabledReason={
-                          lockedReason
-                            ? "Kan føres når samlingen starter."
-                            : null
-                        }
                         draft={draft}
                         label={session.title}
                         onChange={(next) => update(session.id, next)}

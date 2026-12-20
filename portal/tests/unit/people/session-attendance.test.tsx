@@ -85,20 +85,21 @@ describe("SessionAttendance", () => {
     expect(screen.getByRole("button", { name: "Lagre oppmøte" })).toBeEnabled();
   });
 
-  it("locks a session that has not started and says why", () => {
+  it("lets the teacher record a session that has not started yet", () => {
+    // Deltakere kan ha tatt samlingen et annet sted som gikk tidligere.
     render(
       <SessionAttendance
-        notStartedReason="Samlingen har ikke startet. Oppmøte kan føres fra 7. februar 2027."
         participants={participants}
         returnPath="/teacher/attendance"
         sessionId={sessionId}
+        sessionStartsAt="2099-02-07T08:00:00Z"
         sessionTitle="Samling 5"
       />,
     );
-    expect(screen.getByText(/Samlingen har ikke startet/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Lagre oppmøte" })).toBeNull();
+    expect(screen.queryByText(/ikke startet/i)).toBeNull();
+    expect(screen.getByRole("button", { name: "Lagre oppmøte" })).toBeVisible();
     for (const radio of screen.getAllByLabelText("Til stede")) {
-      expect(radio).toBeDisabled();
+      expect(radio).toBeEnabled();
     }
   });
 });

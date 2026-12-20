@@ -6,7 +6,6 @@ import {
   requireTeacherRunScope,
 } from "@/features/access/teacher-course";
 import { withTeacherScope } from "@/features/access/teacher-scope";
-import { notStartedReason } from "@/features/attendance/batch";
 import { summarizeSessionAttendance } from "@/features/attendance/session-summary";
 import { loadTeacherSessionResources } from "@/features/content/student-data";
 import {
@@ -62,10 +61,6 @@ const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
   "attendance-saved": { text: "✓ Oppmøtet er lagret." },
   "attendance-partial": {
     text: "✕ Noe av oppmøtet ble ikke lagret. Kontroller radene og lagre på nytt.",
-    error: true,
-  },
-  "attendance-not-started": {
-    text: "✕ Oppmøte kan først føres når samlingen har startet.",
     error: true,
   },
   "attendance-error": {
@@ -260,7 +255,6 @@ export default async function TeacherSessionPage({
               </p>
               <SessionAttendance
                 collapsible
-                notStartedReason={notStartedReason(session.startsAt, now)}
                 participants={attendance.participantsFor(session.id)}
                 returnPath={withTeacherScope(
                   `/teacher/sessions/${session.id}`,

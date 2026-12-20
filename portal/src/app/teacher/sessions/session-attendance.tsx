@@ -34,8 +34,6 @@ type SessionAttendanceProps = Readonly<{
   participants: readonly SessionAttendanceParticipant[];
   /** Hvor lagringen sender læreren tilbake (med ?kurs= og ?samling=). */
   returnPath: string;
-  /** Satt når samlingen ikke har startet: føringen er sperret. */
-  notStartedReason?: string | null;
   /** På samlingssiden ligger føringen bak «Før oppmøte». */
   collapsible?: boolean;
 }>;
@@ -64,7 +62,6 @@ export function SessionAttendance({
   sessionStartsAt,
   participants,
   returnPath,
-  notStartedReason = null,
   collapsible = false,
 }: SessionAttendanceProps) {
   const [drafts, setDrafts] = useState<Record<string, AttendanceDraft>>(() =>
@@ -121,30 +118,24 @@ export function SessionAttendance({
       <form action={recordAttendanceBatchAction} className={styles.sheet}>
         <input name="returnPath" type="hidden" value={returnPath} />
 
-        {notStartedReason ? (
-          <p className={styles.locked} role="note">
-            <span aria-hidden="true">◇</span> {notStartedReason}
+        <div className={styles.toolbar}>
+          <p>
+            <strong>
+              {recordedOrChosen} av {participants.length}
+            </strong>{" "}
+            har oppmøte
           </p>
-        ) : (
-          <div className={styles.toolbar}>
-            <p>
-              <strong>
-                {recordedOrChosen} av {participants.length}
-              </strong>{" "}
-              har oppmøte
-            </p>
-            <button
-              className="nivaa-button nivaa-button--secondary"
-              disabled={unset === 0}
-              onClick={markRestPresent}
-              type="button"
-            >
-              {unset === participants.length
-                ? "Alle til stede"
-                : `Resten til stede (${unset})`}
-            </button>
-          </div>
-        )}
+          <button
+            className="nivaa-button nivaa-button--secondary"
+            disabled={unset === 0}
+            onClick={markRestPresent}
+            type="button"
+          >
+            {unset === participants.length
+              ? "Alle til stede"
+              : `Resten til stede (${unset})`}
+          </button>
+        </div>
 
         <ul
           aria-label={`Oppmøteføring for ${sessionTitle}`}
@@ -175,7 +166,6 @@ export function SessionAttendance({
                       : "◇ Ikke registrert"}
                 </span>
                 <AttendanceChoice
-                  disabled={Boolean(notStartedReason)}
                   draft={draft}
                   label={participant.name}
                   onChange={(next) => update(participant.enrollmentId, next)}
@@ -195,16 +185,14 @@ export function SessionAttendance({
           })}
         </ul>
 
-        {notStartedReason ? null : (
-          <div className={styles.saveBar}>
-            <p aria-live="polite">
-              {changes === 0
-                ? "Ingen endringer å lagre"
-                : `${countLabel(changes, "endring", "endringer")} ikke lagret`}
-            </p>
-            <SaveButton changes={changes} />
-          </div>
-        )}
+        <div className={styles.saveBar}>
+          <p aria-live="polite">
+            {changes === 0
+              ? "Ingen endringer å lagre"
+              : `${countLabel(changes, "endring", "endringer")} ikke lagret`}
+          </p>
+          <SaveButton changes={changes} />
+        </div>
       </form>
     );
 
