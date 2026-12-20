@@ -4,7 +4,9 @@ import { Status, type StatusTone } from "@/components/ui/Status";
 import type { TeacherAssignmentQueueItem } from "@/features/assessment/assignments/teacher-data";
 import { Tick } from "@/features/learning/Tick";
 import {
+  loadTeacherAfterEnd,
   loadTeacherBeforeStart,
+  type TeacherAfterEnd,
   type TeacherBeforeStart,
 } from "@/features/teacher-dashboard/before-start";
 import { loadTeacherDashboard } from "@/features/teacher-dashboard/data";
@@ -169,6 +171,74 @@ function BeforeStartPanel({
   );
 }
 
+/**
+ * Kurset er avsluttet: hvor mange som fullførte, og veien til deltakerne og
+ * eksamensresultatene. Står over signalene, som er tomme når kurset er ferdig.
+ */
+function AfterEndPanel({
+  afterEnd,
+  runId,
+}: Readonly<{ afterEnd: TeacherAfterEnd; runId: string | null }>) {
+  const allDone =
+    afterEnd.participants > 0 && afterEnd.completed === afterEnd.participants;
+  const steps = [
+    {
+      id: "fullfort",
+      title: `${afterEnd.completed} av ${afterEnd.participants} har fullført`,
+      detail: allDone
+        ? "Alle krav er oppfylt for hele kullet"
+        : "Se hvem som mangler noe",
+      href: withTeacherScope("/teacher/participants", runId),
+      done: allDone,
+    },
+    {
+      id: "diplom",
+      title: `${afterEnd.certificates} ${afterEnd.certificates === 1 ? "diplom" : "diplomer"} utstedt`,
+      detail: "Deltakerne laster ned diplomet selv",
+      href: withTeacherScope("/teacher/participants", runId),
+      done:
+        afterEnd.certificates > 0 &&
+        afterEnd.certificates === afterEnd.completed,
+    },
+    {
+      id: "eksamen",
+      title: "Eksamensresultater",
+      detail: "Alle registrerte resultater for kullet",
+      href: withTeacherScope("/teacher/eksamen", runId),
+      done: null,
+    },
+  ];
+
+  return (
+    <section aria-labelledby="end-title" className={styles.beforeStart}>
+      <header>
+        <h2 id="end-title">Kurset er avsluttet</h2>
+        <span>Siste samling {afterEnd.endedLabel}</span>
+      </header>
+      <ol>
+        {steps.map((step) => (
+          <li key={step.id}>
+            <Link href={step.href}>
+              {step.done === null ? (
+                <span aria-hidden="true" className={styles.beforeStartDot} />
+              ) : (
+                <Tick done={step.done} />
+              )}
+              <span className={styles.beforeStartCopy}>
+                <strong>{step.title}</strong>
+                <small>{step.detail}</small>
+              </span>
+              <span aria-hidden="true" className={styles.arrow}>
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export default async function TeacherPage({
   searchParams,
 }: Readonly<{
@@ -178,9 +248,10 @@ export default async function TeacherPage({
   const client = await createSupabaseServerClient();
   const access = await requireTeacherCourseScope(client, "/teacher", query);
   const runId = access.run?.id ?? null;
-  const [dashboard, beforeStart] = await Promise.all([
+  const [dashboard, beforeStart, afterEnd] = await Promise.all([
     loadTeacherDashboard(client, access.run?.id ?? null),
     loadTeacherBeforeStart(client, access.run),
+    loadTeacherAfterEnd(client, access.run),
   ]);
   const {
     awaitingTeacher,
@@ -231,6 +302,8 @@ export default async function TeacherPage({
 
       {beforeStart ? (
         <BeforeStartPanel beforeStart={beforeStart} runId={runId} />
+      ) : afterEnd ? (
+        <AfterEndPanel afterEnd={afterEnd} runId={runId} />
       ) : null}
 
       {/* LÆR-01: de fire signalene, uten videre klikk. */}

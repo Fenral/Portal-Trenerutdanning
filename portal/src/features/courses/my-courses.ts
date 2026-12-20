@@ -371,7 +371,8 @@ export function buildMyCourses(
  * Hvor studenten skal etter innlogging når ingen kurs er valgt i URL-en.
  * Nøyaktig ett aktivt kurs: Hjem viser det direkte (null). Flere: Hjem for
  * standardkurset, og byttet gjøres i kursvalget øverst i menyen (Sivert
- * 18.12.2026: ingen «Mine kurs»-side imellom). Ingen: «Mine kurs», som
+ * 18.12.2026: ingen «Mine kurs»-side imellom). Ingen aktive, men et fullført:
+ * Hjem for det fullførte kurset. Ingen kurs i det hele tatt: «Mine kurs», som
  * forklarer tomtilstanden.
  *
  * Returnerer ALDRI «/student» uten kurs — målet har enten ?kurs= eller er
@@ -382,7 +383,10 @@ export function studentHomeRedirect(
   defaultCourseRunId: string | null,
 ): string | null {
   if (activeCourseCount === 1) return null;
-  if (activeCourseCount > 1 && defaultCourseRunId) {
+  // Flere aktive kurs, eller bare fullførte: Hjem for standardkurset. En
+  // student som er ferdig, lander dermed på gratulasjonen og diplomet (Sivert
+  // 20.12.2026), ikke på en tom «Mine kurs».
+  if (defaultCourseRunId && activeCourseCount !== 1) {
     return withCourseScope("/student", defaultCourseRunId);
   }
   return MY_COURSES_PATH;

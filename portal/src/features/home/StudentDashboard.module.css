@@ -299,6 +299,31 @@
   place-items: center;
 }
 
+/* ---- 1c. Fullført: gratulasjon og diplom ---- */
+.done {
+  display: grid;
+  margin-top: var(--nivaa-space-comfortable);
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-success);
+  border-left: 6px solid var(--nivaa-brand-gold);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-success-soft);
+  gap: var(--nivaa-space-tight);
+}
+
+.doneTitle {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.doneText {
+  margin: 0;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
 /* ---- Festet beskjed: rolig flate, høyst to linjer ---- */
 .pinned {
   border-left: 3px solid var(--nivaa-border-strong);

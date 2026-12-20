@@ -6,15 +6,23 @@ export type DemoRole = "student" | "teacher" | "admin";
 
 /**
  * Demobrukeren bak hver rolle og hvert tidspunkt i studiet (Sivert
- * 20.12.2026: bryter for «før man starter» og «midt inne i det»). Admin har
- * bare én visning.
+ * 20.12.2026: bryter for «før man starter», «midt inne i det» og
+ * «fullført»). Admin har bare én visning.
  */
 const demoLogins: Readonly<
   Record<DemoRole, Readonly<Record<DemoPhase, string>>>
 > = {
-  student: { before: "student-for", during: "student-selma" },
-  teacher: { before: "teacher-for", during: "teacher-t3" },
-  admin: { before: "admin", during: "admin" },
+  student: {
+    before: "student-for",
+    during: "student-selma",
+    completed: "student-ferdig",
+  },
+  teacher: {
+    before: "teacher-for",
+    during: "teacher-t3",
+    completed: "teacher-ferdig",
+  },
+  admin: { before: "admin", during: "admin", completed: "admin" },
 };
 
 const demoRoles: ReadonlyArray<Readonly<{ id: DemoRole; label: string }>> = [

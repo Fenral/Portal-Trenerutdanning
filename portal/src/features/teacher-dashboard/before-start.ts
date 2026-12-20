@@ -73,3 +73,50 @@ export async function loadTeacherBeforeStart(
     announcements: announcements.count ?? 0,
   };
 }
+
+/** Kurset er avsluttet: hvor mange som fullførte og fikk diplom. */
+export type TeacherAfterEnd = Readonly<{
+  /** «søndag 22. mars 2026». */
+  endedLabel: string;
+  participants: number;
+  completed: number;
+  certificates: number;
+}>;
+
+export async function loadTeacherAfterEnd(
+  client: SupabaseClient,
+  run: Readonly<{ id: string; endsOn: string }> | null,
+  now: Date = new Date(),
+): Promise<TeacherAfterEnd | null> {
+  if (!run) return null;
+  if (daysUntilStart(run.endsOn, now) >= 0) return null;
+
+  const [participants, completed, certificates] = await Promise.all([
+    client
+      .from("enrollments")
+      .select("id", { count: "exact", head: true })
+      .eq("course_run_id", run.id)
+      .in("status", ["active", "completed"]),
+    client
+      .from("enrollments")
+      .select("id", { count: "exact", head: true })
+      .eq("course_run_id", run.id)
+      .eq("status", "completed"),
+    client
+      .from("certificates")
+      .select("id", { count: "exact", head: true })
+      .eq("course_run_id", run.id),
+  ]);
+  for (const result of [participants, completed, certificates]) {
+    if (result.error) {
+      throw new Error(`TEACHER_AFTER_END_FAILED:${result.error.message}`);
+    }
+  }
+
+  return {
+    endedLabel: START_DATE_FORMAT.format(new Date(`${run.endsOn}T12:00:00Z`)),
+    participants: participants.count ?? 0,
+    completed: completed.count ?? 0,
+    certificates: certificates.count ?? 0,
+  };
+}

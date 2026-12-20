@@ -25,12 +25,15 @@ describe("demotidspunkt", () => {
   it("gir «før start» bare for før-brukerne", () => {
     expect(phaseForAlias("student-for")).toBe("before");
     expect(phaseForAlias("teacher-for")).toBe("before");
+    expect(phaseForAlias("student-ferdig")).toBe("completed");
+    expect(phaseForAlias("teacher-ferdig")).toBe("completed");
     expect(phaseForAlias("student-selma")).toBe("during");
     expect(phaseForAlias(null)).toBe("during");
   });
 
   it("leser cookien forsiktig", () => {
     expect(parseDemoPhase("before")).toBe("before");
+    expect(parseDemoPhase("completed")).toBe("completed");
     expect(parseDemoPhase("tull")).toBe("during");
     expect(parseDemoPhase(undefined)).toBe("during");
   });
