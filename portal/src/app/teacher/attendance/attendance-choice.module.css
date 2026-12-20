@@ -161,9 +161,9 @@
   flex-basis: 100%;
 }
 
-/* Mus og styreflate: lavere flater, så listen blir tett på PC. Telefon og
+/* Bred skjerm med mus: lavere flater, så listen blir tett på PC. Telefon og
    nettbrett (grov peker) beholder 44 px trykkflater. */
-@media (pointer: fine) {
+@media (min-width: 60rem) and (pointer: fine) {
   .segmented label {
     min-height: 2rem;
   }
