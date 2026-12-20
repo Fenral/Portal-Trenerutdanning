@@ -5,8 +5,10 @@ import {
   countedMinutes,
   deadlineState,
   formatHours,
+  sessionRows,
   summarizePlan,
   type PracticePlan,
+  type PracticePlanEntry,
   type PracticeRequirement,
 } from "@/features/practice/plan-model";
 
@@ -137,5 +139,43 @@ describe("praksis i klubb", () => {
   it("skriver timer med komma", () => {
     expect(formatHours(31 * 60 + 30)).toBe("31,5");
     expect(formatHours(45 * 60)).toBe("45");
+  });
+});
+
+describe("sessionRows", () => {
+  const base: PracticePlanEntry = {
+    id: "e1",
+    occurredOn: "2026-05-01",
+    minutes: 90,
+    category: "delivery",
+    theme: "Putting",
+    targetGroup: "Barn",
+    requirementId: null,
+    createdAt: "2026-05-01T10:00:00Z",
+  };
+
+  it("legger planlegging som hører til en økt på økta", () => {
+    const rows = sessionRows([
+      base,
+      {
+        ...base,
+        id: "p1",
+        category: "planning",
+        minutes: 30,
+        sessionEntryId: "e1",
+      },
+      { ...base, id: "p2", category: "planning", minutes: 60 },
+    ]);
+    expect(rows.map((row) => [row.entry.id, row.planningMinutes])).toEqual([
+      ["e1", 30],
+      ["p2", 0],
+    ]);
+  });
+
+  it("viser planleggingsraden for seg når økta mangler", () => {
+    const rows = sessionRows([
+      { ...base, id: "p1", category: "planning", sessionEntryId: "borte" },
+    ]);
+    expect(rows).toHaveLength(1);
   });
 });

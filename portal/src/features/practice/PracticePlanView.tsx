@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import {
   chooseElectiveAction,
@@ -20,11 +20,13 @@ import {
   mandatoryRequirements,
   requirementState,
   requirementStateLabels,
+  sessionRows,
   summarizePlan,
   type PracticePlan,
   type PracticeRequirement,
 } from "./plan-model";
 
+import { ReflectionFields, SessionReflection } from "./SessionReflection";
 import { SupervisorPanel } from "./SupervisorPanel";
 import type { SupervisorStatus } from "./supervisor-link";
 
@@ -49,6 +51,22 @@ function asDate(value: string): Date {
 
 const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
   "session-added": { text: "Økta er lagt til.", ok: true },
+  "session-added-reflection-error": {
+    text: "Økta er lagt til, men planlegging og evaluering ble ikke lagret. Legg det inn på økta under.",
+    ok: false,
+  },
+  "reflection-saved": {
+    text: "Planlegging og evaluering er lagret på økta.",
+    ok: true,
+  },
+  "reflection-error": {
+    text: "Planlegging og evaluering kunne ikke lagres. Prøv igjen.",
+    ok: false,
+  },
+  "log-locked": {
+    text: "Praksisen ligger til godkjenning, og loggen kan ikke endres nå.",
+    ok: false,
+  },
   "elective-chosen": {
     text: "Kravet er valgt. Du kan nå føre økter på det.",
     ok: true,
@@ -336,6 +354,12 @@ export function PracticePlanView({
     plan.requirements.filter((r) => r.chosen).map((r) => r.id),
   );
   const loggable = loggableRequirements(plan);
+  const lockedRequirements = new Set(
+    plan.requirements
+      .filter((r) => r.status === "submitted" || r.status === "approved")
+      .map((r) => r.id),
+  );
+  const rows = sessionRows(plan.entries);
   const preselect = loggable.some((r) => r.id === preselectRequirementId)
     ? preselectRequirementId
     : "";
@@ -556,7 +580,9 @@ export function PracticePlanView({
               <span>Type</span>
               <select defaultValue="delivery" name="category">
                 <option value="delivery">Ledet eller deltok på økt</option>
-                <option value="planning">Planlegging og evaluering</option>
+                <option value="planning">
+                  Planlegging uten økt (f.eks. periodeplan)
+                </option>
               </select>
             </label>
             <div className={styles.duration}>
@@ -596,6 +622,14 @@ export function PracticePlanView({
                 type="text"
               />
             </label>
+            <details className={styles.formReflection}>
+              <summary>Legg til planlegging og evaluering (valgfritt)</summary>
+              <p className={styles.hint}>
+                Gjelder økter du leder. Evalueringen kan du også skrive senere,
+                på økta i lista.
+              </p>
+              <ReflectionFields />
+            </details>
             <div className={styles.formActions}>
               <button
                 className="nivaa-button nivaa-button--primary"
@@ -750,8 +784,8 @@ export function PracticePlanView({
         <header className={styles.groupHead}>
           <h2 id="okter-tittel">Økter</h2>
           <span className={styles.groupCount}>
-            {plan.entries.length} {plan.entries.length === 1 ? "økt" : "økter"}{" "}
-            · {formatHours(summary.totalMinutes)} t
+            {rows.length} {rows.length === 1 ? "økt" : "økter"} ·{" "}
+            {formatHours(summary.totalMinutes)} t
           </span>
         </header>
         {plan.entries.length === 0 ? (
@@ -771,31 +805,60 @@ export function PracticePlanView({
                 </tr>
               </thead>
               <tbody>
-                {plan.entries.map((entry) => {
+                {rows.map(({ entry, planningMinutes }) => {
                   const belongs =
                     entry.requirementId &&
                     chosenOrMandatory.has(entry.requirementId)
                       ? requirementTitle.get(entry.requirementId)
                       : null;
+                  const isSession = entry.category === "delivery";
+                  const editable =
+                    logOpen &&
+                    !(
+                      entry.requirementId &&
+                      lockedRequirements.has(entry.requirementId)
+                    );
                   return (
-                    <tr key={entry.id}>
-                      <td className={styles.nowrap}>
-                        {shortDate.format(asDate(entry.occurredOn))}
-                      </td>
-                      <td>{entry.targetGroup ?? "Ikke oppgitt"}</td>
-                      <td>
-                        {entry.theme}
-                        {entry.category === "planning" ? (
-                          <span className={styles.tag}>Planlegging</span>
-                        ) : null}
-                      </td>
-                      <td className={styles.muted}>
-                        {belongs ?? "Annen praksis"}
-                      </td>
-                      <td className={`${styles.num} ${styles.nowrap}`}>
-                        {formatMinutes(entry.minutes)}
-                      </td>
-                    </tr>
+                    <Fragment key={entry.id}>
+                      <tr
+                        className={isSession ? styles.sessionRow : undefined}
+                        id={`okt-${entry.id}`}
+                      >
+                        <td className={styles.nowrap}>
+                          {shortDate.format(asDate(entry.occurredOn))}
+                        </td>
+                        <td>{entry.targetGroup ?? "Ikke oppgitt"}</td>
+                        <td>
+                          {entry.theme}
+                          {entry.category === "planning" ? (
+                            <span className={styles.tag}>Planlegging</span>
+                          ) : null}
+                        </td>
+                        <td className={styles.muted}>
+                          {belongs ?? "Annen praksis"}
+                        </td>
+                        <td className={`${styles.num} ${styles.nowrap}`}>
+                          {formatMinutes(entry.minutes)}
+                          {planningMinutes > 0 ? (
+                            <small className={styles.planningAdd}>
+                              + {formatMinutes(planningMinutes)} planlegging
+                            </small>
+                          ) : null}
+                        </td>
+                      </tr>
+                      {isSession ? (
+                        <tr className={styles.reflectionRow}>
+                          <td colSpan={5}>
+                            <SessionReflection
+                              editable={editable}
+                              entry={entry}
+                              plan={plan}
+                              planningMinutes={planningMinutes}
+                            />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
                   );
                 })}
               </tbody>

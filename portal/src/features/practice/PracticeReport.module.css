@@ -521,3 +521,11 @@
     gap: 0.75rem;
   }
 }
+
+.planningAdd {
+  display: block;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 400;
+  white-space: nowrap;
+}
