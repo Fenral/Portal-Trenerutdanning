@@ -14,7 +14,8 @@
 -- kurslæreren har en deltakerliste å se på før start.
 --
 -- KUN FOR DEMODATABASEN (og lokal database med demodata). Alle navn er
--- oppdiktet. Krever seed.sql og 20261219_demodeltakere.sql. Trygg å kjøre
+-- oppdiktet. Krever seed.sql; uten 20261219_demodeltakere.sql blir Vilde
+-- eneste deltaker på kullet. Trygg å kjøre
 -- flere ganger.
 
 do $$
