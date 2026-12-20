@@ -254,6 +254,19 @@
   margin: 0;
 }
 
+.headerActions {
+  display: flex;
+  margin-left: auto;
+  gap: var(--nivaa-space-compact);
+}
+
+@media (max-width: 48rem) {
+  .headerActions {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
 .detailMeta {
   margin: var(--nivaa-space-tight) 0 0;
   color: var(--nivaa-text-muted);

@@ -237,6 +237,8 @@ export type SessionDetailSlots = Readonly<{
   programItemEditor?: (item: ProgramItemView) => ReactNode;
   programAdd?: ReactNode;
   attendance?: ReactNode;
+  /** Knapper ved tittelen, f.eks. kurslærerens «Presentasjon». */
+  headerActions?: ReactNode;
 }>;
 
 const URL_IN_TEXT = /(https:\/\/[^\s]+)/g;
@@ -354,6 +356,9 @@ export function SessionDetail({
         <div className={styles.titleRow}>
           <h1>{view.title}</h1>
           {view.timing ? <TimingChip timing={view.timing} /> : null}
+          {slots.headerActions ? (
+            <div className={styles.headerActions}>{slots.headerActions}</div>
+          ) : null}
         </div>
         {view.info ? (
           <p className={styles.detailMeta}>
