@@ -207,7 +207,7 @@ export default async function StudentActivityPage({
               </h2>
               <p>
                 {activity.completed
-                  ? "Progresjonen er oppdatert i hele pensumet."
+                  ? "Progresjonen er oppdatert i hele læringsløpet."
                   : canSelfComplete
                     ? "Registrer aktiviteten når du har gått gjennom hele innholdet."
                     : verifiedCopy}

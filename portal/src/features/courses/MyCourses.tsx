@@ -297,14 +297,14 @@ export function CourseNotPublished({
         <p className="nivaa-eyebrow">{courseTitle}</p>
         <h1>Innholdet er ikke publisert ennå</h1>
         <p>
-          Du er tatt opp på kurset, men redaktøren har ikke publisert pensumet
+          Du er tatt opp på kurset, men redaktøren har ikke publisert læringsløpet
           til kullet ditt. Samlinger og frister gjelder som avtalt.
         </p>
       </header>
       <div className={`nivaa-card ${styles.empty}`}>
         <Status tone="info">Venter på publisering</Status>
         <p className={styles.contact}>
-          Pensumet dukker opp her av seg selv. Er noe galt, kontakt{" "}
+          Læringsløpet dukker opp her av seg selv. Er noe galt, kontakt{" "}
           <a href={`mailto:${COURSE_SUPPORT_EMAIL}`}>{COURSE_SUPPORT_EMAIL}</a>.
         </p>
       </div>

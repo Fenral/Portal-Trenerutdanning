@@ -818,7 +818,7 @@ export function PracticePlanView({
                 : "Send hele praksisen"}
           </h2>
           {finished ? (
-            <p>Alle krav er godkjent, og praksisen er huket av i pensumet.</p>
+            <p>Alle krav er godkjent, og praksisen er huket av i læringsløpet.</p>
           ) : plan.submissionStatus === "submitted" ? (
             <p>Loggen er låst mens kurslæreren går gjennom den.</p>
           ) : summary.readyToSubmit ? (
