@@ -50,7 +50,17 @@ function LevelSection({
             <p>Ett kurs per år. Rapportene lastes ned rett herfra.</p>
           </div>
         </div>
-        <strong>{countLabel(courses.length, "kurs", "kurs")}</strong>
+        <span className={styles.statsActions}>
+          <strong>{countLabel(courses.length, "kurs", "kurs")}</strong>
+          {courses.length > 0 ? (
+            <Link
+              className="nivaa-button nivaa-button--secondary"
+              href={`/admin/reports/trener-${code.slice(1)}`}
+            >
+              Statistikk
+            </Link>
+          ) : null}
+        </span>
       </div>
       {courses.length === 0 ? (
         <p className={styles.empty}>Ingen kurs på {name} ennå.</p>
