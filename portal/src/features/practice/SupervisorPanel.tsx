@@ -238,6 +238,11 @@ export function SupervisorPanel({
           <div className={styles.actions}>
             <form action={linkAction}>
               {hidden}
+              {/* Venter «Send hele praksisen» på veilederen, sender en ny
+                  lenke praksisen videre på samme måte. */}
+              {status.signoffPending && !revokedAt ? (
+                <input name="purpose" type="hidden" value="signoff" />
+              ) : null}
               <button
                 className="nivaa-button nivaa-button--secondary"
                 disabled={linking}
@@ -274,7 +279,7 @@ export function SupervisorPanel({
   );
 }
 
-function CopyLink({ url }: Readonly<{ url: string }>) {
+export function CopyLink({ url }: Readonly<{ url: string }>) {
   const [copied, setCopied] = useState(false);
   return (
     <div className={styles.copy}>

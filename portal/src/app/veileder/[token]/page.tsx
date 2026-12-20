@@ -49,6 +49,10 @@ const messages: Readonly<Record<string, { text: string; ok: boolean }>> = {
     text: "Takk! Bekreftelsen er lagret, og kurslæreren ser den.",
     ok: true,
   },
+  sendt: {
+    text: "Takk! Bekreftelsen er lagret, og praksisen er sendt til kurslæreren for endelig godkjenning.",
+    ok: true,
+  },
   ingenting: {
     text: "Kryss av for loggen, den observerte økta eller begge.",
     ok: false,
@@ -145,9 +149,9 @@ function ValidPage({
       <header className={styles.head}>
         <h1>Bekreft praksis for {view.studentName}</h1>
         <p className={styles.lead}>
-          {view.studentName} har oppgitt deg som veileder i klubben. Se over
-          praksisloggen og bekreft det du kan stå inne for. Kurslæreren gjør den
-          endelige godkjenningen.
+          {view.submitsPractice
+            ? `${view.studentName} har ført ferdig praksisen og sendt den til deg. Se over praksisloggen og bekreft det du kan stå inne for. Når du bekrefter loggen, går praksisen til kurslæreren, som gjør den endelige godkjenningen.`
+            : `${view.studentName} har oppgitt deg som veileder i klubben. Se over praksisloggen og bekreft det du kan stå inne for. Kurslæreren gjør den endelige godkjenningen.`}
         </p>
         <dl className={styles.facts}>
           <div>

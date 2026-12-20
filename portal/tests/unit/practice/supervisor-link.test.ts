@@ -11,6 +11,7 @@ import {
   supervisorLinkExpiry,
   supervisorLinkUrl,
   supervisorMailText,
+  wholePracticeRoute,
 } from "@/features/practice/supervisor-link";
 
 describe("veilederlenken", () => {
@@ -103,5 +104,52 @@ describe("bekreftelsen", () => {
     expect(text).toContain("31. mars 2027");
     expect(text).toContain("Ola Trener");
     expect(text).not.toMatch(/@/);
+  });
+});
+
+describe("«Send hele praksisen»", () => {
+  const confirmation = {
+    supervisorName: "Kari Veileder",
+    logConfirmed: true,
+    sessionObserved: false,
+    observedEntryId: null,
+    comment: null,
+    confirmedEntryCount: 12,
+    confirmedMinutes: 2700,
+    confirmedAt: "2027-03-03T10:00:00Z",
+  };
+
+  it("går til veilederen når hun ikke har bekreftet loggen", () => {
+    expect(wholePracticeRoute({ confirmation: null }, 12)).toBe("supervisor");
+    expect(
+      wholePracticeRoute(
+        { confirmation: { ...confirmation, logConfirmed: false } },
+        12,
+      ),
+    ).toBe("supervisor");
+  });
+
+  it("går til veilederen igjen når det er ført økter etter bekreftelsen", () => {
+    expect(wholePracticeRoute({ confirmation }, 13)).toBe("supervisor");
+  });
+
+  it("går rett til kurslæreren når veilederen har bekreftet hele loggen", () => {
+    expect(wholePracticeRoute({ confirmation }, 12)).toBe("teacher");
+  });
+
+  it("går til kurslæreren som før når veilederfunksjonen mangler", () => {
+    expect(wholePracticeRoute(null, 12)).toBe("teacher");
+  });
+
+  it("e-posten sier at praksisen går videre til kurslæreren", () => {
+    const text = supervisorMailText({
+      supervisorName: "Kari",
+      studentName: "Ola Nordmann",
+      url: "https://example.invalid/veileder/abc",
+      expiresAt: "2027-03-31T10:00:00Z",
+      submitsPractice: true,
+    });
+    expect(text).toContain("har ført ferdig praksisen og sendt den til deg");
+    expect(text).toContain("går praksisen videre til kurslæreren");
   });
 });

@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import {
   chooseElectiveAction,
   logPracticeSessionAction,
-  submitPracticeAction,
   submitRequirementAction,
 } from "@/app/student/practice/actions";
 
@@ -25,8 +24,9 @@ import {
   type PracticeRequirement,
 } from "./plan-model";
 
+import { SendWholePractice } from "./SendWholePractice";
 import { SupervisorPanel } from "./SupervisorPanel";
-import type { SupervisorStatus } from "./supervisor-link";
+import { wholePracticeRoute, type SupervisorStatus } from "./supervisor-link";
 
 import styles from "./PracticePlan.module.css";
 
@@ -58,7 +58,7 @@ const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
     text: "Kravet er sendt til godkjenning.",
     ok: true,
   },
-  submitted: { text: "Hele praksisen er sendt til godkjenning.", ok: true },
+  submitted: { text: "Hele praksisen er sendt til kurslæreren.", ok: true },
   duration: {
     text: "Skriv inn en varighet mellom 1 minutt og 24 timer.",
     ok: false,
@@ -322,9 +322,12 @@ export function PracticePlanView({
   const electives = electiveRequirements(plan);
   const chosen = electives.filter((requirement) => requirement.chosen);
   const notChosen = electives.filter((requirement) => !requirement.chosen);
-  const logOpen =
-    plan.submissionStatus === null ||
-    plan.submissionStatus === "revision_required";
+  const withTeacher =
+    plan.submissionStatus !== null &&
+    plan.submissionStatus !== "revision_required";
+  // Loggen er også låst mens «Send hele praksisen» venter på veilederen.
+  const signoffPending = supervisorStatus?.signoffPending ?? false;
+  const logOpen = !withTeacher && !signoffPending;
   const finished =
     plan.submissionStatus === "approved_manual" ||
     plan.submissionStatus === "approved_auto";
@@ -804,47 +807,41 @@ export function PracticePlanView({
         )}
       </section>
 
-      <section
-        aria-labelledby="send-tittel"
-        className={styles.final}
-        data-ready={summary.readyToSubmit ? "true" : "false"}
-      >
-        <div>
-          <h2 id="send-tittel">
-            {finished
-              ? "Praksisen er godkjent"
-              : plan.submissionStatus === "submitted"
-                ? "Hele praksisen ligger til godkjenning"
-                : "Send hele praksisen"}
-          </h2>
-          {finished ? (
-            <p>Alle krav er godkjent, og praksisen er huket av i pensumet.</p>
-          ) : plan.submissionStatus === "submitted" ? (
-            <p>Loggen er låst mens kurslæreren går gjennom den.</p>
-          ) : summary.readyToSubmit ? (
+      {withTeacher ? (
+        <section
+          aria-labelledby="send-tittel"
+          className={styles.final}
+          data-ready={summary.readyToSubmit ? "true" : "false"}
+        >
+          <div>
+            <h2 id="send-tittel">
+              {finished
+                ? "Praksisen er godkjent"
+                : "Hele praksisen ligger til godkjenning"}
+            </h2>
             <p>
-              Alle krav er godkjent og totalen er nådd. Send loggen til endelig
-              godkjenning.
+              {finished
+                ? "Alle krav er godkjent, og praksisen er huket av i pensumet."
+                : "Loggen er låst mens kurslæreren går gjennom den."}
             </p>
-          ) : (
-            <p>
-              Kan sendes når dette er på plass: {summary.missing.join(", ")}.
-            </p>
-          )}
-        </div>
-        {logOpen ? (
-          <form action={submitPracticeAction}>
-            <Hidden plan={plan} />
-            <button
-              className="nivaa-button nivaa-button--primary"
-              disabled={!summary.readyToSubmit}
-              type="submit"
-            >
-              Send hele praksisen
-            </button>
-          </form>
-        ) : null}
-      </section>
+          </div>
+        </section>
+      ) : (
+        <SendWholePractice
+          activityId={plan.activityId}
+          courseRunId={plan.courseRunId}
+          enrollmentId={plan.enrollmentId}
+          missing={summary.missing}
+          pending={
+            signoffPending && supervisorStatus?.activeLink
+              ? supervisorStatus.activeLink
+              : null
+          }
+          ready={summary.readyToSubmit}
+          route={wholePracticeRoute(supervisorStatus, plan.entries.length)}
+          supervisor={plan.supervisor}
+        />
+      )}
     </main>
   );
 }
