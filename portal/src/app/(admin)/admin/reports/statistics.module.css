@@ -347,12 +347,28 @@
 
 /* Liggende søyler: én rad per kurs, søylen fyller raden */
 
+.barsArea {
+  position: relative;
+  margin: 0 var(--nivaa-space-comfortable) var(--nivaa-space-default);
+}
+
 .bars {
   display: grid;
   margin: 0;
-  padding: 0 var(--nivaa-space-comfortable) var(--nivaa-space-default);
+  padding: 0;
   gap: 0.375rem;
   list-style: none;
+}
+
+/* Stiplet linje for snittet i utvalget, over søylene */
+.averageLine {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  left: var(--average);
+  border-left: 2px dashed
+    color-mix(in srgb, var(--nivaa-on-surface) 55%, transparent);
+  pointer-events: none;
 }
 
 .bar {
@@ -426,11 +442,10 @@
 }
 
 .averageSwatch {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 0.1875rem;
-  background: var(--level-soft);
-  box-shadow: inset 0 0 0 1px var(--level);
+  width: 0;
+  height: 0.875rem;
+  border-left: 2px dashed
+    color-mix(in srgb, var(--nivaa-on-surface) 55%, transparent);
 }
 
 /* Sammendrag: etikett til venstre, tall til høyre */
@@ -586,9 +601,22 @@
     padding-inline: var(--nivaa-space-default);
   }
 
-  .bars,
   .summary {
     padding-inline: var(--nivaa-space-default);
+  }
+
+  .barsArea {
+    margin-inline: var(--nivaa-space-default);
+  }
+
+  .cardHeader .segmented {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .segmented a {
+    white-space: nowrap;
   }
 }
 

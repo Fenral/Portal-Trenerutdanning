@@ -184,7 +184,11 @@ export async function StatisticsView({
     (left, right) => metric.value(right) - metric.value(left),
   );
   const average = metric.value(total);
-  const largest = extreme(courses, (course) => course.enrolled, 1);
+  const sizes = courses.map((course) => course.enrolled);
+  const largest =
+    Math.max(...sizes) > Math.min(...sizes)
+      ? extreme(courses, (course) => course.enrolled, 1)
+      : null;
   const bestProgress = extreme(courses, (course) => course.averageProgress, 1);
   const lowestAttendance = extreme(
     courses,
@@ -406,40 +410,47 @@ export async function StatisticsView({
                   ))}
                 </nav>
               </div>
-              <ol className={styles.bars}>
-                {ranked.map((course) => {
-                  const value = metric.value(course);
-                  return (
-                    <li key={course.courseRunId}>
-                      <Link
-                        className={styles.bar}
-                        href={`/admin/reports/kurs/${course.courseRunId}`}
-                        style={{ "--value": `${value}%` } as CSSProperties}
-                      >
-                        <span className={styles.barName}>{course.place}</span>
-                        <span className={styles.barValue}>
-                          {value} %
-                          <small>
-                            {countLabel(
-                              course.enrolled,
-                              "deltaker",
-                              "deltakere",
-                            )}
-                          </small>
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ol>
+              <div
+                className={styles.barsArea}
+                style={{ "--average": `${average}%` } as CSSProperties}
+              >
+                <ol className={styles.bars}>
+                  {ranked.map((course) => {
+                    const value = metric.value(course);
+                    return (
+                      <li key={course.courseRunId}>
+                        <Link
+                          className={styles.bar}
+                          href={`/admin/reports/kurs/${course.courseRunId}`}
+                          style={{ "--value": `${value}%` } as CSSProperties}
+                        >
+                          <span className={styles.barName}>{course.place}</span>
+                          <span className={styles.barValue}>
+                            {value} %
+                            <small>
+                              {countLabel(
+                                course.enrolled,
+                                "deltaker",
+                                "deltakere",
+                              )}
+                            </small>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ol>
+                {courses.length > 1 ? (
+                  <span aria-hidden="true" className={styles.averageLine} />
+                ) : null}
+              </div>
               {courses.length > 1 ? (
-                <p
-                  className={styles.averageNote}
-                  style={{ "--value": `${average}%` } as CSSProperties}
-                >
+                <p className={styles.averageNote}>
                   <span aria-hidden="true" className={styles.averageSwatch} />
-                  Snitt for utvalget: <strong>{average} %</strong>, vektet etter
-                  deltakere
+                  <span>
+                    Snitt for utvalget: <strong>{average} %</strong>, vektet
+                    etter deltakere
+                  </span>
                 </p>
               ) : null}
             </section>
