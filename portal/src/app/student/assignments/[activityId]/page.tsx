@@ -9,6 +9,7 @@ import {
   type StudentAssignment,
 } from "@/features/assessment/assignments/submit";
 import { COURSE_SCOPE_PARAM } from "@/features/courses/my-courses";
+import { retakeDeadlines } from "@/features/exams/retake-deadlines";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { maxUploadBytes } from "@/features/assessment/assignments/upload";
@@ -149,6 +150,23 @@ export default async function StudentAssignmentPage({
           <strong>
             {dateFormatter.format(new Date(assignment.effectiveDeadline))}
           </strong>
+          {status?.tone === "success" ? null : (
+            <>
+              <span>Ny frist ved stryk</span>
+              <ol className={styles.retakes}>
+                {retakeDeadlines(assignment.effectiveDeadline).map(
+                  (date, index) => (
+                    <li key={date.toISOString()}>
+                      <span>Forsøk {index + 2}</span>
+                      <time dateTime={date.toISOString()}>
+                        {dateFormatter.format(date)}
+                      </time>
+                    </li>
+                  ),
+                )}
+              </ol>
+            </>
+          )}
         </div>
       </header>
 

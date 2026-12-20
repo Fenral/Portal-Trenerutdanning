@@ -32,8 +32,12 @@
 .rail {
   /* Midten av linjen, målt fra toppen av en kolonne: dato + halve punktet. */
   --rail-center: 3.05rem;
-  --flag-drop: 6.75rem;
-  --flag-row: 6.5rem;
+  /* Avstand fra linja ned til datoaksen, som flaggene henger under. Holder
+     teksten under samlingene fri (tittel + to linjer sted + «Neste»). */
+  --axis-drop: 6.5rem;
+  --flag-row: 4.75rem;
+  /* Én bevegelseskurve for hele tidslinja: rask start, myk landing. */
+  --track-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
   display: grid;
   margin: 0;
@@ -48,7 +52,10 @@
   display: grid;
   align-content: start;
   /* Plass til flaggradene under linjen (de er absolutt plassert). */
-  min-height: calc(var(--rows, 0) * var(--flag-row) + 8.8rem);
+  min-height: calc(
+    var(--rows, 0) * var(--flag-row) + var(--rail-center) + var(--axis-drop) +
+      1rem
+  );
   padding: 0 var(--nivaa-space-micro);
 }
 
@@ -73,6 +80,27 @@
   border-radius: 0 3px 3px 0;
 }
 
+/* Datoaksen: en hårfin linje under samlingene. Samlingene eier hovedlinja;
+   fristene får sin egen, stillere akse, så de to nivåene ikke konkurrerer. */
+.rail[data-flags="true"] .column::after {
+  position: absolute;
+  z-index: 0;
+  top: calc(var(--rail-center) + var(--axis-drop));
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--nivaa-border);
+  content: "";
+}
+
+.rail[data-flags="true"] .column:first-child::after {
+  left: 50%;
+}
+
+.rail[data-flags="true"] .column:last-child::after {
+  right: 50%;
+}
+
 .node {
   position: relative;
   z-index: 2;
@@ -86,10 +114,6 @@
   text-decoration: none;
 }
 
-.node:hover {
-  background: var(--nivaa-surface-subtle);
-}
-
 .nodeDate {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
@@ -98,6 +122,10 @@
 
 .nodeMark {
   display: grid;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms var(--track-ease);
   width: 2.5rem;
   height: 2.5rem;
   place-items: center;
@@ -129,13 +157,14 @@
   background: var(--nivaa-surface);
 }
 
-.node:hover .nodeBody {
-  background: var(--nivaa-surface-subtle);
-}
-
 .nodeBody strong {
-  font-size: var(--nivaa-font-size-body-sm);
+  font-size: var(--nivaa-font-size-body);
   line-height: 1.25;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 160ms ease;
 }
 
 .nodeBody small {
@@ -220,13 +249,47 @@
   justify-items: center;
 }
 
-/* Rad 0 starter under teksten til samlingene; hver ny rad 6,5 rem lenger ned. */
+/* Stilken går hele veien fra hovedlinja ned til vimpelen, men bare biten
+   under datoaksen vises. Ved hover rulles resten ut oppover (clip-path), og
+   en prikk på hovedlinja viser hvor datoen ligger mellom samlingene. */
 .stick {
   position: relative;
   z-index: 0;
   width: 1px;
-  height: calc(var(--flag-drop) + var(--lane, 0) * var(--flag-row));
+  height: calc(var(--axis-drop) + 0.5rem + var(--lane, 0) * var(--flag-row));
   background: var(--nivaa-border-strong);
+  clip-path: inset(var(--axis-drop) 0 0 0);
+  transition:
+    clip-path 220ms var(--track-ease),
+    background-color 160ms ease;
+}
+
+.stick::before {
+  position: absolute;
+  top: -5px;
+  left: calc(50% - 5.5px);
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--nivaa-surface);
+  border-radius: 50%;
+  background: inherit;
+  content: "";
+}
+
+.placed[data-kind="deadline"] {
+  --flag-color: var(--nivaa-flag-deadline);
+}
+
+.placed[data-kind="practice"] {
+  --flag-color: var(--nivaa-flag-practice);
+}
+
+.placed[data-kind="milestone"] {
+  --flag-color: var(--nivaa-flag-milestone);
+}
+
+.placed[data-kind="completion"] {
+  --flag-color: var(--nivaa-flag-completion);
 }
 
 .flag {
@@ -238,24 +301,75 @@
   padding: 0 var(--nivaa-space-micro) var(--nivaa-space-micro);
   border-radius: var(--nivaa-radius-control);
   justify-items: center;
-  gap: 0.125rem;
+  gap: 0;
   color: inherit;
   text-align: center;
   text-decoration: none;
+  transition: opacity 160ms ease;
 }
 
-.flag:hover {
-  background: var(--nivaa-surface-subtle);
+/* ---- Hover og fokus ----
+   Ingen grå boks. Det du peker på kobles til sin plass på linja: en samling
+   får tydelig ring, et flagg trekker stilken opp til hovedlinja i sin egen
+   farge mens de andre flaggene trer tilbake. Samme svar ved tastaturfokus. */
+@media (hover: hover) and (pointer: fine) {
+  .node:hover .nodeMark {
+    /* Uten halo: haloen er «Neste»-markøren og skal ikke kopieres av hover. */
+    border-color: var(--nivaa-primary);
+    transform: scale(1.08);
+  }
+
+  .node:hover .nodeBody strong {
+    text-decoration-color: currentColor;
+  }
+
+  .placed:hover .stick {
+    z-index: 1;
+    width: 2px;
+    background: var(--flag-color);
+    clip-path: inset(-6px -6px 0 -6px);
+  }
+
+  .placed:hover .flagTitle {
+    color: var(--nivaa-on-surface);
+    text-decoration-color: currentColor;
+  }
+
+  .rail:has(.placed:hover) .placed:not(:hover) .flag {
+    opacity: 0.4;
+  }
 }
 
-.flag:hover .flagTitle {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+.node:focus-visible .nodeMark {
+  border-color: var(--nivaa-primary);
+}
+
+.placed:focus-within .stick {
+  z-index: 1;
+  width: 2px;
+  background: var(--flag-color);
+  clip-path: inset(-6px -6px 0 -6px);
+}
+
+.node:active .nodeMark {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nodeMark,
+  .stick {
+    transition-property: border-color, box-shadow, background-color;
+  }
+
+  .node:hover .nodeMark,
+  .node:active .nodeMark {
+    transform: none;
+  }
 }
 
 /* Vimpelen henger i toppen av stilken: venstre kant mot stilken. */
 .placed .pennant {
-  margin-bottom: var(--nivaa-space-micro);
+  margin-bottom: 0.25rem;
   transform: translateX(50%);
 }
 
@@ -285,17 +399,31 @@
 
 .flagDate {
   color: var(--nivaa-on-surface);
-  font-size: var(--nivaa-font-size-body-sm);
+  font-size: var(--nivaa-font-size-caption);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   line-height: 1.3;
 }
 
+/* Andre nivå: datoen bærer, tittelen står stille under. Maks to linjer, så
+   radene kan stå tett; hele tittelen ligger i lenka og på siden bak. */
 .flagTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 400;
-  line-height: 1.35;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+  transition:
+    color 160ms ease,
+    text-decoration-color 160ms ease;
 }
 
 .flagDetail {
@@ -447,6 +575,10 @@
   }
 
   .stick {
+    display: none;
+  }
+
+  .rail[data-flags="true"] .column::after {
     display: none;
   }
 
