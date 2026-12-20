@@ -443,131 +443,141 @@ export function StudentDashboard({
         </aside>
       ) : null}
 
-      <div className={styles.grid}>
-        <section
-          aria-labelledby="continue-title"
-          className={styles.card}
-          data-main={continueIsMain || undefined}
-        >
-          <header className={styles.cardHead}>
-            <h2 id="continue-title">
-              {nothingDone ? "Start her" : "Fortsett der du slapp"}
-            </h2>
-          </header>
-          {next ? (
-            <div className={styles.continue}>
-              <span className={styles.rowCopy}>
-                <small>
-                  <Link
-                    href={themeHref(learningPath.courseRunId, next.moduleId)}
-                  >
-                    {next.moduleTitle}
-                  </Link>
-                </small>
-                <strong>{nextPensum?.title ?? next.title}</strong>
-              </span>
-              <div className={styles.buttons}>
-                {nextPensum ? (
-                  <>
+      {/* Før start har nedtellingen første tema og første samling, og et
+          fullført kurs har ingenting å fortsette på: da ville kortene bare
+          gjenta panelet over. */}
+      {beforeStart || completed ? null : (
+        <div className={styles.grid}>
+          <section
+            aria-labelledby="continue-title"
+            className={styles.card}
+            data-main={continueIsMain || undefined}
+          >
+            <header className={styles.cardHead}>
+              <h2 id="continue-title">
+                {nothingDone ? "Start her" : "Fortsett der du slapp"}
+              </h2>
+            </header>
+            {next ? (
+              <div className={styles.continue}>
+                <span className={styles.rowCopy}>
+                  <small>
+                    <Link
+                      href={themeHref(learningPath.courseRunId, next.moduleId)}
+                    >
+                      {next.moduleTitle}
+                    </Link>
+                  </small>
+                  <strong>{nextPensum?.title ?? next.title}</strong>
+                </span>
+                <div className={styles.buttons}>
+                  {nextPensum ? (
+                    <>
+                      <PensumLink
+                        className="nivaa-button nivaa-button--secondary"
+                        href={activityHref(learningPath, nextPensum)}
+                      >
+                        Åpne pensum
+                        <span className="nivaa-sr-only">
+                          {" "}
+                          (åpnes i ny fane)
+                        </span>
+                        <ExternalIcon className={styles.buttonIcon} />
+                      </PensumLink>
+                      <Link
+                        className={continueButton}
+                        href={activityHref(learningPath, next)}
+                      >
+                        Kontrollspørsmål
+                      </Link>
+                    </>
+                  ) : opensExternally(next) ? (
                     <PensumLink
-                      className="nivaa-button nivaa-button--secondary"
-                      href={activityHref(learningPath, nextPensum)}
+                      className={continueButton}
+                      href={activityHref(learningPath, next)}
                     >
                       Åpne pensum
                       <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
                       <ExternalIcon className={styles.buttonIcon} />
                     </PensumLink>
+                  ) : (
                     <Link
+                      aria-label={`${nothingDone ? "Start" : "Fortsett"}: ${next.title}`}
                       className={continueButton}
                       href={activityHref(learningPath, next)}
                     >
-                      Kontrollspørsmål
+                      {nothingDone ? "Start" : "Fortsett"}
                     </Link>
-                  </>
-                ) : opensExternally(next) ? (
-                  <PensumLink
-                    className={continueButton}
-                    href={activityHref(learningPath, next)}
-                  >
-                    Åpne pensum
-                    <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
-                    <ExternalIcon className={styles.buttonIcon} />
-                  </PensumLink>
-                ) : (
-                  <Link
-                    aria-label={`${nothingDone ? "Start" : "Fortsett"}: ${next.title}`}
-                    className={continueButton}
-                    href={activityHref(learningPath, next)}
-                  >
-                    {nothingDone ? "Start" : "Fortsett"}
-                  </Link>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          ) : (
-            <p className={styles.empty}>
-              Alt obligatorisk i læringsløpet er gjort.{" "}
-              <Link href={`/student/studieplan?${scope}`}>Se studieplanen</Link>
-            </p>
-          )}
-        </section>
+            ) : (
+              <p className={styles.empty}>
+                Alt obligatorisk i læringsløpet er gjort.{" "}
+                <Link href={`/student/studieplan?${scope}`}>
+                  Se studieplanen
+                </Link>
+              </p>
+            )}
+          </section>
 
-        <section aria-labelledby="session-title" className={styles.card}>
-          <header className={styles.cardHead}>
-            <h2 id="session-title">Neste samling</h2>
-            {nextSession ? (
-              <span>{daysUntilLabel(nextSession.daysUntil)}</span>
-            ) : null}
-          </header>
-          {nextSession ? (
-            <>
-              <Link className={styles.session} href={nextSession.href}>
-                <span aria-hidden="true" className={styles.sessionNumber}>
-                  {nextSession.number}
-                </span>
-                <span className={styles.rowCopy}>
-                  <strong>{nextSession.title}</strong>
-                  <small>
-                    {nextSession.scheduleLabel}
-                    {nextSession.locationText
-                      ? ` · ${nextSession.locationText}`
-                      : ""}
-                  </small>
-                </span>
-              </Link>
-              {shownThemes.length > 0 ? (
-                <>
-                  <p className={styles.subhead}>
-                    Les før samlingen ·{" "}
-                    {themes.filter((theme) => theme.done).length} av{" "}
-                    {themes.length}
-                  </p>
-                  <ul className={styles.themes} role="list">
-                    {shownThemes.map((theme) => (
-                      <li key={theme.id}>
-                        <Link href={theme.href}>
-                          <Tick done={theme.done} />
-                          <span>{theme.title}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  {themes.length > shownThemes.length ? (
-                    <Link className={styles.more} href={nextSession.href}>
-                      Se alle {themes.length} temaene
-                    </Link>
-                  ) : null}
-                </>
+          <section aria-labelledby="session-title" className={styles.card}>
+            <header className={styles.cardHead}>
+              <h2 id="session-title">Neste samling</h2>
+              {nextSession ? (
+                <span>{daysUntilLabel(nextSession.daysUntil)}</span>
               ) : null}
-            </>
-          ) : (
-            <p className={styles.empty}>
-              Ingen flere samlinger er satt opp.{" "}
-              <Link href={`/student/sessions?${scope}`}>Se samlingene</Link>
-            </p>
-          )}
-        </section>
-      </div>
+            </header>
+            {nextSession ? (
+              <>
+                <Link className={styles.session} href={nextSession.href}>
+                  <span aria-hidden="true" className={styles.sessionNumber}>
+                    {nextSession.number}
+                  </span>
+                  <span className={styles.rowCopy}>
+                    <strong>{nextSession.title}</strong>
+                    <small>
+                      {nextSession.scheduleLabel}
+                      {nextSession.locationText
+                        ? ` · ${nextSession.locationText}`
+                        : ""}
+                    </small>
+                  </span>
+                </Link>
+                {shownThemes.length > 0 ? (
+                  <>
+                    <p className={styles.subhead}>
+                      Les før samlingen ·{" "}
+                      {themes.filter((theme) => theme.done).length} av{" "}
+                      {themes.length}
+                    </p>
+                    <ul className={styles.themes} role="list">
+                      {shownThemes.map((theme) => (
+                        <li key={theme.id}>
+                          <Link href={theme.href}>
+                            <Tick done={theme.done} />
+                            <span>{theme.title}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    {themes.length > shownThemes.length ? (
+                      <Link className={styles.more} href={nextSession.href}>
+                        Se alle {themes.length} temaene
+                      </Link>
+                    ) : null}
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <p className={styles.empty}>
+                Ingen flere samlinger er satt opp.{" "}
+                <Link href={`/student/sessions?${scope}`}>Se samlingene</Link>
+              </p>
+            )}
+          </section>
+        </div>
+      )}
 
       <section aria-labelledby="progress-title" className={styles.progress}>
         <h2 className="nivaa-sr-only" id="progress-title">

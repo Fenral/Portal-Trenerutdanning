@@ -233,7 +233,11 @@ test("editor, student and staff complete one learning journey through diploma", 
     const save = page.getByRole("button", { name: "Lagre oppmøte" });
     if (await save.isEnabled()) {
       await save.click();
-      await expect(page.getByText("Oppmøtet er lagret.")).toBeVisible();
+      // Lagringen fører alle samlingene og kjører fullføringsregelen; i CI
+      // tar det av og til mer enn standardgrensen på 5 s.
+      await expect(page.getByText("Oppmøtet er lagret.")).toBeVisible({
+        timeout: 20_000,
+      });
     }
     await expect(
       page.getByText("100 % oppmøte – krav oppfylt", { exact: true }),

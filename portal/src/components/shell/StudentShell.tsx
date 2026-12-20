@@ -236,6 +236,9 @@ export function StudentShell({
   // Samme regel som sidene (resolveActiveCourse); sidene uten ?kurs=
   // omdirigeres til URL-en med det løste kurset, så de to aldri spriker.
   const activeCourse = resolveActiveCourse(courses, scopeId);
+  // Et fullført kurs møtes av gratulasjonen; en velkomst og sidetips oppå
+  // den ville sagt «velkommen» og «gratulerer» samtidig.
+  const showGuide = guideAutoStart && demoPhase !== "completed";
   const courseRunId = activeCourse?.id ?? null;
   // Velgeren lister kursene i nivårekkefølge: Trener 1, Trener 2, Trener 3.
   const sortedCourses = courses
@@ -477,7 +480,7 @@ export function StudentShell({
             </div>
           ) : null}
           <PortalGuide
-            autoStart={guideAutoStart}
+            autoStart={showGuide}
             role="student"
             userKey={userKey ?? userName}
           />
@@ -492,7 +495,7 @@ export function StudentShell({
         </header>
         <div className={styles.content}>
           <StudentPageTip
-            enabled={guideAutoStart}
+            enabled={showGuide}
             pathname={pathname}
             userKey={userKey ?? userName}
           />

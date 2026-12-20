@@ -441,19 +441,9 @@ begin
   -- Kurset er avsluttet.
   update public.course_runs set status = 'closed' where id = done_run;
 
-  ---------------------------------------------------------------------------
-  -- Tavla: avslutningsbeskjed.
-  ---------------------------------------------------------------------------
-  insert into public.course_announcements (
-    id, course_run_id, author_profile_id, author_name, title, body, pinned,
-    visible_until, created_at
-  )
-  values (
-    'd7a00000-0000-0000-0000-000000000021', done_run, admin_id,
-    'Trenerutdanningen', 'Gratulerer med fullført Trener 3',
-    'Alle krav er oppfylt, og diplomet ligger klart under Mine diplomer. Takk for et flott år.',
-    true, null, '2026-03-23 12:00+01'
-  )
-  on conflict (id) do nothing;
+  -- Ingen festet gratulasjon på Tavla: Hjem gratulerer allerede, og en
+  -- beskjed med samme budskap rett under ble dobbelt (Sivert 20.12).
+  delete from public.course_announcements
+  where id = 'd7a00000-0000-0000-0000-000000000021';
 end;
 $$;

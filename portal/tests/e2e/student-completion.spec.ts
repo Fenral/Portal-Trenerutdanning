@@ -27,7 +27,10 @@ test("a student can complete a reach-end lesson and sees updated progress", asyn
   await expect(
     page.getByText("Aktiviteten er registrert som fullført."),
   ).toBeVisible();
-  await expect(page.getByText("Fullført", { exact: true })).toBeVisible();
+  // Demomenyen har også en «Fullført»-lenke; statusen står i innholdet.
+  await expect(
+    page.getByRole("main").getByText("Fullført", { exact: true }),
+  ).toBeVisible();
 
   // Tilbake går via temaet aktiviteten hører til.
   await page.getByRole("link", { name: "Til temaet" }).click();

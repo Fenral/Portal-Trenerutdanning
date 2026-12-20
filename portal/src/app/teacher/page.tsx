@@ -369,23 +369,27 @@ export default async function TeacherPage({
         </Link>
       </section>
 
-      <section className={styles.queue} aria-labelledby="queue-title">
-        <h2 className={styles.queueTitle} id="queue-title">
-          Til vurdering
-        </h2>
-        {awaitingTeacher.length === 0 ? (
-          <div className={styles.empty}>
-            <h3>Ingen innleveringer venter på deg</h3>
-            <p>Nye innleveringer dukker opp her automatisk.</p>
-          </div>
-        ) : (
-          <ol>
-            {awaitingTeacher.map((item, index) => (
-              <QueueRow index={index} item={item} key={item.submissionId} />
-            ))}
-          </ol>
-        )}
-      </section>
+      {/* Før start og etter slutt sier signalet «0 innleveringer» det samme
+          som en tom kø, så køen vises bare når den har noe i seg. */}
+      {(beforeStart || afterEnd) && awaitingTeacher.length === 0 ? null : (
+        <section className={styles.queue} aria-labelledby="queue-title">
+          <h2 className={styles.queueTitle} id="queue-title">
+            Til vurdering
+          </h2>
+          {awaitingTeacher.length === 0 ? (
+            <div className={styles.empty}>
+              <h3>Ingen innleveringer venter på deg</h3>
+              <p>Nye innleveringer dukker opp her automatisk.</p>
+            </div>
+          ) : (
+            <ol>
+              {awaitingTeacher.map((item, index) => (
+                <QueueRow index={index} item={item} key={item.submissionId} />
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
 
       {/* LÆR-02: det som venter på studenten er ikke lærerens kø. */}
       {awaitingStudent.length > 0 ? (

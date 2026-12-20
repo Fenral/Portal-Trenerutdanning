@@ -96,8 +96,14 @@ test("studentens startside med varsler og planstatus består axe", async ({
   await page.goto("/test-login?as=student-selma");
   await expect(page).toHaveURL(/\/student$/);
   // Hvor langt bak hun ligger avhenger av dagens dato mot de faste
-  // demodatoene; begge statusene rendrer den samme flaten.
-  await expect(page.getByText(/^(Litt bak|Må følges opp)$/)).toBeVisible();
+  // demodatoene; begge statusene rendrer den samme flaten. Diplomtesten gir
+  // Selma et diplom, og kjører den først, står hun som fullført.
+  await expect(
+    page
+      .getByRole("main")
+      .getByText(/^(Litt bak|Må følges opp|Fullført)$/)
+      .first(),
+  ).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(
