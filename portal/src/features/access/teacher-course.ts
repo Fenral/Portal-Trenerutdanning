@@ -16,6 +16,8 @@ export type TeacherCourseRun = Readonly<{
   locationName: string | null;
   startsOn: string;
   endsOn: string;
+  /** Trener 1–3 fra kursmalen; null hvis malen mangler nivå. */
+  level: number | null;
 }>;
 
 export type TeacherCourseAccess = Readonly<
@@ -77,7 +79,9 @@ export async function resolveTeacherCourseRuns(
   ];
   const runs = await client
     .from("course_runs")
-    .select("id,title,template_id,location_name,starts_on,ends_on")
+    .select(
+      "id,title,template_id,location_name,starts_on,ends_on,course_templates(level)",
+    )
     .or(filters.join(","))
     .order("start_year", { ascending: false })
     .order("starts_on", { ascending: false })
@@ -95,6 +99,7 @@ export async function resolveTeacherCourseRuns(
       locationName: run.location_name,
       startsOn: run.starts_on,
       endsOn: run.ends_on,
+      level: templateLevel(run.course_templates),
     })),
     profileId,
   };
@@ -252,4 +257,15 @@ export async function enrollmentCourseRunId(
     .maybeSingle();
   assertNoQueryError(result.error);
   return (result.data?.course_run_id as string | undefined) ?? null;
+}
+
+/** Supabase gir koblingen som objekt eller liste, avhengig av typene. */
+function templateLevel(
+  template:
+    | Readonly<{ level: number | null }>
+    | ReadonlyArray<Readonly<{ level: number | null }>>
+    | null,
+): number | null {
+  const row = Array.isArray(template) ? template[0] : template;
+  return (row as { level: number | null } | undefined)?.level ?? null;
 }

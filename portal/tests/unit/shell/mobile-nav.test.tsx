@@ -128,7 +128,7 @@ describe("mobilnavigasjonen", () => {
     expect(screen.queryAllByRole("link", { name: "Eksamen" })).toHaveLength(0);
   });
 
-  it("kurslærer: arbeidskøen først, deretter Deltakere, Oppmøte og Praksis", () => {
+  it("kurslærer: samme faner som studenten, men Samlinger der oppmøtet føres", () => {
     pathname = "/teacher";
     search = "";
     render(
@@ -140,15 +140,15 @@ describe("mobilnavigasjonen", () => {
       </TeacherShell>,
     );
     expect(tabLabels()).toEqual([
-      "Innleveringer",
-      "Deltakere",
-      "Oppmøte",
+      "Hjem",
+      "Samlinger",
       "Praksis",
+      "Eksamen",
       "Mer",
     ]);
     expect(
       within(tabBar())
-        .getByRole("link", { name: "Innleveringer" })
+        .getByRole("link", { name: "Hjem" })
         .getAttribute("aria-current"),
     ).toBe("page");
   });
@@ -183,9 +183,9 @@ describe("mobilnavigasjonen", () => {
     // Menyen bærer valgt kurs videre.
     expect(
       within(tabBar())
-        .getByRole("link", { name: "Deltakere" })
+        .getByRole("link", { name: "Praksis" })
         .getAttribute("href"),
-    ).toBe("/teacher/participants?kurs=r2");
+    ).toBe("/teacher/practice?kurs=r2");
     const mobileButton = container.querySelector(
       'button[data-guide="kursvalg"]',
     );

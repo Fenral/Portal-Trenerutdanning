@@ -249,6 +249,10 @@ test("B5: kurslærer med to gjennomføringer kan bytte kurs fra sin egen velger"
   await page
     .getByRole("navigation", { name: "Hovedmeny" })
     .first()
+    .getByRole("link", { name: "Samlinger", exact: true })
+    .click();
+  await page
+    .getByRole("navigation", { name: "Samlinger" })
     .getByRole("link", { name: "Oppmøte", exact: true })
     .click();
   await expect(page).toHaveURL(
@@ -283,10 +287,10 @@ test("B5: kurslærer uten ?kurs= får kurset med nærmeste samling", async ({
     page
       .getByRole("navigation", { name: "Hovedmeny" })
       .first()
-      .getByRole("link", { name: "Oppmøte", exact: true }),
+      .getByRole("link", { name: "Samlinger", exact: true }),
   ).toHaveAttribute(
     "href",
-    "/teacher/attendance?kurs=b1020000-0000-0000-0000-000000000002",
+    "/teacher/sessions?kurs=b1020000-0000-0000-0000-000000000002",
   );
 });
 
