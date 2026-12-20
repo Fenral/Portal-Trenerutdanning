@@ -179,10 +179,13 @@ begin
   )
   values (
     'd7a00000-0000-0000-0000-000000000011', new_run, admin_id,
-    'Trenerutdanningen', 'Velkommen til Trener 3',
-    'Første samling er søndag 14. februar. Les studieplanen og temaene før samling 1 i god tid. Spørsmål kan du sende i Meldinger.',
+    'Trenerutdanningen', 'Ta med utstyr og spillere til samling 1',
+    'Vi er på banen hele ettermiddagen, så ta med egne køller og klær for vær og vind. Ta gjerne med en spiller du trener; meld fra i Meldinger innen 1. februar.',
     true, '2027-02-14', now() - interval '3 days'
   )
-  on conflict (id) do nothing;
+  -- Hjem viser datoen og hva du skal gjøre før samling 1 i nedtellingen, så
+  -- beskjeden handler om noe annet (praktisk info) og gjentar den ikke.
+  on conflict (id) do update
+  set title = excluded.title, body = excluded.body;
 end;
 $$;
