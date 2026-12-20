@@ -237,7 +237,7 @@
 
 .trackHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: var(--nivaa-space-default);
   gap: var(--nivaa-space-default);
@@ -295,10 +295,6 @@
   font-weight: 600;
   gap: var(--nivaa-space-tight);
   text-decoration: none;
-}
-
-.reqStrip ul a:hover {
-  text-decoration: underline;
 }
 
 .reqStripLink {

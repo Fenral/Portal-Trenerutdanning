@@ -149,7 +149,11 @@ export function LearningOverview({
           <ul>
             {requirements.map((gate) => (
               <li key={gate.id}>
-                <Link href={gate.href} title={gate.progress}>
+                <Link
+                  className="nivaa-row-button"
+                  href={gate.href}
+                  title={gate.progress}
+                >
                   <Tick done={gate.done} />
                   {gate.title}
                 </Link>
@@ -157,7 +161,7 @@ export function LearningOverview({
             ))}
           </ul>
           <Link
-            className={styles.reqStripLink}
+            className={`nivaa-row-button ${styles.reqStripLink}`}
             href={withCourseScope(
               "/student/studieplan",
               learningPath.courseRunId,
@@ -175,7 +179,7 @@ export function LearningOverview({
         >
           <header className={styles.trackHead}>
             <h2 id="home-track-title">Studieløpet</h2>
-            <Link href="/student/studielop">
+            <Link className="nivaa-row-button" href="/student/studielop">
               Se hele løpet <span aria-hidden="true">→</span>
             </Link>
           </header>

@@ -64,7 +64,7 @@ export function StudentHomeUpdates({
           <ul className={styles.list} role="list">
             {items.map((notification) => (
               <li key={notification.id}>
-                <Link href={notification.href}>
+                <Link className="nivaa-row-button" href={notification.href}>
                   <span className={styles.itemCopy}>
                     <span className={styles.itemLabel}>
                       {notification.label}

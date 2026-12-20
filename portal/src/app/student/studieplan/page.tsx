@@ -213,7 +213,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
         <header className={styles.cardHead}>
           <h2 id="praksis-title">Praksis i klubb</h2>
           <Link
-            className={styles.headLink}
+            className={`nivaa-row-button ${styles.headLink}`}
             href={practiceHref(view.courseRunId)}
           >
             Før praksis <span aria-hidden="true">→</span>

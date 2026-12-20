@@ -75,7 +75,7 @@ function ProgressLine({
 }>) {
   return (
     <li>
-      <Link className={styles.progressRow} href={href}>
+      <Link className={`nivaa-row-button ${styles.progressRow}`} href={href}>
         <span className={styles.progressText}>
           <span>{label}</span>
           <span>
@@ -157,10 +157,10 @@ function BeforeStartPanel({
         ) : null}
       </div>
       <p className={styles.subhead}>Gjør dette før første samling</p>
-      <ol className={styles.list} role="list">
+      <ol className={`nivaa-row-list ${styles.list}`} role="list">
         {steps.map((step, index) => (
           <li key={step.id}>
-            <Link className={styles.row} href={step.href}>
+            <Link className={`nivaa-row-button ${styles.row}`} href={step.href}>
               <span aria-hidden="true" className={styles.stepNumber}>
                 {index + 1}
               </span>
@@ -369,11 +369,11 @@ export function StudentDashboard({
                 </Link>
               </div>
               {moreUrgent.length > 0 ? (
-                <ul className={styles.list} role="list">
+                <ul className={`nivaa-row-list ${styles.list}`} role="list">
                   {moreUrgent.map((item) => (
                     <li key={item.id}>
                       <Link
-                        className={styles.row}
+                        className={`nivaa-row-button ${styles.row}`}
                         data-overdue={item.overdue || undefined}
                         href={item.href}
                       >
@@ -397,7 +397,10 @@ export function StudentDashboard({
                 </ul>
               ) : null}
               {hiddenUrgent > 0 ? (
-                <Link className={styles.more} href={studyTrackHref}>
+                <Link
+                  className={`nivaa-row-button ${styles.more}`}
+                  href={studyTrackHref}
+                >
                   Se alle {urgent.length} frister
                 </Link>
               ) : null}
@@ -530,7 +533,10 @@ export function StudentDashboard({
             </header>
             {nextSession ? (
               <>
-                <Link className={styles.session} href={nextSession.href}>
+                <Link
+                  className={`nivaa-row-button ${styles.session}`}
+                  href={nextSession.href}
+                >
                   <span aria-hidden="true" className={styles.sessionNumber}>
                     {nextSession.number}
                   </span>
@@ -551,10 +557,13 @@ export function StudentDashboard({
                       {themes.filter((theme) => theme.done).length} av{" "}
                       {themes.length}
                     </p>
-                    <ul className={styles.themes} role="list">
+                    <ul
+                      className={`nivaa-row-list ${styles.themes}`}
+                      role="list"
+                    >
                       {shownThemes.map((theme) => (
                         <li key={theme.id}>
-                          <Link href={theme.href}>
+                          <Link className="nivaa-row-button" href={theme.href}>
                             <Tick done={theme.done} />
                             <span>{theme.title}</span>
                           </Link>
@@ -562,7 +571,10 @@ export function StudentDashboard({
                       ))}
                     </ul>
                     {themes.length > shownThemes.length ? (
-                      <Link className={styles.more} href={nextSession.href}>
+                      <Link
+                        className={`nivaa-row-button ${styles.more}`}
+                        href={nextSession.href}
+                      >
                         Se alle {themes.length} temaene
                       </Link>
                     ) : null}
@@ -583,7 +595,7 @@ export function StudentDashboard({
         <h2 className="nivaa-sr-only" id="progress-title">
           Framdrift
         </h2>
-        <ul className={styles.progressList} role="list">
+        <ul className={`nivaa-row-list ${styles.progressList}`} role="list">
           <ProgressLine
             fraction={fractionOf(stats.steps.done, stats.steps.total)}
             href={studyTrackHref}
@@ -614,7 +626,7 @@ export function StudentDashboard({
         <header className={styles.cardHead}>
           <h2 id="news-title">Nytt</h2>
           <span className={styles.headLinks}>
-            <Link href={`/student/tavle?${scope}`}>
+            <Link className="nivaa-row-button" href={`/student/tavle?${scope}`}>
               Tavle{board.total > 0 ? ` (${board.total})` : ""}
             </Link>
           </span>
@@ -626,10 +638,13 @@ export function StudentDashboard({
               : "Ingen nye beskjeder eller vurderinger."}
           </p>
         ) : (
-          <ul className={styles.list} role="list">
+          <ul className={`nivaa-row-list ${styles.list}`} role="list">
             {feed.map((item) => (
               <li key={item.id}>
-                <Link className={styles.row} href={item.href}>
+                <Link
+                  className={`nivaa-row-button ${styles.row}`}
+                  href={item.href}
+                >
                   <span className={styles.rowCopy}>
                     <small>
                       {item.label} ·{" "}

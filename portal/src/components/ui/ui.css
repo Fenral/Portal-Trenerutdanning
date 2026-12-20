@@ -259,3 +259,66 @@ input[type="radio"]:not(.nivaa-sr-only) {
   min-width: 1.5rem;
   min-height: 1.5rem;
 }
+
+/* Radknapp. Hele raden er knappen: ramme, flate og hover på hele feltet,
+   aldri bare understreket tekst (Sivert 20.12.2026: «knapper, ikke at
+   teksten skal være knappen»). Klassen gir bare utseendet; oppsettet inni
+   (flex/grid, kolonner) kommer fra modulen. Dobbel klasse gir høyere
+   spesifisitet enn én modulklasse, så rammen vinner uansett rekkefølge. */
+.nivaa-row-button.nivaa-row-button {
+  box-sizing: border-box;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  box-shadow: 0 1px 0 rgb(36 35 34 / 6%);
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color var(--nivaa-transition-fast),
+    border-color var(--nivaa-transition-fast),
+    box-shadow var(--nivaa-transition-fast),
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.nivaa-row-button.nivaa-row-button:hover {
+  border-color: var(--nivaa-border-control);
+  background: var(--nivaa-surface-subtle);
+  box-shadow: 0 1px 2px rgb(36 35 34 / 10%);
+}
+
+.nivaa-row-button.nivaa-row-button:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.nivaa-row-button.nivaa-row-button:active:not(:focus-visible) {
+  transform: scale(0.99);
+}
+
+/* Ingen understreking inne i raden, heller ikke på hover. */
+.nivaa-row-button.nivaa-row-button *,
+.nivaa-row-button.nivaa-row-button:hover * {
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nivaa-row-button.nivaa-row-button:active:not(:focus-visible) {
+    transform: none;
+  }
+}
+
+/* Liste med radknapper: luft mellom knappene i stedet for skillelinjer. */
+.nivaa-row-list.nivaa-row-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  row-gap: 0.375rem;
+  list-style: none;
+}
+
+.nivaa-row-list.nivaa-row-list > li {
+  border: 0;
+}

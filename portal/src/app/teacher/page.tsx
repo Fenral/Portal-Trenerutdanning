@@ -147,10 +147,10 @@ function BeforeStartPanel({
         <span>Første samling {beforeStart.dateLabel}</span>
       </header>
       <p className={styles.beforeStartLead}>Gjør klart før første samling</p>
-      <ol>
+      <ol className="nivaa-row-list">
         {steps.map((step) => (
           <li key={step.id}>
-            <Link href={step.href}>
+            <Link className="nivaa-row-button" href={step.href}>
               {step.done === null ? (
                 <span aria-hidden="true" className={styles.beforeStartDot} />
               ) : (
@@ -215,10 +215,10 @@ function AfterEndPanel({
         <h2 id="end-title">Kurset er avsluttet</h2>
         <span>Siste samling {afterEnd.endedLabel}</span>
       </header>
-      <ol>
+      <ol className="nivaa-row-list">
         {steps.map((step) => (
           <li key={step.id}>
-            <Link href={step.href}>
+            <Link className="nivaa-row-button" href={step.href}>
               {step.done === null ? (
                 <span aria-hidden="true" className={styles.beforeStartDot} />
               ) : (
