@@ -1,8 +1,10 @@
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { resolveTeacherCourseScope } from "@/features/access/teacher-course";
 import { withTeacherScope } from "@/features/access/teacher-scope";
 import { resolveTestLogin } from "@/features/access/test-login";
+import { DEMO_PHASE_COOKIE, phaseForAlias } from "@/features/demo/phase";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -15,9 +17,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * slutter å virke.
  */
 export async function GET(request: Request): Promise<never> {
-  const resolution = resolveTestLogin(isDemoMode(), () =>
-    new URL(request.url).searchParams.get("as"),
-  );
+  const alias = new URL(request.url).searchParams.get("as");
+  const resolution = resolveTestLogin(isDemoMode(), () => alias);
 
   if (resolution.status !== "allowed") {
     notFound();
@@ -48,6 +49,14 @@ export async function GET(request: Request): Promise<never> {
   if (!signedIn) {
     notFound();
   }
+
+  // Demomenyen viser hvilket tidspunkt i studiet som er valgt (før start
+  // eller midt i). Bare et visningsvalg; tilgang styres av innloggingen.
+  (await cookies()).set(DEMO_PHASE_COOKIE, phaseForAlias(alias), {
+    path: "/",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 30,
+  });
 
   redirect(await landingPath(supabase, resolution.destination));
 }

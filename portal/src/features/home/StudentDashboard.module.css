@@ -270,6 +270,35 @@
   font-size: var(--nivaa-font-size-body);
 }
 
+/* ---- 1b. Før studiestart: står der Haster ellers står ---- */
+.start {
+  display: grid;
+  margin-top: var(--nivaa-space-comfortable);
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border-strong);
+  border-left: 6px solid var(--nivaa-primary);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-tight);
+}
+
+.start .list {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.stepNumber {
+  display: grid;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--nivaa-border-strong);
+  border-radius: 50%;
+  color: var(--nivaa-text-subtle);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+  place-items: center;
+}
+
 /* ---- Festet beskjed: rolig flate, høyst to linjer ---- */
 .pinned {
   border-left: 3px solid var(--nivaa-border-strong);

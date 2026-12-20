@@ -88,7 +88,23 @@ export type DashboardStats = Readonly<{
   }> | null;
 }>;
 
+/**
+ * Kurset har ikke startet: første samling ligger fram i tid. Hjem bytter da
+ * Haster ut med en nedtelling og det deltakeren bør gjøre før start (Sivert
+ * 20.12.2026: demoen skal vise både før studiestart og midt i studiet).
+ */
+export type BeforeStart = Readonly<{
+  daysUntil: number;
+  /** «søndag 14. februar 2027». */
+  dateLabel: string;
+  /** «Samling 1». */
+  sessionTitle: string;
+  locationText: string | null;
+}>;
+
 export type StudentDashboardView = Readonly<{
+  /** Satt når første samling ikke har vært ennå. */
+  beforeStart: BeforeStart | null;
   urgent: readonly UrgentItem[];
   /** Levert og venter på kurslæreren; vises som en rolig linje under Haster. */
   awaitingReview: number;
@@ -203,6 +219,35 @@ export function buildNextSession(
   };
 }
 
+const START_DATE_FORMAT = new Intl.DateTimeFormat("nb-NO", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Oslo",
+});
+
+export function buildBeforeStart(
+  sessions: readonly CourseSessionInfo[],
+  now: Date,
+): BeforeStart | null {
+  const first = sessions
+    .filter((session) => !session.isYouthDrive && session.startsAt)
+    .sort((left, right) =>
+      (left.startsAt as string).localeCompare(right.startsAt as string),
+    )[0];
+  if (!first?.startsAt) return null;
+  const startsAt = new Date(first.startsAt);
+  const daysUntil = daysBetween(now, startsAt);
+  if (daysUntil <= 0) return null;
+  return {
+    daysUntil,
+    dateLabel: START_DATE_FORMAT.format(startsAt),
+    sessionTitle: first.title,
+    locationText: first.locationText,
+  };
+}
+
 export function buildStats(
   learningPath: StudentLearningPathView,
 ): DashboardStats {
@@ -308,6 +353,7 @@ export function buildStudentDashboard(
   }>,
 ): StudentDashboardView {
   return {
+    beforeStart: buildBeforeStart(input.sessions, input.now),
     urgent: buildUrgent(input.track, input.now),
     awaitingReview: input.track.flags
       .concat(input.track.undated)

@@ -741,3 +741,92 @@
     grid-template-columns: auto minmax(0, 1fr);
   }
 }
+
+/* ---- Før kursstart: nedtelling og sjekkliste over signalene ---- */
+.beforeStart {
+  display: grid;
+  margin-block: var(--nivaa-space-spacious);
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border-strong);
+  border-left: 6px solid var(--nivaa-primary);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-tight);
+}
+
+.beforeStart > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nivaa-space-compact);
+}
+
+.beforeStart h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+}
+
+.beforeStart > header span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.beforeStartLead {
+  margin: var(--nivaa-space-micro) 0 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.beforeStart ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--nivaa-border);
+  list-style: none;
+}
+
+.beforeStart li + li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.beforeStart li a {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: var(--nivaa-space-tight) 0;
+  color: inherit;
+  gap: var(--nivaa-space-compact);
+  text-decoration: none;
+}
+
+.beforeStart li a:hover strong {
+  text-decoration: underline;
+}
+
+.beforeStartDot {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  border: 1.5px solid var(--nivaa-border-strong);
+  border-radius: 50%;
+}
+
+.beforeStartCopy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.beforeStartCopy strong {
+  font-weight: 600;
+}
+
+.beforeStartCopy small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}

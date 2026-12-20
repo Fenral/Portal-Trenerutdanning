@@ -2,6 +2,11 @@ import Link from "next/link";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
 import type { TeacherAssignmentQueueItem } from "@/features/assessment/assignments/teacher-data";
+import { Tick } from "@/features/learning/Tick";
+import {
+  loadTeacherBeforeStart,
+  type TeacherBeforeStart,
+} from "@/features/teacher-dashboard/before-start";
 import { loadTeacherDashboard } from "@/features/teacher-dashboard/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -86,6 +91,84 @@ function QueueRow({
   );
 }
 
+/**
+ * Før kursstart: nedtelling og det som bør være klart til første samling.
+ * Står over signalene, som er tomme til kurset er i gang.
+ */
+function BeforeStartPanel({
+  beforeStart,
+  runId,
+}: Readonly<{ beforeStart: TeacherBeforeStart; runId: string | null }>) {
+  const steps = [
+    {
+      id: "deltakere",
+      title: "Se over deltakerlista",
+      detail: `${beforeStart.participants} påmeldt`,
+      href: withTeacherScope("/teacher/participants", runId),
+      done: null,
+    },
+    {
+      id: "tavle",
+      title: "Legg ut en velkomstbeskjed på Tavla",
+      detail:
+        beforeStart.announcements > 0
+          ? `${beforeStart.announcements} ${beforeStart.announcements === 1 ? "beskjed" : "beskjeder"} lagt ut`
+          : "Deltakerne ser den på Hjem",
+      href: withTeacherScope("/teacher/tavle", runId),
+      done: beforeStart.announcements > 0,
+    },
+    {
+      id: "samlinger",
+      title: "Sjekk samlingene og programmet",
+      detail: `${beforeStart.sessions} ${beforeStart.sessions === 1 ? "samling" : "samlinger"} satt opp`,
+      href: withTeacherScope("/teacher/sessions", runId),
+      done: null,
+    },
+    {
+      id: "pensum",
+      title: "Gå gjennom pensum og frister",
+      detail: "Temaene deltakerne skal lese før samling 1",
+      href: withTeacherScope("/teacher/course", runId),
+      done: null,
+    },
+  ];
+
+  return (
+    <section aria-labelledby="start-title" className={styles.beforeStart}>
+      <header>
+        <h2 id="start-title">
+          Kurset starter{" "}
+          {beforeStart.daysUntil === 1
+            ? "i morgen"
+            : `om ${beforeStart.daysUntil} dager`}
+        </h2>
+        <span>Første samling {beforeStart.dateLabel}</span>
+      </header>
+      <p className={styles.beforeStartLead}>Gjør klart før første samling</p>
+      <ol>
+        {steps.map((step) => (
+          <li key={step.id}>
+            <Link href={step.href}>
+              {step.done === null ? (
+                <span aria-hidden="true" className={styles.beforeStartDot} />
+              ) : (
+                <Tick done={step.done} />
+              )}
+              <span className={styles.beforeStartCopy}>
+                <strong>{step.title}</strong>
+                <small>{step.detail}</small>
+              </span>
+              <span aria-hidden="true" className={styles.arrow}>
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export default async function TeacherPage({
   searchParams,
 }: Readonly<{
@@ -95,7 +178,10 @@ export default async function TeacherPage({
   const client = await createSupabaseServerClient();
   const access = await requireTeacherCourseScope(client, "/teacher", query);
   const runId = access.run?.id ?? null;
-  const dashboard = await loadTeacherDashboard(client, access.run?.id ?? null);
+  const [dashboard, beforeStart] = await Promise.all([
+    loadTeacherDashboard(client, access.run?.id ?? null),
+    loadTeacherBeforeStart(client, access.run),
+  ]);
   const {
     awaitingTeacher,
     awaitingStudent,
@@ -142,6 +228,10 @@ export default async function TeacherPage({
           </div>
         ) : null}
       </header>
+
+      {beforeStart ? (
+        <BeforeStartPanel beforeStart={beforeStart} runId={runId} />
+      ) : null}
 
       {/* LÆR-01: de fire signalene, uten videre klikk. */}
       <section

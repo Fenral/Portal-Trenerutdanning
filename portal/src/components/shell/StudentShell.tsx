@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
+import type { DemoPhase } from "@/features/demo/phase";
+
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import {
   MobileBrand,
@@ -201,6 +203,7 @@ export function StudentShell({
   children,
   courses,
   demoMode = false,
+  demoPhase = "during",
   guideAutoStart = true,
   unreadMessages = 0,
   userKey,
@@ -210,6 +213,8 @@ export function StudentShell({
   /** Studentens egne kurs, aktivt først. Tom liste = ikke tatt opp ennå. */
   courses: readonly StudentCourseRef[];
   demoMode?: boolean;
+  /** Demo: før studiestart eller midt i studiet (se features/demo/phase). */
+  demoPhase?: DemoPhase;
   /** Av i automatiske tester; se PortalGuide. */
   guideAutoStart?: boolean;
   unreadMessages?: number;
@@ -353,7 +358,9 @@ export function StudentShell({
           <span>{BRAND_WORDMARK}</span>
         </Link>
 
-        {demoMode ? <DemoRoleSwitcher currentRole="student" /> : null}
+        {demoMode ? (
+          <DemoRoleSwitcher currentRole="student" phase={demoPhase} />
+        ) : null}
 
         {/* Kursvalget ligger øverst i menyen (Sivert 18.12.2026): Trener 1,
             2 og 3 står synlig som egne valg, uten en egen «Mine kurs»-side
@@ -495,6 +502,7 @@ export function StudentShell({
 
       <MobileTabBar
         helpHref={HELP_PATH.student}
+        demoPhase={demoPhase}
         demoRole={demoMode ? "student" : undefined}
         more={mobileNavigation.more}
         primary={mobileNavigation.primary}
