@@ -67,7 +67,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
       {
         label: "Samlinger",
         value:
-          "Samling 1 på våren (18 t) og samling 2 på høsten (12 t), pluss 15 t digitalt læringsløp",
+          "Samling 1 på våren (18 t) og samling 2 på høsten (12 t), pluss 15 t digitalt pensum",
       },
       { label: "Praksis", value: "I egen klubb mellom samlingene" },
     ],
@@ -85,7 +85,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
     exams: [],
     authorization: {
       attendance: "Minst 80 % oppmøte på samlingene",
-      pensum: "Gjennomført digitalt læringsløp",
+      pensum: "Lest alt pensum og bestått kontrollspørsmålene",
       practice:
         "45 timer praksis, med de obligatoriske og minst 2 valgfrie arbeidskrav godkjent",
       exams: null,
@@ -106,7 +106,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
       {
         label: "Samlinger",
         value:
-          "Tre samlinger: mars, juni og oktober/november, pluss digitalt læringsløp med tre webinarer",
+          "Tre samlinger: mars, juni og oktober/november, pluss digitalt pensum og tre webinarer",
       },
       {
         label: "Praksis",
@@ -139,7 +139,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
     ],
     authorization: {
       attendance: "Minst 80 % oppmøte på samlinger og webinarer",
-      pensum: "Gjennomført digitalt læringsløp",
+      pensum: "Lest alt pensum og bestått kontrollspørsmålene",
       practice:
         "75 timer praksis, med de obligatoriske og minst 2 valgfrie arbeidskrav godkjent",
       exams: "D-plane og geometri og periodeplan bestått",
@@ -196,7 +196,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
     ],
     authorization: {
       attendance: "Minst 80 % oppmøte på samlinger og webinarer",
-      pensum: "Gjennomført digitalt læringsløp",
+      pensum: "Lest alt pensum og bestått kontrollspørsmålene",
       practice:
         "90 timer praksis, med de obligatoriske og minst 3 valgfrie arbeidskrav godkjent",
       exams: "DAT, årsplan del 1 og årsplan del 2 bestått",

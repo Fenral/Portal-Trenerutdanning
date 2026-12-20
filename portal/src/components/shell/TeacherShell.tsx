@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
+import type { DemoPhase } from "@/features/demo/phase";
+
 import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 import {
   MobileBrand,
@@ -159,6 +161,7 @@ export function TeacherShell({
   courses,
   defaultCourseId = null,
   demoMode = false,
+  demoPhase = "during",
   guideAutoStart = true,
   userKey,
   userName,
@@ -169,6 +172,8 @@ export function TeacherShell({
   /** Kurset uten ?kurs= (nærmeste samling); samme regel som sidene. */
   defaultCourseId?: string | null;
   demoMode?: boolean;
+  /** Demo: før studiestart eller midt i studiet (se features/demo/phase). */
+  demoPhase?: DemoPhase;
   /** Av i automatiske tester; se PortalGuide. */
   guideAutoStart?: boolean;
   /** Stabil id for brukeren (profil-id), brukt av velkomstguiden. */
@@ -271,7 +276,9 @@ export function TeacherShell({
           <span>{BRAND_WORDMARK}</span>
         </Link>
 
-        {demoMode ? <DemoRoleSwitcher currentRole="teacher" /> : null}
+        {demoMode ? (
+          <DemoRoleSwitcher currentRole="teacher" phase={demoPhase} />
+        ) : null}
 
         {/* Samme kursvalg som studenten: kursene står synlige øverst i
             menyen, og alt under gjelder kurset som er valgt. Mange kurs
@@ -420,6 +427,7 @@ export function TeacherShell({
 
       <MobileTabBar
         helpHref={HELP_PATH.teacher}
+        demoPhase={demoPhase}
         demoRole={demoMode ? "teacher" : undefined}
         more={mobileNavigation.more}
         primary={mobileNavigation.primary}

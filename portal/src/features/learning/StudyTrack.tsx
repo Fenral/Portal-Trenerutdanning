@@ -25,7 +25,7 @@ const flagKindLabels: Readonly<Record<TrackFlag["kind"], string>> = {
   deadline: "Innlevering",
   practice: "Praksis",
   milestone: "Prøve",
-  completion: "Pensum",
+  completion: "Læringsløp",
 };
 
 /** Vimpelen. Fargen sier hva slags krav det er; tilstanden står i tekst. */
@@ -68,24 +68,31 @@ function NodeIcon({ node }: { node: TrackNode }) {
 }
 
 /**
- * Flaggets tilstand med samme fristregel som resten av portalen: en kommende
- * frist innen en uke er «Frist snart», ellers «Kommende».
+ * Flaggets tilstand med samme fristregel som resten av portalen. «Kommende»
+ * er normaltilstanden og vises ikke: når alt står som «Kommende» drukner
+ * det som faktisk krever noe (Frist snart, Må utbedres, Ikke bestått).
  */
-function flagStateLabel(flag: TrackFlag, now: Date): string {
+function flagStateLabel(flag: TrackFlag, now: Date): string | null {
   if (flag.state === "upcoming" && flag.dateIso) {
     const status = deadlineStatus({ deadline: flag.dateIso, now });
+    if (status === "upcoming") return null;
     if (status) return DEADLINE_STATUS_LABEL[status];
   }
+  // Sivert ba 16.12.2026 om at «Forfalt» ikke vises; fristen står allerede
+  // som dato på flagget.
+  if (flag.state === "overdue" || flag.state === "upcoming") return null;
   return stateLabels[flag.state];
 }
 
-/** «Nå» bare for en samling som pågår; ellers er den neste. */
-function nodeStateLabel(node: TrackNode): string {
+/** «Nå»/«Neste» for samlingen du er ved; «Kommende» er normalen og vises ikke. */
+function nodeStateLabel(node: TrackNode): string | null {
   if (node.state === "current") return node.ongoing ? "Nå" : "Neste";
+  if (node.state === "upcoming") return null;
   return stateLabels[node.state];
 }
 
 function Flag({ flag, now }: { flag: TrackFlag; now: Date }) {
+  const state = flagStateLabel(flag, now);
   return (
     <Link
       className={styles.flag}
@@ -102,20 +109,21 @@ function Flag({ flag, now }: { flag: TrackFlag; now: Date }) {
       {flag.detail ? (
         <small className={styles.flagDetail}>{flag.detail}</small>
       ) : null}
-      {/* Sivert ba 16.12.2026 om at «Forfalt» ikke vises; fristen står
-          allerede som dato på flagget. */}
-      {flag.state === "overdue" ? null : (
-        <small className={styles.flagState}>{flagStateLabel(flag, now)}</small>
-      )}
+      {state ? <small className={styles.flagState}>{state}</small> : null}
     </Link>
   );
 }
 
-/** Ett flagg på tidsaksen: loddrett stilk fra linjen ned til vimpelen. */
+/**
+ * Ett flagg på tidsaksen. Stilken står kort under en tynn akse; når pekeren
+ * eller fokus står på flagget, trekkes den opp til hovedlinja og viser
+ * nøyaktig hvor datoen ligger mellom samlingene.
+ */
 function PlacedFlag({ flag, now }: { flag: TrackFlag; now: Date }) {
   return (
     <li
       className={styles.placed}
+      data-kind={flag.kind}
       style={
         {
           "--at": flag.position,
@@ -180,6 +188,7 @@ export function StudyTrack({
         <ol
           aria-labelledby={headingId}
           className={styles.rail}
+          data-flags={rows > 0 ? "true" : undefined}
           style={{ "--rows": rows } as React.CSSProperties}
         >
           {flagsBefore.length > 0 ? (
@@ -215,12 +224,14 @@ export function StudyTrack({
                   <span className={styles.nodeBody}>
                     <strong>{node.title}</strong>
                     {node.subtitle ? <small>{node.subtitle}</small> : null}
-                    <small className={styles.nodeState}>
-                      {node.state === "current" && node.ongoing ? (
-                        <span className="nivaa-sr-only">Du er her. </span>
-                      ) : null}
-                      {nodeStateLabel(node)}
-                    </small>
+                    {nodeStateLabel(node) ? (
+                      <small className={styles.nodeState}>
+                        {node.state === "current" && node.ongoing ? (
+                          <span className="nivaa-sr-only">Du er her. </span>
+                        ) : null}
+                        {nodeStateLabel(node)}
+                      </small>
+                    ) : null}
                   </span>
                 </Link>
 

@@ -53,6 +53,25 @@
   font-size: var(--nivaa-font-size-body-sm);
 }
 
+/* Konte-fristene: stillere enn den gjeldende fristen, men lesbare. */
+.retakes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 0.125rem;
+  font-size: var(--nivaa-font-size-body-sm);
+  list-style: none;
+}
+
+.retakes li {
+  display: flex;
+  gap: var(--nivaa-space-tight);
+}
+
+.retakes time {
+  font-variant-numeric: tabular-nums;
+}
+
 .statusCard {
   display: grid;
   align-items: center;
@@ -288,6 +307,12 @@
 /* Fristen i innleveringslista står ved siden av statusen, ikke i stedet for. */
 .listDeadline {
   margin-left: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.listRetakes {
+  margin: 0;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
 }

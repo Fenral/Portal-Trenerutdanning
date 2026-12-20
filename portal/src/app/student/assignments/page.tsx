@@ -8,6 +8,7 @@ import { requireCourseScope } from "@/features/courses/course-scope";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { deadlineStatusView } from "@/features/learning/deadline-status";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
+import { retakeDeadlinesLabel } from "@/features/exams/retake-deadlines";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -180,6 +181,13 @@ export default async function StudentAssignmentsPage({
                 now,
               );
               const deadline = deadlineByActivity.get(assignment.id)?.label;
+              const deadlineIso =
+                deadlineByActivity.get(assignment.id)?.iso ?? null;
+              // Konte-fristene står bare så lenge eksamenen ikke er bestått.
+              const retakes =
+                deadlineIso && !assignment.completed
+                  ? retakeDeadlinesLabel(deadlineIso)
+                  : null;
 
               return (
                 <li key={assignment.id}>
@@ -192,6 +200,11 @@ export default async function StudentAssignmentsPage({
                       </span>
                     ) : null}
                   </p>
+                  {retakes ? (
+                    <p className={styles.listRetakes}>
+                      Ny frist ved stryk: {retakes}
+                    </p>
+                  ) : null}
                   <Link
                     href={withCourseScope(
                       `/student/assignments/${assignment.id}`,

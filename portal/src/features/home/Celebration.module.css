@@ -1,0 +1,9 @@
+/* Konfettien ligger over alt og tar ikke imot klikk. */
+.canvas {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}

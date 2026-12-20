@@ -69,6 +69,10 @@ const PracticePlanSchema = z.object({
       targetGroup: z.string().nullable(),
       requirementId: DatabaseId.nullable(),
       createdAt: z.string(),
+      // Valgfrie: databasen kan mangle migrasjonen for planlegging på økta.
+      sessionEntryId: DatabaseId.nullable().optional(),
+      plan: z.string().nullable().optional(),
+      evaluation: z.string().nullable().optional(),
     }),
   ),
 });
@@ -149,11 +153,11 @@ export type PracticeSessionInput = z.infer<typeof SessionInputSchema>;
 export async function logPracticeSession(
   client: SupabaseClient,
   input: PracticeSessionInput,
-): Promise<void> {
+): Promise<string | null> {
   const parsed = SessionInputSchema.safeParse(input);
   if (!parsed.success) throw new Error("PRACTICE_SESSION_INVALID");
   const value = parsed.data;
-  const { error } = await client.rpc("log_practice_session", {
+  const { data, error } = await client.rpc("log_practice_session", {
     target_enrollment_id: value.enrollmentId,
     target_activity_id: value.activityId,
     target_occurred_on: value.occurredOn,
@@ -165,6 +169,41 @@ export async function logPracticeSession(
     target_idempotency_key: value.idempotencyKey,
   });
   if (error) throw new Error(`PRACTICE_SESSION_FAILED:${error.message}`);
+  return (
+    z.object({ entryId: DatabaseId }).safeParse(data).data?.entryId ?? null
+  );
+}
+
+const ReflectionInputSchema = z.object({
+  entryId: DatabaseId,
+  plan: z.string().trim().max(4000),
+  evaluation: z.string().trim().max(4000),
+  planningMinutes: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 60),
+  idempotencyKey: DatabaseId.nullable(),
+});
+
+export type PracticeReflectionInput = z.infer<typeof ReflectionInputSchema>;
+
+/** Plan, evaluering og tid til planlegging for én økt. */
+export async function savePracticeSessionReflection(
+  client: SupabaseClient,
+  input: PracticeReflectionInput,
+): Promise<void> {
+  const parsed = ReflectionInputSchema.safeParse(input);
+  if (!parsed.success) throw new Error("PRACTICE_REFLECTION_INVALID");
+  const value = parsed.data;
+  const { error } = await client.rpc("save_practice_session_reflection", {
+    target_entry_id: value.entryId,
+    target_plan: value.plan,
+    target_evaluation: value.evaluation,
+    target_planning_minutes: value.planningMinutes,
+    target_idempotency_key: value.idempotencyKey,
+  });
+  if (error) throw new Error(`PRACTICE_REFLECTION_FAILED:${error.message}`);
 }
 
 const RequirementRef = z.object({

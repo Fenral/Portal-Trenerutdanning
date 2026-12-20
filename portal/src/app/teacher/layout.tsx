@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
 import { TeacherShell } from "@/components/shell/TeacherShell";
 import { requireSignedInUser } from "@/features/access/session";
 import { resolveTeacherCourseScope } from "@/features/access/teacher-course";
+import { DEMO_PHASE_COOKIE, parseDemoPhase } from "@/features/demo/phase";
 import { isDemoMode, isE2ETestMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -37,6 +39,9 @@ export default async function TeacherLayout({
       courses={access.runs.map((run) => ({ id: run.id, title: run.title }))}
       defaultCourseId={access.defaultRunId}
       demoMode={isDemoMode()}
+      demoPhase={parseDemoPhase(
+        (await cookies()).get(DEMO_PHASE_COOKIE)?.value,
+      )}
       guideAutoStart={!isE2ETestMode()}
       userKey={access.profileId}
       userName={profileResult.data?.display_name ?? "Kurslærer"}

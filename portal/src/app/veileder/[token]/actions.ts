@@ -52,8 +52,13 @@ export async function confirmPracticeAction(
     redirect(`${page}?melding=${nothing ? "ingenting" : "ugyldig"}#bekreft`);
   }
 
+  let submitted = false;
   try {
-    await confirmAsSupervisor(createSupabaseAdminClient(), token, parsed.data);
+    ({ submitted } = await confirmAsSupervisor(
+      createSupabaseAdminClient(),
+      token,
+      parsed.data,
+    ));
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     redirect(
@@ -61,5 +66,5 @@ export async function confirmPracticeAction(
     );
   }
 
-  redirect(`${page}?melding=bekreftet`);
+  redirect(`${page}?melding=${submitted ? "sendt" : "bekreftet"}`);
 }

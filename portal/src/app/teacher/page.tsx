@@ -2,6 +2,13 @@ import Link from "next/link";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
 import type { TeacherAssignmentQueueItem } from "@/features/assessment/assignments/teacher-data";
+import { Tick } from "@/features/learning/Tick";
+import {
+  loadTeacherAfterEnd,
+  loadTeacherBeforeStart,
+  type TeacherAfterEnd,
+  type TeacherBeforeStart,
+} from "@/features/teacher-dashboard/before-start";
 import { loadTeacherDashboard } from "@/features/teacher-dashboard/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -86,6 +93,152 @@ function QueueRow({
   );
 }
 
+/**
+ * Før kursstart: nedtelling og det som bør være klart til første samling.
+ * Står over signalene, som er tomme til kurset er i gang.
+ */
+function BeforeStartPanel({
+  beforeStart,
+  runId,
+}: Readonly<{ beforeStart: TeacherBeforeStart; runId: string | null }>) {
+  const steps = [
+    {
+      id: "deltakere",
+      title: "Se over deltakerlista",
+      detail: `${beforeStart.participants} påmeldt`,
+      href: withTeacherScope("/teacher/participants", runId),
+      done: null,
+    },
+    {
+      id: "tavle",
+      title: "Legg ut en velkomstbeskjed på Tavla",
+      detail:
+        beforeStart.announcements > 0
+          ? `${beforeStart.announcements} ${beforeStart.announcements === 1 ? "beskjed" : "beskjeder"} lagt ut`
+          : "Deltakerne ser den på Hjem",
+      href: withTeacherScope("/teacher/tavle", runId),
+      done: beforeStart.announcements > 0,
+    },
+    {
+      id: "samlinger",
+      title: "Sjekk samlingene og programmet",
+      detail: `${beforeStart.sessions} ${beforeStart.sessions === 1 ? "samling" : "samlinger"} satt opp`,
+      href: withTeacherScope("/teacher/sessions", runId),
+      done: null,
+    },
+    {
+      id: "pensum",
+      title: "Gå gjennom pensum og frister",
+      detail: "Temaene deltakerne skal lese før samling 1",
+      href: withTeacherScope("/teacher/course", runId),
+      done: null,
+    },
+  ];
+
+  return (
+    <section aria-labelledby="start-title" className={styles.beforeStart}>
+      <header>
+        <h2 id="start-title">
+          Kurset starter{" "}
+          {beforeStart.daysUntil === 1
+            ? "i morgen"
+            : `om ${beforeStart.daysUntil} dager`}
+        </h2>
+        <span>Første samling {beforeStart.dateLabel}</span>
+      </header>
+      <p className={styles.beforeStartLead}>Gjør klart før første samling</p>
+      <ol>
+        {steps.map((step) => (
+          <li key={step.id}>
+            <Link href={step.href}>
+              {step.done === null ? (
+                <span aria-hidden="true" className={styles.beforeStartDot} />
+              ) : (
+                <Tick done={step.done} />
+              )}
+              <span className={styles.beforeStartCopy}>
+                <strong>{step.title}</strong>
+                <small>{step.detail}</small>
+              </span>
+              <span aria-hidden="true" className={styles.arrow}>
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * Kurset er avsluttet: hvor mange som fullførte, og veien til deltakerne og
+ * eksamensresultatene. Står over signalene, som er tomme når kurset er ferdig.
+ */
+function AfterEndPanel({
+  afterEnd,
+  runId,
+}: Readonly<{ afterEnd: TeacherAfterEnd; runId: string | null }>) {
+  const allDone =
+    afterEnd.participants > 0 && afterEnd.completed === afterEnd.participants;
+  const steps = [
+    {
+      id: "fullfort",
+      title: `${afterEnd.completed} av ${afterEnd.participants} har fullført`,
+      detail: allDone
+        ? "Alle krav er oppfylt for hele kullet"
+        : "Se hvem som mangler noe",
+      href: withTeacherScope("/teacher/participants", runId),
+      done: allDone,
+    },
+    {
+      id: "diplom",
+      title: `${afterEnd.certificates} ${afterEnd.certificates === 1 ? "diplom" : "diplomer"} utstedt`,
+      detail: "Deltakerne laster ned diplomet selv",
+      href: withTeacherScope("/teacher/participants", runId),
+      done:
+        afterEnd.certificates > 0 &&
+        afterEnd.certificates === afterEnd.completed,
+    },
+    {
+      id: "eksamen",
+      title: "Eksamensresultater",
+      detail: "Alle registrerte resultater for kullet",
+      href: withTeacherScope("/teacher/eksamen", runId),
+      done: null,
+    },
+  ];
+
+  return (
+    <section aria-labelledby="end-title" className={styles.beforeStart}>
+      <header>
+        <h2 id="end-title">Kurset er avsluttet</h2>
+        <span>Siste samling {afterEnd.endedLabel}</span>
+      </header>
+      <ol>
+        {steps.map((step) => (
+          <li key={step.id}>
+            <Link href={step.href}>
+              {step.done === null ? (
+                <span aria-hidden="true" className={styles.beforeStartDot} />
+              ) : (
+                <Tick done={step.done} />
+              )}
+              <span className={styles.beforeStartCopy}>
+                <strong>{step.title}</strong>
+                <small>{step.detail}</small>
+              </span>
+              <span aria-hidden="true" className={styles.arrow}>
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export default async function TeacherPage({
   searchParams,
 }: Readonly<{
@@ -95,7 +248,11 @@ export default async function TeacherPage({
   const client = await createSupabaseServerClient();
   const access = await requireTeacherCourseScope(client, "/teacher", query);
   const runId = access.run?.id ?? null;
-  const dashboard = await loadTeacherDashboard(client, access.run?.id ?? null);
+  const [dashboard, beforeStart, afterEnd] = await Promise.all([
+    loadTeacherDashboard(client, access.run?.id ?? null),
+    loadTeacherBeforeStart(client, access.run),
+    loadTeacherAfterEnd(client, access.run),
+  ]);
   const {
     awaitingTeacher,
     awaitingStudent,
@@ -142,6 +299,12 @@ export default async function TeacherPage({
           </div>
         ) : null}
       </header>
+
+      {beforeStart ? (
+        <BeforeStartPanel beforeStart={beforeStart} runId={runId} />
+      ) : afterEnd ? (
+        <AfterEndPanel afterEnd={afterEnd} runId={runId} />
+      ) : null}
 
       {/* LÆR-01: de fire signalene, uten videre klikk. */}
       <section
@@ -206,23 +369,27 @@ export default async function TeacherPage({
         </Link>
       </section>
 
-      <section className={styles.queue} aria-labelledby="queue-title">
-        <h2 className={styles.queueTitle} id="queue-title">
-          Til vurdering
-        </h2>
-        {awaitingTeacher.length === 0 ? (
-          <div className={styles.empty}>
-            <h3>Ingen innleveringer venter på deg</h3>
-            <p>Nye innleveringer dukker opp her automatisk.</p>
-          </div>
-        ) : (
-          <ol>
-            {awaitingTeacher.map((item, index) => (
-              <QueueRow index={index} item={item} key={item.submissionId} />
-            ))}
-          </ol>
-        )}
-      </section>
+      {/* Før start og etter slutt sier signalet «0 innleveringer» det samme
+          som en tom kø, så køen vises bare når den har noe i seg. */}
+      {(beforeStart || afterEnd) && awaitingTeacher.length === 0 ? null : (
+        <section className={styles.queue} aria-labelledby="queue-title">
+          <h2 className={styles.queueTitle} id="queue-title">
+            Til vurdering
+          </h2>
+          {awaitingTeacher.length === 0 ? (
+            <div className={styles.empty}>
+              <h3>Ingen innleveringer venter på deg</h3>
+              <p>Nye innleveringer dukker opp her automatisk.</p>
+            </div>
+          ) : (
+            <ol>
+              {awaitingTeacher.map((item, index) => (
+                <QueueRow index={index} item={item} key={item.submissionId} />
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
 
       {/* LÆR-02: det som venter på studenten er ikke lærerens kø. */}
       {awaitingStudent.length > 0 ? (

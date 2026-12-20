@@ -39,8 +39,11 @@ const StatusSchema = z.object({
       supervisorEmail: z.string(),
       createdAt: z.string(),
       expiresAt: z.string(),
+      // Mangler før migrasjonen 20261220090000 er kjørt.
+      submitsPractice: z.boolean().default(false),
     })
     .nullable(),
+  signoffPending: z.boolean().default(false),
   confirmation: ConfirmationSchema.nullable(),
 });
 
@@ -99,15 +102,24 @@ export type IssuedSupervisorLink = Readonly<{
 /**
  * Lager lenken med brukerens egen sesjon: databasen sjekker at det er
  * deltakeren selv eller kurslærer/administrator på kurset.
+ *
+ * Med submitsPractice er lenken «Send hele praksisen»: databasen sjekker at
+ * praksisen kan sendes inn, låser loggen og sender den til kurslæreren når
+ * veilederen bekrefter.
  */
 export async function createSupervisorLink(
   client: SupabaseClient,
   ref: PracticeRef,
-  now: Date = new Date(),
+  options: Readonly<{ submitsPractice?: boolean; now?: Date }> = {},
 ): Promise<IssuedSupervisorLink> {
   const token = buildInvitationToken();
-  const expiresAt = supervisorLinkExpiry(now).toISOString();
-  const { data, error } = await client.rpc("create_practice_supervisor_link", {
+  const expiresAt = supervisorLinkExpiry(
+    options.now ?? new Date(),
+  ).toISOString();
+  const rpc = options.submitsPractice
+    ? "request_practice_signoff"
+    : "create_practice_supervisor_link";
+  const { data, error } = await client.rpc(rpc, {
     ...refArgs(ref),
     target_token_hash: token.tokenHash,
     target_expires_at: expiresAt,
@@ -155,13 +167,16 @@ export async function mailSupervisorLink(
     studentName: string;
     url: string;
     expiresAt: string;
+    submitsPractice?: boolean;
   }>,
 ): Promise<boolean> {
   if (!isLoginMailConfigured()) return false;
   try {
     await createNotificationTransportFromEnvironment().sendEmail({
       to: input.supervisorEmail,
-      subject: `Bekreft praksis for ${input.studentName} – ${BRAND_NAME}`,
+      subject: input.submitsPractice
+        ? `${input.studentName} har sendt deg praksisen – ${BRAND_NAME}`
+        : `Bekreft praksis for ${input.studentName} – ${BRAND_NAME}`,
       text: supervisorMailText(input),
       correlationId: crypto.randomUUID(),
     });
@@ -198,6 +213,7 @@ const ValidViewSchema = z.object({
   requiredMinutes: z.number().int().positive(),
   entries: z.array(ViewEntrySchema),
   confirmation: ConfirmationSchema.nullable(),
+  submitsPractice: z.boolean().default(false),
 });
 
 export type SupervisorViewEntry = z.infer<typeof ViewEntrySchema>;
@@ -239,21 +255,27 @@ export async function confirmAsSupervisor(
   adminClient: SupabaseClient,
   rawToken: string,
   value: SupervisorConfirmValue,
-): Promise<void> {
+): Promise<{ submitted: boolean }> {
   if (!looksLikeSupervisorToken(rawToken)) {
     throw new Error("PRACTICE_SUPERVISOR_LINK_INVALID");
   }
-  const { error } = await adminClient.rpc("confirm_practice_as_supervisor", {
-    target_token_hash: hashInvitationToken(rawToken),
-    target_supervisor_name: value.supervisorName,
-    target_log_confirmed: value.logConfirmed,
-    target_session_observed: value.sessionObserved,
-    target_observed_entry_id: value.sessionObserved
-      ? value.observedEntryId
-      : null,
-    target_comment: value.comment === "" ? null : value.comment,
-  });
+  const { data, error } = await adminClient.rpc(
+    "confirm_practice_as_supervisor",
+    {
+      target_token_hash: hashInvitationToken(rawToken),
+      target_supervisor_name: value.supervisorName,
+      target_log_confirmed: value.logConfirmed,
+      target_session_observed: value.sessionObserved,
+      target_observed_entry_id: value.sessionObserved
+        ? value.observedEntryId
+        : null,
+      target_comment: value.comment === "" ? null : value.comment,
+    },
+  );
   if (error) {
     throw new Error(`PRACTICE_SUPERVISOR_CONFIRM_FAILED:${error.message}`);
   }
+  return {
+    submitted: (data as { submitted?: unknown } | null)?.submitted === true,
+  };
 }

@@ -698,3 +698,137 @@
     font-size: 2.25rem;
   }
 }
+
+/* Planlegging og evaluering på økta (Sivert 2026-12-20) */
+.formReflection {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--nivaa-space-tight);
+}
+
+.formReflection > summary,
+.reflection > summary {
+  cursor: pointer;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+}
+
+.reflectionFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--nivaa-space-compact);
+  margin-top: var(--nivaa-space-tight);
+}
+
+.reflectionFields label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.reflectionFields textarea,
+.reflectionFields input {
+  width: 100%;
+  min-width: 0;
+  padding: var(--nivaa-space-tight);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.reflectionFields input {
+  min-height: 2.75rem;
+}
+
+.reflectionDuration {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--nivaa-space-tight);
+  max-width: 16rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reflectionDuration legend {
+  margin-bottom: 0.25rem;
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.reflectionTime {
+  margin: 0;
+  align-self: end;
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.table tr.sessionRow td {
+  border-bottom: 0;
+  padding-bottom: 0.125rem;
+}
+
+.table tr.reflectionRow td {
+  padding-top: 0;
+}
+
+.reflection {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+  max-width: min(56rem, calc(100vw - 4rem));
+  position: sticky;
+  left: var(--nivaa-space-default);
+}
+
+.reflection > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight);
+  align-items: baseline;
+  font-weight: 600;
+}
+
+.reflection form {
+  display: grid;
+  gap: var(--nivaa-space-tight);
+  padding-bottom: var(--nivaa-space-tight);
+}
+
+.reflectionState {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 700;
+}
+
+.reflectionState[data-filled="true"] {
+  color: var(--nivaa-text-subtle);
+}
+
+.planningAdd {
+  display: block;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 400;
+}
+
+.reflectionText {
+  display: grid;
+  font-size: var(--nivaa-font-size-body-sm);
+  gap: var(--nivaa-space-tight);
+  margin: 0 0 var(--nivaa-space-tight);
+}
+
+.reflectionText dt {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+  font-weight: 700;
+}
+
+.reflectionText dd {
+  margin: 0;
+  white-space: pre-line;
+}

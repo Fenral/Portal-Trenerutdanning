@@ -9,12 +9,14 @@ import {
   formatMinutes,
   requirementState,
   requirementStateLabels,
+  sessionRows,
   summarizePlan,
   type PracticePlan,
   type PracticeRequirement,
   type RequirementState,
 } from "./plan-model";
 import { PrintButton } from "./PrintButton";
+import { ReflectionText } from "./SessionReflection";
 
 import styles from "./PracticeReport.module.css";
 
@@ -163,13 +165,15 @@ export function PracticeReport({
       ? a.createdAt.localeCompare(b.createdAt)
       : a.occurredOn.localeCompare(b.occurredOn),
   );
+  // Planlegging som hører til en økt vises på økta (Sivert 2026-12-20).
+  const logRows = sessionRows(entries);
 
   const overall = summary.readyToSubmit
     ? plan.submissionStatus?.startsWith("approved")
       ? {
           tone: "done",
           title: "Praksisen er godkjent",
-          lead: "Alle vilkår er oppfylt, og praksisen er huket av i pensumet.",
+          lead: "Alle vilkår er oppfylt, og praksisen er huket av i læringsløpet.",
         }
       : {
           tone: "ready",
@@ -404,8 +408,8 @@ export function PracticeReport({
         <section aria-labelledby="vurdering-tittel" className={styles.block}>
           <h2 id="vurdering-tittel">Til vurdering</h2>
           {toReview.map((requirement) => {
-            const own = entries.filter(
-              (entry) => entry.requirementId === requirement.id,
+            const own = logRows.filter(
+              ({ entry }) => entry.requirementId === requirement.id,
             );
             return (
               <div
@@ -439,7 +443,7 @@ export function PracticeReport({
                   </blockquote>
                 ) : null}
                 <ul className={styles.reviewEntries}>
-                  {own.map((entry) => (
+                  {own.map(({ entry, planningMinutes }) => (
                     <li key={entry.id}>
                       <span className={styles.when}>
                         {shortDate.format(asDate(entry.occurredOn))}
@@ -451,7 +455,11 @@ export function PracticeReport({
                           {entry.category === "planning"
                             ? " · Planlegging og evaluering"
                             : ""}
+                          {planningMinutes > 0
+                            ? ` · + ${formatMinutes(planningMinutes)} planlegging`
+                            : ""}
                         </small>
+                        <ReflectionText entry={entry} />
                       </span>
                       <strong>{formatMinutes(entry.minutes)}</strong>
                     </li>
@@ -469,7 +477,7 @@ export function PracticeReport({
         <h2 id="okter-tittel">
           Praksislogg
           <span className={styles.count}>
-            {entries.length} økter · {formatHours(total)} t
+            {logRows.length} økter · {formatHours(total)} t
           </span>
         </h2>
         <table className={`${styles.table} ${styles.log}`}>
@@ -485,7 +493,7 @@ export function PracticeReport({
             </tr>
           </thead>
           <tbody>
-            {entries.map((entry) => {
+            {logRows.map(({ entry, planningMinutes }) => {
               const requirement = entry.requirementId
                 ? requirementById.get(entry.requirementId)
                 : undefined;
@@ -504,10 +512,18 @@ export function PracticeReport({
                         Observert av veileder
                       </span>
                     ) : null}
+                    <ReflectionText entry={entry} />
                   </td>
                   <td>{entry.targetGroup ?? "–"}</td>
                   <td>{requirement?.title ?? "Annen praksis"}</td>
-                  <td className={styles.num}>{formatMinutes(entry.minutes)}</td>
+                  <td className={styles.num}>
+                    {formatMinutes(entry.minutes)}
+                    {planningMinutes > 0 ? (
+                      <small className={styles.planningAdd}>
+                        + {formatMinutes(planningMinutes)} planl.
+                      </small>
+                    ) : null}
+                  </td>
                 </tr>
               );
             })}

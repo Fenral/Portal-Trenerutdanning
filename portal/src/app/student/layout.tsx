@@ -1,9 +1,11 @@
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
 import { StudentShell } from "@/components/shell/StudentShell";
 import { requireSignedInUser } from "@/features/access/session";
 import { loadStudentIdentity } from "@/features/content/student-data";
 import { countUnreadMessages } from "@/features/messaging/data";
+import { DEMO_PHASE_COOKIE, parseDemoPhase } from "@/features/demo/phase";
 import { isDemoMode, isE2ETestMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -24,6 +26,9 @@ export default async function StudentLayout({
     <StudentShell
       courses={identity.courses}
       demoMode={isDemoMode()}
+      demoPhase={parseDemoPhase(
+        (await cookies()).get(DEMO_PHASE_COOKIE)?.value,
+      )}
       guideAutoStart={!isE2ETestMode()}
       unreadMessages={unreadMessages}
       userKey={identity.profileId ?? identity.displayName}
