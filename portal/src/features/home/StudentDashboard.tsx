@@ -456,10 +456,8 @@ export function StudentDashboard({
             </div>
           ) : (
             <p className={styles.empty}>
-              Alt obligatorisk i pensum er gjort.{" "}
-              <Link href={`/student/courses/${learningPath.courseRunId}`}>
-                Gå til pensum
-              </Link>
+              Alt obligatorisk i læringsløpet er gjort.{" "}
+              <Link href={`/student/studieplan?${scope}`}>Se studieplanen</Link>
             </p>
           )}
         </section>

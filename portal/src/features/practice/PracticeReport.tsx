@@ -169,7 +169,7 @@ export function PracticeReport({
       ? {
           tone: "done",
           title: "Praksisen er godkjent",
-          lead: "Alle vilkår er oppfylt, og praksisen er huket av i pensumet.",
+          lead: "Alle vilkår er oppfylt, og praksisen er huket av i læringsløpet.",
         }
       : {
           tone: "ready",

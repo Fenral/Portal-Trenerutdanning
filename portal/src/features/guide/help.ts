@@ -42,6 +42,10 @@ const sharedGlossary: HelpSection = {
   title: "Ordliste",
   entries: [
     {
+      term: "Læringsløpet",
+      text: "Totalen deltakeren skal gjennom for å bli godkjent: praksis, pensum, eksamen og oppmøte.",
+    },
+    {
       term: "Studieplan",
       text: "Deltakerens sjekkliste for å bli godkjent: oppmøte, pensum, praksis og eksamen, med lenke til der hvert krav gjøres.",
     },
@@ -51,7 +55,7 @@ const sharedGlossary: HelpSection = {
     },
     {
       term: "Pensum",
-      text: "Temaene deltakeren skal lese. Selve pensumet ligger utenfor portalen, én lenke per tema. I portalen svarer deltakeren på kontrollspørsmål.",
+      text: "Innholdet deltakeren skal lese, tema for tema. Selve pensumet ligger utenfor portalen, én lenke per tema. I portalen svarer deltakeren på kontrollspørsmål.",
     },
     {
       term: "Obligatorisk krav",
@@ -95,8 +99,12 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
     sections: [
       {
         id: "studieplan",
-        title: "Studieplan, Studieløpet og Pensum",
+        title: "Læringsløpet, Studieplan, Studieløpet og Pensum",
         entries: [
+          {
+            term: "Læringsløpet",
+            text: "Alt du skal gjennom for å bli godkjent: praksis, pensum, eksamen og oppmøte.",
+          },
           {
             term: "Studieplan",
             text: "Sjekklisten for å bli godkjent. Her står alle kravene: oppmøte, pensum, praksis og eksamen. Hvert krav lenker til siden der du gjør det.",
@@ -107,7 +115,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Pensum",
-            text: "Temaene du skal lese, modul for modul. Hver modul åpner pensumsiden i en ny fane. Kom tilbake og svar på kontrollspørsmålene, så får modulen hake.",
+            text: "Innholdet du skal lese, modul for modul. Hver modul åpner pensumsiden i en ny fane. Kom tilbake og svar på kontrollspørsmålene, så får modulen hake.",
           },
         ],
       },

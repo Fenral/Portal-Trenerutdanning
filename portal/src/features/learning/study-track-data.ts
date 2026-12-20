@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withCourseScope } from "@/features/courses/my-courses";
 
 import { buildRequirementInputs } from "./course-requirements";
 import type { StudentLearningPathView } from "./student-learning-data";
@@ -217,11 +218,11 @@ export async function loadStudentStudyTrack(
       learningPath.completedRequiredCount >= learningPath.totalRequiredCount;
     requirements.push({
       id: `learning-path-${learningPath.id}`,
-      title: "Fullført pensum",
+      title: "Fullført læringsløp",
       kind: "completion",
       detail: `${learningPath.completedRequiredCount} av ${learningPath.totalRequiredCount} steg`,
       date: deadline,
-      href: `/student/courses/${learningPath.courseRunId}`,
+      href: withCourseScope("/student/studieplan", learningPath.courseRunId),
       state: pathDone
         ? "done"
         : deadline.getTime() < now.getTime()

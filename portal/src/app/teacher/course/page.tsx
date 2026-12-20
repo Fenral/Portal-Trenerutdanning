@@ -151,8 +151,8 @@ export default async function TeacherCoursePage({
       {modules.length === 0 ? (
         <section className={styles.queue} aria-label="Pensum">
           <div className={styles.empty}>
-            <h2>Ikke publisert pensum ennå</h2>
-            <p>Pensumet vises her når det er publisert for kurset.</p>
+            <h2>Læringsløpet er ikke publisert ennå</h2>
+            <p>Pensumet vises her når læringsløpet er publisert for kurset.</p>
           </div>
         </section>
       ) : (

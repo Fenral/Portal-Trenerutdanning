@@ -116,14 +116,14 @@ const KIND_LABEL: Record<TrackFlag["kind"], string> = {
   deadline: "Arbeidskrav",
   practice: "Praksis",
   milestone: "Prøve",
-  completion: "Pensum",
+  completion: "Læringsløp",
 };
 
 const ACTION_LABEL: Record<TrackFlag["kind"], string> = {
   deadline: "Åpne arbeidskravet",
   practice: "Gå til praksis",
   milestone: "Ta prøven",
-  completion: "Gå til pensum",
+  completion: "Se hva som gjenstår",
 };
 
 function daysBetween(from: Date, to: Date): number {
