@@ -1,10 +1,7 @@
 import Link from "next/link";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
-import {
-  DiplomaCard,
-  type DiplomaCardData,
-} from "@/features/completion/DiplomaCard";
+import type { DiplomaCardData } from "@/features/completion/DiplomaCard";
 import { PinIcon } from "@/features/announcements/PinIcon";
 import boardStyles from "@/features/announcements/Announcements.module.css";
 import type { Announcement } from "@/features/announcements/announcements";
@@ -23,6 +20,7 @@ import type { StudentLearningPathView } from "@/features/learning/student-learni
 import type { StudentNotificationList } from "@/features/notifications/student-notifications";
 import { describePace } from "@/features/pace/describe-pace";
 
+import { Celebration } from "./Celebration";
 import {
   HOME_LIMITS,
   URGENT_WINDOW_DAYS,
@@ -182,6 +180,45 @@ function BeforeStartPanel({
 }
 
 /**
+ * Fullført kurs: gratulasjonen og diplomet står øverst, der Haster ellers
+ * står (Sivert 20.12.2026: «alt står som fullført og diplom er ferdig utfylt
+ * og klar for å laste ned»).
+ */
+function CompletedPanel({
+  diploma,
+  scope,
+}: Readonly<{ diploma: DiplomaCardData; scope: string }>) {
+  return (
+    <section aria-labelledby="done-title" className={styles.done}>
+      <div className={styles.lead}>
+        <span className={styles.rowCopy}>
+          <small>
+            Fullført {diploma.completedOnLabel} · Diplomnr.{" "}
+            {diploma.certificateNumber}
+          </small>
+          <h2 className={styles.doneTitle} id="done-title">
+            Gratulerer, du har fullført {diploma.courseTitle}
+          </h2>
+        </span>
+        <a
+          className={`nivaa-button nivaa-button--primary ${styles.mainButton}`}
+          href={diploma.downloadUrl}
+        >
+          Last ned diplom
+        </a>
+      </div>
+      <p className={styles.doneText}>
+        Alle krav er oppfylt: pensum, praksis, eksamen og oppmøte. Diplomet
+        ligger også under{" "}
+        <Link href="/student/certificates">Mine diplomer</Link>, og hele løpet
+        ditt står i{" "}
+        <Link href={`/student/studielop?${scope}`}>Studieløpet</Link>.
+      </p>
+    </section>
+  );
+}
+
+/**
  * Hjem: svarer på «hva bør jeg gjøre nå?» for kurset som er valgt.
  *
  * Sivert 20.12, ut fra designresearchen (research/design-2026):
@@ -205,7 +242,10 @@ export function StudentDashboard({
   view,
   notifications,
   pace,
+  userKey,
 }: Readonly<{
+  /** Stabil id for brukeren; feiringen huskes per bruker og kurs. */
+  userKey: string;
   board: Readonly<{
     pinned: Announcement | null;
     latest: readonly Announcement[];
@@ -233,9 +273,11 @@ export function StudentDashboard({
           (activity) => activity.id === next.pensumActivityId,
         ) ?? null)
       : null;
+  // Ferdig med kurset: diplomet finnes. Da har gratulasjonen hovedknappen.
+  const completed = Boolean(diploma);
   // Én hovedknapp på siden: Haster har den når noe haster, ellers Fortsett.
   // Før studiestart har nedtellingen den.
-  const continueIsMain = !lead && !beforeStart;
+  const continueIsMain = !lead && !beforeStart && !completed;
   const nothingDone = stats.steps.done === 0;
   const continueButton = continueIsMain
     ? "nivaa-button nivaa-button--primary"
@@ -257,14 +299,24 @@ export function StudentDashboard({
           <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
           <h1>Hei, {firstName}</h1>
         </div>
-        {beforeStart ? (
+        {completed ? (
+          <Status tone="success">Fullført</Status>
+        ) : beforeStart ? (
           <Status tone="neutral">Ikke startet</Status>
         ) : plan ? (
           <Status tone={quietTone(plan.tone)}>{plan.label}</Status>
         ) : null}
       </header>
 
-      {beforeStart ? (
+      {diploma ? (
+        <>
+          <Celebration
+            courseRunId={learningPath.courseRunId}
+            userKey={userKey}
+          />
+          <CompletedPanel diploma={diploma} scope={scope} />
+        </>
+      ) : beforeStart ? (
         <BeforeStartPanel
           beforeStart={beforeStart}
           firstThemeHref={
@@ -390,8 +442,6 @@ export function StudentDashboard({
           </div>
         </aside>
       ) : null}
-
-      {diploma ? <DiplomaCard diploma={diploma} /> : null}
 
       <div className={styles.grid}>
         <section

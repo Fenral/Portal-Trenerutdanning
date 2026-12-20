@@ -73,6 +73,16 @@ const syntheticAliases: Readonly<Record<string, TestLoginIdentity>> = {
     email: "tor.t3@nivaa.invalid",
     destination: "/teacher",
   },
+  // «Fullført»: Trener 3 · 2025–2026, alt gjort og diplom klart
+  // (demo/20261220_fullfort_kull.sql).
+  "student-ferdig": {
+    email: "sara.solheim@nivaa.invalid",
+    destination: "/student",
+  },
+  "teacher-ferdig": {
+    email: "kim.t3@nivaa.invalid",
+    destination: "/teacher",
+  },
   "teacher-two": {
     email: "teacher.two@nivaa.invalid",
     destination: "/teacher",

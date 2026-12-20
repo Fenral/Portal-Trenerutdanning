@@ -4,7 +4,11 @@ import { notFound, redirect } from "next/navigation";
 import { resolveTeacherCourseScope } from "@/features/access/teacher-course";
 import { withTeacherScope } from "@/features/access/teacher-scope";
 import { resolveTestLogin } from "@/features/access/test-login";
-import { DEMO_PHASE_COOKIE, phaseForAlias } from "@/features/demo/phase";
+import {
+  DEMO_CELEBRATION_COOKIE,
+  DEMO_PHASE_COOKIE,
+  phaseForAlias,
+} from "@/features/demo/phase";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isDemoMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -52,11 +56,22 @@ export async function GET(request: Request): Promise<never> {
 
   // Demomenyen viser hvilket tidspunkt i studiet som er valgt (før start
   // eller midt i). Bare et visningsvalg; tilgang styres av innloggingen.
-  (await cookies()).set(DEMO_PHASE_COOKIE, phaseForAlias(alias), {
+  const phase = phaseForAlias(alias);
+  const cookieStore = await cookies();
+  cookieStore.set(DEMO_PHASE_COOKIE, phase, {
     path: "/",
     sameSite: "lax",
     maxAge: 60 * 60 * 24 * 30,
   });
+  // «Fullført»: feiringen på Hjem vises igjen etter hvert bytte, så den kan
+  // vises fram flere ganger. Hjem fjerner cookien når den er vist.
+  if (phase === "completed") {
+    cookieStore.set(DEMO_CELEBRATION_COOKIE, "1", {
+      path: "/",
+      sameSite: "lax",
+      maxAge: 60 * 10,
+    });
+  }
 
   redirect(await landingPath(supabase, resolution.destination));
 }

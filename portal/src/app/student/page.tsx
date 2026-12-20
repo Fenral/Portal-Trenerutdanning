@@ -133,6 +133,7 @@ export default async function StudentPage({ searchParams }: PageProps) {
         learningPath={learningPath}
         notifications={notifications}
         pace={pace}
+        userKey={identity.profileId}
         view={buildStudentDashboard({ learningPath, track, sessions, now })}
       />
     );
