@@ -14,7 +14,7 @@ test("kurslærer går gjennom rundturen og kan åpne den igjen", async ({
 
   const guide = page.getByRole("dialog");
   await expect(guide).toContainText("Steg 1 av 5");
-  await expect(guide.getByRole("heading")).toHaveText("Kursene dine");
+  await expect(guide.getByRole("heading")).toHaveText("Det som venter på deg");
   await expect(guide.getByRole("button", { name: "Neste" })).toBeFocused();
 
   // Piltastene blar også.
