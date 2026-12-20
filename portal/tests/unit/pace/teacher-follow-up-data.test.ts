@@ -2,7 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 
 import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
-import { loadFollowUpByEnrollment } from "@/features/pace/teacher-follow-up-data";
+import {
+  cohortMedians,
+  loadFollowUpByEnrollment,
+} from "@/features/pace/teacher-follow-up-data";
 
 type Row = Record<string, unknown>;
 
@@ -137,5 +140,23 @@ describe("loadFollowUpByEnrollment", () => {
       NOW,
     );
     expect(signals.levert?.level).toBe("ok");
+  });
+});
+
+describe("cohortMedians", () => {
+  it("gir median per kurs og hopper over små kull", () => {
+    const rows = [
+      ...[10, 20, 30, 40, 50].map((progressPercentage) => ({
+        courseRunId: "a",
+        progressPercentage,
+      })),
+      ...[10, 90].map((progressPercentage) => ({
+        courseRunId: "b",
+        progressPercentage,
+      })),
+    ];
+    const medians = cohortMedians(rows);
+    expect(medians.get("a")).toBe(30);
+    expect(medians.has("b")).toBe(false);
   });
 });

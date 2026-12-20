@@ -188,7 +188,9 @@ export function AdminShell({
   userName,
   roleLabel = "Administrator",
   contextLabel = "Administrasjon",
-  topbarLabel = `Kursår ${new Date().getFullYear()}`,
+  // Ingen standard: «Kursår 2026» stemte ikke med kurset som ble opprettet
+  // (startår 2027) og sa ingenting om hvor man var.
+  topbarLabel,
 }: {
   children: ReactNode;
   demoMode?: boolean;
@@ -331,10 +333,12 @@ export function AdminShell({
             ) : null}
           </div>
           <div className={styles.topbarMeta}>
-            <span>
-              <NavigationIcon name="courses" />
-              {topbarLabel}
-            </span>
+            {topbarLabel ? (
+              <span>
+                <NavigationIcon name="courses" />
+                {topbarLabel}
+              </span>
+            ) : null}
             <span aria-hidden="true" className={styles.userIcon}>
               {initialsFor(userName)}
             </span>

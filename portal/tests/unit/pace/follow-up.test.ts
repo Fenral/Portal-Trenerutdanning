@@ -141,6 +141,25 @@ describe("followUpSignal", () => {
     expect(signal.reasons[0]?.text).toBe("Progresjon 40 %, plan 84 %");
   });
 
+  it("merker ikke progresjon når hele kullet ligger bak planen", () => {
+    // Demokullet: planen sier 84 %, medianen er 15 %. Da er planen for
+    // streng, og bare de som også ligger klart bak de andre merkes.
+    const typical = followUpSignal(
+      input({
+        plan: { actual: 10, recommended: 84, redLag: 15, cohortMedian: 15 },
+      }),
+    );
+    expect(typical.level).toBe("ok");
+
+    const outlier = followUpSignal(
+      input({
+        plan: { actual: 5, recommended: 84, redLag: 15, cohortMedian: 40 },
+      }),
+    );
+    expect(outlier.level).toBe("watch");
+    expect(outlier.reasons[0]?.kind).toBe("progress");
+  });
+
   it("legger den alvorligste grunnen først", () => {
     const signal = followUpSignal(
       input({

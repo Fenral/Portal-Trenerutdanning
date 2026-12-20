@@ -111,6 +111,14 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
       <header className={styles.header}>
         <span className={styles.eyebrow}>{identity.courseTitle}</span>
         <h1>Samlinger</h1>
+        {/* Vanlig lenke, ikke <Link>: ruta svarer med en fil. */}
+        <a
+          className={styles.calendarLink}
+          download
+          href={`/student/sessions/kalender?${COURSE_SCOPE_PARAM}=${encodeURIComponent(courseRunId)}`}
+        >
+          Legg samlinger og frister i kalenderen (.ics)
+        </a>
       </header>
 
       {items.length === 0 && grouped.shared.length === 0 ? (

@@ -60,6 +60,9 @@
 
 .runList {
   display: grid;
+  /* Uten dette vokser kolonnen til innholdets minstebredde og skyver
+     siden ut over skjermen på mobil. */
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   gap: var(--nivaa-space-comfortable);

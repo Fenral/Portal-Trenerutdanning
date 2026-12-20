@@ -42,6 +42,7 @@ type IconName =
   | "practice"
   | "submissions"
   | "messages"
+  | "board"
   | "certificates"
   | "help";
 
@@ -52,6 +53,7 @@ const COURSE_SCOPED_SECTIONS = [
   "/student/sessions",
   "/student/practice",
   "/student/assignments",
+  "/student/tavle",
 ] as const;
 
 /**
@@ -164,6 +166,14 @@ function Icon({ name }: { name: IconName }) {
     );
   }
 
+  if (name === "board") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 16.5V21M8.5 3h7l-1 6 3.5 3.5h-12L9.5 9z" />
+      </svg>
+    );
+  }
+
   if (name === "messages") {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -257,13 +267,10 @@ export function StudentShell({
       label: "Studieplan",
       icon: "plan",
       href: withCourseScope("/student/studieplan", courseRunId),
-      isCurrent: (path) => path.startsWith("/student/studieplan"),
-    },
-    {
-      label: "Studieløpet",
-      icon: "track",
-      href: withCourseScope("/student/studielop", courseRunId),
-      isCurrent: (path) => path.startsWith("/student/studielop"),
+      // Studieløpet er en fane i Studieplan.
+      isCurrent: (path) =>
+        path.startsWith("/student/studieplan") ||
+        path.startsWith("/student/studielop"),
     },
     {
       label: "Pensum",
@@ -301,6 +308,12 @@ export function StudentShell({
               path.startsWith("/student/assignments"),
           } satisfies NavigationItem,
         ]),
+    {
+      label: "Tavle",
+      icon: "board",
+      href: withCourseScope("/student/tavle", courseRunId),
+      isCurrent: (path) => path.startsWith("/student/tavle"),
+    },
     {
       label: "Meldinger",
       icon: "messages",

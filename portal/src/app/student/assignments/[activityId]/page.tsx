@@ -8,7 +8,10 @@ import {
   loadStudentAssignment,
   type StudentAssignment,
 } from "@/features/assessment/assignments/submit";
-import { COURSE_SCOPE_PARAM } from "@/features/courses/my-courses";
+import {
+  COURSE_SCOPE_PARAM,
+  withCourseScope,
+} from "@/features/courses/my-courses";
 import { retakeDeadlines } from "@/features/exams/retake-deadlines";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -26,7 +29,11 @@ export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ activityId: string }>;
-  searchParams: Promise<{ notice?: string; [COURSE_SCOPE_PARAM]?: string }>;
+  searchParams: Promise<{
+    notice?: string;
+    fra?: string;
+    [COURSE_SCOPE_PARAM]?: string;
+  }>;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -116,6 +123,7 @@ export default async function StudentAssignmentPage({
   if (query[COURSE_SCOPE_PARAM] !== assignment.courseRunId) {
     const target = new URLSearchParams();
     if (query.notice) target.set("notice", query.notice);
+    if (query.fra) target.set("fra", query.fra);
     target.set(COURSE_SCOPE_PARAM, assignment.courseRunId);
     redirect(`/student/assignments/${activityId}?${target.toString()}`);
   }
@@ -129,14 +137,12 @@ export default async function StudentAssignmentPage({
   const notice = noticeCopy(query.notice);
   const latestReview = assignment.reviews[0];
   const status = assignmentStatusDisplay(assignment.status, latestReview);
+  const backLink = assignmentBackLink(query.fra, assignment.courseRunId);
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link
-        className={styles.backLink}
-        href={`/student/courses/${assignment.courseRunId}`}
-      >
-        ← Til pensumet
+      <Link className={styles.backLink} href={backLink.href}>
+        ← {backLink.label}
       </Link>
 
       <header className={styles.hero}>
@@ -282,4 +288,27 @@ export default async function StudentAssignmentPage({
       </div>
     </main>
   );
+}
+
+/**
+ * Tilbakelenken peker dit studenten kom fra: Eksamen-lista, Studieplan eller
+ * (standard) pensumet. `fra` settes av lenkene på de to første.
+ */
+function assignmentBackLink(
+  from: string | undefined,
+  courseRunId: string,
+): Readonly<{ href: string; label: string }> {
+  if (from === "eksamen") {
+    return {
+      href: withCourseScope("/student/assignments", courseRunId),
+      label: "Til eksamen",
+    };
+  }
+  if (from === "studieplan") {
+    return {
+      href: withCourseScope("/student/studieplan", courseRunId),
+      label: "Til studieplanen",
+    };
+  }
+  return { href: `/student/courses/${courseRunId}`, label: "Til pensumet" };
 }

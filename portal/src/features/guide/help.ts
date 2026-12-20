@@ -51,7 +51,7 @@ const sharedGlossary: HelpSection = {
     },
     {
       term: "Studieløpet",
-      text: "Hele kurset i tidsrekkefølge: samlinger, frister, praksis og prøver. «Du er her» viser hvor deltakeren er i dag.",
+      text: "Fanen «Hele løpet» i Studieplan: hele kurset i tidsrekkefølge, med samlinger, frister, praksis og prøver. «Du er her» viser hvor deltakeren er i dag.",
     },
     {
       term: "Pensum",
@@ -111,7 +111,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Studieløpet",
-            text: "Hele kurset i tidsrekkefølge: samlinger, frister, praksis og prøver. «Du er her» viser hvor du er i dag.",
+            text: "Fanen «Hele løpet» i Studieplan: hele kurset i tidsrekkefølge, med samlinger, frister, praksis og prøver. «Du er her» viser hvor du er i dag.",
           },
           {
             term: "Pensum",
@@ -165,7 +165,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Frister og ny frist",
         entries: [
           {
-            text: "Fristene står i Studieløpet, og det som haster står øverst på Hjem. Trener 2 og 3 har eksamen; den leverer du under Eksamen.",
+            text: "Fristene står under Studieplan → Hele løpet, og det som haster står øverst på Hjem. Trener 2 og 3 har eksamen; den leverer du under Eksamen.",
           },
           {
             term: "Underkjent",

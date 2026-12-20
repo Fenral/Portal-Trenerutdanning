@@ -5,6 +5,7 @@ import { loadStudentLearningPath } from "@/features/learning/student-learning-da
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { StudyPlanTabs } from "@/features/studieplan/StudyPlanTabs";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -50,12 +51,14 @@ export default async function StudyTrackPage({ searchParams }: PageProps) {
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <p className="nivaa-eyebrow">{learningPath.courseTitle}</p>
-        <h1 id="study-track-title">Studieløpet</h1>
+        <h1 id="study-track-title">Studieplan</h1>
         <p>
           Hele kurset i rekkefølge — samlinger, frister, praksis og prøver.
           Klikk deg rett til det du skal gjøre.
         </p>
       </header>
+
+      <StudyPlanTabs active="track" courseRunId={learningPath.courseRunId} />
 
       <section className={styles.card} aria-labelledby="study-track-title">
         <StudyTrack headingId="study-track-title" track={track} />

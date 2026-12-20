@@ -1,5 +1,6 @@
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   max-width: var(--nivaa-content-max);
   margin: 0 auto;
   padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem)

@@ -19,6 +19,16 @@
   color: var(--nivaa-text-muted);
 }
 
+/* Sekundær handling: tekstlenke, minst 44 px høy på mobil. */
+.calendarLink {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--nivaa-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
 .eyebrow {
   composes: nivaa-eyebrow from global;
   display: block;

@@ -242,10 +242,20 @@
 }
 
 .nivaa-checkbox {
-  width: 1.25rem;
-  height: 1.25rem;
+  /* 24 px: WCAG 2.2-minstemålet for trykkflater (2.5.8). */
+  width: 1.5rem;
+  height: 1.5rem;
   flex: 0 0 auto;
   margin: 0;
   accent-color: var(--nivaa-primary);
   cursor: pointer;
+}
+
+/* Avkryssingsbokser og radioknapper er minst 24 × 24 px (WCAG 2.2, 2.5.8),
+   også der en side har satt en mindre størrelse selv. Skjulte felt som
+   ligger bak en egen tegnet kontroll berøres ikke. */
+input[type="checkbox"]:not(.nivaa-sr-only),
+input[type="radio"]:not(.nivaa-sr-only) {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
 }

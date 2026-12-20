@@ -94,6 +94,7 @@ export async function loadFollowUpByEnrollment(
     loadPractice(client, participants),
   ]);
 
+  const medianByRun = cohortMedians(participants);
   const signals: Record<string, FollowUpSignal> = {};
   for (const participant of participants) {
     const titleById = new Map<string, string>();
@@ -135,10 +136,39 @@ export async function loadFollowUpByEnrollment(
             actual: participant.progressPercentage,
             recommended: recommendedProgress(plan.milestones, now),
             redLag: plan.redLag,
+            cohortMedian: medianByRun.get(participant.courseRunId) ?? null,
           }
         : null,
       now,
     });
   }
   return signals;
+}
+
+/** Median progresjon per kurs; kull under fem deltakere sammenlignes ikke. */
+export function cohortMedians(
+  participants: readonly Readonly<{
+    courseRunId: string;
+    progressPercentage: number;
+  }>[],
+): Map<string, number> {
+  const byRun = new Map<string, number[]>();
+  for (const participant of participants) {
+    const list = byRun.get(participant.courseRunId) ?? [];
+    list.push(participant.progressPercentage);
+    byRun.set(participant.courseRunId, list);
+  }
+  const medians = new Map<string, number>();
+  for (const [runId, values] of byRun) {
+    if (values.length < 5) continue;
+    const sorted = [...values].sort((left, right) => left - right);
+    const middle = Math.floor(sorted.length / 2);
+    medians.set(
+      runId,
+      sorted.length % 2 === 0
+        ? (sorted[middle - 1] + sorted[middle]) / 2
+        : sorted[middle],
+    );
+  }
+  return medians;
 }

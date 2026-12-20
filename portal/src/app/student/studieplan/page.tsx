@@ -23,6 +23,7 @@ import {
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { StudyPlanTabs } from "@/features/studieplan/StudyPlanTabs";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -177,6 +178,8 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
           bli godkjent, og hvor du gjør hver del.
         </p>
       </header>
+
+      <StudyPlanTabs active="plan" courseRunId={learningPath.courseRunId} />
 
       <section aria-labelledby="krav-title" className={styles.card}>
         <header className={styles.cardHead}>
