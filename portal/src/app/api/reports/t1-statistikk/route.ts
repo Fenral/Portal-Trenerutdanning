@@ -5,6 +5,7 @@ import { loadCoursePortfolio } from "@/features/courses/portfolio";
 import { generateReportWorkbook } from "@/features/reporting/export-excel";
 import { generateReportPdf } from "@/features/reporting/export-pdf";
 import {
+  courseStatisticsLabel,
   loadTrainerOneStatistics,
   parseTrainerOneQuery,
   selectTrainerOneCourses,
@@ -14,8 +15,9 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
- * Trener 1-statistikk som Excel eller PDF: alle kursene i et år
- * (`?ar=2026`) eller de valgte (`&kurs=<id>&kurs=<id>`). Kun administrator,
+ * Statistikk per nivå som Excel eller PDF: alle kursene i et år
+ * (`?ar=2026`, eller `ar=alle`) eller de valgte (`&kurs=<id>&kurs=<id>`).
+ * Nivået velges med `niva=T2|T3` (Trener 1 uten). Kun administrator,
  * fordi tallene går på tvers av kurssteder.
  */
 export async function GET(request: Request) {
@@ -30,24 +32,30 @@ export async function GET(request: Request) {
   const adminClient = createSupabaseAdminClient();
   if (!user || !(await isAdministrator(user.id, adminClient))) notFound();
 
+  const query = parseTrainerOneQuery(url.searchParams);
   const selection = selectTrainerOneCourses(
     await loadCoursePortfolio(adminClient),
-    parseTrainerOneQuery(url.searchParams),
+    query,
+    query.level,
   );
+  const multipleYears =
+    new Set(selection.selected.map((course) => course.startYear)).size > 1;
   const statistics = await loadTrainerOneStatistics(
     adminClient,
     selection.selected,
+    (course) => courseStatisticsLabel(course, multipleYears),
   );
   const table = trainerOneStatisticsTable(statistics, {
     year: selection.year,
     isAll: selection.isAll,
     generatedAt: new Date(),
+    level: selection.level,
   });
 
   const suffix = selection.isAll
     ? "totalt"
     : `${selection.selected.length}-kurs`;
-  const filename = `statistikk-trener-1-${selection.year ?? "alle"}-${suffix}.${format}`;
+  const filename = `statistikk-trener-${selection.level.slice(1)}-${selection.year ?? "alle"}-${suffix}.${format}`;
   const [body, contentType] =
     format === "xlsx"
       ? [

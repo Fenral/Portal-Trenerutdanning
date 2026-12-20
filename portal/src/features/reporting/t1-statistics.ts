@@ -79,16 +79,44 @@ export function aggregateTrainerOneStatistics(
   };
 }
 
+export type StatisticsLevel = "T1" | "T2" | "T3";
+
+export const statisticsLevels: readonly StatisticsLevel[] = ["T1", "T2", "T3"];
+
+export function levelName(level: StatisticsLevel): string {
+  return `Trener ${level.slice(1)}`;
+}
+
+/**
+ * Navnet på et kurs i statistikken. Trener 1 har mange kurssteder i samme
+ * år, så der er stedet nok. Trener 2 og 3 har ett kurs per år, så der er
+ * kursåret navnet; ved flere år på Trener 1 står året foran stedet.
+ */
+export function courseStatisticsLabel(
+  course: CourseRunView,
+  multipleYears: boolean,
+): string {
+  const place = course.locationName ?? course.title;
+  if (course.templateCode !== "T1") {
+    return course.locationName
+      ? `${course.displayYear} · ${course.locationName}`
+      : course.displayYear;
+  }
+  return multipleYears ? `${course.displayYear} · ${place}` : place;
+}
+
 export async function loadTrainerOneStatistics(
   adminClient: SupabaseClient,
   courses: readonly CourseRunView[],
+  label: (course: CourseRunView) => string = (course) =>
+    course.locationName ?? course.title,
 ): Promise<TrainerOneStatistics> {
   const loaded = await Promise.all(
     courses.map(async (course) => {
       const { facts } = await loadCompletionFacts(adminClient, course.id);
       return {
         courseRunId: course.id,
-        place: course.locationName ?? course.title,
+        place: label(course),
         year: course.startYear,
         facts,
       };
@@ -98,42 +126,58 @@ export async function loadTrainerOneStatistics(
 }
 
 /**
- * Hvilke Trener 1-kurs statistikken gjelder. Uten valgte kurs: alle kursene
- * i året. Ukjente id-er og kurs på andre nivåer ignoreres.
+ * Hvilke kurs statistikken gjelder. Uten valgte kurs: alle kursene i
+ * utvalget. Trener 1 velger ett år om gangen (siste år som standard), mens
+ * Trener 2 og 3 har ett kurs per år og derfor viser alle år som standard.
+ * «Alle år» (`allYears`) kan velges på alle nivåer. Ukjente id-er og kurs på
+ * andre nivåer ignoreres.
  */
 export function selectTrainerOneCourses(
   portfolio: readonly CourseRunView[],
-  input: Readonly<{ year: number | null; courseIds: readonly string[] }>,
+  input: Readonly<{
+    year: number | null;
+    courseIds: readonly string[];
+    allYears?: boolean;
+  }>,
+  level: StatisticsLevel = "T1",
 ): Readonly<{
+  level: StatisticsLevel;
   year: number | null;
   years: readonly number[];
+  allYears: boolean;
   available: readonly CourseRunView[];
   selected: readonly CourseRunView[];
   isAll: boolean;
 }> {
-  const trainerOne = portfolio.filter((course) => course.templateCode === "T1");
-  const years = [...new Set(trainerOne.map((course) => course.startYear))].sort(
+  const atLevel = portfolio.filter((course) => course.templateCode === level);
+  const years = [...new Set(atLevel.map((course) => course.startYear))].sort(
     (left, right) => right - left,
   );
   const wanted = new Set(input.courseIds);
-  const picked = trainerOne.filter((course) => wanted.has(course.id));
-  const year =
-    input.year && years.includes(input.year)
+  const picked = atLevel.filter((course) => wanted.has(course.id));
+  const allYears =
+    input.allYears === true ||
+    (level !== "T1" && !(input.year && years.includes(input.year)));
+  const year = allYears
+    ? null
+    : input.year && years.includes(input.year)
       ? input.year
       : (picked[0]?.startYear ?? years[0] ?? null);
-  const available = trainerOne
-    .filter((course) => course.startYear === year)
-    .sort((left, right) =>
-      (left.locationName ?? left.title).localeCompare(
-        right.locationName ?? right.title,
-        "nb-NO",
-      ),
+  const name = (course: CourseRunView) => course.locationName ?? course.title;
+  const available = atLevel
+    .filter((course) => allYears || course.startYear === year)
+    .sort(
+      (left, right) =>
+        right.startYear - left.startYear ||
+        name(left).localeCompare(name(right), "nb-NO"),
     );
-  const selectedInYear = available.filter((course) => wanted.has(course.id));
-  const selected = selectedInYear.length ? selectedInYear : available;
+  const selectedInScope = available.filter((course) => wanted.has(course.id));
+  const selected = selectedInScope.length ? selectedInScope : available;
   return {
+    level,
     year,
     years,
+    allYears,
     available,
     selected,
     isAll: selected.length === available.length,
@@ -142,8 +186,14 @@ export function selectTrainerOneCourses(
 
 export function trainerOneStatisticsTable(
   statistics: TrainerOneStatistics,
-  input: Readonly<{ year: number | null; isAll: boolean; generatedAt: Date }>,
+  input: Readonly<{
+    year: number | null;
+    isAll: boolean;
+    generatedAt: Date;
+    level?: StatisticsLevel;
+  }>,
 ): ReportTable {
+  const name = levelName(input.level ?? "T1");
   const row = (
     label: string,
     stats: TrainerOneStatistics["total"],
@@ -159,14 +209,14 @@ export function trainerOneStatisticsTable(
   ];
   const yearLabel = input.year ? String(input.year) : "alle år";
   const selection = input.isAll
-    ? `alle Trener 1-kurs ${yearLabel}`
+    ? `alle ${name}-kurs ${yearLabel}`
     : statistics.courses.map((course) => course.place).join(", ");
 
   return {
     definition: trainerOneStatisticsDefinition,
     courseTitle: input.isAll
-      ? `Trener 1 totalt ${yearLabel}`
-      : `Trener 1 ${yearLabel}, ${statistics.courses.length} kurs`,
+      ? `${name} totalt ${yearLabel}`
+      : `${name} ${yearLabel}, ${statistics.courses.length} kurs`,
     generatedAt: input.generatedAt.toISOString(),
     filters: [`Kurs: ${selection}`, "Status: ikke trukket"],
     summary: [
@@ -174,7 +224,7 @@ export function trainerOneStatisticsTable(
       `Fullført: ${statistics.total.completed} av ${statistics.total.enrolled}`,
     ],
     columns: [
-      "Kurssted",
+      input.level && input.level !== "T1" ? "Kurs" : "Kurssted",
       "Påmeldte",
       "Fullført",
       "Snitt progresjon (%)",
@@ -190,17 +240,24 @@ export function trainerOneStatisticsTable(
   };
 }
 
-export function parseTrainerOneQuery(
-  searchParams: URLSearchParams,
-): Readonly<{ year: number | null; courseIds: string[] }> {
+export function parseTrainerOneQuery(searchParams: URLSearchParams): Readonly<{
+  year: number | null;
+  courseIds: string[];
+  allYears: boolean;
+  level: StatisticsLevel;
+}> {
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-  const rawYear = Number(searchParams.get("ar"));
+  const rawYear = searchParams.get("ar");
+  const year = Number(rawYear);
+  const rawLevel = searchParams.get("niva")?.toUpperCase();
   return {
-    year: Number.isInteger(rawYear) && rawYear > 2000 ? rawYear : null,
+    year: Number.isInteger(year) && year > 2000 ? year : null,
     courseIds: searchParams
       .getAll("kurs")
       .filter((value) => uuid.test(value))
       .slice(0, 50),
+    allYears: rawYear === "alle",
+    level: statisticsLevels.find((level) => level === rawLevel) ?? "T1",
   };
 }
 
@@ -209,10 +266,14 @@ export function trainerOneQueryString(
     year: number | null;
     courseIds: readonly string[];
     isAll: boolean;
+    allYears?: boolean;
+    level?: StatisticsLevel;
   }>,
 ): string {
   const params = new URLSearchParams();
-  if (input.year) params.set("ar", String(input.year));
+  if (input.level && input.level !== "T1") params.set("niva", input.level);
+  if (input.allYears) params.set("ar", "alle");
+  else if (input.year) params.set("ar", String(input.year));
   if (!input.isAll) {
     for (const id of input.courseIds) params.append("kurs", id);
   }
