@@ -274,7 +274,7 @@ function ProgramTitle({ item }: Readonly<{ item: ProgramItemView }>) {
     return <strong className={styles.programTitle}>{item.title}</strong>;
   return (
     <a
-      className={`${styles.programTitle} ${styles.programLink}`}
+      className={`nivaa-row-button ${styles.programTitle} ${styles.programLink}`}
       href={item.link.href}
       {...(item.link.external
         ? { rel: "noopener noreferrer", target: "_blank" }
@@ -461,10 +461,13 @@ export function SessionDetail({
                 <h2 className={styles.panelTitle} id="prepare-title">
                   Før samlingen
                 </h2>
-                <ul className={styles.prepList} role="list">
+                <ul className={`nivaa-row-list ${styles.prepList}`} role="list">
                   {view.prepare.map((theme) => (
                     <li key={theme.id}>
-                      <Link className={styles.prepRow} href={theme.href}>
+                      <Link
+                        className={`nivaa-row-button ${styles.prepRow}`}
+                        href={theme.href}
+                      >
                         <Tick done={theme.done} />
                         <span className={styles.prepTitle}>{theme.title}</span>
                         <span className={styles.prepCount}>

@@ -103,10 +103,6 @@
   list-style: none;
 }
 
-.list li + li {
-  border-top: 1px solid var(--nivaa-border);
-}
-
 .row {
   display: flex;
   min-height: var(--home-target);
@@ -115,10 +111,6 @@
   color: inherit;
   gap: var(--nivaa-space-default);
   text-decoration: none;
-}
-
-.row:hover strong {
-  text-decoration: underline;
 }
 
 .rowCopy {
@@ -236,15 +228,6 @@
   flex: none;
 }
 
-.urgent .list {
-  border-top: 1px solid
-    color-mix(in srgb, var(--nivaa-warning) 25%, transparent);
-}
-
-.urgent .list li + li {
-  border-top-color: color-mix(in srgb, var(--nivaa-warning) 25%, transparent);
-}
-
 .urgent .when strong {
   color: var(--nivaa-warning);
   font-weight: 700;
@@ -280,10 +263,6 @@
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-surface);
   gap: var(--nivaa-space-tight);
-}
-
-.start .list {
-  border-top: 1px solid var(--nivaa-border);
 }
 
 .stepNumber {
@@ -371,10 +350,6 @@
   text-decoration: none;
 }
 
-.session:hover strong {
-  text-decoration: underline;
-}
-
 /* Tonet ned: kontur i stedet for hel primærfarge. */
 .sessionNumber {
   display: grid;
@@ -405,10 +380,6 @@
   font-size: var(--nivaa-font-size-body-sm);
   gap: var(--nivaa-space-compact);
   text-decoration: none;
-}
-
-.themes a:hover span:last-child {
-  text-decoration: underline;
 }
 
 /* ---- 3. Framdrift: to korte linjer ---- */
@@ -453,10 +424,6 @@
 .progressText strong {
   color: var(--nivaa-on-surface);
   font-weight: 700;
-}
-
-.progressRow:hover .progressText > span:first-child {
-  text-decoration: underline;
 }
 
 .bar {

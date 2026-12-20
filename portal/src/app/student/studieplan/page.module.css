@@ -34,7 +34,7 @@
 
 .cardHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   padding: var(--nivaa-space-compact) var(--nivaa-space-default);
   background: var(--nivaa-surface-subtle);

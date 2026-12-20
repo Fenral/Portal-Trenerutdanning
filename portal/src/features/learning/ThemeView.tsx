@@ -199,7 +199,7 @@ export function ThemeView({
 
       {nextModule ? (
         <Link
-          className={styles.nextTheme}
+          className={`nivaa-row-button ${styles.nextTheme}`}
           href={themeHref(learningPath.courseRunId, nextModule.id)}
         >
           <span>Neste tema</span>
@@ -230,7 +230,10 @@ function PracticeTicks({
       {items.map((tick) => (
         <li key={tick.id}>
           <Tick done={tick.done} />
-          <Link href={practiceHref(courseRunId, practiceTickAnchor(tick.id))}>
+          <Link
+            className="nivaa-row-button"
+            href={practiceHref(courseRunId, practiceTickAnchor(tick.id))}
+          >
             {tick.title}
           </Link>
           {tick.note ? (

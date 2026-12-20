@@ -803,10 +803,6 @@
   text-decoration: none;
 }
 
-.beforeStart li a:hover strong {
-  text-decoration: underline;
-}
-
 /* Samme størrelse som haken (Tick), så tekstene står på linje. */
 .beforeStartDot {
   width: 1.5rem;
