@@ -156,7 +156,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Send hele praksisen",
-            text: "Når alle obligatoriske og nok valgfrie krav er godkjent og totalen er nådd, sender du hele loggen til endelig godkjenning. Loggen er låst mens kurslæreren går gjennom den.",
+            text: "Når alle obligatoriske og nok valgfrie krav er godkjent og totalen er nådd, sender du hele loggen. Den går først til veilederen din i klubben, som bekrefter den via en lenke på e-post, og deretter til kurslæreren for endelig godkjenning. Loggen er låst så lenge.",
           },
         ],
       },

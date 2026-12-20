@@ -72,7 +72,11 @@ export type SupervisorStatus = Readonly<{
     supervisorEmail: string;
     createdAt: string;
     expiresAt: string;
+    /** Lenken kom fra «Send hele praksisen». */
+    submitsPractice: boolean;
   }> | null;
+  /** «Send hele praksisen» venter på at veilederen bekrefter loggen. */
+  signoffPending: boolean;
   confirmation: SupervisorConfirmation | null;
 }>;
 
@@ -118,19 +122,48 @@ export function entriesAfterConfirmation(
   return Math.max(0, currentEntryCount - confirmation.confirmedEntryCount);
 }
 
+/**
+ * «Send hele praksisen»: veilederen bekrefter loggen først, så går den til
+ * kurslæreren (besluttet av Sivert 20.12). Har veilederen allerede bekreftet
+ * hele loggen, og ingen økter er ført etterpå, går den rett til kurslæreren.
+ */
+export function wholePracticeRoute(
+  status: Pick<SupervisorStatus, "confirmation"> | null,
+  entryCount: number,
+): "teacher" | "supervisor" {
+  // Uten veilederfunksjonen i databasen virker innsendingen som før.
+  if (!status) return "teacher";
+  const confirmation = status.confirmation;
+  if (
+    confirmation?.logConfirmed &&
+    entriesAfterConfirmation(confirmation, entryCount) === 0
+  ) {
+    return "teacher";
+  }
+  return "supervisor";
+}
+
 export function supervisorMailText(
   input: Readonly<{
     supervisorName: string;
     studentName: string;
     url: string;
     expiresAt: string;
+    submitsPractice?: boolean;
   }>,
 ): string {
   return [
     `Hei ${input.supervisorName},`,
     "",
     `${input.studentName} tar trenerutdanning i Norges Golfforbund og har oppgitt deg som veileder i klubben.`,
-    "Vi ber deg se over praksisloggen og bekrefte den, og eventuelt den økta du observerte.",
+    ...(input.submitsPractice
+      ? [
+          `${input.studentName} har ført ferdig praksisen og sendt den til deg. Vi ber deg se over praksisloggen og bekrefte den, og eventuelt den økta du observerte.`,
+          "Når du har bekreftet loggen, går praksisen videre til kurslæreren for endelig godkjenning.",
+        ]
+      : [
+          "Vi ber deg se over praksisloggen og bekrefte den, og eventuelt den økta du observerte.",
+        ]),
     "Du trenger ikke logge inn. Åpne lenken:",
     input.url,
     "",
