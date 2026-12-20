@@ -12,6 +12,7 @@ export { COURSE_SCOPE_PARAM };
 /** Lærerseksjonene som viser ett kurs; bytte kurs bevarer seksjonen. */
 const TEACHER_SECTIONS = [
   "/teacher/courses",
+  "/teacher/studieplan",
   "/teacher/course",
   "/teacher/sessions",
   "/teacher/practice",

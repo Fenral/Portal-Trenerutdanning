@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { requireTeacherCourseScope } from "@/features/access/teacher-course";
+import { TeacherSessionTabs } from "@/features/teacher-dashboard/SectionTabs";
 import { withTeacherScope } from "@/features/access/teacher-scope";
 import { summarizeSessionAttendance } from "@/features/attendance/session-summary";
 import { loadTeacherSessionResources } from "@/features/content/student-data";
@@ -122,6 +123,7 @@ export default async function TeacherSessionsPage({
           føre oppmøte.
         </p>
       </header>
+      <TeacherSessionTabs active="sessions" courseRunId={run.id} />
 
       {items.length === 0 ? (
         <section className={pageStyles.emptyState}>

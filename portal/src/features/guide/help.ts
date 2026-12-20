@@ -225,7 +225,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Krever din handling",
         entries: [
           {
-            text: "Innleveringer i menyen åpner køen. Den samler innleveringer til vurdering, praksisinnsendinger som venter, uleste meldinger og samlinger der oppmøtet mangler. Start øverst i køen.",
+            text: "Hjem i menyen er køen din. Den samler innleveringer til vurdering, praksisinnsendinger som venter, uleste meldinger og samlinger der oppmøtet mangler. Start øverst i køen.",
           },
         ],
       },
@@ -234,7 +234,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Føre oppmøte",
         entries: [
           {
-            text: `Under Oppmøte fører du fravær i hele timer per samling. Totalen viser oppmøteprosenten mot kravet om ${ATTENDANCE_PERCENT} %, så du ser hvem som ligger under.`,
+            text: `Under Samlinger, fanen Oppmøte, fører du fravær i hele timer per samling. Totalen viser oppmøteprosenten mot kravet om ${ATTENDANCE_PERCENT} %, så du ser hvem som ligger under.`,
           },
         ],
       },

@@ -1,15 +1,37 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+// Samme punkter og rekkefølge som studentens meny; Deltakere står sist.
 const menuItems = [
+  { label: "Hjem", heading: "Krever din handling" },
+  { label: "Studieplan", heading: "Studieplan" },
   { label: "Pensum", heading: "Pensum" },
   { label: "Samlinger", heading: "Samlinger" },
   { label: "Praksis", heading: "Praksis til oppfølging" },
-  { label: "Deltakere", heading: "Deltakere" },
-  { label: "Oppmøte", heading: "Oppmøte" },
-  { label: "Innleveringer", heading: "Krever din handling" },
+  { label: "Eksamen", heading: "Eksamen og praksis" },
   { label: "Meldinger", heading: "Meldinger" },
+  { label: "Deltakere", heading: "Deltakere" },
 ] as const;
+
+test("teacher menu mirrors the student menu", async ({ page }) => {
+  await page.goto("/test-login?as=teacher-t3");
+  const labels = await page
+    .getByRole("navigation", { name: "Hovedmeny" })
+    .first()
+    .getByRole("link")
+    .allInnerTexts();
+  expect(labels.map((label) => label.trim())).toEqual([
+    "Hjem",
+    "Studieplan",
+    "Pensum",
+    "Samlinger",
+    "Praksis",
+    "Eksamen",
+    "Tavle",
+    "Meldinger",
+    "Deltakere",
+  ]);
+});
 
 test("teacher menu navigates to every workspace", async ({ page }) => {
   await page.goto("/test-login?as=teacher-t3");
@@ -26,7 +48,11 @@ test("teacher menu navigates to every workspace", async ({ page }) => {
   }
 });
 
-for (const path of ["/teacher/sessions", "/teacher/course"]) {
+for (const path of [
+  "/teacher/sessions",
+  "/teacher/course",
+  "/teacher/studieplan",
+]) {
   test(`${path} has no serious accessibility findings`, async ({ page }) => {
     await page.goto("/test-login?as=teacher-t3");
     await page.goto(path);
@@ -49,6 +75,7 @@ test("students are not authorized for any teacher workspace", async ({
   for (const path of [
     "/teacher",
     "/teacher/course",
+    "/teacher/studieplan",
     "/teacher/sessions",
     "/teacher/practice",
     "/teacher/participants",

@@ -7,6 +7,7 @@ import { defaultAttendanceSessionId } from "@/features/attendance/batch";
 import { matrixCell, matrixRowTotal } from "@/features/attendance/matrix";
 import type { AttendanceRecord } from "@/features/attendance/percentage";
 import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
+import { TeacherSessionTabs } from "@/features/teacher-dashboard/SectionTabs";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -131,6 +132,7 @@ export default async function TeacherAttendancePage({
           timer.
         </p>
       </header>
+      <TeacherSessionTabs active="attendance" courseRunId={run?.id} />
 
       {notice ? (
         <p

@@ -3,9 +3,7 @@ import { notFound } from "next/navigation";
 import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import { ContentDocumentDraft } from "@/features/content/document-schema";
 import { ContentRenderer } from "@/features/learning/ContentRenderer";
-import { StudyTrack } from "@/features/learning/StudyTrack";
 import cardStyles from "@/features/learning/CourseSessions.module.css";
-import { loadTeacherStudyTrack } from "@/features/learning/teacher-study-track";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "../teacher.module.css";
@@ -111,12 +109,6 @@ export default async function TeacherCoursePage({
   const modules = modulesResult.data ?? [];
   const activities = activitiesResult.data ?? [];
 
-  const track = await loadTeacherStudyTrack(
-    client,
-    run.id,
-    pathResult.data?.id ?? null,
-  );
-
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
@@ -133,20 +125,6 @@ export default async function TeacherCoursePage({
           <span>moduler</span>
         </div>
       </header>
-
-      {track ? (
-        <section
-          aria-labelledby="teacher-track-title"
-          className={cardStyles.card}
-        >
-          <h2 id="teacher-track-title">Kullets løp</h2>
-          <StudyTrack
-            headingId="teacher-track-title"
-            subheadingLevel={3}
-            track={track}
-          />
-        </section>
-      ) : null}
 
       {modules.length === 0 ? (
         <section className={styles.queue} aria-label="Pensum">
