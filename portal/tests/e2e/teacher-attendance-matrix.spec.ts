@@ -124,18 +124,17 @@ test("teacher registers a whole session on one phone screen", async ({
   );
   expect(documentWidth).toBeLessThanOrEqual(390);
 
-  // Samlinger som ikke har startet kan ikke føres (demo: Samling 5, 7. feb 2027).
-  if (Date.now() < Date.parse("2027-02-07T08:00:00Z")) {
-    await picker.getByRole("link", { name: /^Samling 5/ }).click();
-    const locked = page.getByRole("region", { name: /^Samling 5/ });
-    await expect(locked.getByText(/Samlingen har ikke startet/)).toBeVisible();
-    await expect(
-      locked.getByRole("button", { name: "Lagre oppmøte" }),
-    ).toHaveCount(0);
-    await expect(
-      locked.getByLabel("Til stede", { exact: true }).first(),
-    ).toBeDisabled();
-  }
+  // Kommende samlinger kan også føres: deltakere kan ha tatt samlingen et
+  // annet sted som gikk tidligere (demo: Samling 5, 7. feb 2027).
+  await picker.getByRole("link", { name: /^Samling 5/ }).click();
+  const upcoming = page.getByRole("region", { name: /^Samling 5/ });
+  await expect(upcoming.getByText(/ikke startet/i)).toHaveCount(0);
+  await expect(
+    upcoming.getByRole("button", { name: "Lagre oppmøte" }),
+  ).toBeVisible();
+  await expect(
+    upcoming.getByLabel("Til stede", { exact: true }).first(),
+  ).toBeEnabled();
 });
 
 test("/teacher/attendance has no serious accessibility findings", async ({

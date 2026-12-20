@@ -57,7 +57,6 @@ describe("attendance status text", () => {
 });
 
 describe("one save for all sessions", () => {
-  const now = new Date("2026-12-19T12:00:00Z");
   const participant = {
     courseTitle: "Trener 3",
     studentName: "Selma Student",
@@ -76,7 +75,7 @@ describe("one save for all sessions", () => {
       {
         id: "22222222-2222-4222-8222-222222222222",
         title: "Samling 5",
-        startsAt: "2027-02-07T08:00:00Z",
+        startsAt: "2099-02-07T08:00:00Z",
         plannedMinutes: 420,
         presentMinutes: 420,
         recorded: false,
@@ -86,11 +85,10 @@ describe("one save for all sessions", () => {
     modules: [],
   } as const;
 
-  it("has one save button, enabled only after a change, and locks future sessions", () => {
+  it("has one save button, enabled only after a change, and leaves future sessions open", () => {
     const { container } = render(
       <ParticipantAttendanceView
         enrollmentId="33333333-3333-4333-8333-333333333333"
-        now={now}
         participant={participant}
       />,
     );
@@ -100,10 +98,8 @@ describe("one save for all sessions", () => {
     expect(screen.getAllByRole("button", { name: /Lagre/ })).toHaveLength(1);
 
     const future = screen.getByRole("article", { name: "Samling 5" });
-    expect(within(future).getByLabelText("Til stede")).toBeDisabled();
-    expect(
-      within(future).getByText("Kan føres når samlingen starter."),
-    ).toBeVisible();
+    expect(within(future).getByLabelText("Til stede")).toBeEnabled();
+    expect(within(future).queryByText(/ikke startet/i)).toBeNull();
 
     const first = screen.getByRole("article", { name: "Samling 1" });
     fireEvent.click(within(first).getByLabelText("Til stede"));

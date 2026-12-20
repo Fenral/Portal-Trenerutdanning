@@ -216,13 +216,6 @@
   font-weight: 700;
 }
 
-.picker a[data-locked] .pickerState {
-  /* «Ikke startet» er informasjon, ikke en deaktivert knapp: lesbar
-     kontrast (WCAG AA) i stedet for den bleke deaktivert-fargen. */
-  color: var(--nivaa-text-muted);
-  font-weight: 600;
-}
-
 .registration {
   margin-top: var(--nivaa-space-default);
   padding: var(--nivaa-space-comfortable);

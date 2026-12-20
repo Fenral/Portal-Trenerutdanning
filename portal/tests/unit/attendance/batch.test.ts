@@ -4,10 +4,8 @@ import {
   attendanceReturnPath,
   chooseAttendanceStatus,
   defaultAttendanceSessionId,
-  hasSessionStarted,
   initialAttendanceDraft,
   isAttendanceDraftDirty,
-  notStartedReason,
   parseAttendanceBatch,
   setAbsenceHours,
   withNotice,
@@ -110,18 +108,8 @@ describe("parseAttendanceBatch", () => {
   });
 });
 
-describe("samlinger som ikke har startet", () => {
+describe("hvilken samling Oppmøte-siden åpner", () => {
   const now = new Date("2026-12-19T12:00:00Z");
-
-  it("sperrer føring før start og gir en kort grunn", () => {
-    expect(hasSessionStarted("2027-02-07T08:00:00Z", now)).toBe(false);
-    expect(hasSessionStarted("2026-12-19T08:00:00Z", now)).toBe(true);
-    expect(hasSessionStarted(null, now)).toBe(true);
-    expect(notStartedReason("2027-02-07T08:00:00Z", now)).toBe(
-      "Samlingen har ikke startet. Oppmøte kan føres fra 7. februar 2027.",
-    );
-    expect(notStartedReason("2026-09-20T07:00:00Z", now)).toBeNull();
-  });
 
   it("åpner samlingen som pågår eller sist startet, ellers den første kommende", () => {
     const sessions = [

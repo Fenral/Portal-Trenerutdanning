@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 
 import {
   attendanceReturnPath,
-  hasSessionStarted,
   parseAttendanceBatch,
   withNotice,
 } from "@/features/attendance/batch";
@@ -41,25 +40,6 @@ function revalidateAttendance() {
 }
 
 /**
- * Oppmøte føres ikke for samlinger som ikke har startet (sperret i
- * grensesnittet, og her). DB-funksjonen sperrer ikke selv: demo- og
- * testdata fører fremtidige samlinger direkte.
- */
-async function sessionsHaveStarted(
-  client: Awaited<ReturnType<typeof createSupabaseServerClient>>,
-  sessionIds: readonly string[],
-): Promise<boolean> {
-  const result = await client
-    .from("course_sessions")
-    .select("id,starts_at")
-    .in("id", [...new Set(sessionIds)]);
-  if (result.error) return false;
-  const now = new Date();
-  const rows = (result.data ?? []) as { id: string; starts_at: string }[];
-  return rows.every((row) => hasSessionStarted(row.starts_at, now));
-}
-
-/**
  * Lagrer mange oppmøterader med én knapp: hele samlingen (Oppmøte-siden og
  * samlingssiden) eller alle samlingene til én deltaker. Hver rad går
  * gjennom `record_attendance`, som avgjør tilgangen per rad.
@@ -77,15 +57,6 @@ export async function recordAttendanceBatchAction(
   if (!parsed.ok) redirect(withNotice(back, "invalid-attendance"));
 
   const client = await createSupabaseServerClient();
-  if (
-    !(await sessionsHaveStarted(
-      client,
-      parsed.entries.map((entry) => entry.sessionId),
-    ))
-  ) {
-    redirect(withNotice(back, "attendance-not-started"));
-  }
-
   let saved = 0;
   for (const entry of parsed.entries) {
     const result = await client.rpc("record_attendance", {
