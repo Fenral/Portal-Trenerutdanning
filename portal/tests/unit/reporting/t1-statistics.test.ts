@@ -144,6 +144,35 @@ describe("Trener 1-statistikk", () => {
     const query = parseTrainerOneQuery(
       new URLSearchParams(`ar=2026&kurs=${ID(1)}&kurs=tull`),
     );
-    expect(query).toEqual({ year: 2026, courseIds: [ID(1)] });
+    expect(query).toEqual({
+      year: 2026,
+      courseIds: [ID(1)],
+      allYears: false,
+      level: "T1",
+    });
+    expect(
+      parseTrainerOneQuery(new URLSearchParams("ar=alle&niva=t3")),
+    ).toMatchObject({ year: null, allYears: true, level: "T3" });
+  });
+
+  it("viser alle år som standard på Trener 2 og 3", () => {
+    const portfolio = [
+      course(ID(1), "T2", 2026, "Elverum"),
+      course(ID(2), "T2", 2025, "Elverum"),
+      course(ID(3), "T1", 2026, "Oslo GK"),
+    ];
+    const t2 = selectTrainerOneCourses(
+      portfolio,
+      { year: null, courseIds: [] },
+      "T2",
+    );
+    expect(t2.allYears).toBe(true);
+    expect(t2.selected.map((c) => c.id)).toEqual([ID(1), ID(2)]);
+    const oneYear = selectTrainerOneCourses(
+      portfolio,
+      { year: 2025, courseIds: [] },
+      "T2",
+    );
+    expect(oneYear.selected.map((c) => c.id)).toEqual([ID(2)]);
   });
 });
