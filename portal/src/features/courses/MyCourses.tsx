@@ -297,8 +297,8 @@ export function CourseNotPublished({
         <p className="nivaa-eyebrow">{courseTitle}</p>
         <h1>Innholdet er ikke publisert ennå</h1>
         <p>
-          Du er tatt opp på kurset, men redaktøren har ikke publisert læringsløpet
-          til kullet ditt. Samlinger og frister gjelder som avtalt.
+          Du er tatt opp på kurset, men redaktøren har ikke publisert
+          læringsløpet til kullet ditt. Samlinger og frister gjelder som avtalt.
         </p>
       </header>
       <div className={`nivaa-card ${styles.empty}`}>

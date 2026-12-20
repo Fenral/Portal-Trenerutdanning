@@ -350,9 +350,7 @@ export function StudentDashboard({
           ) : (
             <p className={styles.empty}>
               Alt obligatorisk i læringsløpet er gjort.{" "}
-              <Link href={`/student/studieplan?${scope}`}>
-                Se studieplanen
-              </Link>
+              <Link href={`/student/studieplan?${scope}`}>Se studieplanen</Link>
             </p>
           )}
         </section>
