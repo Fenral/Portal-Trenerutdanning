@@ -24,7 +24,12 @@ import {
   loadSessionProgram,
   sessionDays,
 } from "@/features/learning/session-program";
+import {
+  courseLevelOf,
+  sessionPresentationUrl,
+} from "@/features/learning/session-presentations";
 import { groupSessionResources } from "@/features/learning/session-resources";
+import { ExternalIcon } from "@/features/learning/icons";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -170,9 +175,14 @@ export default async function TeacherSessionPage({
   const session = sessions[index];
   const isTracked = tracked.some((entry) => entry.id === session.id);
 
-  const [program, attendance] = await Promise.all([
+  const [program, attendance, template] = await Promise.all([
     loadSessionProgram(client, session.id),
     isTracked ? loadTeacherAttendance(client, run.id, [session.id]) : null,
+    client
+      .from("course_templates")
+      .select("code")
+      .eq("id", run.templateId)
+      .maybeSingle(),
   ]);
   const files =
     grouped.sessions.find((entry) => entry.session.id === session.id)
@@ -183,6 +193,11 @@ export default async function TeacherSessionPage({
       : [];
   const numbers = sessionNumbers(sessions);
   const number = numbers.get(session.id) ?? null;
+  // Presentasjonen er bare for kurslærere; deltakernes samlingsside har den ikke.
+  const presentationUrl = sessionPresentationUrl(
+    courseLevelOf(template.data?.code),
+    number,
+  );
   const previous = sessions[index - 1] ?? null;
   const next = sessions[index + 1] ?? null;
   const summary = attendance
@@ -230,6 +245,18 @@ export default async function TeacherSessionPage({
       <SessionDetail
         slots={{
           notice: noticeNode,
+          headerActions: presentationUrl ? (
+            <a
+              className={editorStyles.presentationButton}
+              href={presentationUrl}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Presentasjon
+              <ExternalIcon />
+              <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
+            </a>
+          ) : null,
           noteEditor: <NoteEditor body={program.note} sessionId={session.id} />,
           programItemEditor: (item) => (
             <ProgramItemEditor
