@@ -88,8 +88,12 @@ test("administrator opens a Trener 1 course and takes out statistics", async ({
   await page.goto("/admin/reports");
   await trainerOne.getByRole("link", { name: "Trener 1 totalt" }).click();
   await expect(
-    page.getByRole("heading", { name: /^Trener 1 totalt/ }),
+    page.getByRole("heading", { level: 1, name: "Statistikk" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Trener 1", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText(/^Alle \d+ kurs/)).toBeVisible();
   await expect(page.getByRole("rowheader", { name: "Totalt" })).toBeVisible();
 
   await page.goto("/admin/reports");
@@ -99,7 +103,7 @@ test("administrator opens a Trener 1 course and takes out statistics", async ({
     .getByRole("button", { name: "Statistikk for valgte" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Statistikk for valgte kurs" }),
+    page.getByRole("heading", { level: 1, name: "Statistikk" }),
   ).toBeVisible();
   await expect(page.getByText(/^2 av \d+ kurs/)).toBeVisible();
 
