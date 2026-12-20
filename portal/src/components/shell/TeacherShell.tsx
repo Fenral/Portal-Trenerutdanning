@@ -300,7 +300,11 @@ export function TeacherShell({
         </Link>
 
         {demoMode ? (
-          <DemoRoleSwitcher currentRole="teacher" phase={demoPhase} />
+          <DemoRoleSwitcher
+            currentLevel={activeCourse?.level ?? null}
+            currentRole="teacher"
+            phase={demoPhase}
+          />
         ) : null}
 
         {/* Samme kursvalg som studenten: kursene står synlige øverst i

@@ -35,10 +35,27 @@ function loginHref(role: DemoRole, phase: DemoPhase): string {
   return `/test-login?as=${demoLogins[role][phase]}`;
 }
 
+/**
+ * Demokurslærerne per nivå midt i studiet. Hver kurslærer har bare kurs på
+ * sitt nivå, så nivåvalget bytter kurslærer (Sivert 21.12: «hvor kan jeg
+ * velge Trener 1, 2 og 3?»).
+ */
+const teacherLevelLogins = [
+  { level: 1, label: "Trener 1", alias: "teacher" },
+  { level: 2, label: "Trener 2", alias: "teacher-t2" },
+  { level: 3, label: "Trener 3", alias: "teacher-t3" },
+] as const;
+
 export function DemoRoleSwitcher({
+  currentLevel = null,
   currentRole,
   phase = "during",
-}: Readonly<{ currentRole: DemoRole; phase?: DemoPhase }>) {
+}: Readonly<{
+  /** Nivået på kurset som vises; markerer valgt nivå for kurslærer. */
+  currentLevel?: number | null;
+  currentRole: DemoRole;
+  phase?: DemoPhase;
+}>) {
   return (
     <nav aria-label="Bytt demovisning" className={styles.switcher}>
       <p>Vis demo som</p>
@@ -73,6 +90,25 @@ export function DemoRoleSwitcher({
           </div>
         </>
       )}
+      {currentRole === "teacher" && phase === "during" ? (
+        <>
+          <p className={styles.phaseLabel}>Nivå</p>
+          <div className={styles.phases}>
+            {teacherLevelLogins.map((option) => (
+              <a
+                aria-current={
+                  option.level === currentLevel ? "true" : undefined
+                }
+                data-current={option.level === currentLevel || undefined}
+                href={`/test-login?as=${option.alias}`}
+                key={option.alias}
+              >
+                {option.label}
+              </a>
+            ))}
+          </div>
+        </>
+      ) : null}
     </nav>
   );
 }
