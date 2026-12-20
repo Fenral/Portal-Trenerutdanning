@@ -206,10 +206,10 @@ export default async function StudentAssignmentsPage({
                     </p>
                   ) : null}
                   <Link
-                    href={withCourseScope(
+                    href={`${withCourseScope(
                       `/student/assignments/${assignment.id}`,
                       learningPath.courseRunId,
-                    )}
+                    )}&fra=eksamen`}
                   >
                     Åpne innleveringen
                   </Link>

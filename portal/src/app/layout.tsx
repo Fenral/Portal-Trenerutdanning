@@ -22,6 +22,10 @@ export const metadata: Metadata = {
     template: "%s",
   },
   description: "Læringsportal for trenerutdanningen i norsk golf.",
+  // Ikon og navn når portalen legges til på hjemskjermen (iPhone leser ikke
+  // ikonene fra manifestet).
+  appleWebApp: { capable: true, title: BRAND_NAME },
+  icons: { apple: "/apple-touch-icon.png" },
 };
 
 // «cover» gjør safe-area-variablene virksomme, slik at fanelinjen nederst på

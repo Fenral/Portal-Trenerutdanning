@@ -547,6 +547,18 @@ details[open] .editHint {
     auto;
 }
 
+/* Telefon: adressen over hele bredden, koordinatene side om side under. */
+@media (max-width: 40rem) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .editor > .addressField,
+  .editor > .editorActions {
+    grid-column: 1 / -1;
+  }
+}
+
 .editor label {
   display: grid;
   color: var(--nivaa-text-subtle);

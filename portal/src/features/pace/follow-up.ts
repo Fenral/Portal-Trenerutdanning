@@ -16,7 +16,9 @@ import { countLabel } from "@/lib/plural";
  * - Oppmøte under 80 % av samlingene som er ført (kravet for å bestå).
  * - Frister som er gått ut uten levering (innlevering eller praksis).
  * - Praksistimer langt bak når praksisfristen nærmer seg.
- * - Progresjon langt bak kursets tempoplan (bare der læreren har lagt én).
+ * - Progresjon langt bak kursets tempoplan (bare der læreren har lagt én)
+ *   OG minst 20 prosentpoeng bak resten av kullet. Ligger nesten hele kullet
+ *   bak planen, sier det noe om planen; da merkes bare de som skiller seg ut.
  *
  * «Må følges opp» krever en grunn som truer gjennomføringen: oppmøte under
  * kravet over flere samlinger, eller en frist som har vært ute i over en uke.
@@ -78,6 +80,12 @@ export type FollowUpInput = Readonly<{
     actual: number;
     recommended: number;
     redLag: number;
+    /**
+     * Median progresjon i kullet (samme kurs). Ligger det meste av kullet
+     * bak planen, er det planen som er for streng, ikke deltakerne; da
+     * merkes bare de som også ligger klart bak de andre.
+     */
+    cohortMedian?: number | null;
   }> | null;
   now: Date;
 }>;
@@ -87,6 +95,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const OVERDUE_GRACE_DAYS = 7;
 /** Så nær praksisfristen ser vi etter etterslep. */
 const PRACTICE_WINDOW_DAYS = 28;
+/** Så mange prosentpoeng bak kullets median før progresjon er en grunn. */
+export const COHORT_LAG = 20;
 /** Under denne andelen av timene innen vinduet regnes som langt bak. */
 const PRACTICE_BEHIND_RATIO = 0.5;
 
@@ -199,6 +209,13 @@ function progressReason(plan: FollowUpInput["plan"]): FollowUpReason | null {
   const actual = Math.round(plan.actual);
   const recommended = Math.round(plan.recommended);
   if (plan.recommended - plan.actual <= plan.redLag) return null;
+  if (
+    plan.cohortMedian !== undefined &&
+    plan.cohortMedian !== null &&
+    plan.cohortMedian - plan.actual < COHORT_LAG
+  ) {
+    return null;
+  }
   return {
     kind: "progress",
     level: "watch",

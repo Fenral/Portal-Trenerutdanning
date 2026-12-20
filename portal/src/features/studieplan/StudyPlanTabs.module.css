@@ -1,0 +1,35 @@
+.tabs {
+  display: flex;
+  margin: 0 0 var(--nivaa-space-comfortable);
+  border-bottom: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-default);
+  overflow-x: auto;
+}
+
+.tabs a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  color: var(--nivaa-text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .tabs a:hover {
+    color: var(--nivaa-on-surface);
+  }
+}
+
+.tabs a:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.tabs a[aria-current="page"] {
+  border-bottom-color: var(--nivaa-primary);
+  color: var(--nivaa-on-surface);
+}
