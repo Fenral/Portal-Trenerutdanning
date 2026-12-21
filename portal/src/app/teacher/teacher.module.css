@@ -850,6 +850,7 @@
 
 .board header h2 {
   margin: 0;
+  font-size: var(--nivaa-font-size-body);
 }
 
 .board ul {

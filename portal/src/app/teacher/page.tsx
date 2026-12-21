@@ -255,9 +255,7 @@ function BoardPanel({
   return (
     <section className={styles.board} aria-labelledby="board-title">
       <header>
-        <h2 className={styles.queueTitle} id="board-title">
-          Tavle
-        </h2>
+        <h2 id="board-title">Tavle</h2>
         <Link href={withTeacherScope("/teacher/tavle", runId)}>
           {announcements.length > 0
             ? `Skriv eller se alle (${announcements.length})`
