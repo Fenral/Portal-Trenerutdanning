@@ -27,7 +27,6 @@ test("teacher menu mirrors the student menu", async ({ page }) => {
     "Samlinger",
     "Praksis",
     "Eksamen",
-    "Tavle",
     "Meldinger",
     "Deltakere",
   ]);

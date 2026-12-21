@@ -831,3 +831,52 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
 }
+
+/* Tavla på Hjem: tette rader, lenke til hele tavla i hodet. */
+.board {
+  margin-top: var(--nivaa-space-section);
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+}
+
+.board header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nivaa-space-default);
+}
+
+.board header h2 {
+  margin: 0;
+}
+
+.board ul {
+  margin: var(--nivaa-space-tight) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--nivaa-space-tight) 0;
+  gap: var(--nivaa-space-micro) var(--nivaa-space-default);
+}
+
+.board li + li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.board li span {
+  color: var(--nivaa-text-muted);
+  font-weight: 600;
+}
+
+.board li small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
