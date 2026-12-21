@@ -38,8 +38,7 @@ type IconName =
   | "people"
   | "attendance"
   | "submissions"
-  | "inbox"
-  | "board";
+  | "inbox";
 
 type NavigationItem = Readonly<{
   label: string;
@@ -138,14 +137,6 @@ function Icon({ name }: Readonly<{ name: IconName }>) {
     );
   }
 
-  if (name === "board") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M12 16.5V21M8.5 3h7l-1 6 3.5 3.5h-12L9.5 9z" />
-      </svg>
-    );
-  }
-
   if (name === "inbox") {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -219,8 +210,11 @@ export function TeacherShell({
       label: "Hjem",
       icon: "home",
       href: scoped("/teacher"),
+      // Tavla står på Hjem (Sivert 21.12), ikke som eget menypunkt.
       isCurrent: (path) =>
-        path === "/teacher" || path.startsWith("/teacher/assignments"),
+        path === "/teacher" ||
+        path.startsWith("/teacher/assignments") ||
+        path.startsWith("/teacher/tavle"),
     },
     {
       label: "Studieplan",
@@ -256,7 +250,6 @@ export function TeacherShell({
             isCurrent: (path: string) => path.startsWith("/teacher/eksamen"),
           } satisfies NavigationItem,
         ]),
-    { label: "Tavle", icon: "board", href: scoped("/teacher/tavle") },
     { label: "Meldinger", icon: "inbox", href: scoped("/teacher/inbox") },
     {
       label: "Deltakere",

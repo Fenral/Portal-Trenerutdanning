@@ -9,6 +9,8 @@ import {
   type TeacherAfterEnd,
   type TeacherBeforeStart,
 } from "@/features/teacher-dashboard/before-start";
+import type { Announcement } from "@/features/announcements/announcements";
+import { loadCourseAnnouncements } from "@/features/announcements/data";
 import { loadTeacherDashboard } from "@/features/teacher-dashboard/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -239,6 +241,53 @@ function AfterEndPanel({
   );
 }
 
+/**
+ * Tavla står på Hjem, ikke som eget menypunkt (Sivert 21.12.2026), slik
+ * deltakeren også ser den på Hjem. Festede først, så de nyeste.
+ */
+function BoardPanel({
+  announcements,
+  runId,
+}: Readonly<{ announcements: readonly Announcement[]; runId: string | null }>) {
+  const shown = [...announcements]
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned))
+    .slice(0, 3);
+  return (
+    <section className={styles.board} aria-labelledby="board-title">
+      <header>
+        <h2 className={styles.queueTitle} id="board-title">
+          Tavle
+        </h2>
+        <Link href={withTeacherScope("/teacher/tavle", runId)}>
+          {announcements.length > 0
+            ? `Skriv eller se alle (${announcements.length})`
+            : "Skriv en beskjed"}
+        </Link>
+      </header>
+      {shown.length === 0 ? (
+        <p className={styles.queueNote}>
+          Ingen beskjeder på tavla ennå. Det du skriver, ser deltakerne på Hjem.
+        </p>
+      ) : (
+        <ul>
+          {shown.map((item) => (
+            <li key={item.id}>
+              <strong>
+                {item.pinned ? <span>Festet · </span> : null}
+                {item.title}
+              </strong>
+              <small>
+                {item.authorName} ·{" "}
+                {dayFormatter.format(new Date(item.createdAt))}
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default async function TeacherPage({
   searchParams,
 }: Readonly<{
@@ -248,10 +297,11 @@ export default async function TeacherPage({
   const client = await createSupabaseServerClient();
   const access = await requireTeacherCourseScope(client, "/teacher", query);
   const runId = access.run?.id ?? null;
-  const [dashboard, beforeStart, afterEnd] = await Promise.all([
+  const [dashboard, beforeStart, afterEnd, announcements] = await Promise.all([
     loadTeacherDashboard(client, access.run?.id ?? null),
     loadTeacherBeforeStart(client, access.run),
     loadTeacherAfterEnd(client, access.run),
+    runId ? loadCourseAnnouncements(client, runId) : Promise.resolve([]),
   ]);
   const {
     awaitingTeacher,
@@ -408,6 +458,8 @@ export default async function TeacherPage({
           </ol>
         </section>
       ) : null}
+
+      <BoardPanel announcements={announcements} runId={runId} />
     </main>
   );
 }

@@ -206,7 +206,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         entries: [
           {
             term: "Tavle",
-            text: "Beskjeder til hele kurset fra kurslæreren og utdanningsansvarlig. De viktigste står også øverst på Hjem.",
+            text: "Beskjeder til hele kurset fra kurslæreren og utdanningsansvarlig. Du finner dem på Hjem.",
           },
           {
             term: "Meldinger",
@@ -267,7 +267,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         entries: [
           {
             term: "Tavle",
-            text: "Det du skriver her, ser alle deltakerne på kurset. Fest det som er viktig, så står det øverst på Hjem.",
+            text: "Tavla står nederst på Hjem. Det du skriver der, ser alle deltakerne på kurset. Fest det som er viktig, så står det øverst på deres Hjem.",
           },
           {
             term: "Meldinger",
