@@ -1398,7 +1398,7 @@ values
   (
     'a3200000-0000-0000-0000-000000000007',
     'pass_fail',
-    '2026-12-20T23:59:00+01:00',
+    '2027-02-15T23:59:00+01:00',
     'Last opp planen for en inkluderende golføkt. Beskriv mål, organisering, tilpasning til utøverne og hvordan du vil evaluere økten.',
     'c0000000-0000-0000-0000-000000000001',
     '2026-08-20T10:30:00+02:00'
