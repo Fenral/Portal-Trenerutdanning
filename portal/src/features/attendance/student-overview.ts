@@ -16,6 +16,7 @@ import {
   type MatrixCell,
   type MatrixRowTotal,
 } from "./matrix";
+import { ATTENDANCE_REQUIREMENT_RATIO } from "./percentage";
 
 export type StudentAttendanceSession = Readonly<{
   sessionId: string;
@@ -27,13 +28,17 @@ export type StudentAttendanceSession = Readonly<{
 
 export type StudentAttendanceOverview = Readonly<{
   sessions: readonly StudentAttendanceSession[];
+  /** Alle obligatoriske samlinger i kurset; det porten avgjøres på. */
   total: MatrixRowTotal;
+  /** Bare samlingene som er ferdige etter datoen, uansett føring. */
+  held: MatrixRowTotal;
 }>;
 
 type SessionInput = Readonly<{
   id: string;
   title: string;
   dateLabel: string;
+  endsAt: string | null;
 }>;
 
 type RecordInput = Readonly<{
@@ -50,9 +55,15 @@ type RecordInput = Readonly<{
  */
 export const ATTENDANCE_NOT_RECORDED = "Ikke registrert ennå";
 
+/** Samme grense som «Gjennomført» i samlingslista. */
+function hasEnded(endsAt: string | null, now: Date): boolean {
+  return endsAt !== null && new Date(endsAt).getTime() <= now.getTime();
+}
+
 export function buildStudentAttendance(
   sessions: readonly SessionInput[],
   records: readonly RecordInput[],
+  now: Date,
 ): StudentAttendanceOverview {
   const recordBySession = new Map(
     records.map((record) => [record.sessionId, record]),
@@ -73,6 +84,9 @@ export function buildStudentAttendance(
       };
     }),
     total: matrixRowTotal(ordered),
+    held: matrixRowTotal(
+      ordered.filter((_, index) => hasEnded(sessions[index].endsAt, now)),
+    ),
   };
 }
 
@@ -86,33 +100,60 @@ export const ATTENDANCE_CELL_TONE: Readonly<
   absent: "error",
 };
 
-/** Tekst + tone for 80 %-kravet; farge er aldri eneste bærer av statusen. */
-export function attendanceRequirementStatus(
-  total: MatrixRowTotal,
-): Readonly<{ label: string; tone: StatusTone }> {
-  if (!total.recorded) {
-    return {
-      label: `Oppmøte ${ATTENDANCE_NOT_RECORDED.toLowerCase()}`,
-      tone: "neutral",
-    };
-  }
-  if (!total.complete) {
-    return {
-      label: `${total.recordedCount} av ${total.sessionCount} samlinger er registrert`,
-      tone: "info",
-    };
-  }
-  return total.meetsRequirement
-    ? { label: "Kravet er oppfylt", tone: "success" }
-    : { label: "Under kravet på 80 %", tone: "error" };
-}
+export type StudentAttendanceSummary = Readonly<{
+  /** Null når ingen avholdt samling er registrert: «–», aldri 0 %. */
+  percentage: number | null;
+  /** Hva prosenten er regnet av, f.eks. «Etter 4 av 6 samlinger». */
+  basis: string;
+  /** Null før første samling; da er det ingenting å vurdere. */
+  status: Readonly<{ label: string; tone: StatusTone }> | null;
+}>;
 
 /**
- * Oppmøteprosenten studenten ser: null når ingen samling er registrert, så
- * flaten viser «–» og ikke et misvisende 0 %.
+ * Oppmøtet så langt: prosenten regnes av samlingene som har vært, etter dato.
+ * En avholdt samling kurslæreren ikke har ført, trekker ikke ned, men nevnes.
+ * Når alle samlinger er ført, er det porten på hele kurset som gjelder.
  */
-export function studentAttendancePercentage(
-  total: MatrixRowTotal,
-): number | null {
-  return total.recorded ? total.percentage : null;
+export function studentAttendanceSummary({
+  held,
+  total,
+}: Pick<
+  StudentAttendanceOverview,
+  "held" | "total"
+>): StudentAttendanceSummary {
+  if (total.complete) {
+    return {
+      percentage: total.percentage,
+      basis: `Alle ${total.sessionCount} samlinger er registrert`,
+      status: total.meetsRequirement
+        ? { label: "Kravet er oppfylt", tone: "success" }
+        : { label: "Under kravet på 80 %", tone: "error" },
+    };
+  }
+  if (held.sessionCount === 0) {
+    return {
+      percentage: null,
+      basis: "Ingen samlinger har vært ennå",
+      status: null,
+    };
+  }
+
+  const basis = `Etter ${held.sessionCount} av ${total.sessionCount} samlinger`;
+  if (!held.recorded) {
+    return {
+      percentage: null,
+      basis,
+      status: { label: ATTENDANCE_NOT_RECORDED, tone: "neutral" },
+    };
+  }
+
+  const missing = held.sessionCount - held.recordedCount;
+  return {
+    percentage: held.percentage,
+    basis: missing ? `${basis}, ${missing} ikke registrert ennå` : basis,
+    status:
+      held.percentage >= ATTENDANCE_REQUIREMENT_RATIO * 100
+        ? { label: "Over kravet så langt", tone: "success" }
+        : { label: "Under kravet så langt", tone: "warning" },
+  };
 }
