@@ -46,7 +46,7 @@ function SaveButton({ changes }: Readonly<{ changes: number }>) {
       disabled={changes === 0 || pending}
       type="submit"
     >
-      {pending ? "Lagrer …" : "Lagre oppmøte"}
+      {pending ? "Lagrer …" : "Lagre"}
     </button>
   );
 }
@@ -122,8 +122,7 @@ export function SessionAttendance({
           <p>
             <strong>
               {recordedOrChosen} av {participants.length}
-            </strong>{" "}
-            har oppmøte
+            </strong>
           </p>
           <button
             className="nivaa-button nivaa-button--secondary"
@@ -133,7 +132,7 @@ export function SessionAttendance({
           >
             {unset === participants.length
               ? "Alle til stede"
-              : `Resten til stede (${unset})`}
+              : `Resten til stede`}
           </button>
         </div>
 
@@ -151,7 +150,6 @@ export function SessionAttendance({
               >
                 <p className={styles.person}>
                   <strong>{participant.name}</strong>
-                  {participant.club ? <small>{participant.club}</small> : null}
                 </p>
                 <span
                   className={styles.state}
@@ -159,11 +157,13 @@ export function SessionAttendance({
                     dirty ? "dirty" : participant.recorded ? "saved" : "empty"
                   }
                 >
-                  {dirty
-                    ? "● Ikke lagret"
-                    : participant.recorded
-                      ? "✓ Registrert"
-                      : "◇ Ikke registrert"}
+                  {dirty ? (
+                    "Ikke lagret"
+                  ) : (
+                    <span className="nivaa-sr-only">
+                      {participant.recorded ? "Registrert" : "Ikke registrert"}
+                    </span>
+                  )}
                 </span>
                 <AttendanceChoice
                   draft={draft}
@@ -188,7 +188,7 @@ export function SessionAttendance({
         <div className={styles.saveBar}>
           <p aria-live="polite">
             {changes === 0
-              ? "Ingen endringer å lagre"
+              ? ""
               : `${countLabel(changes, "endring", "endringer")} ikke lagret`}
           </p>
           <SaveButton changes={changes} />

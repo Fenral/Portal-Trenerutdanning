@@ -71,10 +71,7 @@ export default async function LoginLinkPage({
         {state === "valid" ? (
           <>
             <h1>Velkommen til {BRAND_NAME}</h1>
-            <p className={styles.lead}>
-              Du har fått tilgang til portalen. Trykk videre for å lage ditt
-              eget passord. Lenken virker bare én gang.
-            </p>
+            <p className={styles.lead}>Lenken virker bare én gang.</p>
             {/* Et skjema, ikke en automatisk videresending: e-postfiltre som
                 forhåndsåpner lenker skal ikke kunne bruke den opp. */}
             <form action={redeemLoginLinkAction} className={styles.form}>
@@ -91,7 +88,7 @@ export default async function LoginLinkPage({
               {problems[state]}
             </p>
             <p className={styles.help}>
-              <Link href={LOGIN_PATH}>Gå til innloggingen</Link>
+              <Link href={LOGIN_PATH}>Logg inn</Link>
             </p>
           </>
         )}

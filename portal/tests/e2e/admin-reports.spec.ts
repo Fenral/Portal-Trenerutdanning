@@ -16,6 +16,13 @@ test("administrator downloads the generated NIF workbook", async ({ page }) => {
     "page",
   );
 
+  // Rapportene ligger ett lag inn, på kurset.
+  await page
+    .getByRole("region", { name: "Trener 2" })
+    .getByRole("listitem")
+    .getByRole("link")
+    .last()
+    .click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("link", { name: "Last ned NIF-rapport" }).last().click();
   const download = await downloadPromise;
@@ -44,6 +51,12 @@ test("administrator downloads course reports as Excel and PDF", async ({
     page.getByRole("heading", { name: "Trener 3", exact: true }),
   ).toBeVisible();
 
+  await page
+    .getByRole("region", { name: "Trener 3" })
+    .getByRole("listitem")
+    .getByRole("link")
+    .last()
+    .click();
   const excelDownloadPromise = page.waitForEvent("download");
   await page
     .getByRole("link", { name: /Kursstatus og progresjon for .* som Excel/ })
@@ -86,22 +99,24 @@ test("administrator opens a Trener 1 course and takes out statistics", async ({
   ).toBeVisible();
 
   await page.goto("/admin/reports");
-  await trainerOne.getByRole("link", { name: "Trener 1 totalt" }).click();
+  await trainerOne.getByRole("button", { name: /^Statistikk/ }).click();
   await expect(
-    page.getByRole("heading", { name: /^Trener 1 totalt/ }),
+    page.getByRole("heading", { level: 1, name: "Statistikk" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Trener 1", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText(/Alle \d+ kurs/)).toBeVisible();
   await expect(page.getByRole("rowheader", { name: "Totalt" })).toBeVisible();
 
   await page.goto("/admin/reports");
   await trainerOne.getByLabel("Velg Oslo GK til statistikk").check();
   await trainerOne.getByLabel("Velg Fana GK til statistikk").check();
-  await trainerOne
-    .getByRole("button", { name: "Statistikk for valgte" })
-    .click();
+  await trainerOne.getByRole("button", { name: /^Statistikk/ }).click();
   await expect(
-    page.getByRole("heading", { name: "Statistikk for valgte kurs" }),
+    page.getByRole("heading", { level: 1, name: "Statistikk" }),
   ).toBeVisible();
-  await expect(page.getByText(/^2 av \d+ kurs/)).toBeVisible();
+  await expect(page.getByText(/2 av \d+ kurs/)).toBeVisible();
 
   const downloadPromise = page.waitForEvent("download");
   await page

@@ -38,8 +38,7 @@ type IconName =
   | "people"
   | "attendance"
   | "submissions"
-  | "inbox"
-  | "board";
+  | "inbox";
 
 type NavigationItem = Readonly<{
   label: string;
@@ -138,14 +137,6 @@ function Icon({ name }: Readonly<{ name: IconName }>) {
     );
   }
 
-  if (name === "board") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M12 16.5V21M8.5 3h7l-1 6 3.5 3.5h-12L9.5 9z" />
-      </svg>
-    );
-  }
-
   if (name === "inbox") {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -219,8 +210,11 @@ export function TeacherShell({
       label: "Hjem",
       icon: "home",
       href: scoped("/teacher"),
+      // Tavla står på Hjem (Sivert 21.12), ikke som eget menypunkt.
       isCurrent: (path) =>
-        path === "/teacher" || path.startsWith("/teacher/assignments"),
+        path === "/teacher" ||
+        path.startsWith("/teacher/assignments") ||
+        path.startsWith("/teacher/tavle"),
     },
     {
       label: "Studieplan",
@@ -256,7 +250,6 @@ export function TeacherShell({
             isCurrent: (path: string) => path.startsWith("/teacher/eksamen"),
           } satisfies NavigationItem,
         ]),
-    { label: "Tavle", icon: "board", href: scoped("/teacher/tavle") },
     { label: "Meldinger", icon: "inbox", href: scoped("/teacher/inbox") },
     {
       label: "Deltakere",
@@ -318,7 +311,6 @@ export function TeacherShell({
             className={styles.courseChooser}
             data-guide="kursvalg"
           >
-            <small>Kurs</small>
             <ul>
               {courses.map((course) => {
                 const isActive = course.id === activeCourse.id;
@@ -336,23 +328,17 @@ export function TeacherShell({
               })}
             </ul>
           </nav>
-        ) : (
-          <div
-            className={styles.activeCourse}
-            data-guide={hasCourseSwitch ? "kursvalg" : undefined}
-          >
-            <small>Aktivt kurs</small>
+        ) : hasCourseSwitch ? (
+          <div className={styles.activeCourse} data-guide="kursvalg">
             <strong>{courseTitle}</strong>
-            {hasCourseSwitch ? (
-              <Link
-                className={styles.activeCourseSwitch}
-                href={scoped("/teacher/courses")}
-              >
-                Bytt kurs
-              </Link>
-            ) : null}
+            <Link
+              className={styles.activeCourseSwitch}
+              href={scoped("/teacher/courses")}
+            >
+              Bytt kurs
+            </Link>
           </div>
-        )}
+        ) : null}
 
         <nav aria-label="Hovedmeny" className={styles.navigation}>
           <ul>
@@ -384,7 +370,7 @@ export function TeacherShell({
           href={HELP_PATH.teacher}
         >
           <HelpIcon />
-          <span>Hjelp og ordliste</span>
+          <span>Hjelp</span>
         </Link>
 
         <div className={styles.profile}>
@@ -416,32 +402,17 @@ export function TeacherShell({
             />
           ) : null}
           <div className={styles.context}>
-            <span>Trenerutdanning</span>
-            <span aria-hidden="true">/</span>
-            {sectionLabel ? (
-              <>
-                <span>Kurslærer</span>
-                <span aria-hidden="true">/</span>
-                <strong>{sectionLabel}</strong>
-              </>
-            ) : (
-              <strong>Kurslærer</strong>
-            )}
-            {demoMode ? (
-              <span className={styles.demoBadge}>DEMO · fiktive data</span>
-            ) : null}
+            <strong>{courseTitle}</strong>
+            {demoMode ? <span className={styles.demoBadge}>DEMO</span> : null}
           </div>
-          <div className={styles.courseContext}>
-            <Icon name="submissions" />
-            <span>{courseTitle}</span>
-          </div>
+
           <PortalGuide
             autoStart={guideAutoStart}
             role="teacher"
             userKey={userKey ?? userName}
           />
           <form action={signOutAction} className={styles.signOut}>
-            <button type="submit">
+            <button title="Logg ut" type="submit">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M14 4.5H6.5v15H14M10.5 12h9M16.5 8.5 20 12l-3.5 3.5" />
               </svg>

@@ -1,12 +1,11 @@
 .page {
   width: min(calc(100% - 2rem), var(--nivaa-content-max));
   margin: 0 auto;
-  padding: clamp(2rem, 5vw, 5rem) 0;
+  padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
 }
 
 .hero {
-  padding-bottom: var(--nivaa-space-section);
-  border-bottom: 1px solid var(--nivaa-border);
+  padding-bottom: 0;
 }
 
 .hero h1 {
@@ -17,11 +16,6 @@
   max-width: 47rem;
   margin-bottom: 0;
   color: var(--nivaa-text-muted);
-}
-
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-default);
 }
 
 .note {
@@ -117,29 +111,6 @@
   white-space: nowrap;
 }
 
-.warningCount {
-  display: grid;
-  align-content: center;
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-warning);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-warning-soft);
-  gap: var(--nivaa-space-micro);
-  text-align: center;
-}
-
-.warningCount strong {
-  color: var(--nivaa-warning);
-  font-size: var(--nivaa-font-size-h2);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.warningCount span {
-  color: var(--nivaa-warning);
-  font-size: var(--nivaa-font-size-caption);
-}
-
 .notice {
   display: flex;
   align-items: center;
@@ -195,20 +166,6 @@
   font: inherit;
 }
 
-/* «Mangler kurslærer» er tekst + symbol, aldri farge alene. */
-.missing {
-  display: inline-flex;
-  align-items: center;
-  margin-left: var(--nivaa-space-tight);
-  padding: var(--nivaa-space-micro) var(--nivaa-space-tight);
-  border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-warning-soft);
-  gap: var(--nivaa-space-micro);
-  color: var(--nivaa-warning);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 700;
-}
-
 .revokeForm {
   display: flex;
   align-items: center;
@@ -222,15 +179,41 @@
   font-size: var(--nivaa-font-size-caption);
 }
 
-/* Snarvei fra et ubemannet kurs: kurset er allerede valgt i skjemaet, så
-   administratoren slipper å finne det igjen i en liste på elleve. */
-.grantShortcut {
-  color: var(--nivaa-primary);
-  font-weight: 600;
-}
-
 .searchHint {
   margin: var(--nivaa-space-tight) 0 var(--nivaa-space-default);
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
+}
+
+.missingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.missingRow span {
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+}
+
+.revoke {
+  text-align: right;
+}
+
+.revoke summary {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  cursor: pointer;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  list-style: none;
+}
+
+.revoke summary::-webkit-details-marker {
+  display: none;
+}
+
+.revoke summary:hover {
+  text-decoration: underline;
 }

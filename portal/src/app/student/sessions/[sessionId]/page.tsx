@@ -70,7 +70,7 @@ export default async function StudentSessionPage({
       courseTitle: identity.courseTitle,
       backHref,
       kicker: "Hele kurset",
-      title: "Felles for kurset",
+      title: "Felles filer",
       timing: null,
       info: null,
       program: [],

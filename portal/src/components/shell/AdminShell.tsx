@@ -188,9 +188,6 @@ export function AdminShell({
   userName,
   roleLabel = "Administrator",
   contextLabel = "Administrasjon",
-  // Ingen standard: «Kursår 2026» stemte ikke med kurset som ble opprettet
-  // (startår 2027) og sa ingenting om hvor man var.
-  topbarLabel,
 }: {
   children: ReactNode;
   demoMode?: boolean;
@@ -201,7 +198,6 @@ export function AdminShell({
   userName: string;
   roleLabel?: "Administrator" | "Redaktør";
   contextLabel?: string;
-  topbarLabel?: string;
 }) {
   const pathname = usePathname();
   // Redaktøren har ikke tilgang til administrasjonssidene. Tidligere ble de
@@ -261,7 +257,6 @@ export function AdminShell({
         {demoMode ? <DemoRoleSwitcher currentRole="admin" /> : null}
 
         <div className={styles.navigationBlock}>
-          <p className={styles.navigationLabel}>Administrasjon</p>
           <nav aria-label="Hovedmeny">
             <ul>
               {availableNavigationItems.map((item) => {
@@ -294,7 +289,7 @@ export function AdminShell({
             href={HELP_PATH.admin}
           >
             <HelpIcon />
-            <span>Hjelp og ordliste</span>
+            <span>Hjelp</span>
           </Link>
         ) : null}
 
@@ -317,31 +312,8 @@ export function AdminShell({
             title={sectionLabel ?? contextLabel}
           />
           <div className={styles.context}>
-            <span>Trenerutdanning</span>
-            <span aria-hidden="true">/</span>
-            {sectionLabel ? (
-              <>
-                <span>{contextLabel}</span>
-                <span aria-hidden="true">/</span>
-                <strong>{sectionLabel}</strong>
-              </>
-            ) : (
-              <strong>{contextLabel}</strong>
-            )}
-            {demoMode ? (
-              <span className={styles.demoBadge}>DEMO · fiktive data</span>
-            ) : null}
-          </div>
-          <div className={styles.topbarMeta}>
-            {topbarLabel ? (
-              <span>
-                <NavigationIcon name="courses" />
-                {topbarLabel}
-              </span>
-            ) : null}
-            <span aria-hidden="true" className={styles.userIcon}>
-              {initialsFor(userName)}
-            </span>
+            <strong>{sectionLabel ?? contextLabel}</strong>
+            {demoMode ? <span className={styles.demoBadge}>DEMO</span> : null}
           </div>
           {/* Redaktørens meny mangler punktene rundturen viser. */}
           {userKey && roleLabel === "Administrator" ? (
@@ -352,7 +324,7 @@ export function AdminShell({
             />
           ) : null}
           <form action={signOutAction} className={styles.signOut}>
-            <button type="submit">
+            <button title="Logg ut" type="submit">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M14 4.5H6.5v15H14M10.5 12h9M16.5 8.5 20 12l-3.5 3.5" />
               </svg>

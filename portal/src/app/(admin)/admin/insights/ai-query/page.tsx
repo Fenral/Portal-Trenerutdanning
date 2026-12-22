@@ -41,44 +41,28 @@ export default async function AdminAiQueryPage() {
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Administrator · innsikt</p>
-          <h1>Objektive spørsmål</h1>
-          <p>
-            Still faste, objektive spørsmål om kursdata. Svarene bygger på de
-            samme definisjonene som rapportene, er alltid skrivebeskyttet, og
-            AI-tjenesten mottar aldri deltakerdata.
-          </p>
+          <h1>Innsikt</h1>
         </div>
       </header>
 
-      <div className={styles.grid}>
-        <AiQueryPanel
-          courses={courseOptions}
-          openAiConfigured={Boolean(process.env.OPENAI_API_KEY)}
-        />
+      <AiQueryPanel courses={courseOptions} />
 
-        <aside aria-labelledby="definitions-heading" className={styles.context}>
-          <h2 id="definitions-heading">Definisjoner</h2>
-          <p>
-            Hvert svar oppgir hvilken definisjon og formelversjon det bygger på.
-            Samme spørsmål gir alltid samme tall som rapportene.
-          </p>
-          <ul className={styles.definitionList}>
-            {REPORT_TYPES.map((type) => {
-              const definition = reportDefinitions[type];
-              return (
-                <li key={type}>
-                  <strong>{definition.label}</strong>
-                  <span>
-                    {definition.description} Versjon {definition.formulaVersion}
-                    .
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </aside>
-      </div>
+      <details className="nivaa-fold">
+        <summary>
+          <h2>Om tallene</h2>
+        </summary>
+        <ul className={styles.definitionList}>
+          {REPORT_TYPES.map((type) => {
+            const definition = reportDefinitions[type];
+            return (
+              <li key={type}>
+                <strong>{definition.label}</strong>
+                <span>{definition.description}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
     </main>
   );
 }

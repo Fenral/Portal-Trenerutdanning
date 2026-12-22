@@ -8,10 +8,7 @@ test("teacher sees a clearly marked 20-person demo cohort", async ({
   await page.goto("/test-login?as=teacher-t3");
   await page.getByRole("link", { name: "Deltakere" }).click();
 
-  await expect(
-    page.getByText("DEMO · fiktive data", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("20 deltakere", { exact: true })).toBeVisible();
+  await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
 
   // Deltakerlista ble kompakte lenkerader (SIV-02); article-markupen finnes
   // ikke lenger.
@@ -29,7 +26,7 @@ test("teacher sees a clearly marked 20-person demo cohort", async ({
 
   await page.goto("/teacher");
   await expect(
-    page.getByRole("heading", { name: "Til vurdering", exact: true }),
+    page.getByRole("heading", { name: /^Til vurdering/ }),
   ).toBeVisible();
   await expect(
     page.getByText("Jonas «henger etter»", { exact: true }),

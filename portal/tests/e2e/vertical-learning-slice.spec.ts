@@ -44,13 +44,13 @@ test("editor, student and staff complete one learning journey through diploma", 
     await page
       .getByLabel("Ingress")
       .fill("Syntetisk demotekst kontrollert for den vertikale E2E-reisen.");
-    await page.getByRole("button", { name: "Lagre kladd" }).click();
+    await page.getByRole("button", { name: "Lagre", exact: true }).click();
     // Lagringen laster siden på nytt; vent til den er ferdig, ellers tømmes
     // publiseringsskjemaet rett etter at det er fylt ut.
     await expect(page.getByText(/Kladden er lagret/)).toBeVisible();
     await page.getByLabel("Endringsnotat").fill("Vertikal kvalitetsport");
     await page.getByRole("checkbox", { name: /Trener 3 · 2026–2027/ }).check();
-    await page.getByRole("button", { name: "Publiser kladden" }).click();
+    await page.getByRole("button", { name: "Publiser" }).click();
     await expect(page.getByText(/Ny versjon er publisert/)).toBeVisible();
   });
 
@@ -72,10 +72,8 @@ test("editor, student and staff complete one learning journey through diploma", 
     await page.getByLabel("20 prosent").check();
     await page.getByLabel("80 prosent").check();
     await page.getByLabel("45 timer").check();
-    await page.getByRole("button", { name: "Lever svar" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Prøven er bestått" }),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Lever" }).click();
+    await expect(page.getByRole("heading", { name: "Bestått" })).toBeVisible();
   });
 
   await test.step("teacher requests one assignment revision and approves it", async () => {
@@ -90,12 +88,12 @@ test("editor, student and staff complete one learning journey through diploma", 
       .getByRole("heading", { name: "Godkjent", exact: true })
       .isVisible();
     if (!alreadyApproved) {
-      await page.getByLabel("Velg dokument").setInputFiles({
+      await page.getByLabel("Dokument").setInputFiles({
         name: "forste-versjon.pdf",
         mimeType: "application/pdf",
         buffer: pdfBytes,
       });
-      await page.getByLabel("Merknad til lærer").fill("Første versjon");
+      await page.getByLabel("Merknad").fill("Første versjon");
       await page.getByRole("button", { name: "Send inn" }).click();
       await expect(
         page.getByRole("heading", { name: "Sendt til vurdering" }),
@@ -113,20 +111,21 @@ test("editor, student and staff complete one learning journey through diploma", 
         .getByLabel("Ny frist", { exact: true })
         .fill("2027-03-01T23:59");
       await page
-        .getByLabel("Begrunnelse for ny frist")
+        .getByLabel("Begrunnelse")
         .fill("Tid til kontrollert utbedring");
-      await page.getByRole("button", { name: "Be om utbedring" }).click();
+      await page.getByRole("button", { name: "Send tilbake" }).click();
 
       await page.goto("/test-login?as=student-selma");
       await page.goto(`/student/assignments/${assignmentActivityId}`);
       await expect(page.getByText("Beskriv tilpasningen")).toBeVisible();
-      await page.getByLabel("Velg dokument").setInputFiles({
+      await page.getByLabel("Dokument").setInputFiles({
         name: "utbedret-versjon.pdf",
         mimeType: "application/pdf",
         buffer: pdfBytes,
       });
-      await page.getByLabel("Merknad til lærer").fill("Utbedret versjon");
-      await page.getByRole("button", { name: "Send inn på nytt" }).click();
+      await page.getByLabel("Merknad").fill("Utbedret versjon");
+      await page.getByRole("button", { name: "Send inn" }).click();
+      await expect(page.getByText("Versjon 2", { exact: true })).toBeVisible();
 
       await page.goto("/test-login?as=teacher-t3");
       await page
@@ -137,7 +136,7 @@ test("editor, student and staff complete one learning journey through diploma", 
       await page.getByRole("button", { name: "Godkjenn" }).click();
       // Etter vurderingen går læreren rett til neste innlevering i køen.
       await expect(page.getByRole("status")).toContainText(
-        "Forrige vurdering er lagret",
+        "Dette er neste i køen",
       );
     }
   });
@@ -152,19 +151,17 @@ test("editor, student and staff complete one learning journey through diploma", 
     await page
       .getByLabel("Beskrivelse")
       .fill("Gjennomførte treningsøkter i egen klubb.");
-    await page.getByRole("button", { name: "Legg til timer" }).click();
-    await page
-      .getByRole("button", { name: "Send praksis til godkjenning" })
-      .click();
+    await page.getByRole("button", { name: "Lagre" }).click();
+    await page.getByRole("button", { name: "Send", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Sendt til godkjenning" }),
+      page.getByRole("heading", { name: "Til godkjenning" }),
     ).toBeVisible();
 
     await page.goto("/test-login?as=teacher-t3");
     await page.getByRole("link", { name: "Praksis", exact: true }).click();
-    await page.getByRole("link", { name: /Følg opp Selma Dahl/ }).click();
+    await page.getByRole("link", { name: /Selma Dahl Hele praksisen/ }).click();
     await page.getByLabel("Kommentar").fill("45 timer er kontrollert.");
-    await page.getByRole("button", { name: "Godkjenn praksis" }).click();
+    await page.getByRole("button", { name: "Godkjenn" }).click();
     await expect(page.getByRole("status")).toHaveText("Godkjent manuelt");
   });
 
@@ -230,7 +227,7 @@ test("editor, student and staff complete one learning journey through diploma", 
         .getByLabel("Til stede", { exact: true });
       if (await present.isEnabled()) await present.check();
     }
-    const save = page.getByRole("button", { name: "Lagre oppmøte" });
+    const save = page.getByRole("button", { name: "Lagre" });
     if (await save.isEnabled()) {
       await save.click();
       // Lagringen fører alle samlingene og kjører fullføringsregelen; i CI
@@ -240,7 +237,7 @@ test("editor, student and staff complete one learning journey through diploma", 
       });
     }
     await expect(
-      page.getByText("100 % oppmøte – krav oppfylt", { exact: true }),
+      page.getByText("100 %, krav oppfylt", { exact: true }),
     ).toBeVisible();
   });
 
@@ -280,9 +277,10 @@ test("editor, student and staff complete one learning journey through diploma", 
     await page.goto("/test-login?as=student-selma");
     await page.goto("/student/certificates");
     await expect(page.getByText("Gratulerer, Selma Dahl!")).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Last ned PDF" }),
-    ).toHaveAttribute("href", /\/storage\/v1\/object\/sign\/certificates\//);
+    await expect(page.getByRole("link", { name: "Last ned" })).toHaveAttribute(
+      "href",
+      /\/storage\/v1\/object\/sign\/certificates\//,
+    );
 
     const accessibility = await new AxeBuilder({ page }).analyze();
     expect(

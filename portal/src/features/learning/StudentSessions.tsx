@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { Progress } from "@/components/ui/Progress";
 import { Status, type StatusTone } from "@/components/ui/Status";
+import type { StudentAttendanceSummary } from "@/features/attendance/student-overview";
 import type { StudentResourceView } from "@/features/content/student-data";
 
 import { ResourceLinkList } from "./StudentResources";
@@ -20,18 +21,12 @@ export type SessionListItem = Readonly<{
   title: string;
   href: string;
   isYouthDrive: boolean;
-  scheduleLabel: string;
+  dateLabel: string;
   locationText: string | null;
   tile: Readonly<{ days: string; month: string }> | null;
   timing: SessionTimingView | null;
   attendance: Tone | null;
-  fileCount: number;
-  programCount: number;
 }>;
-
-function fileCount(count: number): string {
-  return `${count} ${count === 1 ? "fil" : "filer"}`;
-}
 
 function timingText(timing: SessionTimingView): string {
   return timing.timing === "next"
@@ -54,10 +49,9 @@ export function SessionsOverview({
   items,
   shared,
 }: Readonly<{
-  /** percentage er null når ingen samling er registrert ennå. */
-  attendance: (Tone & { percentage: number | null }) | null;
+  attendance: StudentAttendanceSummary | null;
   items: readonly SessionListItem[];
-  shared: Readonly<{ count: number; href: string }> | null;
+  shared: Readonly<{ href: string }> | null;
 }>) {
   return (
     <>
@@ -72,24 +66,26 @@ export function SessionsOverview({
           <div className={styles.attendanceProgress}>
             {attendance.percentage === null ? (
               <div className="nivaa-progress__label">
-                <span>Ditt oppmøte</span>
+                <span>{attendance.basis}</span>
                 <strong>
                   <span aria-hidden="true">–</span>
-                  <span className="nivaa-sr-only">Ikke registrert ennå</span>
+                  <span className="nivaa-sr-only">Ingen prosent ennå</span>
                 </strong>
               </div>
             ) : (
               <Progress
-                ariaLabel="Ditt oppmøte mot 80 %-kravet"
-                label="Ditt oppmøte"
+                ariaLabel="Ditt oppmøte så langt"
+                label={attendance.basis}
                 value={attendance.percentage}
               />
             )}
           </div>
-          <Status tone={attendance.tone}>{attendance.label}</Status>
-          <p className={styles.attendanceRule}>
-            Krav: minst 80 % av de obligatoriske samlingene.
-          </p>
+          {attendance.status ? (
+            <Status tone={attendance.status.tone}>
+              {attendance.status.label}
+            </Status>
+          ) : null}
+          <p className={styles.attendanceRule}>Krav 80 %</p>
         </section>
       ) : null}
 
@@ -123,11 +119,8 @@ export function SessionsOverview({
                         <span className={styles.youthDrive}>Ungdomsdriven</span>
                       ) : null}
                     </strong>
-                    <span className={styles.rowMeta}>
-                      {[item.scheduleLabel, item.locationText]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
+                    {/* Datoflisa er skjult for skjermlesere. */}
+                    <span className="nivaa-sr-only">{item.dateLabel}</span>
                   </span>
                   <span className={styles.rowFacts}>
                     {/* Bare neste samling får nedtelling; datoflisa holder
@@ -141,14 +134,6 @@ export function SessionsOverview({
                         {item.attendance.label}
                       </Status>
                     ) : null}
-                    <span className={styles.files}>
-                      {[
-                        item.programCount > 0 ? "Program" : null,
-                        item.fileCount > 0 ? fileCount(item.fileCount) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ") || "Ikke lagt ut ennå"}
-                    </span>
                   </span>
                   <ChevronIcon className={styles.chevron} />
                 </Link>
@@ -160,19 +145,12 @@ export function SessionsOverview({
             <li>
               <Link className={styles.row} href={shared.href}>
                 <span aria-hidden="true" className={styles.tile}>
-                  <strong>◇</strong>
-                  <span>Kurs</span>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M3.5 6.5h6l2 2.5h9v9.5h-17z" />
+                  </svg>
                 </span>
                 <span className={styles.rowCopy}>
-                  <strong className={styles.rowTitle}>Felles for kurset</strong>
-                  <span className={styles.rowMeta}>
-                    Filer som gjelder hele kurset, ikke én samling
-                  </span>
-                </span>
-                <span className={styles.rowFacts}>
-                  <span className={styles.files}>
-                    {fileCount(shared.count)}
-                  </span>
+                  <strong className={styles.rowTitle}>Felles filer</strong>
                 </span>
                 <ChevronIcon className={styles.chevron} />
               </Link>
@@ -274,7 +252,7 @@ function ProgramTitle({ item }: Readonly<{ item: ProgramItemView }>) {
     return <strong className={styles.programTitle}>{item.title}</strong>;
   return (
     <a
-      className={`${styles.programTitle} ${styles.programLink}`}
+      className={`nivaa-row-button ${styles.programTitle} ${styles.programLink}`}
       href={item.link.href}
       {...(item.link.external
         ? { rel: "noopener noreferrer", target: "_blank" }
@@ -350,9 +328,6 @@ export function SessionDetail({
       </Link>
 
       <header className={styles.detailHeader}>
-        <span className={styles.eyebrow}>
-          {view.kicker} · {view.courseTitle}
-        </span>
         <div className={styles.titleRow}>
           <h1>{view.title}</h1>
           {view.timing ? <TimingChip timing={view.timing} /> : null}
@@ -360,13 +335,6 @@ export function SessionDetail({
             <div className={styles.headerActions}>{slots.headerActions}</div>
           ) : null}
         </div>
-        {view.info ? (
-          <p className={styles.detailMeta}>
-            {[view.info.scheduleLabel, view.info.locationText]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        ) : null}
       </header>
 
       {slots.notice}
@@ -384,33 +352,33 @@ export function SessionDetail({
                   itemEditor={slots.programItemEditor}
                 />
               ) : (
-                <p className={styles.empty}>
-                  Kurslæreren legger ut programmet her.
-                </p>
+                <p className={styles.empty}>Kommer</p>
               )}
               {slots.programAdd}
             </section>
           ) : null}
 
-          <section aria-labelledby="files-title" className={styles.panel}>
-            <h2 className={styles.panelTitle} id="files-title">
-              Filer
-            </h2>
-            {hasFiles ? (
-              view.fileGroups
-                .filter((group) => group.files.length > 0)
-                .map((group) => (
-                  <div className={styles.fileGroup} key={group.title}>
-                    {view.fileGroups.length > 1 ? (
-                      <h3 className={styles.fileGroupTitle}>{group.title}</h3>
-                    ) : null}
-                    <ResourceLinkList resources={group.files} />
-                  </div>
-                ))
-            ) : (
-              <p className={styles.empty}>Ingen filer er lagt ut.</p>
-            )}
-          </section>
+          {hasFiles || !isSession ? (
+            <section aria-labelledby="files-title" className={styles.panel}>
+              <h2 className={styles.panelTitle} id="files-title">
+                Filer
+              </h2>
+              {hasFiles ? (
+                view.fileGroups
+                  .filter((group) => group.files.length > 0)
+                  .map((group) => (
+                    <div className={styles.fileGroup} key={group.title}>
+                      {view.fileGroups.length > 1 ? (
+                        <h3 className={styles.fileGroupTitle}>{group.title}</h3>
+                      ) : null}
+                      <ResourceLinkList resources={group.files} />
+                    </div>
+                  ))
+              ) : (
+                <p className={styles.empty}>Ingen filer</p>
+              )}
+            </section>
+          ) : null}
 
           {slots.attendance}
         </div>
@@ -436,13 +404,14 @@ export function SessionDetail({
                   <dt>Oppmøte</dt>
                   <dd>
                     {view.info.countsTowardAttendance
-                      ? "Obligatorisk, teller mot 80 %"
-                      : "Teller ikke mot oppmøtekravet"}
+                      ? "Obligatorisk"
+                      : "Valgfritt"}
                   </dd>
                 </div>
-                {view.info.attendance ? (
+                {view.info.attendance &&
+                view.info.attendance.tone !== "neutral" ? (
                   <div>
-                    <dt>Din føring</dt>
+                    <dt>Status</dt>
                     <dd>
                       <Status tone={view.info.attendance.tone}>
                         {view.info.attendance.label}
@@ -461,10 +430,13 @@ export function SessionDetail({
                 <h2 className={styles.panelTitle} id="prepare-title">
                   Før samlingen
                 </h2>
-                <ul className={styles.prepList} role="list">
+                <ul className={`nivaa-row-list ${styles.prepList}`} role="list">
                   {view.prepare.map((theme) => (
                     <li key={theme.id}>
-                      <Link className={styles.prepRow} href={theme.href}>
+                      <Link
+                        className={`nivaa-row-button ${styles.prepRow}`}
+                        href={theme.href}
+                      >
                         <Tick done={theme.done} />
                         <span className={styles.prepTitle}>{theme.title}</span>
                         <span className={styles.prepCount}>

@@ -150,28 +150,6 @@ export async function loadSessionProgram(
   };
 }
 
-/** Antall programpunkter per samling, til merkelappen i oversikten. */
-export async function countSessionPrograms(
-  client: SupabaseClient,
-  sessionIds: readonly string[],
-): Promise<ReadonlyMap<string, number>> {
-  if (sessionIds.length === 0) return new Map();
-  const { data, error } = await client
-    .from("session_program_items")
-    .select("course_session_id")
-    .in("course_session_id", sessionIds as string[]);
-  assertNoQueryError(error);
-
-  const counts = new Map<string, number>();
-  for (const row of (data ?? []) as { course_session_id: string }[]) {
-    counts.set(
-      row.course_session_id,
-      (counts.get(row.course_session_id) ?? 0) + 1,
-    );
-  }
-  return counts;
-}
-
 export type ProgramItemInput = Readonly<{
   day: string;
   start_time: string;

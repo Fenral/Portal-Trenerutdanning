@@ -182,9 +182,12 @@
 /* ---- Neste tema ---- */
 .nextTheme {
   display: flex;
+  width: fit-content;
+  max-width: 100%;
   align-items: center;
   justify-content: flex-end;
   margin-top: var(--nivaa-space-comfortable);
+  margin-left: auto;
   color: var(--nivaa-on-surface);
   gap: var(--nivaa-space-tight);
   text-decoration: none;
@@ -193,12 +196,6 @@
 .nextTheme span {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
-}
-
-.nextTheme:hover strong {
-  color: var(--nivaa-primary);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 
 .nextIcon {
@@ -292,13 +289,6 @@
 .subTicks a {
   color: var(--nivaa-on-surface);
   font-weight: 600;
-  text-decoration: none;
-  text-underline-offset: 0.2em;
-}
-
-.subTicks a:hover,
-.subTicks a:focus-visible {
-  text-decoration: underline;
 }
 
 .subNote {

@@ -63,40 +63,41 @@ function Fields({
           rows={4}
         />
       </label>
-      <div className={styles.fieldRow}>
-        <label htmlFor={`${idPrefix}-until`}>
-          Vises på Hjem til og med
+      <details className={styles.more} open={Boolean(item)}>
+        <summary>Flere valg</summary>
+        <div className={styles.fieldRow}>
+          <label htmlFor={`${idPrefix}-until`}>
+            Vises til og med
+            <input
+              defaultValue={item?.visibleUntil ?? ""}
+              id={`${idPrefix}-until`}
+              name="visibleUntil"
+              type="date"
+            />
+          </label>
+          <label htmlFor={`${idPrefix}-link`}>
+            Lenke
+            <input
+              defaultValue={item?.linkUrl ?? ""}
+              id={`${idPrefix}-link`}
+              inputMode="url"
+              name="linkUrl"
+              pattern="https://.+"
+              placeholder="https://"
+              type="url"
+            />
+          </label>
+        </div>
+        <label className={styles.check} htmlFor={`${idPrefix}-pinned`}>
           <input
-            defaultValue={item?.visibleUntil ?? ""}
-            id={`${idPrefix}-until`}
-            name="visibleUntil"
-            type="date"
+            defaultChecked={item?.pinned}
+            id={`${idPrefix}-pinned`}
+            name="pinned"
+            type="checkbox"
           />
-          <small>Tom: til du fjerner den.</small>
+          Fest øverst
         </label>
-        <label htmlFor={`${idPrefix}-link`}>
-          Lenke (valgfritt)
-          <input
-            defaultValue={item?.linkUrl ?? ""}
-            id={`${idPrefix}-link`}
-            inputMode="url"
-            name="linkUrl"
-            pattern="https://.+"
-            placeholder="https://"
-            type="url"
-          />
-        </label>
-      </div>
-      <label className={styles.check} htmlFor={`${idPrefix}-pinned`}>
-        <input
-          defaultChecked={item?.pinned}
-          id={`${idPrefix}-pinned`}
-          name="pinned"
-          type="checkbox"
-        />
-        Fest øverst på Hjem
-        <small>Erstatter beskjeden som er festet nå.</small>
-      </label>
+      </details>
     </>
   );
 }
@@ -172,15 +173,11 @@ export function AnnouncementEditor({
               value="personal"
             />
             Mitt navn
-            <small>
-              Deltakerne ser navnet ditt og at du er{" "}
-              {roleLabel === "admin" ? "administrator" : "kurslærer"}.
-            </small>
           </label>
         </fieldset>
         <div>
           <button className="nivaa-button nivaa-button--primary" type="submit">
-            Legg ut for kurset
+            Legg ut
           </button>
         </div>
       </form>
@@ -190,9 +187,7 @@ export function AnnouncementEditor({
           På tavla <span>{announcements.length}</span>
         </h2>
         {announcements.length === 0 ? (
-          <p className={styles.empty}>
-            Ingen beskjeder ennå. Det du legger ut, ser deltakerne på Hjem.
-          </p>
+          <p className={styles.empty}>Ingen beskjeder ennå.</p>
         ) : (
           <ul className={styles.postedList} role="list">
             {announcements.map((item) => {
@@ -210,8 +205,7 @@ export function AnnouncementEditor({
                       <small>
                         {item.authorName} ·{" "}
                         {DATE.format(new Date(item.createdAt))}
-                        {item.pinned ? " · Festet" : ""}
-                        {!onHome ? " · Ikke lenger på Hjem" : ""}
+                        {!onHome ? " · Skjult" : ""}
                       </small>
                     </div>
                     <form action={togglePinAction}>
@@ -231,7 +225,9 @@ export function AnnouncementEditor({
                     </form>
                   </div>
                   <details className={styles.more}>
-                    <summary>Endre eller fjern</summary>
+                    <summary>
+                      Endre<span className="nivaa-sr-only"> {item.title}</span>
+                    </summary>
                     <form
                       action={updateAnnouncementAction}
                       className={styles.compose}
@@ -244,7 +240,7 @@ export function AnnouncementEditor({
                           className="nivaa-button nivaa-button--secondary"
                           type="submit"
                         >
-                          Lagre endringen
+                          Lagre
                         </button>
                       </div>
                     </form>
@@ -254,14 +250,12 @@ export function AnnouncementEditor({
                     >
                       {hidden}
                       <input name="id" type="hidden" value={item.id} />
-                      <p>
-                        Fjerner beskjeden for alle deltakerne. Kan ikke angres.
-                      </p>
+                      <p>Kan ikke angres.</p>
                       <button
                         className="nivaa-button nivaa-button--quiet"
                         type="submit"
                       >
-                        Fjern beskjeden
+                        Fjern
                       </button>
                     </form>
                   </details>

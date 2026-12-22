@@ -1,4 +1,7 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
+import { Tick } from "@/features/learning/Tick";
 import { notFound } from "next/navigation";
 
 import { loadStudentContent } from "@/features/content/student-data";
@@ -65,20 +68,14 @@ export default async function StudentActivityPage({
     return (
       <main className={styles.page} id="main-content" tabIndex={-1}>
         <Link className={styles.backLink} href={backHref}>
-          ← Til temaet
+          <BackIcon /> Temaet
         </Link>
         <section className={styles.locked} aria-labelledby="activity-title">
-          <span aria-hidden="true" className={styles.lockIcon}>
-            ⌑
-          </span>
-          <p className={styles.eyebrow}>{activity.moduleTitle}</p>
           <h1 id="activity-title">{activity.title}</h1>
           <p className={styles.lockReason}>{message}</p>
-          <p>
-            Når kravet er oppfylt, åpnes aktiviteten automatisk i pensumet ditt.
-          </p>
+
           <Link className="nivaa-button nivaa-button--primary" href={backHref}>
-            Se hva som gjenstår
+            Til temaet
           </Link>
         </section>
       </main>
@@ -103,45 +100,25 @@ export default async function StudentActivityPage({
   const verifiedCopy =
     activity.completionMode === "manual" ||
     activity.completionMode === "reach_end"
-      ? isExternalPensum
-        ? "Portalen registrerer det automatisk når du åpner pensumet."
-        : null
+      ? null
       : verifiedCompletionCopy[activity.completionMode];
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href={backHref}>
-        ← Til temaet
+        <BackIcon /> Temaet
       </Link>
 
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>
-            {activity.moduleTitle} · {learningPath.courseTitle}
-          </p>
           <h1>{heading}</h1>
-          <p>
-            {activity.completed
-              ? "Aktiviteten er fullført. Du kan fortsatt gå gjennom innholdet."
-              : (activity.description ??
-                "Gå gjennom innholdet i ditt eget tempo.")}
-          </p>
         </div>
-        <div
-          className={styles.activityStatus}
-          data-completed={activity.completed}
-        >
-          <span aria-hidden="true">{activity.completed ? "✓" : "→"}</span>
-          <div>
-            <small>Status</small>
-            <strong>{activity.completed ? "Fullført" : "Pågår"}</strong>
-          </div>
-        </div>
+        {activity.completed ? <Tick done /> : null}
       </header>
 
       {query.completion === "success" ? (
         <p className={styles.successMessage} role="status">
-          Aktiviteten er registrert som fullført.
+          Fullført.
         </p>
       ) : null}
       {query.completion === "error" ? (
@@ -158,8 +135,6 @@ export default async function StudentActivityPage({
             </article>
           ) : isExternalPensum ? (
             <section className={styles.verifiedActivity}>
-              <p className={styles.eyebrow}>Pensum på Trenerløypa</p>
-              <h2>{activity.title}</h2>
               {activity.description ? <p>{activity.description}</p> : null}
               {activity.learningObjectives.length > 0 ? (
                 <>
@@ -176,43 +151,35 @@ export default async function StudentActivityPage({
                   className="nivaa-button nivaa-button--primary"
                   href={`/student/courses/${courseRunId}/activities/${activity.id}/open`}
                 >
-                  Åpne pensum
-                  <span className="nivaa-sr-only"> (åpnes i ny fane)</span>{" "}
-                  <span aria-hidden="true">↗</span>
+                  Les
+                  <span className="nivaa-sr-only">
+                    {" "}
+                    pensum (åpnes i ny fane)
+                  </span>
                 </PensumLink>
               </p>
             </section>
-          ) : (
+          ) : activity.description ? (
             <section className={styles.verifiedActivity}>
-              <p className={styles.eyebrow}>Registrert aktivitet</p>
-              <h2>{activity.title}</h2>
-              <p>{verifiedCopy}</p>
+              <p>{activity.description}</p>
             </section>
-          )}
+          ) : null}
 
           <section
             className={styles.completion}
             aria-labelledby="completion-title"
           >
-            <div>
-              <p className={styles.eyebrow}>Fremdrift</p>
-              <h2 id="completion-title">
-                {activity.completed
-                  ? isExternalPensum
-                    ? "Pensumet er åpnet"
-                    : "Aktiviteten er fullført"
-                  : isExternalPensum
-                    ? "Ikke åpnet ennå"
-                    : "Ferdig med aktiviteten?"}
-              </h2>
-              <p>
-                {activity.completed
-                  ? "Progresjonen er oppdatert i hele læringsløpet."
+            <h2 id="completion-title">
+              {activity.completed
+                ? isExternalPensum
+                  ? "Åpnet"
+                  : "Fullført"
+                : isExternalPensum
+                  ? "Ikke åpnet"
                   : canSelfComplete
-                    ? "Registrer aktiviteten når du har gått gjennom hele innholdet."
+                    ? "Ferdig?"
                     : verifiedCopy}
-              </p>
-            </div>
+            </h2>
             {!activity.completed && canSelfComplete ? (
               <form action={completeActivityAction}>
                 <input name="courseRunId" type="hidden" value={courseRunId} />
@@ -231,7 +198,7 @@ export default async function StudentActivityPage({
                   className="nivaa-button nivaa-button--primary"
                   type="submit"
                 >
-                  Marker som fullført
+                  Fullfør
                 </button>
               </form>
             ) : null}

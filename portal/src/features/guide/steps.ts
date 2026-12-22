@@ -32,7 +32,7 @@ function helpStep(whoToAsk: string): GuideStep {
   return {
     target: "rundtur",
     title: "Rundturen ligger her",
-    body: `Trykk «Rundtur» når du vil se dette igjen. ${whoToAsk}`,
+    body: `Trykk på spørsmålstegnet øverst når du vil se dette igjen. ${whoToAsk}`,
   };
 }
 
@@ -91,9 +91,9 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
         body: "Her ser du hver deltakers framdrift mot kravene. Godkjenn eller underkjenn under Praksis og Eksamen.",
       },
       {
-        target: "Tavle",
-        title: "Beskjeder til kurset",
-        body: "Det du skriver på tavla, ser alle deltakerne på kurset på Hjem. Fest det som er viktig.",
+        target: "Meldinger",
+        title: "Beskjeder og spørsmål",
+        body: "Spørsmål fra deltakerne kommer i Meldinger. Beskjeder til hele kurset skriver du på tavla nederst på Hjem.",
       },
       helpStep("Har du spørsmål om portalen, kontakt utdanningsansvarlig."),
     ],

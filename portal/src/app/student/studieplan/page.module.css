@@ -34,7 +34,7 @@
 
 .cardHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   padding: var(--nivaa-space-compact) var(--nivaa-space-default);
   background: var(--nivaa-surface-subtle);
@@ -137,16 +137,6 @@ a.req:hover {
   text-align: right;
 }
 
-.gateLink {
-  display: inline-flex;
-  align-items: center;
-  min-width: 7.5rem;
-  justify-content: flex-end;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-  gap: 0.25rem;
-}
-
 .chevron {
   width: 1.125rem;
   height: 1.125rem;
@@ -169,8 +159,6 @@ a:hover .chevron {
   color: var(--nivaa-warning);
 }
 
-.lead,
-.note,
 .muted {
   max-width: 56rem;
   margin: 0;
@@ -178,7 +166,6 @@ a:hover .chevron {
   line-height: 1.55;
 }
 
-.note,
 .muted {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
@@ -192,18 +179,11 @@ a:hover .chevron {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* Obligatorisk med heltrukken kant, valgfritt med stiplet: samme språk som
-   praksisboksen i læringsløpet. */
 .reqGroup {
   overflow: hidden;
   border: 1px solid var(--nivaa-border);
-  border-left: 4px solid var(--nivaa-on-surface);
-  border-radius: var(--nivaa-radius-surface);
-}
 
-.reqGroup[data-kind="elective"] {
-  border-left-style: dashed;
-  border-left-color: var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-surface);
 }
 
 .reqGroup > header {
@@ -271,18 +251,52 @@ a:hover .chevron {
     text-align: left;
   }
 
-  .gateLink {
-    min-width: 0;
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  .gateLink {
-    font-size: 0;
-  }
-
   .reqGroups,
   .facts {
     grid-template-columns: 1fr;
   }
+}
+
+/* Detaljer ett klikk inn: hele raden er knappen, pila snur når den er åpen. */
+.more > summary,
+.about > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.more > summary::-webkit-details-marker,
+.about > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more > summary:hover {
+  background: var(--nivaa-canvas);
+}
+
+.more .chevron,
+.about .chevron {
+  transform: rotate(90deg);
+}
+
+.more[open] .chevron,
+.about[open] .chevron {
+  transform: rotate(-90deg);
+}
+
+.more > p {
+  max-width: 48rem;
+  margin: 0;
+  padding: 0 var(--nivaa-space-default) var(--nivaa-space-default)
+    calc(var(--nivaa-space-default) + 2.5rem);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.about:not([open]) {
+  background: var(--nivaa-surface-subtle);
+}
+
+.about > summary:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
 }

@@ -9,7 +9,7 @@ export function PrintButton() {
       onClick={() => window.print()}
       type="button"
     >
-      Skriv ut eller lagre som PDF
+      Skriv ut
     </button>
   );
 }

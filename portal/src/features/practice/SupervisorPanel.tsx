@@ -26,7 +26,7 @@ type Supervisor = Readonly<{
 /**
  * Veileder i klubben: hvem det er, lenken som ber om bekreftelse, og siste
  * bekreftelse. Brukes av deltakeren på praksissiden og av kurslæreren i
- * praksisrapporten («who» styrer bare ordlyden).
+ * praksisrapporten.
  */
 export function SupervisorPanel({
   activityId,
@@ -34,14 +34,12 @@ export function SupervisorPanel({
   entryCount,
   status,
   supervisor,
-  who,
 }: Readonly<{
   activityId: string;
   enrollmentId: string;
   entryCount: number;
   status: SupervisorStatus;
   supervisor: Supervisor | null;
-  who: "student" | "teacher";
 }>) {
   const [saveState, saveAction, saving] = useActionState(
     saveSupervisorAction,
@@ -95,24 +93,19 @@ export function SupervisorPanel({
               .join(", ")}
           </span>
           <button
-            className={styles.textButton}
+            className="nivaa-button nivaa-button--secondary"
             onClick={() => setEditing(true)}
             type="button"
           >
-            Endre veileder
+            Endre<span className="nivaa-sr-only"> veileder</span>
           </button>
         </div>
       ) : null}
 
       {!supervisor?.email && !showForm ? (
         <div className={styles.person}>
-          <span>
-            {who === "student"
-              ? "Ikke registrert. Veilederen bekrefter praksisen din via en lenke, uten å logge inn."
-              : "Ikke registrert. Veilederen bekrefter praksisen via en lenke, uten å logge inn."}
-          </span>
           <button
-            className={styles.textButton}
+            className="nivaa-button nivaa-button--secondary"
             onClick={() => setEditing(true)}
             type="button"
           >
@@ -136,10 +129,8 @@ export function SupervisorPanel({
           {hidden}
           <p className={styles.hint}>
             {supervisor?.email
-              ? "Lenker til forrige veileder slutter å virke når du bytter."
-              : who === "student"
-                ? "Før veilederen din i klubben. Veilederen bekrefter praksisen din via en lenke, uten å logge inn."
-                : "Før deltakerens veileder i klubben. Veilederen bekrefter praksisen via en lenke, uten å logge inn."}
+              ? "Lenken til forrige veileder slutter å virke."
+              : "Bekrefter praksisen via en lenke, uten å logge inn."}
           </p>
           <label>
             <span>Navn</span>
@@ -178,7 +169,7 @@ export function SupervisorPanel({
               disabled={saving}
               type="submit"
             >
-              {saving ? "Lagrer …" : "Lagre veileder"}
+              {saving ? "Lagrer …" : "Lagre"}
             </button>
             {supervisor?.email ? (
               <button
@@ -224,8 +215,7 @@ export function SupervisorPanel({
             </div>
           ) : activeLink ? (
             <p className={styles.meta}>
-              Lenke sendt {formatConfirmationDate(activeLink.createdAt)}. Virker
-              til {formatConfirmationDate(activeLink.expiresAt)}.
+              Lenke sendt {formatConfirmationDate(activeLink.createdAt)}
             </p>
           ) : null}
 
@@ -251,8 +241,8 @@ export function SupervisorPanel({
                 {linking
                   ? "Lager lenke …"
                   : activeLink || issued
-                    ? "Send ny lenke"
-                    : "Be veileder bekrefte"}
+                    ? "Ny lenke"
+                    : "Be om bekreftelse"}
               </button>
             </form>
             {activeLink || issued ? (
@@ -263,7 +253,7 @@ export function SupervisorPanel({
                   disabled={revoking}
                   type="submit"
                 >
-                  Trekk tilbake lenken
+                  Trekk tilbake
                 </button>
               </form>
             ) : null}

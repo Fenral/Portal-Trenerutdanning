@@ -25,6 +25,11 @@ import {
   type PracticeRequirement,
 } from "./plan-model";
 
+import { Tick } from "@/features/learning/Tick";
+import { ChevronIcon } from "@/features/learning/icons";
+import { countLabel } from "@/lib/plural";
+
+import { OpenOnHash } from "./OpenOnHash";
 import { ReflectionFields, SessionReflection } from "./SessionReflection";
 import { SendWholePractice } from "./SendWholePractice";
 import { SupervisorPanel } from "./SupervisorPanel";
@@ -121,6 +126,16 @@ const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
   },
 };
 
+/** Feil fra «Før økt»: skjemaet holdes åpent så feltene kan rettes. */
+const LOG_ERRORS: ReadonlySet<string> = new Set([
+  "duration",
+  "date",
+  "session-invalid",
+  "requirement-locked",
+  "elective-not-chosen",
+  "entry-error",
+]);
+
 function Hidden({
   plan,
 }: Readonly<{
@@ -132,18 +147,6 @@ function Hidden({
       <input name="enrollmentId" type="hidden" value={plan.enrollmentId} />
       <input name="courseRunId" type="hidden" value={plan.courseRunId} />
     </>
-  );
-}
-
-function StatusPill({
-  requirement,
-}: Readonly<{ requirement: PracticeRequirement }>) {
-  const state = requirementState(requirement);
-  return (
-    <span className={styles.pill} data-state={state}>
-      {state === "approved" ? <span aria-hidden="true">✓ </span> : null}
-      {requirementStateLabels[state]}
-    </span>
   );
 }
 
@@ -169,116 +172,96 @@ function RequirementCard({
         (requirement.minMinutes * requirement.maxPlanningPercent) / 100,
       )
     : 0;
-  const percent = requirement.minMinutes
-    ? Math.min(100, Math.round((counted / requirement.minMinutes) * 100))
-    : 0;
   const editable = logOpen && state !== "approved" && state !== "submitted";
   const Heading = headingLevel === 4 ? "h4" : "h3";
 
-  return (
-    <li
-      className={styles.requirement}
-      data-state={state}
-      id={`krav-${requirement.id}`}
-    >
-      <div className={styles.requirementHead}>
-        <Heading>{requirement.title}</Heading>
-        <StatusPill requirement={requirement} />
-      </div>
-      <p className={styles.requirementText}>{requirement.description}</p>
+  const progress = requirement.minMinutes
+    ? `${formatHours(counted)} av ${formatHours(requirement.minMinutes)} t`
+    : requirement.entryCount > 0
+      ? countLabel(requirement.entryCount, "økt", "økter")
+      : null;
 
-      {requirement.minMinutes ? (
-        <div className={styles.minimum}>
-          <div className={styles.minimumNumbers}>
-            <strong>
-              {formatHours(counted)} av {formatHours(requirement.minMinutes)} t
-            </strong>
-            <span>
-              Planlegging og evaluering teller inntil{" "}
-              {formatMinutes(planningCap)}:{" "}
+  return (
+    <li className={styles.requirement} id={`krav-${requirement.id}`}>
+      <details open={state === "revision_required" || undefined}>
+        <summary className={styles.requirementHead}>
+          <Tick done={state === "approved"} />
+          <Heading>{requirement.title}</Heading>
+          {state === "submitted" || state === "revision_required" ? (
+            <span className={styles.pill} data-state={state}>
+              {requirementStateLabels[state]}
+            </span>
+          ) : null}
+          {progress ? (
+            <span className={styles.requirementProgress}>{progress}</span>
+          ) : null}
+          <ChevronIcon className={styles.chevron} />
+        </summary>
+        <div className={styles.requirementBody}>
+          {state === "revision_required" && requirement.statusNote ? (
+            <p className={styles.feedback} role="note">
+              {requirement.statusNote}
+            </p>
+          ) : null}
+          <p className={styles.requirementText}>{requirement.description}</p>
+          {requirement.minMinutes ? (
+            <p className={styles.hint}>
+              Planlegging og evaluering:{" "}
               {formatMinutes(
                 Math.min(requirement.planningMinutes, planningCap),
               )}{" "}
-              brukt
-            </span>
-          </div>
-          <div
-            aria-label={`${formatHours(counted)} av ${formatHours(requirement.minMinutes)} timer`}
-            aria-valuemax={100}
-            aria-valuemin={0}
-            aria-valuenow={percent}
-            className={styles.bar}
-            role="progressbar"
-          >
-            <span style={{ width: `${percent}%` }} />
-          </div>
-        </div>
-      ) : (
-        <p className={styles.logged}>
-          {requirement.entryCount === 0
-            ? "Ingen økter ført ennå."
-            : `${requirement.entryCount} ${requirement.entryCount === 1 ? "økt" : "økter"} · ${formatMinutes(logged)}`}
-        </p>
-      )}
-
-      {state === "revision_required" && requirement.statusNote ? (
-        <p className={styles.feedback} role="note">
-          <strong>Tilbakemelding:</strong> {requirement.statusNote}
-        </p>
-      ) : null}
-      {state === "submitted" ? (
-        <p className={styles.waiting}>
-          Ligger hos kurslæreren. Du får beskjed når kravet er vurdert.
-        </p>
-      ) : null}
-
-      {editable ? (
-        <div className={styles.requirementActions}>
-          <a
-            className="nivaa-button nivaa-button--quiet"
-            href={`?${new URLSearchParams({ kurs: plan.courseRunId, krav: requirement.id }).toString()}#ny-okt`}
-          >
-            Før økt på dette kravet
-          </a>
-          {canSubmitRequirement(requirement) ? (
-            <details className={styles.submitRequirement}>
-              <summary className="nivaa-button nivaa-button--secondary">
-                Send til godkjenning
-              </summary>
-              <form action={submitRequirementAction}>
-                <Hidden plan={plan} />
-                <input
-                  name="requirementId"
-                  type="hidden"
-                  value={requirement.id}
-                />
-                <label>
-                  <span>Kommentar til kurslæreren (valgfritt)</span>
-                  <textarea
-                    defaultValue={requirement.submittedNote ?? ""}
-                    maxLength={4000}
-                    name="note"
-                    placeholder="For eksempel hva du lærte, eller hvor skjemaet ligger."
-                    rows={3}
-                  />
-                </label>
-                <button
-                  className="nivaa-button nivaa-button--primary"
-                  type="submit"
-                >
-                  Send {requirement.title.toLocaleLowerCase("nb-NO")} til
-                  godkjenning
-                </button>
-              </form>
-            </details>
-          ) : requirement.minMinutes && requirement.entryCount > 0 ? (
-            <span className={styles.hint}>
-              Kan sendes inn ved {formatHours(requirement.minMinutes)} t
-            </span>
+              av maks {formatMinutes(planningCap)}
+            </p>
+          ) : logged > 0 ? (
+            <p className={styles.hint}>{formatMinutes(logged)} ført</p>
+          ) : null}
+          {editable ? (
+            <div className={styles.requirementActions}>
+              <a
+                aria-label={`Før økt: ${requirement.title}`}
+                className="nivaa-button nivaa-button--secondary"
+                href={`?${new URLSearchParams({ kurs: plan.courseRunId, krav: requirement.id }).toString()}#ny-okt`}
+              >
+                Før økt
+              </a>
+              {canSubmitRequirement(requirement) ? (
+                <details className={styles.submitRequirement}>
+                  <summary
+                    aria-label={`Send til godkjenning: ${requirement.title}`}
+                    className="nivaa-button nivaa-button--secondary"
+                  >
+                    Send
+                  </summary>
+                  <form action={submitRequirementAction}>
+                    <Hidden plan={plan} />
+                    <input
+                      name="requirementId"
+                      type="hidden"
+                      value={requirement.id}
+                    />
+                    <label>
+                      <span>Kommentar (valgfritt)</span>
+                      <textarea
+                        defaultValue={requirement.submittedNote ?? ""}
+                        maxLength={4000}
+                        name="note"
+                        rows={3}
+                      />
+                    </label>
+                    <button
+                      className="nivaa-button nivaa-button--primary"
+                      type="submit"
+                    >
+                      Send til godkjenning
+                    </button>
+                  </form>
+                </details>
+              ) : null}
+              {footer}
+            </div>
           ) : null}
         </div>
-      ) : null}
-      {footer}
+      </details>
     </li>
   );
 }
@@ -295,11 +278,17 @@ function ElectiveRow({
   const locked =
     requirement.status === "submitted" || requirement.status === "approved";
   return (
-    <li className={styles.electiveOption} id={`krav-${requirement.id}`}>
-      <div>
-        <h4>{requirement.title}</h4>
-        <p>{requirement.description}</p>
-      </div>
+    <li
+      className={`${styles.requirement} ${styles.electiveOption}`}
+      id={`krav-${requirement.id}`}
+    >
+      <details>
+        <summary className={styles.requirementHead}>
+          <h4>{requirement.title}</h4>
+          <ChevronIcon className={styles.chevron} />
+        </summary>
+        <p className={styles.requirementText}>{requirement.description}</p>
+      </details>
       {logOpen && !locked ? (
         <form action={chooseElectiveAction}>
           <Hidden plan={plan} />
@@ -319,14 +308,12 @@ function ElectiveRow({
 }
 
 export function PracticePlanView({
-  courseTitle,
   plan,
   notice,
   preselectRequirementId,
   supervisorStatus = null,
   today,
 }: Readonly<{
-  courseTitle: string;
   plan: PracticePlan;
   notice?: string;
   preselectRequirementId?: string;
@@ -367,39 +354,16 @@ export function PracticePlanView({
     ? preselectRequirementId
     : "";
 
-  const minimum = summary.minimum;
+  const logError = notice !== undefined && LOG_ERRORS.has(notice);
   const totalPercent = Math.min(
     100,
     (summary.totalMinutes / plan.requiredMinutes) * 100,
   );
-  const minimumShare = Math.min(
-    totalPercent,
-    (summary.minimumCounted / plan.requiredMinutes) * 100,
-  );
-  const markerPercent = minimum?.minMinutes
-    ? Math.min(100, (minimum.minMinutes / plan.requiredMinutes) * 100)
-    : null;
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.eyebrow}>{courseTitle}</p>
-          <h1>Praksis i klubb</h1>
-          <p className={styles.lead}>
-            Før hver økt du holder i klubben. Alle timer teller mot totalen.
-          </p>
-        </div>
-        {/* Sivert 19.12: hovedhandlingen skal synes uten å scrolle. */}
-        {logOpen ? (
-          <a
-            className={`nivaa-button nivaa-button--primary ${styles.headerCta}`}
-            href="#ny-okt"
-          >
-            + Før en økt
-          </a>
-        ) : null}
-      </header>
+      <OpenOnHash />
+      <h1 className={styles.title}>Praksis</h1>
 
       {noticeCopy ? (
         <p
@@ -411,137 +375,16 @@ export function PracticePlanView({
         </p>
       ) : null}
 
-      <section aria-labelledby="teller" className={styles.overview}>
-        <div className={styles.counter}>
-          <h2 className={styles.counterValue} id="teller">
-            {formatHours(summary.totalMinutes)}
-            <span> av {formatHours(plan.requiredMinutes)} timer</span>
-          </h2>
-          <p className={styles.counterRest}>
-            {summary.remainingMinutes > 0
-              ? `${formatHours(summary.remainingMinutes)} t igjen til totalen`
-              : "Totalen er nådd"}
-          </p>
-          <div
-            aria-label={`${formatHours(summary.totalMinutes)} av ${formatHours(plan.requiredMinutes)} timer ført`}
-            className={styles.stack}
-            role="img"
-          >
-            <span
-              className={styles.stackMinimum}
-              style={{ width: `${minimumShare}%` }}
-            />
-            <span
-              className={styles.stackOther}
-              style={{ width: `${Math.max(0, totalPercent - minimumShare)}%` }}
-            />
-            {markerPercent !== null ? (
-              <span
-                className={styles.marker}
-                style={{ left: `${markerPercent}%` }}
-              />
-            ) : null}
-          </div>
-          <ul className={styles.legend}>
-            {minimum ? (
-              <li>
-                <span className={styles.swatchMinimum} aria-hidden="true" />
-                {minimum.title}: {formatHours(summary.minimumCounted)} av{" "}
-                {formatHours(minimum.minMinutes ?? 0)} t
-              </li>
-            ) : null}
-            <li>
-              <span className={styles.swatchOther} aria-hidden="true" />
-              Andre krav og annen praksis:{" "}
-              {formatHours(
-                Math.max(0, summary.totalMinutes - summary.minimumCounted),
-              )}{" "}
-              t
-            </li>
-            {minimum ? (
-              <li>
-                <span className={styles.swatchMarker} aria-hidden="true" />
-                Streken viser minimumet for{" "}
-                {minimum.title.toLocaleLowerCase("nb-NO")}
-              </li>
-            ) : null}
-          </ul>
-        </div>
-
-        <dl className={styles.facts}>
-          {deadline ? (
-            <div data-state={deadline.state}>
-              <dt>
-                {deadline.state === "open" ? "Frist" : "Fristen er passert"}
-              </dt>
-              <dd>
-                {deadline.state === "open" ? (
-                  <>
-                    <strong>{longDate.format(asDate(deadline.date))}</strong>
-                    <span>
-                      {deadline.daysLeft} dager igjen. Etter fristen er neste
-                      mulighet for godkjenning{" "}
-                      {plan.nextReviewOn
-                        ? longDate.format(asDate(plan.nextReviewOn))
-                        : "senere"}
-                      .
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <strong>
-                      Neste godkjenning {longDate.format(asDate(deadline.date))}
-                    </strong>
-                    <span>
-                      Praksisen ble ikke godkjent innen{" "}
-                      {longDate.format(
-                        asDate(plan.deadlineOn ?? deadline.date),
-                      )}
-                      . Fortsett å føre, og send inn før neste godkjenning.
-                    </span>
-                  </>
-                )}
-              </dd>
-            </div>
-          ) : null}
-          <div>
-            <dt>Veileder i klubben</dt>
-            <dd>
-              {supervisorStatus ? (
-                <SupervisorPanel
-                  activityId={plan.activityId}
-                  enrollmentId={plan.enrollmentId}
-                  entryCount={plan.entries.length}
-                  status={supervisorStatus}
-                  supervisor={plan.supervisor}
-                  who="student"
-                />
-              ) : plan.supervisor ? (
-                <>
-                  <strong>{plan.supervisor.fullName}</strong>
-                  <span>
-                    {[plan.supervisor.roleTitle, plan.supervisor.clubName]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </span>
-                </>
-              ) : (
-                <span>
-                  Ikke registrert. Klubben oppgir veileder ved påmelding.
-                </span>
-              )}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
       {logOpen ? (
-        <section
-          aria-labelledby="ny-okt-tittel"
+        <details
           className={styles.form}
           id="ny-okt"
+          open={Boolean(preselect) || logError || undefined}
         >
-          <h2 id="ny-okt-tittel">Før en økt</h2>
+          {/* Sivert 19.12: hovedhandlingen skal synes uten å scrolle. */}
+          <summary className="nivaa-button nivaa-button--primary">
+            Før økt
+          </summary>
           <form
             action={logPracticeSessionAction}
             className={styles.sessionForm}
@@ -557,9 +400,6 @@ export function PracticePlanView({
               <select defaultValue={preselect} name="requirementId">
                 {loggable.map((requirement) => (
                   <option key={requirement.id} value={requirement.id}>
-                    {requirement.kind === "mandatory"
-                      ? "Obligatorisk: "
-                      : "Valgt: "}
                     {requirement.title}
                   </option>
                 ))}
@@ -570,7 +410,7 @@ export function PracticePlanView({
               <span>Målgruppe</span>
               <select defaultValue="" name="targetGroup" required>
                 <option disabled value="">
-                  Velg målgruppe
+                  Velg
                 </option>
                 {plan.targetGroups.map((group) => (
                   <option key={group} value={group}>
@@ -582,10 +422,8 @@ export function PracticePlanView({
             <label>
               <span>Type</span>
               <select defaultValue="delivery" name="category">
-                <option value="delivery">Ledet eller deltok på økt</option>
-                <option value="planning">
-                  Planlegging uten økt (f.eks. periodeplan)
-                </option>
+                <option value="delivery">Økt</option>
+                <option value="planning">Bare planlegging</option>
               </select>
             </label>
             <div className={styles.duration}>
@@ -620,17 +458,13 @@ export function PracticePlanView({
                 maxLength={200}
                 minLength={2}
                 name="theme"
-                placeholder="For eksempel: Putting, avstandskontroll med lek"
+                placeholder="Putting"
                 required
                 type="text"
               />
             </label>
             <details className={styles.formReflection}>
-              <summary>Legg til planlegging og evaluering (valgfritt)</summary>
-              <p className={styles.hint}>
-                Gjelder økter du leder. Evalueringen kan du også skrive senere,
-                på økta i lista.
-              </p>
+              <summary>Plan og evaluering</summary>
               <ReflectionFields />
             </details>
             <div className={styles.formActions}>
@@ -638,12 +472,71 @@ export function PracticePlanView({
                 className="nivaa-button nivaa-button--primary"
                 type="submit"
               >
-                Legg til økt
+                Lagre
               </button>
             </div>
           </form>
-        </section>
+        </details>
       ) : null}
+
+      <section aria-labelledby="teller" className={styles.overview}>
+        <div className={styles.counter}>
+          <h2 className={styles.counterValue} id="teller">
+            {formatHours(summary.totalMinutes)}
+            <span> av {formatHours(plan.requiredMinutes)} timer</span>
+          </h2>
+          <div
+            aria-label={`${formatHours(summary.totalMinutes)} av ${formatHours(plan.requiredMinutes)} timer ført`}
+            className={styles.bar}
+            role="img"
+          >
+            <span style={{ width: `${totalPercent}%` }} />
+          </div>
+        </div>
+
+        <dl className={styles.facts}>
+          {deadline ? (
+            <div data-state={deadline.state}>
+              <dt>
+                {deadline.state === "open" ? "Frist" : "Neste godkjenning"}
+              </dt>
+              <dd>
+                <strong>{longDate.format(asDate(deadline.date))}</strong>
+                <span>
+                  {deadline.state === "open"
+                    ? `${countLabel(deadline.daysLeft ?? 0, "dag", "dager")} igjen`
+                    : `Fristen ${longDate.format(asDate(plan.deadlineOn ?? deadline.date))} er passert`}
+                </span>
+              </dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Veileder</dt>
+            <dd>
+              {supervisorStatus ? (
+                <SupervisorPanel
+                  activityId={plan.activityId}
+                  enrollmentId={plan.enrollmentId}
+                  entryCount={plan.entries.length}
+                  status={supervisorStatus}
+                  supervisor={plan.supervisor}
+                />
+              ) : plan.supervisor ? (
+                <>
+                  <strong>{plan.supervisor.fullName}</strong>
+                  <span>
+                    {[plan.supervisor.roleTitle, plan.supervisor.clubName]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
+                </>
+              ) : (
+                <span>Ikke registrert</span>
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       <section
         aria-labelledby="obligatorisk"
@@ -651,27 +544,9 @@ export function PracticePlanView({
         data-kind="mandatory"
       >
         <header className={styles.groupHead}>
-          <div>
-            <h2 id="obligatorisk">
-              <span aria-hidden="true" className={styles.lock}>
-                <svg
-                  viewBox="0 0 16 16"
-                  width="14"
-                  height="14"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                >
-                  <rect x="3" y="7" width="10" height="7" rx="1.5" />
-                  <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
-                </svg>
-              </span>
-              Obligatorisk
-            </h2>
-            <p>Må gjennomføres og godkjennes. Kan ikke velges bort.</p>
-          </div>
+          <h2 id="obligatorisk">Obligatorisk</h2>
           <span className={styles.groupCount}>
-            {summary.mandatoryApproved} av {summary.mandatoryCount} godkjent
+            {summary.mandatoryApproved} av {summary.mandatoryCount}
           </span>
         </header>
         <ul className={styles.requirements}>
@@ -693,79 +568,58 @@ export function PracticePlanView({
         id="valgfrie"
       >
         <header className={styles.groupHead}>
-          <div>
-            <h2 id="valgfrie-tittel">
-              Velg minst {plan.electivesRequired} av {electives.length}
-            </h2>
-            <p>
-              Du velger selv hvilke krav du gjør. Du kan bytte så lenge kravet
-              ikke er sendt til godkjenning.
-            </p>
-          </div>
+          <h2 id="valgfrie-tittel">Velg {plan.electivesRequired}</h2>
           <span className={styles.groupCount}>
-            <span aria-hidden="true" className={styles.dots}>
-              {Array.from({ length: plan.electivesRequired }, (_, index) => (
-                <span
-                  data-filled={
-                    index < summary.electivesApproved
-                      ? "true"
-                      : index < chosen.length
-                        ? "half"
-                        : "false"
-                  }
-                  key={index}
-                />
-              ))}
-            </span>
-            {summary.electivesApproved} av {plan.electivesRequired} godkjent
+            {summary.electivesApproved} av {plan.electivesRequired}
           </span>
         </header>
-        <h3 className={styles.subhead}>Dine valg ({chosen.length})</h3>
-        {chosen.length === 0 ? (
-          <p className={styles.empty}>
-            Du har ikke valgt noen krav ennå. Velg minst{" "}
-            {plan.electivesRequired} fra listen under.
-          </p>
-        ) : (
-          <ul className={styles.requirements}>
-            {chosen.map((requirement) => (
-              <RequirementCard
-                headingLevel={4}
-                footer={
-                  logOpen &&
-                  requirement.status !== "submitted" &&
-                  requirement.status !== "approved" ? (
-                    <form
-                      action={chooseElectiveAction}
-                      className={styles.unchoose}
-                    >
-                      <Hidden plan={plan} />
-                      <input
-                        name="requirementId"
-                        type="hidden"
-                        value={requirement.id}
-                      />
-                      <input name="chosen" type="hidden" value="false" />
-                      <button className={styles.linkButton} type="submit">
-                        Bytt ut: fjern{" "}
-                        {requirement.title.toLocaleLowerCase("nb-NO")} fra
-                        valgene
-                      </button>
-                    </form>
-                  ) : null
-                }
-                key={requirement.id}
-                logOpen={logOpen}
-                plan={plan}
-                requirement={requirement}
-              />
-            ))}
-          </ul>
+        {chosen.length === 0 ? null : (
+          <>
+            <h3 className={styles.subhead}>Dine valg</h3>
+            <ul className={styles.requirements}>
+              {chosen.map((requirement) => (
+                <RequirementCard
+                  headingLevel={4}
+                  footer={
+                    logOpen &&
+                    requirement.status !== "submitted" &&
+                    requirement.status !== "approved" ? (
+                      <form
+                        action={chooseElectiveAction}
+                        className={styles.unchoose}
+                      >
+                        <Hidden plan={plan} />
+                        <input
+                          name="requirementId"
+                          type="hidden"
+                          value={requirement.id}
+                        />
+                        <input name="chosen" type="hidden" value="false" />
+                        <button className={styles.linkButton} type="submit">
+                          Fjern
+                          <span className="nivaa-sr-only">
+                            {" "}
+                            {requirement.title}
+                          </span>
+                        </button>
+                      </form>
+                    ) : null
+                  }
+                  key={requirement.id}
+                  logOpen={logOpen}
+                  plan={plan}
+                  requirement={requirement}
+                />
+              ))}
+            </ul>
+          </>
         )}
         {notChosen.length > 0 ? (
           <>
-            <h3 className={styles.subhead}>Andre krav du kan velge</h3>
-            <ul className={styles.electiveList}>
+            {chosen.length > 0 ? (
+              <h3 className={styles.subhead}>Kan velges</h3>
+            ) : null}
+            <ul className={styles.requirements}>
               {notChosen.map((requirement) => (
                 <ElectiveRow
                   key={requirement.id}
@@ -786,13 +640,10 @@ export function PracticePlanView({
       >
         <header className={styles.groupHead}>
           <h2 id="okter-tittel">Økter</h2>
-          <span className={styles.groupCount}>
-            {rows.length} {rows.length === 1 ? "økt" : "økter"} ·{" "}
-            {formatHours(summary.totalMinutes)} t
-          </span>
+          <span className={styles.groupCount}>{rows.length}</span>
         </header>
         {plan.entries.length === 0 ? (
-          <p className={styles.empty}>Ingen økter ført ennå.</p>
+          <p className={styles.empty}>Ingen økter ennå.</p>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -830,7 +681,7 @@ export function PracticePlanView({
                         <td className={styles.nowrap}>
                           {shortDate.format(asDate(entry.occurredOn))}
                         </td>
-                        <td>{entry.targetGroup ?? "Ikke oppgitt"}</td>
+                        <td>{entry.targetGroup}</td>
                         <td>
                           {entry.theme}
                           {entry.category === "planning" ? (
@@ -878,15 +729,9 @@ export function PracticePlanView({
         >
           <div>
             <h2 id="send-tittel">
-              {finished
-                ? "Praksisen er godkjent"
-                : "Hele praksisen ligger til godkjenning"}
+              {finished ? "Godkjent" : "Til godkjenning"}
             </h2>
-            <p>
-              {finished
-                ? "Alle krav er godkjent, og praksisen er huket av i læringsløpet."
-                : "Loggen er låst mens kurslæreren går gjennom den."}
-            </p>
+            {finished ? null : <p>Loggen er låst så lenge.</p>}
           </div>
         </section>
       ) : (

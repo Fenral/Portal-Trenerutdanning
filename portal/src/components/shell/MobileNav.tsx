@@ -381,7 +381,7 @@ export function MobileTabBar({
                 <span className={styles.sheetIcon}>
                   <HelpIcon />
                 </span>
-                <span>Hjelp og ordliste</span>
+                <span>Hjelp</span>
               </Link>
             </li>
           </ul>

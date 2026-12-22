@@ -1,14 +1,12 @@
 .page {
   width: min(calc(100% - 2rem), var(--nivaa-content-max));
   margin: 0 auto;
-  padding: clamp(2rem, 5vw, 5rem) 0;
+  padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
 }
 
 .hero {
   display: grid;
   align-items: end;
-  padding-bottom: var(--nivaa-space-section);
-  border-bottom: 1px solid var(--nivaa-border);
   gap: var(--nivaa-space-spacious);
   grid-template-columns: minmax(0, 1fr) auto;
 }
@@ -21,22 +19,6 @@
   max-width: 48rem;
   margin: 0;
   color: var(--nivaa-text-muted);
-}
-
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-default);
-}
-
-.formatBadge {
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-surface);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 .reports {
@@ -68,10 +50,6 @@
   font-size: var(--nivaa-font-size-body-sm);
 }
 
-.reportList {
-  display: grid;
-}
-
 .reportCard {
   display: grid;
   align-items: center;
@@ -85,31 +63,8 @@
   border-bottom: 0;
 }
 
-.level {
-  display: grid;
-  width: 3.25rem;
-  height: 3.25rem;
-  place-items: center;
-  border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-primary-soft);
-  color: var(--nivaa-primary);
-  font-weight: 700;
-}
-
-.reportIdentity h3,
-.reportIdentity p {
-  margin: 0;
-}
-
-.reportIdentity p,
-.reportIdentity small,
 .reportMeta > span {
   color: var(--nivaa-text-muted);
-}
-
-.reportIdentity small {
-  display: block;
-  margin-top: var(--nivaa-space-micro);
 }
 
 .reportMeta {
@@ -129,13 +84,6 @@
 
 .courseReportCard:last-child {
   border-bottom: 0;
-}
-
-.courseReportHeader {
-  display: grid;
-  align-items: center;
-  gap: var(--nivaa-space-default);
-  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .reportTypeList {
@@ -188,20 +136,6 @@
   color: var(--nivaa-on-primary-soft);
 }
 
-.note {
-  margin-top: var(--nivaa-space-comfortable);
-  padding: var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-primary-soft);
-}
-
-.note p {
-  max-width: 52rem;
-  margin: var(--nivaa-space-tight) 0 0;
-  color: var(--nivaa-text-subtle);
-}
-
 .backLink {
   display: inline-block;
   margin-bottom: var(--nivaa-space-comfortable);
@@ -213,8 +147,6 @@
 .subHero {
   display: grid;
   align-items: center;
-  padding-bottom: var(--nivaa-space-section);
-  border-bottom: 1px solid var(--nivaa-border);
   gap: var(--nivaa-space-comfortable);
   grid-template-columns: auto minmax(0, 1fr);
 }
@@ -228,33 +160,10 @@
   color: var(--nivaa-text-muted);
 }
 
-.levelHeading {
-  display: flex;
-  align-items: center;
-  gap: var(--nivaa-space-default);
-}
-
-.levelHeading .level {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex: none;
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
 .empty {
   margin: 0;
   padding: var(--nivaa-space-comfortable);
   color: var(--nivaa-text-muted);
-}
-
-.reportIdentity h3 a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.reportIdentity h3 a:hover {
-  color: var(--nivaa-primary);
-  text-decoration: underline;
 }
 
 .reportTypeHint {
@@ -285,18 +194,6 @@
   border-color: var(--nivaa-primary);
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
-}
-
-.statsBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  border-bottom: 1px solid var(--nivaa-border);
-  background: var(--nivaa-surface-subtle);
-  gap: var(--nivaa-space-default);
-  font-size: var(--nivaa-font-size-body-sm);
 }
 
 .statsActions {
@@ -402,6 +299,7 @@
 }
 
 .tableScroll {
+  position: relative;
   overflow-x: auto;
 }
 
@@ -493,10 +391,6 @@
     grid-template-columns: 1fr;
   }
 
-  .formatBadge {
-    justify-self: start;
-  }
-
   .reportMeta {
     justify-items: start;
   }
@@ -524,4 +418,27 @@
     align-items: start;
     flex-direction: column;
   }
+}
+
+.plainRow {
+  border-bottom: 1px solid var(--nivaa-border);
+}
+
+.plainRow:last-child {
+  border-bottom: 0;
+}
+
+.plainRow > .courseLink {
+  padding-left: var(--nivaa-space-comfortable);
+}
+
+svg.chevron {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
 }

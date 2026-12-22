@@ -67,10 +67,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </span>
         </div>
         <h1>Logg inn</h1>
-        <p className={styles.lead}>
-          Brukernavnet er e-postadressen din. Passordet laget du selv da du fikk
-          tilgang.
-        </p>
 
         {error ? (
           <p className={styles.error} role="alert">
@@ -110,16 +106,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </Button>
         </form>
 
+        <details className={styles.help}>
+          <summary>Får du ikke logget inn?</summary>
+          <p>
+            Du kan ikke registrere deg selv. Be utdanningsansvarlig eller
+            kurslæreren din om en personlig lenke. Der lager du passordet ditt.
+          </p>
+        </details>
         <p className={styles.help}>
-          Første gang? Du kan ikke registrere deg selv. Du får en personlig
-          lenke fra Norges Golfforbund, og der lager du passordet ditt.
-        </p>
-        <p className={styles.help}>
-          Har du glemt passordet? Ta kontakt med utdanningsansvarlig eller
-          kurslæreren din, så får du en ny lenke for å lage passord.
-        </p>
-        <p className={styles.help}>
-          <Link href="/personvern">Slik behandler vi opplysningene dine</Link>
+          <Link href="/personvern">Personvern</Link>
         </p>
       </section>
     </main>

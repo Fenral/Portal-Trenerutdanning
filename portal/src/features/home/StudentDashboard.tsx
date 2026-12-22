@@ -3,11 +3,9 @@ import Link from "next/link";
 import { Status, type StatusTone } from "@/components/ui/Status";
 import type { DiplomaCardData } from "@/features/completion/DiplomaCard";
 import { PinIcon } from "@/features/announcements/PinIcon";
-import boardStyles from "@/features/announcements/Announcements.module.css";
 import type { Announcement } from "@/features/announcements/announcements";
 import type { Pace } from "@/features/courses/pace";
 import { PensumLink } from "@/features/learning/PensumLink";
-import { Tick } from "@/features/learning/Tick";
 import {
   activityHref,
   opensExternally,
@@ -15,7 +13,7 @@ import {
   themeHref,
 } from "@/features/learning/activity-links";
 import { DEADLINE_STATUS_LABEL } from "@/features/learning/deadline-status";
-import { ExternalIcon } from "@/features/learning/icons";
+import { ChevronIcon, ExternalIcon } from "@/features/learning/icons";
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
 import type { StudentNotificationList } from "@/features/notifications/student-notifications";
 import { describePace } from "@/features/pace/describe-pace";
@@ -23,7 +21,6 @@ import { describePace } from "@/features/pace/describe-pace";
 import { Celebration } from "./Celebration";
 import {
   HOME_LIMITS,
-  URGENT_WINDOW_DAYS,
   buildHomeFeed,
   fractionOf,
   type StudentDashboardView,
@@ -75,7 +72,7 @@ function ProgressLine({
 }>) {
   return (
     <li>
-      <Link className={styles.progressRow} href={href}>
+      <Link className={`nivaa-row-button ${styles.progressRow}`} href={href}>
         <span className={styles.progressText}>
           <span>{label}</span>
           <span>
@@ -108,26 +105,29 @@ function BeforeStartPanel({
   themes: NonNullable<StudentDashboardView["nextSession"]>["themes"];
 }>) {
   const themesDone = themes.filter((theme) => theme.done).length;
-  const steps = [
+  const steps: {
+    id: string;
+    title: string;
+    detail?: string | null;
+    href: string;
+  }[] = [
     {
       id: "studieplan",
       title: "Les studieplanen",
-      detail: "Hva du må gjøre for å bestå: praksis, arbeidskrav og eksamen",
+
       href: `/student/studieplan?${scope}`,
     },
     {
       id: "tema",
       title: `Les temaene før ${beforeStart.sessionTitle.toLocaleLowerCase("nb-NO")}`,
       detail:
-        themes.length > 0
-          ? `${themesDone} av ${themes.length} lest`
-          : "Pensum ligger klart i læringsløpet",
+        themes.length > 0 ? `${themesDone} av ${themes.length} lest` : null,
       href: sessionHref,
     },
     {
       id: "samlinger",
       title: "Sett av datoene for samlingene",
-      detail: "Alle samlingene med tid og sted",
+
       href: `/student/sessions?${scope}`,
     },
   ];
@@ -136,10 +136,7 @@ function BeforeStartPanel({
     <section aria-labelledby="start-title" className={styles.start}>
       <div className={styles.lead}>
         <span className={styles.rowCopy}>
-          <small>
-            {beforeStart.sessionTitle} · {beforeStart.dateLabel}
-            {beforeStart.locationText ? ` · ${beforeStart.locationText}` : ""}
-          </small>
+          <small>{beforeStart.dateLabel}</small>
           <strong id="start-title">
             Studiet starter{" "}
             {beforeStart.daysUntil === 1
@@ -152,25 +149,23 @@ function BeforeStartPanel({
             className={`nivaa-button nivaa-button--primary ${styles.mainButton}`}
             href={firstThemeHref}
           >
-            Begynn på første tema
+            Begynn
           </Link>
         ) : null}
       </div>
-      <p className={styles.subhead}>Gjør dette før første samling</p>
-      <ol className={styles.list} role="list">
+      <p className={styles.subhead}>Før første samling</p>
+      <ol className={`nivaa-row-list ${styles.list}`} role="list">
         {steps.map((step, index) => (
           <li key={step.id}>
-            <Link className={styles.row} href={step.href}>
+            <Link className={`nivaa-row-button ${styles.row}`} href={step.href}>
               <span aria-hidden="true" className={styles.stepNumber}>
                 {index + 1}
               </span>
               <span className={styles.rowCopy}>
                 <strong>{step.title}</strong>
-                <small>{step.detail}</small>
+                {step.detail ? <small>{step.detail}</small> : null}
               </span>
-              <span aria-hidden="true" className={styles.arrow}>
-                →
-              </span>
+              <ChevronIcon className={styles.chevron} />
             </Link>
           </li>
         ))}
@@ -184,18 +179,11 @@ function BeforeStartPanel({
  * står (Sivert 20.12.2026: «alt står som fullført og diplom er ferdig utfylt
  * og klar for å laste ned»).
  */
-function CompletedPanel({
-  diploma,
-  scope,
-}: Readonly<{ diploma: DiplomaCardData; scope: string }>) {
+function CompletedPanel({ diploma }: Readonly<{ diploma: DiplomaCardData }>) {
   return (
     <section aria-labelledby="done-title" className={styles.done}>
       <div className={styles.lead}>
         <span className={styles.rowCopy}>
-          <small>
-            Fullført {diploma.completedOnLabel} · Diplomnr.{" "}
-            {diploma.certificateNumber}
-          </small>
           <h2 className={styles.doneTitle} id="done-title">
             Gratulerer, du har fullført {diploma.courseTitle}
           </h2>
@@ -204,16 +192,9 @@ function CompletedPanel({
           className={`nivaa-button nivaa-button--primary ${styles.mainButton}`}
           href={diploma.downloadUrl}
         >
-          Last ned diplom
+          Last ned
         </a>
       </div>
-      <p className={styles.doneText}>
-        Alle krav er oppfylt: pensum, praksis, eksamen og oppmøte. Diplomet
-        ligger også under{" "}
-        <Link href="/student/certificates">Mine diplomer</Link>, og hele løpet
-        ditt står i{" "}
-        <Link href={`/student/studielop?${scope}`}>Studieløpet</Link>.
-      </p>
     </section>
   );
 }
@@ -283,7 +264,6 @@ export function StudentDashboard({
     ? "nivaa-button nivaa-button--primary"
     : "nivaa-button nivaa-button--secondary";
   const themes = nextSession?.themes ?? [];
-  const shownThemes = themes.slice(0, HOME_LIMITS.themes);
   const feed = buildHomeFeed({
     announcements: board.latest,
     notifications: notifications.items,
@@ -296,7 +276,6 @@ export function StudentDashboard({
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
           <h1>Hei, {firstName}</h1>
         </div>
         {completed ? (
@@ -314,7 +293,7 @@ export function StudentDashboard({
             courseRunId={learningPath.courseRunId}
             userKey={userKey}
           />
-          <CompletedPanel diploma={diploma} scope={scope} />
+          <CompletedPanel diploma={diploma} />
         </>
       ) : beforeStart ? (
         <BeforeStartPanel
@@ -335,29 +314,17 @@ export function StudentDashboard({
         >
           <header className={styles.urgentHead}>
             <h2 id="urgent-title">Haster</h2>
-            {lead ? (
-              <span className={styles.urgentCount}>
-                {overdueCount > 0
-                  ? `${overdueCount} har passert fristen`
-                  : `${urgent.length} ${urgent.length === 1 ? "frist" : "frister"} de neste ${URGENT_WINDOW_DAYS} dagene`}
-              </span>
-            ) : null}
           </header>
           {lead ? (
             <>
               <div className={styles.lead}>
                 <span className={styles.rowCopy}>
-                  <small>
-                    {lead.kindLabel}
-                    {lead.revision ? " · må leveres på nytt" : ""} · Frist{" "}
-                    {lead.dateLabel}
-                  </small>
                   <strong>{lead.title}</strong>
                   <span
                     className={styles.leadWhen}
                     data-overdue={lead.overdue || undefined}
                   >
-                    {whenLabel(lead)}
+                    {whenLabel(lead)} · {lead.dateLabel}
                   </span>
                 </span>
                 <Link
@@ -369,78 +336,53 @@ export function StudentDashboard({
                 </Link>
               </div>
               {moreUrgent.length > 0 ? (
-                <ul className={styles.list} role="list">
+                <ul className={`nivaa-row-list ${styles.list}`} role="list">
                   {moreUrgent.map((item) => (
                     <li key={item.id}>
                       <Link
-                        className={styles.row}
+                        className={`nivaa-row-button ${styles.row}`}
                         data-overdue={item.overdue || undefined}
                         href={item.href}
                       >
                         <span className={styles.rowCopy}>
-                          <small>
-                            {item.kindLabel}
-                            {item.revision ? " · må leveres på nytt" : ""}
-                          </small>
                           <strong>{item.title}</strong>
                         </span>
                         <span className={styles.when}>
                           <strong>{whenLabel(item)}</strong>
-                          <small>Frist {item.dateLabel}</small>
                         </span>
-                        <span aria-hidden="true" className={styles.arrow}>
-                          →
-                        </span>
+                        <ChevronIcon className={styles.chevron} />
                       </Link>
                     </li>
                   ))}
                 </ul>
               ) : null}
               {hiddenUrgent > 0 ? (
-                <Link className={styles.more} href={studyTrackHref}>
-                  Se alle {urgent.length} frister
+                <Link
+                  className={`nivaa-row-button ${styles.more}`}
+                  href={studyTrackHref}
+                >
+                  Se alle ({urgent.length})
                 </Link>
               ) : null}
             </>
           ) : (
-            <p className={styles.empty}>
-              Ingen frister de neste {URGENT_WINDOW_DAYS} dagene.{" "}
-              <Link href={studyTrackHref}>Se hele studieløpet</Link>
-            </p>
+            <p className={styles.empty}>Ingen frister nå</p>
           )}
         </section>
       )}
 
       {board.pinned ? (
-        <aside
-          aria-label="Festet beskjed"
-          className={`${boardStyles.pinned} ${styles.pinned}`}
+        <Link
+          aria-label={`Festet beskjed: ${board.pinned.title}`}
+          className={`nivaa-row-button ${styles.row} ${styles.pinned}`}
+          href={`/student/tavle?${scope}`}
         >
           <PinIcon />
-          <div className={boardStyles.pinnedCopy}>
+          <span className={styles.rowCopy}>
             <strong>{board.pinned.title}</strong>
-            {board.pinned.body ? (
-              <p className={styles.clamp}>{board.pinned.body}</p>
-            ) : null}
-            <span className={boardStyles.meta}>
-              {board.pinned.authorName} ·{" "}
-              {EVENT_FORMAT.format(new Date(board.pinned.createdAt))}
-              {" · "}
-              <Link href={`/student/tavle?${scope}`}>Les hele</Link>
-            </span>
-            {board.pinned.linkUrl ? (
-              <a
-                className={boardStyles.linkOut}
-                href={board.pinned.linkUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                Åpne lenken
-                <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
-              </a>
-            ) : null}
-          </div>
-        </aside>
+          </span>
+          <ChevronIcon className={styles.chevron} />
+        </Link>
       ) : null}
 
       {/* Før start har nedtellingen første tema og første samling, og et
@@ -454,20 +396,11 @@ export function StudentDashboard({
             data-main={continueIsMain || undefined}
           >
             <header className={styles.cardHead}>
-              <h2 id="continue-title">
-                {nothingDone ? "Start her" : "Fortsett der du slapp"}
-              </h2>
+              <h2 id="continue-title">Neste steg</h2>
             </header>
             {next ? (
               <div className={styles.continue}>
                 <span className={styles.rowCopy}>
-                  <small>
-                    <Link
-                      href={themeHref(learningPath.courseRunId, next.moduleId)}
-                    >
-                      {next.moduleTitle}
-                    </Link>
-                  </small>
                   <strong>{nextPensum?.title ?? next.title}</strong>
                 </span>
                 <div className={styles.buttons}>
@@ -477,18 +410,19 @@ export function StudentDashboard({
                         className="nivaa-button nivaa-button--secondary"
                         href={activityHref(learningPath, nextPensum)}
                       >
-                        Åpne pensum
+                        Les
                         <span className="nivaa-sr-only">
                           {" "}
-                          (åpnes i ny fane)
+                          pensum (åpnes i ny fane)
                         </span>
                         <ExternalIcon className={styles.buttonIcon} />
                       </PensumLink>
                       <Link
                         className={continueButton}
                         href={activityHref(learningPath, next)}
+                        aria-label="Kontrollspørsmål"
                       >
-                        Kontrollspørsmål
+                        Spørsmål
                       </Link>
                     </>
                   ) : opensExternally(next) ? (
@@ -496,8 +430,11 @@ export function StudentDashboard({
                       className={continueButton}
                       href={activityHref(learningPath, next)}
                     >
-                      Åpne pensum
-                      <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
+                      Les
+                      <span className="nivaa-sr-only">
+                        {" "}
+                        pensum (åpnes i ny fane)
+                      </span>
                       <ExternalIcon className={styles.buttonIcon} />
                     </PensumLink>
                   ) : (
@@ -512,12 +449,7 @@ export function StudentDashboard({
                 </div>
               </div>
             ) : (
-              <p className={styles.empty}>
-                Alt obligatorisk i læringsløpet er gjort.{" "}
-                <Link href={`/student/studieplan?${scope}`}>
-                  Se studieplanen
-                </Link>
-              </p>
+              <p className={styles.empty}>Alt er gjort</p>
             )}
           </section>
 
@@ -529,51 +461,26 @@ export function StudentDashboard({
               ) : null}
             </header>
             {nextSession ? (
-              <>
-                <Link className={styles.session} href={nextSession.href}>
-                  <span aria-hidden="true" className={styles.sessionNumber}>
-                    {nextSession.number}
-                  </span>
-                  <span className={styles.rowCopy}>
-                    <strong>{nextSession.title}</strong>
+              <Link
+                className={`nivaa-row-button ${styles.session}`}
+                href={nextSession.href}
+              >
+                <span aria-hidden="true" className={styles.sessionNumber}>
+                  {nextSession.number}
+                </span>
+                <span className={styles.rowCopy}>
+                  <strong>{nextSession.title}</strong>
+                  {themes.length > 0 ? (
                     <small>
-                      {nextSession.scheduleLabel}
-                      {nextSession.locationText
-                        ? ` · ${nextSession.locationText}`
-                        : ""}
-                    </small>
-                  </span>
-                </Link>
-                {shownThemes.length > 0 ? (
-                  <>
-                    <p className={styles.subhead}>
-                      Les før samlingen ·{" "}
                       {themes.filter((theme) => theme.done).length} av{" "}
-                      {themes.length}
-                    </p>
-                    <ul className={styles.themes} role="list">
-                      {shownThemes.map((theme) => (
-                        <li key={theme.id}>
-                          <Link href={theme.href}>
-                            <Tick done={theme.done} />
-                            <span>{theme.title}</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                    {themes.length > shownThemes.length ? (
-                      <Link className={styles.more} href={nextSession.href}>
-                        Se alle {themes.length} temaene
-                      </Link>
-                    ) : null}
-                  </>
-                ) : null}
-              </>
+                      {themes.length} temaer lest
+                    </small>
+                  ) : null}
+                </span>
+                <ChevronIcon className={styles.chevron} />
+              </Link>
             ) : (
-              <p className={styles.empty}>
-                Ingen flere samlinger er satt opp.{" "}
-                <Link href={`/student/sessions?${scope}`}>Se samlingene</Link>
-              </p>
+              <p className={styles.empty}>Ingen flere samlinger</p>
             )}
           </section>
         </div>
@@ -583,7 +490,7 @@ export function StudentDashboard({
         <h2 className="nivaa-sr-only" id="progress-title">
           Framdrift
         </h2>
-        <ul className={styles.progressList} role="list">
+        <ul className={`nivaa-row-list ${styles.progressList}`} role="list">
           <ProgressLine
             fraction={fractionOf(stats.steps.done, stats.steps.total)}
             href={studyTrackHref}
@@ -602,11 +509,7 @@ export function StudentDashboard({
           ) : null}
         </ul>
         {view.awaitingReview > 0 ? (
-          <p className={styles.review}>
-            {view.awaitingReview}{" "}
-            {view.awaitingReview === 1 ? "innlevering" : "innleveringer"} hos
-            kurslærer til vurdering
-          </p>
+          <p className={styles.review}>{view.awaitingReview} til vurdering</p>
         ) : null}
       </section>
 
@@ -614,34 +517,27 @@ export function StudentDashboard({
         <header className={styles.cardHead}>
           <h2 id="news-title">Nytt</h2>
           <span className={styles.headLinks}>
-            <Link href={`/student/tavle?${scope}`}>
+            <Link className="nivaa-row-button" href={`/student/tavle?${scope}`}>
               Tavle{board.total > 0 ? ` (${board.total})` : ""}
             </Link>
           </span>
         </header>
         {feed.length === 0 ? (
-          <p className={styles.empty}>
-            {board.pinned
-              ? "Ingen andre beskjeder eller vurderinger."
-              : "Ingen nye beskjeder eller vurderinger."}
-          </p>
+          <p className={styles.empty}>Ingenting nytt</p>
         ) : (
-          <ul className={styles.list} role="list">
+          <ul className={`nivaa-row-list ${styles.list}`} role="list">
             {feed.map((item) => (
               <li key={item.id}>
-                <Link className={styles.row} href={item.href}>
+                <Link
+                  className={`nivaa-row-button ${styles.row}`}
+                  href={item.href}
+                >
                   <span className={styles.rowCopy}>
-                    <small>
-                      {item.label} ·{" "}
-                      <time dateTime={item.at}>
-                        {EVENT_FORMAT.format(new Date(item.at))}
-                      </time>
-                    </small>
                     <strong>{item.title}</strong>
                   </span>
-                  {item.detail ? (
-                    <span className={styles.detail}>{item.detail}</span>
-                  ) : null}
+                  <time className={styles.detail} dateTime={item.at}>
+                    {EVENT_FORMAT.format(new Date(item.at))}
+                  </time>
                 </Link>
               </li>
             ))}

@@ -23,7 +23,6 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { addPracticeEntryAction, submitPracticeAction } from "./actions";
 import { pageTitle } from "@/lib/brand";
-import { countLabel } from "@/lib/plural";
 
 export const metadata = {
   title: pageTitle("Praksistimer"),
@@ -91,7 +90,6 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
       <main className={styles.page} id="main-content" tabIndex={-1}>
         <header className={styles.hero}>
           <div>
-            <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
             <h1>Praksis</h1>
             <p>
               Dette kurset har ingen praksislogg med timer. Praksisen leveres
@@ -129,7 +127,6 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
     });
     return (
       <PracticePlanView
-        courseTitle={learningPath.courseTitle}
         notice={query.notice}
         plan={plan}
         preselectRequirementId={query.krav}
@@ -168,44 +165,24 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
           <h1>Praksis</h1>
-          <p>
-            Registrer planlegging og gjennomføring fortløpende. Du kan sende inn
-            når minst 45 timer er registrert.
-          </p>
-        </div>
-        <div className={styles.heroProgress}>
-          <strong>
-            {Number.isInteger(totalHours) ? totalHours : totalHours.toFixed(1)}{" "}
-            av {requiredHours} timer
-          </strong>
-          <span>{progress} % registrert</span>
         </div>
       </header>
 
       {practice.status ? (
         <section className={styles.statusCard} data-status={practice.status}>
-          <span aria-hidden="true">
-            {practice.status.startsWith("approved") ? "✓" : "→"}
-          </span>
           <div>
-            <p className={styles.eyebrow}>Status</p>
             <h2>
               {practice.status === "submitted"
-                ? "Sendt til godkjenning"
+                ? "Til godkjenning"
                 : practice.status === "revision_required"
-                  ? "Praksisen må utbedres"
-                  : "Praksisen er godkjent"}
+                  ? "Må utbedres"
+                  : "Godkjent"}
             </h2>
-            <p>
-              {practice.status === "submitted"
-                ? "Timelisten er mottatt. Du får beskjed når vurderingen er klar."
-                : practice.status === "revision_required"
-                  ? (latestFeedback?.reason ??
-                    "Les tilbakemeldingen, registrer det som mangler og send inn på nytt.")
-                  : "Kravet er fullført og progresjonen din er oppdatert."}
-            </p>
+            {practice.status === "revision_required" &&
+            latestFeedback?.reason ? (
+              <p>{latestFeedback.reason}</p>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -228,13 +205,12 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
-      <section className={styles.progressCard} aria-labelledby="progress-title">
+      <section className={styles.progressCard} aria-label="Fremdrift">
         <div className={styles.progressHeading}>
-          <div>
-            <p className={styles.eyebrow}>45-timerskravet</p>
-            <h2 id="progress-title">Din registrerte praksis</h2>
-          </div>
-          <strong>{progress} %</strong>
+          <h2>
+            {Number.isInteger(totalHours) ? totalHours : totalHours.toFixed(1)}{" "}
+            av {requiredHours} timer
+          </h2>
         </div>
         <div
           aria-label={`${progress} prosent av praksiskravet registrert`}
@@ -258,14 +234,6 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
               {formatDuration(practice.maxPlanningMinutes)}
             </dd>
           </div>
-          <div>
-            <dt>Gjenstår</dt>
-            <dd>
-              {formatDuration(
-                Math.max(0, practice.requiredMinutes - practice.totalMinutes),
-              )}
-            </dd>
-          </div>
         </dl>
       </section>
 
@@ -273,8 +241,7 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
         <div className={styles.mainColumn}>
           {canLog ? (
             <section className={styles.formCard}>
-              <p className={styles.eyebrow}>Ny registrering</p>
-              <h2>Legg til praksistimer</h2>
+              <h2>Før økt</h2>
               <form
                 action={addPracticeEntryAction}
                 className={styles.entryForm}
@@ -334,7 +301,7 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
                   <textarea
                     maxLength={2000}
                     name="description"
-                    placeholder="Hva planla eller gjennomførte du?"
+
                     required
                     rows={4}
                   />
@@ -343,7 +310,7 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
                   className="nivaa-button nivaa-button--secondary"
                   type="submit"
                 >
-                  Legg til timer
+                  Lagre
                 </button>
               </form>
             </section>
@@ -351,20 +318,11 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
 
           <section className={styles.entriesCard}>
             <div className={styles.sectionHeading}>
-              <div>
-                <p className={styles.eyebrow}>Timeliste</p>
-                <h2>Registrerte aktiviteter</h2>
-              </div>
-              <span>
-                {countLabel(
-                  practice.entries.length,
-                  "registrering",
-                  "registreringer",
-                )}
-              </span>
+              <h2>Økter</h2>
+              <span>{practice.entries.length}</span>
             </div>
             {practice.entries.length === 0 ? (
-              <p>Ingen timer er registrert ennå.</p>
+              <p>Ingen økter ennå.</p>
             ) : (
               <ol>
                 {practice.entries.map((entry) => (
@@ -397,12 +355,7 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
         </div>
 
         <aside className={styles.submitCard}>
-          <p className={styles.eyebrow}>Når du er klar</p>
-          <h2>Send inn samlet timeliste</h2>
-          <p>
-            Timelisten fryses som en versjon når du sender inn. Du kan sende en
-            ny versjon dersom kurslæreren ber om utbedring.
-          </p>
+          <h2>Send praksisen</h2>
           {canLog ? (
             <form action={submitPracticeAction}>
               <input
@@ -425,20 +378,17 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
                 disabled={!practice.canSubmit}
                 type="submit"
               >
-                {practice.status === "revision_required"
-                  ? "Send praksis på nytt"
-                  : "Send praksis til godkjenning"}
+                Send
               </button>
               {!practice.canSubmit ? (
                 <small>
-                  Registrer{" "}
                   {formatDuration(
                     Math.max(
                       0,
                       practice.requiredMinutes - practice.totalMinutes,
                     ),
                   )}{" "}
-                  til før innsending.
+                  igjen
                 </small>
               ) : null}
             </form>

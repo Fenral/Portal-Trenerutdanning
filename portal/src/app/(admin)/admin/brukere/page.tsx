@@ -41,25 +41,12 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <h1>Brukere</h1>
-        <p>
-          Legg til utdanningsansvarlige, kurslærere og deltakere, og lag
-          innlogging. Hver person får en personlig lenke og lager passordet sitt
-          selv. Brukernavnet er alltid e-postadressen.
-        </p>
-        <p>
-          {isLoginMailConfigured()
-            ? "Lenkene sendes på e-post med en gang, og vises også her."
-            : "E-post fra portalen er ikke satt opp ennå. Lenkene vises her, og du sender dem selv."}
-        </p>
-        <p>
-          Vil du se fremdrift for deltakere per nivå, område eller klubb? Bruk{" "}
-          <Link href="/admin/deltakere">Deltakere</Link>.
-        </p>
       </header>
 
       <UserAdministration
         courses={courses}
         filter={filter}
+        mailConfigured={isLoginMailConfigured()}
         people={people}
         summary={
           total === 0
@@ -74,7 +61,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
         <nav aria-label="Sider i brukerlista" className={styles.pager}>
           {filter.page > 1 ? (
             <Link href={peopleFilterHref(filter, { page: filter.page - 1 })}>
-              <span aria-hidden="true">←</span> Forrige
+              Forrige
             </Link>
           ) : (
             <span />
@@ -84,7 +71,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
           </span>
           {filter.page < pageCount ? (
             <Link href={peopleFilterHref(filter, { page: filter.page + 1 })}>
-              Neste <span aria-hidden="true">→</span>
+              Neste
             </Link>
           ) : (
             <span />

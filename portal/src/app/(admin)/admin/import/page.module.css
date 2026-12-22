@@ -14,7 +14,6 @@
 }
 
 .hero h1 {
-  font-size: var(--nivaa-font-size-h1);
   letter-spacing: -0.01em;
   line-height: 1.08;
 }
@@ -37,6 +36,7 @@
 
 .uploadForm {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--nivaa-space-default);
 }
@@ -110,6 +110,8 @@
 
 .field select,
 .field input {
+  min-width: 0;
+  max-width: 100%;
   min-height: 3rem;
   padding: 0 var(--nivaa-space-compact);
   border: 1px solid var(--nivaa-border-control);
@@ -163,6 +165,7 @@
 }
 
 .tableScroll {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-inner);

@@ -52,11 +52,6 @@ export default async function ChangePasswordPage({
     <main className={styles.shell} id="main-content" tabIndex={-1}>
       <section className={styles.card}>
         <h1>{forced ? "Lag ditt eget passord" : "Bytt passord"}</h1>
-        <p className={styles.lead}>
-          {forced
-            ? "Velg et passord bare du kjenner. Du bruker det sammen med e-postadressen din neste gang du logger inn."
-            : "Velg et nytt passord for kontoen din."}
-        </p>
 
         {error ? (
           <p className={styles.error} role="alert">
@@ -85,8 +80,7 @@ export default async function ChangePasswordPage({
               type="password"
             />
             <small id="new-password-help">
-              Minst {MIN_PASSWORD_LENGTH} tegn. En setning du husker er bedre
-              enn et kort og vanskelig ord.
+              Minst {MIN_PASSWORD_LENGTH} tegn.
             </small>
           </div>
           <div className={styles.field}>
@@ -101,7 +95,7 @@ export default async function ChangePasswordPage({
             />
           </div>
           <Button priority="primary" type="submit">
-            Lagre passordet
+            Lagre
           </Button>
         </form>
 

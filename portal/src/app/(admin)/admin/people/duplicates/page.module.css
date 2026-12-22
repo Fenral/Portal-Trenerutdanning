@@ -1,12 +1,10 @@
 .page {
   width: min(calc(100% - 2rem), var(--nivaa-content-max));
   margin: 0 auto;
-  padding: clamp(2rem, 5vw, 4rem) 0;
+  padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
 }
 
 .hero {
-  padding-bottom: var(--nivaa-space-spacious);
-  border-bottom: 1px solid var(--nivaa-border);
 }
 
 .hero h1 {
@@ -17,11 +15,6 @@
   max-width: 47rem;
   margin-bottom: 0;
   color: var(--nivaa-text-muted);
-}
-
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-default);
 }
 
 .notice {
@@ -37,29 +30,6 @@
   border-color: var(--nivaa-success);
   background: var(--nivaa-success-soft);
   color: var(--nivaa-success);
-}
-
-/* 8/4-grid: hastende drift i hovedkolonnen, definisjoner i kontekstkolonnen. */
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-  gap: var(--nivaa-space-spacious);
-  align-items: start;
-  margin-top: var(--nivaa-space-spacious);
-}
-
-.mainColumn,
-.contextColumn {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--nivaa-space-spacious);
-}
-
-@media (max-width: 960px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .card {
@@ -260,15 +230,13 @@
   font-size: var(--nivaa-font-size-body-sm);
 }
 
-.definitions,
-.statusList {
+.definitions {
   display: grid;
   gap: var(--nivaa-space-default);
   margin: 0;
 }
 
-.definitions dt,
-.statusList dt {
+.definitions dt {
   font-size: var(--nivaa-font-size-label);
   font-weight: 700;
 }
@@ -276,17 +244,4 @@
 .definitions dd {
   margin: var(--nivaa-space-micro) 0 0;
   color: var(--nivaa-text-muted);
-}
-
-.statusList div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--nivaa-space-default);
-}
-
-.statusList dd {
-  margin: 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }

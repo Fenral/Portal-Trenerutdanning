@@ -19,12 +19,6 @@
   color: var(--nivaa-text-muted);
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  display: block;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
 .backLink {
   display: inline-flex;
   min-height: 2.75rem;

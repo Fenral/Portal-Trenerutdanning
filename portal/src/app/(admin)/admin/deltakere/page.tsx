@@ -126,17 +126,12 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
       <header className={reportStyles.hero}>
         <div>
           <h1>Deltakere</h1>
-          <p>
-            Filtrer på nivå, område, klubb, år og fullført. Filtrene kan
-            kombineres, for eksempel alle fra Vestlandet som fullførte Trener 1
-            i 2026. Området regnes ut fra deltakerens klubb.
-          </p>
         </div>
         <Link
           className="nivaa-button nivaa-button--secondary"
           href="/admin/people/duplicates"
         >
-          Mulige duplikater
+          Duplikater
         </Link>
       </header>
 
@@ -144,9 +139,9 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
         aria-labelledby="filter-heading"
         className={reportStyles.reports}
       >
-        <div className={reportStyles.sectionHeading}>
-          <h2 id="filter-heading">Filter</h2>
-        </div>
+        <h2 className="nivaa-sr-only" id="filter-heading">
+          Filter
+        </h2>
         <form action="/admin/deltakere" className={styles.filters} method="get">
           <label className={styles.field}>
             Nivå
@@ -235,14 +230,13 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
         </form>
         {active.length ? (
           <p className={styles.activeFilters}>
-            Valgt:
             {active.map((item) => (
               <Link
                 aria-label={`Fjern filteret ${item.label}`}
                 href={href(filters, item.clear)}
                 key={item.label}
               >
-                {item.label} ✕
+                {item.label} <span aria-hidden="true">×</span>
               </Link>
             ))}
           </p>
@@ -285,7 +279,6 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
               Fordelt på{" "}
               {GROUP_LABEL[filters.groupBy].toLocaleLowerCase("nb-NO")}
             </h2>
-            <p>Klikk en rad for å filtrere på den.</p>
           </div>
           <nav aria-label="Fordel på" className={styles.groupTabs}>
             {(Object.keys(GROUP_LABEL) as GroupBy[]).map((groupBy) => (
@@ -364,11 +357,11 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
       <section aria-labelledby="list-heading" className={reportStyles.reports}>
         <div className={reportStyles.sectionHeading}>
           <div>
-            <h2 id="list-heading">Deltakerne</h2>
+            <h2 id="list-heading">Deltakere</h2>
             <p>
               {selected.length > LIST_LIMIT
                 ? `Viser de første ${LIST_LIMIT} av ${selected.length}. Snevre inn filteret for å se resten.`
-                : `${selected.length} påmeldinger, sortert på navn.`}
+                : `${selected.length}`}
             </p>
           </div>
         </div>
@@ -393,7 +386,9 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
                     <td>{entry.county ?? UNKNOWN_AREA}</td>
                     <td>
                       <Link href={`/admin/courses/${entry.courseRunId}`}>
-                        {LEVEL_LABEL[entry.level]} {entry.courseLabel}
+                        {entry.courseLabel.startsWith(LEVEL_LABEL[entry.level])
+                          ? entry.courseLabel
+                          : `${LEVEL_LABEL[entry.level]} ${entry.courseLabel}`}
                       </Link>
                     </td>
                     <td>{entry.year}</td>

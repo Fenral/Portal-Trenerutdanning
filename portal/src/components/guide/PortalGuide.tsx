@@ -273,6 +273,7 @@ export function PortalGuide({
         data-guide="rundtur"
         onClick={startTour}
         ref={launcherRef}
+        title="Rundtur"
         type="button"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -348,9 +349,6 @@ export function PortalGuide({
                 Vis meg rundt
               </button>
             </div>
-            <p className={styles.hint}>
-              Du finner rundturen igjen under «Rundtur» øverst på siden.
-            </p>
           </div>
         ) : null}
 

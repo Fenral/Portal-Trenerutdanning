@@ -169,15 +169,7 @@
 }
 
 .empty {
-  padding: var(--nivaa-space-section);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
-}
-
-.empty h2 {
-  margin-bottom: var(--nivaa-space-tight);
+  margin-bottom: var(--nivaa-space-spacious);
 }
 
 .empty p {

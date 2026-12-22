@@ -15,25 +15,34 @@ export function NoteEditor({
   body,
 }: Readonly<{ sessionId: string; body: string }>) {
   return (
-    <form action={saveSessionNoteAction} className={styles.form}>
-      <input name="sessionId" type="hidden" value={sessionId} />
-      <label htmlFor="session-note">
-        Tekst til deltakerne
-        <small>Oppmøtested, hva de skal ha med, mat, overnatting.</small>
-        <textarea
-          defaultValue={body}
-          id="session-note"
-          maxLength={4000}
-          name="body"
-          rows={5}
-        />
-      </label>
-      <div className={styles.actions}>
-        <button className="nivaa-button nivaa-button--secondary" type="submit">
-          Lagre tekst
-        </button>
-      </div>
-    </form>
+    <details className={styles.inline}>
+      <summary>
+        {body ? "Endre" : "Skriv"}
+        <span className="nivaa-sr-only"> tekst til deltakerne</span>
+      </summary>
+      <form action={saveSessionNoteAction} className={styles.form}>
+        <input name="sessionId" type="hidden" value={sessionId} />
+        <label htmlFor="session-note">
+          Tekst til deltakerne
+          <textarea
+            defaultValue={body}
+            id="session-note"
+            maxLength={4000}
+            name="body"
+            placeholder="Oppmøtested, utstyr, mat, overnatting"
+            rows={5}
+          />
+        </label>
+        <div className={styles.actions}>
+          <button
+            className="nivaa-button nivaa-button--secondary"
+            type="submit"
+          >
+            Lagre
+          </button>
+        </div>
+      </form>
+    </details>
   );
 }
 
@@ -77,9 +86,7 @@ function ProgramFields({
           />
         </label>
         <label htmlFor={`${idPrefix}-end`}>
-          <span>
-            Til <small>(valgfritt)</small>
-          </span>
+          Til
           <input
             defaultValue={item?.endTime ?? ""}
             id={`${idPrefix}-end`}
@@ -101,9 +108,7 @@ function ProgramFields({
         />
       </label>
       <label htmlFor={`${idPrefix}-note`}>
-        <span>
-          Kort notat <small>(valgfritt, f.eks. «På rangen»)</small>
-        </span>
+        Notat
         <input
           defaultValue={item?.note ?? ""}
           id={`${idPrefix}-note`}
@@ -114,9 +119,7 @@ function ProgramFields({
       </label>
       <div className={styles.row}>
         <label htmlFor={`${idPrefix}-link`}>
-          <span>
-            Lenke <small>(f.eks. til presentasjonen)</small>
-          </span>
+          Lenke
           <input
             defaultValue={item?.linkUrl ?? ""}
             id={`${idPrefix}-link`}
@@ -128,7 +131,7 @@ function ProgramFields({
         </label>
         {files.length ? (
           <label htmlFor={`${idPrefix}-file`}>
-            Eller en fil fra samlingen
+            Fil
             <select
               defaultValue={item?.resourceItemId ?? ""}
               id={`${idPrefix}-file`}
@@ -184,7 +187,7 @@ export function ProgramItemEditor({
         <input name="sessionId" type="hidden" value={sessionId} />
         <input name="itemId" type="hidden" value={item.id} />
         <button className="nivaa-button nivaa-button--quiet" type="submit">
-          Slett punktet
+          Slett
         </button>
       </form>
     </details>
@@ -195,17 +198,15 @@ export function ProgramAddForm({
   sessionId,
   days,
   files,
-  open,
 }: Readonly<{
   sessionId: string;
   days: readonly string[];
   files: readonly StudentResourceView[];
-  open: boolean;
 }>) {
   return (
-    <details className={styles.add} open={open || undefined}>
+    <details className={styles.add}>
       <summary className="nivaa-button nivaa-button--secondary">
-        Legg til programpunkt
+        Nytt punkt
       </summary>
       <form action={saveProgramItemAction} className={styles.form}>
         <input name="sessionId" type="hidden" value={sessionId} />

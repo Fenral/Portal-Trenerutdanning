@@ -56,6 +56,7 @@ export async function loadStudentAttendanceOverview(
       id: session.id,
       title: session.title,
       dateLabel: session.dateLabel,
+      endsAt: session.endsAt ?? null,
     })),
     (records.data ?? []).map((row) => ({
       sessionId: row.session_id as string,
@@ -63,5 +64,6 @@ export async function loadStudentAttendanceOverview(
       presentMinutes: row.present_minutes as number,
       absenceNote: (row.absence_note as string | null) ?? null,
     })),
+    now,
   );
 }

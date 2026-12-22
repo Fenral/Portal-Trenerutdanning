@@ -42,7 +42,6 @@ type IconName =
   | "practice"
   | "submissions"
   | "messages"
-  | "board"
   | "certificates"
   | "help";
 
@@ -166,14 +165,6 @@ function Icon({ name }: { name: IconName }) {
     );
   }
 
-  if (name === "board") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M12 16.5V21M8.5 3h7l-1 6 3.5 3.5h-12L9.5 9z" />
-      </svg>
-    );
-  }
-
   if (name === "messages") {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -261,7 +252,9 @@ export function StudentShell({
       label: "Hjem",
       icon: "home",
       href: withCourseScope("/student", courseRunId),
-      isCurrent: (path) => path === "/student",
+      // Tavla står på Hjem (Sivert 21.12); hele tavla hører til Hjem.
+      isCurrent: (path) =>
+        path === "/student" || path.startsWith("/student/tavle"),
     },
     {
       label: "Studieplan",
@@ -308,12 +301,6 @@ export function StudentShell({
               path.startsWith("/student/assignments"),
           } satisfies NavigationItem,
         ]),
-    {
-      label: "Tavle",
-      icon: "board",
-      href: withCourseScope("/student/tavle", courseRunId),
-      isCurrent: (path) => path.startsWith("/student/tavle"),
-    },
     {
       label: "Meldinger",
       icon: "messages",
@@ -387,7 +374,6 @@ export function StudentShell({
             className={styles.courseChooser}
             data-guide="kursvalg"
           >
-            <small>Kurs</small>
             <ul>
               {sortedCourses.map((course) => {
                 const isActive = course.id === activeCourse.id;
@@ -405,11 +391,6 @@ export function StudentShell({
               })}
             </ul>
           </nav>
-        ) : activeCourse ? (
-          <div className={styles.activeCourse}>
-            <small>Aktivt kurs</small>
-            <strong>{activeCourse.title}</strong>
-          </div>
         ) : null}
 
         <nav aria-label="Hovedmeny" className={styles.navigation}>
@@ -447,7 +428,7 @@ export function StudentShell({
           href={HELP_PATH.student}
         >
           <HelpIcon />
-          <span>Hjelp og ordliste</span>
+          <span>Hjelp</span>
         </Link>
 
         <div className={styles.profile}>
@@ -456,7 +437,6 @@ export function StudentShell({
           </span>
           <span>
             <strong>{userName}</strong>
-            <small>{courseTitle}</small>
           </span>
         </div>
       </aside>
@@ -479,26 +459,17 @@ export function StudentShell({
             />
           ) : null}
           <div className={styles.context}>
-            <span>Trenerutdanning</span>
-            <span aria-hidden="true">/</span>
-            <strong>{breadcrumb}</strong>
-            {demoMode ? (
-              <span className={styles.demoBadge}>DEMO · fiktive data</span>
-            ) : null}
+            {activeCourse ? <strong>{activeCourse.title}</strong> : null}
+            {demoMode ? <span className={styles.demoBadge}>DEMO</span> : null}
           </div>
-          {activeCourse ? (
-            <div className={styles.courseContext}>
-              <Icon name="learning" />
-              <span>{activeCourse.title}</span>
-            </div>
-          ) : null}
+
           <PortalGuide
             autoStart={showGuide}
             role="student"
             userKey={userKey ?? userName}
           />
           <form action={signOutAction} className={styles.signOut}>
-            <button type="submit">
+            <button title="Logg ut" type="submit">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M14 4.5H6.5v15H14M10.5 12h9M16.5 8.5 20 12l-3.5 3.5" />
               </svg>

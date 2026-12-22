@@ -1,7 +1,7 @@
 .page {
   width: min(calc(100% - 2rem), var(--nivaa-content-max));
   margin: 0 auto;
-  padding: clamp(2rem, 5vw, 4rem) 0 5rem;
+  padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
 }
 
 .backLink {
@@ -17,8 +17,6 @@
   align-items: end;
   justify-content: space-between;
   margin-bottom: var(--nivaa-space-spacious);
-  padding-bottom: var(--nivaa-space-spacious);
-  border-bottom: 1px solid var(--nivaa-border);
   gap: var(--nivaa-space-spacious);
 }
 
@@ -33,11 +31,6 @@
 
 .hero > strong {
   font-size: 1.25rem;
-}
-
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-tight);
 }
 
 .notice {
@@ -163,11 +156,6 @@
   font-size: var(--nivaa-font-size-body-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.notRequired {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
 }
 
 .lifecycle {
@@ -346,7 +334,7 @@
 
 /* Oppsettlista etter at kurset er opprettet. */
 .setupCard {
-  margin-top: var(--nivaa-space-default);
+  margin-block: var(--nivaa-space-default);
   padding: var(--nivaa-space-default);
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-surface);
@@ -408,30 +396,31 @@ li[data-done="true"] .setupMark {
   stroke-width: 2.25;
 }
 
-.facts {
+.actions {
   display: flex;
-  margin: var(--nivaa-space-compact) 0;
   flex-wrap: wrap;
-  gap: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.facts div {
-  display: flex;
   gap: var(--nivaa-space-tight);
 }
 
-.facts dt {
+.about {
+  display: grid;
+  margin-top: 0;
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.about div {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--nivaa-space-tight) 0;
+  border-top: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-default);
+}
+
+.about dt {
   color: var(--nivaa-text-muted);
 }
 
-.facts dd {
+.about dd {
   margin: 0;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.factMissing {
-  color: var(--nivaa-text-muted);
-  font-weight: 400;
 }

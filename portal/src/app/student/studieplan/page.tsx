@@ -23,6 +23,7 @@ import {
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { AboutEducation } from "@/features/studieplan/AboutEducation";
 import { StudyPlanTabs } from "@/features/studieplan/StudyPlanTabs";
 import styles from "./page.module.css";
 
@@ -40,7 +41,6 @@ function Empty({ title, text }: Readonly<{ title: string; text: string }>) {
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
-        <p className="nivaa-eyebrow">Studieplan</p>
         <h1>{title}</h1>
         <p>{text}</p>
       </header>
@@ -59,7 +59,6 @@ function RequirementList({
     <ul className={styles.reqList} role="list">
       {requirements.map((requirement) => {
         const state = requirementState(requirement);
-        const showState = state !== "not_started" && state !== "approved";
         return (
           <li key={requirement.id}>
             <Link
@@ -73,13 +72,12 @@ function RequirementList({
               <span className={styles.reqCopy}>
                 <strong>
                   {requirement.title}
-                  {showState ? (
+                  {state === "submitted" || state === "revision_required" ? (
                     <span className={styles.reqState} data-state={state}>
                       {requirementStateLabels[state]}
                     </span>
                   ) : null}
                 </strong>
-                <span>{requirement.description}</span>
               </span>
               <ChevronIcon className={styles.chevron} />
             </Link>
@@ -101,17 +99,24 @@ function ExamRow({ exam }: Readonly<{ exam: ExamView }>) {
             <span className={styles.reqState}>{exam.note}</span>
           ) : null}
         </strong>
-        {exam.description ? <span>{exam.description}</span> : null}
       </span>
+      <ChevronIcon className={styles.chevron} />
     </>
   );
-  // DAT leveres ikke; kurslæreren registrerer resultatet.
-  if (!exam.href) return <div className={styles.req}>{content}</div>;
+  if (exam.href) {
+    return (
+      <Link className={styles.req} href={exam.href}>
+        {content}
+      </Link>
+    );
+  }
+  // DAT leveres ikke; kurslæreren registrerer resultatet. Beskrivelsen
+  // ligger ett klikk inn.
   return (
-    <Link className={styles.req} href={exam.href}>
-      {content}
-      <ChevronIcon className={styles.chevron} />
-    </Link>
+    <details className={styles.more}>
+      <summary className={styles.req}>{content}</summary>
+      <p>{exam.description}</p>
+    </details>
   );
 }
 
@@ -170,13 +175,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
-        <p className="nivaa-eyebrow">{view.courseTitle}</p>
         <h1>Studieplan</h1>
-        <p>
-          {plan.title} · {plan.nifLevel}. Trener for{" "}
-          {plan.targetGroup.toLowerCase()}. Her ser du hva som skal til for å
-          bli godkjent, og hvor du gjør hver del.
-        </p>
       </header>
 
       <StudyPlanTabs active="plan" courseRunId={learningPath.courseRunId} />
@@ -185,8 +184,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
         <header className={styles.cardHead}>
           <h2 id="krav-title">Krav for godkjenning</h2>
           <span className={styles.count} data-done={allDone}>
-            <strong>{view.doneCount}</strong> av {view.gates.length} områder
-            oppfylt
+            <strong>{view.doneCount}</strong> av {view.gates.length}
           </span>
         </header>
         <ol className={styles.gates}>
@@ -196,13 +194,9 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
                 <Tick done={gate.done} />
                 <span className={styles.gateCopy}>
                   <strong>{gate.title}</strong>
-                  <span>{gate.rule}</span>
                 </span>
                 <span className={styles.gateProgress}>{gate.progress}</span>
-                <span className={styles.gateLink}>
-                  {gate.linkLabel}
-                  <ChevronIcon className={styles.chevron} />
-                </span>
+                <ChevronIcon className={styles.chevron} />
               </Link>
             </li>
           ))}
@@ -213,17 +207,12 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
         <header className={styles.cardHead}>
           <h2 id="praksis-title">Praksis i klubb</h2>
           <Link
-            className={styles.headLink}
+            className={`nivaa-row-button ${styles.headLink}`}
             href={practiceHref(view.courseRunId)}
           >
-            Før praksis <span aria-hidden="true">→</span>
+            Åpne<span className="nivaa-sr-only"> praksis</span>
           </Link>
         </header>
-        <p className={styles.lead}>
-          {plan.practice.summary} Praksiskravet er minst{" "}
-          {plan.practice.minimumHours} timer, og inntil 20 % av dem kan være
-          planlegging og evaluering.
-        </p>
 
         {practicePlan && practicePlan.requirements.length > 0 ? (
           <div className={styles.reqGroups}>
@@ -239,7 +228,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
                     mandatory.filter((item) => item.status === "approved")
                       .length
                   }{" "}
-                  av {mandatory.length} godkjent
+                  av {mandatory.length}
                 </span>
               </header>
               <RequirementList
@@ -254,12 +243,11 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
             >
               <header>
                 <h3 id="valgfrie-title">
-                  Velg minst {practicePlan.electivesRequired} av{" "}
-                  {electives.length}
+                  Velg {practicePlan.electivesRequired}
                 </h3>
                 <span>
                   {Math.min(electivesApproved, practicePlan.electivesRequired)}{" "}
-                  av {practicePlan.electivesRequired} godkjent
+                  av {practicePlan.electivesRequired}
                 </span>
               </header>
               <RequirementList
@@ -269,11 +257,8 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
             </section>
           </div>
         ) : (
-          <p className={styles.muted}>
-            Arbeidskravene i praksisen er ikke lagt inn for kurset ennå.
-          </p>
+          <p className={styles.muted}>Ingen arbeidskrav ennå.</p>
         )}
-        <p className={styles.note}>{plan.practice.supervisor}</p>
       </section>
 
       {plan.exams.length > 0 ? (
@@ -282,7 +267,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
             <h2 id="eksamen-title">Eksamen</h2>
             <span className={styles.count}>
               {view.exams.filter((exam) => exam.done).length} av{" "}
-              {view.exams.length || plan.exams.length} bestått
+              {view.exams.length || plan.exams.length}
             </span>
           </header>
           {view.exams.length > 0 ? (
@@ -297,13 +282,16 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
             <ul className={styles.reqList} role="list">
               {plan.exams.map((exam) => (
                 <li key={exam.title}>
-                  <div className={styles.req}>
-                    <Tick done={false} />
-                    <span className={styles.reqCopy}>
-                      <strong>{exam.title}</strong>
-                      <span>{exam.description}</span>
-                    </span>
-                  </div>
+                  <details className={styles.more}>
+                    <summary className={styles.req}>
+                      <Tick done={false} />
+                      <span className={styles.reqCopy}>
+                        <strong>{exam.title}</strong>
+                      </span>
+                      <ChevronIcon className={styles.chevron} />
+                    </summary>
+                    <p>{exam.description}</p>
+                  </details>
                 </li>
               ))}
             </ul>
@@ -311,25 +299,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
         </section>
       ) : null}
 
-      <section aria-labelledby="om-title" className={styles.card}>
-        <header className={styles.cardHead}>
-          <h2 id="om-title">Om utdanningen</h2>
-        </header>
-        <dl className={styles.facts}>
-          {plan.facts.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <h3 className={styles.rulesTitle}>Regler</h3>
-        <ul className={styles.rules}>
-          {plan.rules.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
-      </section>
+      <AboutEducation plan={plan} />
     </main>
   );
 }

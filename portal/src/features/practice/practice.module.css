@@ -24,29 +24,6 @@
   font-size: var(--nivaa-font-size-body-lg);
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
-.heroProgress {
-  display: grid;
-  min-width: 12rem;
-  padding-left: var(--nivaa-space-comfortable);
-  border-left: 1px solid var(--nivaa-border-strong);
-  gap: var(--nivaa-space-tight);
-}
-
-.heroProgress strong {
-  font-size: 1.5rem;
-  letter-spacing: -0.01em;
-}
-
-.heroProgress span {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
 .statusCard {
   display: grid;
   align-items: center;
@@ -307,13 +284,6 @@
   .hero {
     align-items: stretch;
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .heroProgress {
-    padding-top: var(--nivaa-space-default);
-    padding-left: 0;
-    border-top: 1px solid var(--nivaa-border-strong);
-    border-left: 0;
   }
 
   .totals,

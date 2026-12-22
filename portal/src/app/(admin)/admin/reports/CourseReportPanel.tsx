@@ -56,7 +56,7 @@ export function CourseReportPanel({ course }: { course: CourseRunView }) {
           <small className={styles.reportTypeHint}>
             {nifIds.length
               ? `NIF-ID ${nifIds.join(" / ")}`
-              : "Kurs-ID fylles inn i Excel før innsending"}
+              : "Fyll inn kurs-ID i Excel"}
           </small>
         </span>
         <span className={styles.formatLinks}>

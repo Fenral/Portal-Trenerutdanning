@@ -15,13 +15,11 @@ test("a draft stays private until the editor publishes it to the course", async 
     .getByRole("link")
     .filter({ hasText: "Ballfluktslover og balltreff" });
   await contentCard.click();
-  await expect(
-    adminPage.getByRole("heading", { name: "Rediger kladd" }),
-  ).toBeVisible();
-  await expect(adminPage.getByText("3 filer", { exact: true })).toBeVisible();
-  await expect(
-    adminPage.getByText("Kun kurslærere", { exact: true }),
-  ).toBeVisible();
+  await expect(adminPage.getByRole("heading", { name: "Kladd" })).toBeVisible();
+  // Filene er lukkede rader; bare lærerfila er merket.
+  const files = adminPage.getByRole("region", { name: "Filer" });
+  await expect(files.getByRole("heading", { level: 3 })).toHaveCount(3);
+  await expect(files.getByText("Kurslærere", { exact: true })).toHaveCount(1);
 
   const privateHeading = `Balltreff – kontrollert kladd ${Date.now()}`;
   await adminPage.getByLabel("Overskrift").fill(privateHeading);
@@ -30,7 +28,7 @@ test("a draft stays private until the editor publishes it to the course", async 
     .fill(
       "Dette er en ny ingress som først skal bli synlig etter publisering.",
     );
-  await adminPage.getByRole("button", { name: "Lagre kladd" }).click();
+  await adminPage.getByRole("button", { name: "Lagre", exact: true }).click();
   await expect(
     adminPage.getByText(/Kladden er lagret\. Studentene ser fortsatt/),
   ).toBeVisible();
@@ -87,7 +85,7 @@ test("a draft stays private until the editor publishes it to the course", async 
   await adminPage
     .getByRole("checkbox", { name: /Trener 3 · 2026–2027/ })
     .check();
-  await adminPage.getByRole("button", { name: "Publiser kladden" }).click();
+  await adminPage.getByRole("button", { name: "Publiser" }).click();
   await expect(adminPage.getByText(/Ny versjon er publisert/)).toBeVisible();
 
   await studentPage.reload();

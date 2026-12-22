@@ -29,12 +29,6 @@
   text-underline-offset: 0.2em;
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  display: block;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
 .cards {
   display: grid;
   gap: var(--nivaa-space-comfortable);

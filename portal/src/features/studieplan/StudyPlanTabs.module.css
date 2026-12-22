@@ -3,6 +3,7 @@
   margin: 0 0 var(--nivaa-space-comfortable);
   border-bottom: 1px solid var(--nivaa-border);
   gap: var(--nivaa-space-default);
+  position: relative;
   overflow-x: auto;
 }
 

@@ -180,7 +180,7 @@
 }
 
 .choicePersona {
-  margin: calc(var(--nivaa-space-compact) * -1) 0 0;
+  margin: 0;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 400;
@@ -193,14 +193,7 @@
 }
 
 .choiceGo {
-  display: inline-flex;
-  width: fit-content;
-  align-items: center;
-  margin-top: var(--nivaa-space-tight);
-  gap: var(--nivaa-space-tight);
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 700;
+  color: inherit;
   text-decoration: none;
 }
 

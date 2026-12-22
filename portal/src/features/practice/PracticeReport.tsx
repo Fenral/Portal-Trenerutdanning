@@ -100,11 +100,11 @@ function requirementAmount(
   if (requirement.minMinutes) {
     return {
       main: `${formatHours(countedMinutes(requirement))} av ${formatHours(requirement.minMinutes)} t`,
-      sub: `${sessions} · planlegging ${formatMinutes(requirement.planningMinutes)}`,
+      sub: requirement.entryCount > 0 ? sessions : null,
     };
   }
   return {
-    main: requirement.entryCount === 0 ? "Ingen økter" : sessions,
+    main: requirement.entryCount === 0 ? "" : sessions,
     sub: requirement.entryCount === 0 ? null : formatMinutes(logged),
   };
 }
@@ -145,18 +145,9 @@ export function PracticeReport({
   const chosen = plan.requirements.filter(
     (r) => r.kind === "elective" && r.chosen,
   );
-  const notChosen = plan.requirements.filter(
-    (r) => r.kind === "elective" && !r.chosen,
-  );
   const toReview = plan.requirements.filter((r) => r.status === "submitted");
   const minimum = summary.minimum;
   const total = summary.totalMinutes;
-  const scale = Math.max(plan.requiredMinutes, total);
-  const minimumShare = minimum
-    ? Math.min(summary.minimumCounted, scale) / scale
-    : 0;
-  const otherShare = Math.max(0, total - summary.minimumCounted) / scale;
-  const markerAt = minimum?.minMinutes ? minimum.minMinutes / scale : null;
   const deliveryTotal = plan.entries
     .filter((entry) => entry.category === "delivery")
     .reduce((sum, entry) => sum + entry.minutes, 0);
@@ -172,27 +163,20 @@ export function PracticeReport({
     ? plan.submissionStatus?.startsWith("approved")
       ? {
           tone: "done",
-          title: "Praksisen er godkjent",
-          lead: "Alle vilkår er oppfylt, og praksisen er huket av i læringsløpet.",
+          title: "Godkjent",
         }
       : {
           tone: "ready",
-          title: "Alle vilkår er oppfylt",
-          lead: "Timene er ført og alle krav er godkjent. Hele praksisen kan godkjennes.",
+          title: "Klar til godkjenning",
         }
     : toReview.length > 0
       ? {
           tone: "review",
-          title:
-            toReview.length === 1
-              ? "1 krav venter på din vurdering"
-              : `${toReview.length} krav venter på din vurdering`,
-          lead: "Vurder kravet under Til vurdering.",
+          title: `${toReview.length} til vurdering`,
         }
       : {
           tone: "open",
-          title: "Ingenting venter på deg",
-          lead: "Deltakeren fører fortsatt praksis.",
+          title: "Underveis",
         };
 
   const rows = (list: readonly PracticeRequirement[]) =>
@@ -215,12 +199,18 @@ export function PracticeReport({
             ) : null}
           </td>
           <td>
-            <RequirementStatus requirement={requirement} />
+            {stateTones[state] === "neutral" ? (
+              <span className="nivaa-sr-only">
+                {requirementStateLabels[state]}
+              </span>
+            ) : (
+              <RequirementStatus requirement={requirement} />
+            )}
           </td>
           <td className={styles.when}>
             {requirement.statusAt
               ? shortDate.format(new Date(requirement.statusAt))
-              : "–"}
+              : null}
           </td>
         </tr>
       );
@@ -232,13 +222,12 @@ export function PracticeReport({
         <div>
           <h1>{plan.studentName ?? "Deltaker"}</h1>
           <dl className={styles.meta}>
-            <div>
-              <dt>Praksisrapport</dt>
-              <dd>
-                {courseLabel ? `${courseLabel}, ` : ""}
-                {plan.activityTitle.toLowerCase()}
-              </dd>
-            </div>
+            {courseLabel ? (
+              <div>
+                <dt>Kurs</dt>
+                <dd>{courseLabel}</dd>
+              </div>
+            ) : null}
             {plan.supervisor ? (
               <div>
                 <dt>Veileder</dt>
@@ -252,12 +241,7 @@ export function PracticeReport({
                     : ""}
                 </dd>
               </div>
-            ) : (
-              <div>
-                <dt>Veileder</dt>
-                <dd>Ikke oppgitt</dd>
-              </div>
-            )}
+            ) : null}
             {deadline ? (
               <div data-state={deadline.state}>
                 <dt>
@@ -282,76 +266,34 @@ export function PracticeReport({
       >
         <div className={styles.statusText}>
           <h2 id="status-tittel">{overall.title}</h2>
-          <p>{overall.lead}</p>
         </div>
         <ul
           aria-label="Vilkår for å godkjenne hele praksisen"
           className={styles.conditions}
         >
           <Criterion
-            label="Timer totalt"
+            label="Timer"
             met={total >= plan.requiredMinutes}
             value={`${formatHours(total)} av ${formatHours(plan.requiredMinutes)} t`}
           />
           {minimum?.minMinutes ? (
             <Criterion
-              label={`${minimum.title}, minimum`}
+              label={minimum.title}
               met={summary.minimumCounted >= minimum.minMinutes}
               value={`${formatHours(summary.minimumCounted)} av ${formatHours(minimum.minMinutes)} t`}
             />
           ) : null}
           <Criterion
-            label="Obligatoriske krav godkjent"
+            label="Obligatorisk"
             met={summary.mandatoryApproved >= summary.mandatoryCount}
             value={`${summary.mandatoryApproved} av ${summary.mandatoryCount}`}
           />
           <Criterion
-            label="Valgfrie krav godkjent"
+            label="Valgfritt"
             met={summary.electivesApproved >= summary.electivesRequired}
             value={`${summary.electivesApproved} av ${summary.electivesRequired}`}
           />
         </ul>
-        <div className={styles.barWrap}>
-          <div
-            aria-label={`${formatHours(total)} av ${formatHours(plan.requiredMinutes)} timer ført`}
-            className={styles.bar}
-            role="img"
-          >
-            <span
-              className={styles.barMinimum}
-              style={{ width: `${minimumShare * 100}%` }}
-            />
-            <span
-              className={styles.barOther}
-              style={{ width: `${otherShare * 100}%` }}
-            />
-            {markerAt !== null ? (
-              <span
-                aria-hidden="true"
-                className={styles.marker}
-                style={{ left: `${markerAt * 100}%` }}
-              />
-            ) : null}
-          </div>
-          <ul className={styles.legend}>
-            {minimum ? (
-              <li>
-                <span className={styles.swatchMinimum} />
-                {minimum.title}
-              </li>
-            ) : null}
-            <li>
-              <span className={styles.swatchOther} />
-              Andre krav og annen praksis
-            </li>
-            {markerAt !== null ? (
-              <li>
-                <span className={styles.swatchMarker} />
-                Minimum for {minimum?.title.toLowerCase()}
-              </li>
-            ) : null}
-          </ul>
-        </div>
       </section>
 
       <section aria-labelledby="krav-tittel" className={styles.block}>
@@ -362,21 +304,19 @@ export function PracticeReport({
               <th scope="col">Krav</th>
               <th scope="col">Ført</th>
               <th scope="col">Status</th>
-              <th scope="col">Vedtak eller innsending</th>
+              <th scope="col">Dato</th>
             </tr>
           </thead>
           <tbody>
             <tr className={styles.groupRow}>
               <th colSpan={4} scope="rowgroup">
-                Obligatorisk · {summary.mandatoryApproved} av{" "}
-                {summary.mandatoryCount} godkjent
+                Obligatorisk
               </th>
             </tr>
             {rows(mandatory)}
             <tr className={styles.groupRow}>
               <th colSpan={4} scope="rowgroup">
-                Valgt av deltakeren · minst {plan.electivesRequired} må
-                godkjennes
+                Valgfritt
               </th>
             </tr>
             {chosen.length > 0 ? (
@@ -384,22 +324,17 @@ export function PracticeReport({
             ) : (
               <tr>
                 <td className={styles.emptyCell} colSpan={4}>
-                  Deltakeren har ikke valgt noen krav ennå.
+                  Ingen valgt ennå
                 </td>
               </tr>
             )}
           </tbody>
         </table>
-        {notChosen.length > 0 ? (
-          <p className={styles.note}>
-            Ikke valgt: {notChosen.map((r) => r.title).join(", ")}.
-          </p>
-        ) : null}
       </section>
 
       {supervisorSection ? (
         <section aria-labelledby="veileder-tittel" className={styles.block}>
-          <h2 id="veileder-tittel">Veileder i klubben</h2>
+          <h2 id="veileder-tittel">Veileder</h2>
           {supervisorSection}
         </section>
       ) : null}
@@ -433,13 +368,10 @@ export function PracticeReport({
                     </span>
                   ) : null}
                 </div>
-                <p className={styles.criteria}>
-                  <strong>Kravet: </strong>
-                  {requirement.description}
-                </p>
+                <p className={styles.criteria}>{requirement.description}</p>
                 {requirement.submittedNote ? (
                   <blockquote className={styles.studentNote}>
-                    <strong>Fra deltakeren:</strong> {requirement.submittedNote}
+                    {requirement.submittedNote}
                   </blockquote>
                 ) : null}
                 <ul className={styles.reviewEntries}>
@@ -475,71 +407,71 @@ export function PracticeReport({
 
       <section aria-labelledby="okter-tittel" className={styles.block}>
         <h2 id="okter-tittel">
-          Praksislogg
-          <span className={styles.count}>
-            {logRows.length} økter · {formatHours(total)} t
-          </span>
+          Økter
+          <span className={styles.count}>{logRows.length}</span>
         </h2>
-        <table className={`${styles.table} ${styles.log}`}>
-          <thead>
-            <tr>
-              <th scope="col">Dato</th>
-              <th scope="col">Tema</th>
-              <th scope="col">Målgruppe</th>
-              <th scope="col">Hører til</th>
-              <th className={styles.num} scope="col">
-                Tid
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {logRows.map(({ entry, planningMinutes }) => {
-              const requirement = entry.requirementId
-                ? requirementById.get(entry.requirementId)
-                : undefined;
-              return (
-                <tr key={entry.id}>
-                  <td className={styles.when}>
-                    {shortDate.format(asDate(entry.occurredOn))}
-                  </td>
-                  <td>
-                    {entry.theme}
-                    {entry.category === "planning" ? (
-                      <span className={styles.planning}>Planlegging</span>
-                    ) : null}
-                    {entry.id === observedEntryId ? (
-                      <span className={styles.planning}>
-                        Observert av veileder
-                      </span>
-                    ) : null}
-                    <ReflectionText entry={entry} />
-                  </td>
-                  <td>{entry.targetGroup ?? "–"}</td>
-                  <td>{requirement?.title ?? "Annen praksis"}</td>
-                  <td className={styles.num}>
-                    {formatMinutes(entry.minutes)}
-                    {planningMinutes > 0 ? (
-                      <small className={styles.planningAdd}>
-                        + {formatMinutes(planningMinutes)} planl.
-                      </small>
-                    ) : null}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th colSpan={2} scope="row">
-                Sum · ledet {formatHours(deliveryTotal)} t, planlegging og
-                evaluering {formatHours(total - deliveryTotal)} t
-              </th>
-              <td />
-              <td />
-              <td className={styles.num}>{formatHours(total)} t</td>
-            </tr>
-          </tfoot>
-        </table>
+        {logRows.length > 0 ? (
+          <table className={`${styles.table} ${styles.log}`}>
+            <thead>
+              <tr>
+                <th scope="col">Dato</th>
+                <th scope="col">Tema</th>
+                <th scope="col">Målgruppe</th>
+                <th scope="col">Hører til</th>
+                <th className={styles.num} scope="col">
+                  Tid
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {logRows.map(({ entry, planningMinutes }) => {
+                const requirement = entry.requirementId
+                  ? requirementById.get(entry.requirementId)
+                  : undefined;
+                return (
+                  <tr key={entry.id}>
+                    <td className={styles.when}>
+                      {shortDate.format(asDate(entry.occurredOn))}
+                    </td>
+                    <td>
+                      {entry.theme}
+                      {entry.category === "planning" ? (
+                        <span className={styles.planning}>Planlegging</span>
+                      ) : null}
+                      {entry.id === observedEntryId ? (
+                        <span className={styles.planning}>
+                          Observert av veileder
+                        </span>
+                      ) : null}
+                      <ReflectionText entry={entry} />
+                    </td>
+                    <td>{entry.targetGroup ?? "–"}</td>
+                    <td>{requirement?.title ?? "Annen praksis"}</td>
+                    <td className={styles.num}>
+                      {formatMinutes(entry.minutes)}
+                      {planningMinutes > 0 ? (
+                        <small className={styles.planningAdd}>
+                          + {formatMinutes(planningMinutes)} planl.
+                        </small>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th colSpan={2} scope="row">
+                  Sum · ledet {formatHours(deliveryTotal)} t, planlegging og
+                  evaluering {formatHours(total - deliveryTotal)} t
+                </th>
+                <td />
+                <td />
+                <td className={styles.num}>{formatHours(total)} t</td>
+              </tr>
+            </tfoot>
+          </table>
+        ) : null}
       </section>
     </article>
   );

@@ -25,19 +25,17 @@ test("teacher sees schedule, location and files for each session", async ({
 
   const main = page.getByRole("main");
   await expect(
-    main.getByText(/søn 15\. feb\.( \d{4})? · 09:00–16:00/).first(),
+    main.getByText(/13\.–15\. feb\.( \d{4})? · 09:00–16:00/).first(),
   ).toBeVisible();
   await expect(
     main.getByText("I forlengelse av fellessamling 1").first(),
   ).toBeVisible();
   const files = page.getByRole("region", { name: "Filer" });
   await expect(
-    files.getByRole("heading", { name: "Bare for kurslærere" }),
+    files.getByRole("heading", { name: "Kurslærere" }),
   ).toBeVisible();
   await expect(files.getByText("Undervisningspresentasjon")).toBeVisible();
-  await expect(
-    files.getByRole("heading", { name: "Delt med deltakerne" }),
-  ).toBeVisible();
+  await expect(files.getByRole("heading", { name: "Deltakere" })).toBeVisible();
   await expect(files.getByText("Presentasjon fra Samling 1")).toBeVisible();
 
   // Signert nedlasting av lærerpresentasjonen fungerer for kurslæreren.
@@ -63,11 +61,8 @@ test("teacher sees schedule, location and files for each session", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Samling 2" }),
   ).toBeVisible();
-  await expect(
-    page
-      .getByRole("region", { name: "Filer" })
-      .getByText("Ingen filer er lagt ut."),
-  ).toBeVisible();
+  // Uten filer vises ikke fildelen.
+  await expect(page.getByRole("region", { name: "Filer" })).toHaveCount(0);
 });
 
 test("teacher records absence on the session page", async ({ page }) => {
@@ -75,22 +70,20 @@ test("teacher records absence on the session page", async ({ page }) => {
   await openSession(page, "Samling 1");
 
   const attendance = page.getByRole("region", { name: "Oppmøte" });
-  await expect(
-    attendance.getByText(/✓ Oppmøte ført for 3 av \d+ deltakere/),
-  ).toBeVisible();
+  await expect(attendance.getByText(/^3 av \d+ ført$/)).toBeVisible();
 
   await attendance.getByText("Før oppmøte", { exact: true }).click();
   const participantRow = attendance
     .locator("li")
     .filter({ hasText: "Amalie Solberg" });
-  await expect(participantRow.getByText("◇ Ikke registrert")).toBeVisible();
+  await expect(participantRow.getByText("Ikke registrert")).toBeAttached();
 
   await participantRow.getByLabel("Fravær", { exact: true }).check();
   // «Fravær» starter på hele samlingen; timene kan justeres.
   await participantRow.getByLabel("Timer fravær").fill("2");
   await expect(attendance.getByText("1 endring ikke lagret")).toBeVisible();
   // Én lagring for hele samlingen.
-  await attendance.getByRole("button", { name: "Lagre oppmøte" }).click();
+  await attendance.getByRole("button", { name: "Lagre" }).click();
 
   // Handlingen returnerer til samlingssiden – ikke deltakerprofilen.
   await expect(page).toHaveURL(
@@ -98,9 +91,7 @@ test("teacher records absence on the session page", async ({ page }) => {
   );
   await expect(page.getByText("✓ Oppmøtet er lagret.")).toBeVisible();
   await expect(
-    page
-      .getByRole("region", { name: "Oppmøte" })
-      .getByText(/✓ Oppmøte ført for 4 av \d+ deltakere · 2 med fravær/),
+    page.getByRole("region", { name: "Oppmøte" }).getByText(/^4 av \d+ ført$/),
   ).toBeVisible();
 });
 
@@ -111,15 +102,17 @@ test("teacher writes program and info that students see", async ({
   await teacher.goto("/test-login?as=teacher-t3");
   await openSession(teacher, "Samling 2");
 
-  await teacher
+  const info = teacher.getByRole("region", { name: "Informasjon" });
+  await info.locator("summary").click();
+  await info
     .getByLabel(/Tekst til deltakerne/)
     .fill("Ta med egne køller. Mer på https://trenerloypa.vercel.app/");
-  await teacher.getByRole("button", { name: "Lagre tekst" }).click();
+  await info.getByRole("button", { name: "Lagre" }).click();
   await expect(teacher.getByText("✓ Teksten er lagret.")).toBeVisible();
 
   const program = teacher.getByRole("region", { name: "Program" });
   if (!(await program.locator("details[open] form").count())) {
-    await program.getByText("Legg til programpunkt").click();
+    await program.getByText("Nytt punkt").click();
   }
   await program.getByLabel("Fra").fill("09:00");
   await program.getByLabel(/^Til/).fill("10:30");
@@ -151,11 +144,12 @@ test("teacher writes program and info that students see", async ({
   ).toBeVisible();
 
   // Rydd opp så seed-tilstanden består.
-  await teacher.getByText(/^Endre/).click();
-  await teacher.getByRole("button", { name: "Slett punktet" }).click();
+  await program.getByText(/^Endre/).click();
+  await teacher.getByRole("button", { name: "Slett" }).click();
   await expect(teacher.getByText("✓ Programpunktet er slettet.")).toBeVisible();
-  await teacher.getByLabel(/Tekst til deltakerne/).fill("");
-  await teacher.getByRole("button", { name: "Lagre tekst" }).click();
+  await info.locator("summary").click();
+  await info.getByLabel(/Tekst til deltakerne/).fill("");
+  await info.getByRole("button", { name: "Lagre" }).click();
   await expect(teacher.getByText("✓ Teksten er lagret.")).toBeVisible();
 
   await teacher.close();

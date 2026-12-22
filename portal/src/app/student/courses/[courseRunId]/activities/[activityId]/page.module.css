@@ -36,46 +36,6 @@
   font-size: var(--nivaa-font-size-body-lg);
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
-.activityStatus {
-  display: flex;
-  min-width: 11rem;
-  align-items: center;
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-surface);
-  gap: var(--nivaa-space-compact);
-}
-
-.activityStatus > span {
-  display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  place-items: center;
-  border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-primary-soft);
-  color: var(--nivaa-primary);
-  font-weight: 700;
-}
-
-.activityStatus[data-completed="true"] > span {
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
-}
-
-.activityStatus div {
-  display: grid;
-}
-
-.activityStatus small {
-  color: var(--nivaa-text-muted);
-}
-
 .successMessage,
 .errorMessage {
   margin: var(--nivaa-space-comfortable) 0 0;
@@ -148,18 +108,6 @@
   box-shadow: var(--nivaa-shadow-card);
 }
 
-.lockIcon {
-  display: grid;
-  width: 3.5rem;
-  height: 3.5rem;
-  place-items: center;
-  margin-bottom: var(--nivaa-space-comfortable);
-  border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-surface-subtle);
-  color: var(--nivaa-text-muted);
-  font-size: 1.5rem;
-}
-
 .locked h1 {
   margin-bottom: var(--nivaa-space-default);
 }
@@ -190,10 +138,6 @@
   .completion {
     align-items: stretch;
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .activityStatus {
-    min-width: 0;
   }
 
   .completion :global(.nivaa-button) {

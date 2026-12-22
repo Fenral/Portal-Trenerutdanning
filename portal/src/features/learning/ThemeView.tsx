@@ -23,22 +23,25 @@ import { itemDone, itemLocked, itemsFor } from "./theme-items";
 
 import styles from "./ThemeView.module.css";
 
-function Objectives({
-  activity,
-}: Readonly<{ activity: StudentLearningActivity }>) {
-  if (activity.learningObjectives.length === 0) return null;
+/** Beskrivelse og læringsmål: ett klikk inn, så lista bare viser titlene. */
+function About({ activity }: Readonly<{ activity: StudentLearningActivity }>) {
+  if (!activity.description && activity.learningObjectives.length === 0) {
+    return null;
+  }
 
   return (
     <details className={styles.objectives}>
       <summary>
-        Læringsmål
-        <span className="nivaa-sr-only"> for {activity.title}</span>
+        Om<span className="nivaa-sr-only"> {activity.title}</span>
       </summary>
-      <ul>
-        {activity.learningObjectives.map((objective) => (
-          <li key={objective}>{objective}</li>
-        ))}
-      </ul>
+      {activity.description ? <p>{activity.description}</p> : null}
+      {activity.learningObjectives.length > 0 ? (
+        <ul aria-label="Læringsmål">
+          {activity.learningObjectives.map((objective) => (
+            <li key={objective}>{objective}</li>
+          ))}
+        </ul>
+      ) : null}
     </details>
   );
 }
@@ -68,19 +71,17 @@ export function ThemeView({
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.back} href={overviewHref}>
         <BackIcon className={styles.backIcon} />
-        Alle temaer
+        Pensum
       </Link>
 
       <header className={styles.header}>
         <div>
           <h1>{module.title}</h1>
-          {module.description ? <p>{module.description}</p> : null}
         </div>
         <p className={styles.count}>
           {moduleDone(module) ? <Tick done label="" /> : null}
           <span>
-            <strong>{module.completedCount}</strong> av {module.totalCount}{" "}
-            fullført
+            <strong>{module.completedCount}</strong> av {module.totalCount}
           </span>
         </p>
       </header>
@@ -102,9 +103,9 @@ export function ThemeView({
                 <Tick done={done} />
                 <div className={styles.copy}>
                   <h2>{pensum.title}</h2>
-                  {pensum.description ? <p>{pensum.description}</p> : null}
+
                   {note ? <p className={styles.note}>{note}</p> : null}
-                  <Objectives activity={pensum} />
+                  <About activity={pensum} />
                 </div>
                 <div className={styles.actions}>
                   {opensExternally(pensum) ? (
@@ -113,7 +114,7 @@ export function ThemeView({
                       className="nivaa-button nivaa-button--quiet"
                       href={activityHref(learningPath, pensum)}
                     >
-                      Åpne pensum
+                      Les
                       <ExternalIcon className={styles.buttonIcon} />
                     </PensumLink>
                   ) : null}
@@ -128,7 +129,7 @@ export function ThemeView({
                     }`}
                     href={activityHref(learningPath, quiz)}
                   >
-                    {done ? "Se resultat" : "Kontrollspørsmål"}
+                    {done ? "Resultat" : "Spørsmål"}
                   </Link>
                 </div>
               </li>
@@ -155,7 +156,7 @@ export function ThemeView({
               <Tick done={done} />
               <div className={styles.copy}>
                 <h2>{activity.title}</h2>
-                {activity.description ? <p>{activity.description}</p> : null}
+
                 {note || !activity.required ? (
                   <p className={styles.note}>
                     {[note, activity.required ? null : "Valgfri"]
@@ -163,7 +164,7 @@ export function ThemeView({
                       .join(" · ")}
                   </p>
                 ) : null}
-                <Objectives activity={activity} />
+                <About activity={activity} />
                 {activity.practiceRequirements?.length ? (
                   <PracticeTicks
                     courseRunId={learningPath.courseRunId}
@@ -199,7 +200,7 @@ export function ThemeView({
 
       {nextModule ? (
         <Link
-          className={styles.nextTheme}
+          className={`nivaa-row-button ${styles.nextTheme}`}
           href={themeHref(learningPath.courseRunId, nextModule.id)}
         >
           <span>Neste tema</span>
@@ -230,7 +231,10 @@ function PracticeTicks({
       {items.map((tick) => (
         <li key={tick.id}>
           <Tick done={tick.done} />
-          <Link href={practiceHref(courseRunId, practiceTickAnchor(tick.id))}>
+          <Link
+            className="nivaa-row-button"
+            href={practiceHref(courseRunId, practiceTickAnchor(tick.id))}
+          >
             {tick.title}
           </Link>
           {tick.note ? (
@@ -247,8 +251,7 @@ function PracticeTicks({
         <header>
           <h3>Obligatorisk</h3>
           <span>
-            Må gjøres, kan ikke velges bort · {mandatoryDone} av{" "}
-            {mandatory.length}
+            {mandatoryDone} av {mandatory.length}
           </span>
         </header>
         {list(mandatory, "Obligatoriske krav")}
@@ -256,14 +259,9 @@ function PracticeTicks({
       {elective.length ? (
         <section className={styles.subGroup} data-kind="elective">
           <header>
-            <h3>
-              {electives
-                ? `Velg minst ${electives.required} av ${electives.available}`
-                : "Valgfrie krav"}
-            </h3>
+            <h3>{electives ? `Velg ${electives.required}` : "Valgfrie"}</h3>
             <span>
-              Du velger selv hvilke · {electivesDone} av{" "}
-              {electives?.required ?? elective.length} godkjent
+              {electivesDone} av {electives?.required ?? elective.length}
             </span>
           </header>
           {list(elective, "Valgfrie krav")}

@@ -13,7 +13,6 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { pageTitle } from "@/lib/brand";
 import { countLabel } from "@/lib/plural";
 
-import { CourseReportPanel } from "./CourseReportPanel";
 import styles from "./page.module.css";
 
 export const metadata = {
@@ -27,6 +26,14 @@ type ReportsPageProps = Readonly<{
     Readonly<Record<string, string | string[] | undefined>>
   >;
 }>;
+
+function Chevron() {
+  return (
+    <svg aria-hidden="true" className={styles.chevron} viewBox="0 0 16 16">
+      <path d="m6 3.5 4.5 4.5L6 12.5" />
+    </svg>
+  );
+}
 
 function LevelSection({
   code,
@@ -43,39 +50,41 @@ function LevelSection({
   return (
     <section aria-labelledby={headingId} className={styles.reports}>
       <div className={styles.sectionHeading}>
-        <div className={styles.levelHeading}>
-          <span className={styles.level}>{code}</span>
-          <div>
-            <h2 id={headingId}>{name}</h2>
-            <p>Ett kurs per år. Rapportene lastes ned rett herfra.</p>
-          </div>
-        </div>
-        <strong>{countLabel(courses.length, "kurs", "kurs")}</strong>
+        <h2 id={headingId}>{name}</h2>
+        <span className={styles.statsActions}>
+          {courses.length > 0 ? (
+            <Link
+              className="nivaa-button nivaa-button--secondary"
+              href={`/admin/reports/trener-${code.slice(1)}`}
+            >
+              Statistikk
+            </Link>
+          ) : null}
+        </span>
       </div>
       {courses.length === 0 ? (
         <p className={styles.empty}>Ingen kurs på {name} ennå.</p>
       ) : (
-        <div className={styles.reportList}>
+        <ul className={styles.courseList}>
           {courses.map((course) => (
-            <article className={styles.courseReportCard} key={course.id}>
-              <div className={styles.courseReportHeader}>
-                <div className={styles.reportIdentity}>
-                  <h3>
-                    <Link href={`/admin/reports/kurs/${course.id}`}>
-                      {course.title}
-                    </Link>
-                  </h3>
-                  <p>
-                    {course.displayYear}
-                    {course.locationName ? ` · ${course.locationName}` : ""}
-                    {` · ${countLabel(counts.get(course.id) ?? 0, "deltaker", "deltakere")}`}
-                  </p>
-                </div>
-              </div>
-              <CourseReportPanel course={course} />
-            </article>
+            <li className={styles.plainRow} key={course.id}>
+              <Link
+                className={styles.courseLink}
+                href={`/admin/reports/kurs/${course.id}`}
+              >
+                <span className={styles.courseName}>{course.displayYear}</span>
+                <span className={styles.courseMeta}>
+                  {countLabel(
+                    counts.get(course.id) ?? 0,
+                    "deltaker",
+                    "deltakere",
+                  )}
+                </span>
+                <Chevron />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );
@@ -103,10 +112,6 @@ export default async function AdminReportsPage({
     year: Number.isInteger(rawYear) ? rawYear : null,
     courseIds: [],
   });
-  const trainerOneParticipants = trainerOne.available.reduce(
-    (sum, course) => sum + (counts.get(course.id) ?? 0),
-    0,
-  );
   const byYearDescending = (left: CourseRunView, right: CourseRunView) =>
     right.startYear - left.startYear;
   const trainerTwo = courses
@@ -120,34 +125,26 @@ export default async function AdminReportsPage({
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Administrator · rapportering</p>
           <h1>Rapporter</h1>
-          <p>
-            Rapporter per kurs på Trener 1, 2 og 3, og statistikk for Trener 1
-            totalt eller for kursene du velger. Deltakere som har trukket seg
-            holdes utenfor snittene.
-          </p>
         </div>
-        <span className={styles.formatBadge}>Excel · PDF</span>
       </header>
 
       <section aria-labelledby="reports-t1" className={styles.reports}>
         <div className={styles.sectionHeading}>
-          <div className={styles.levelHeading}>
-            <span className={styles.level}>T1</span>
-            <div>
-              <h2 id="reports-t1">Trener 1</h2>
-              <p>
-                Klikk på et kurs for rapportene. Hak av kurs for å ta ut
-                statistikk for dem.
-              </p>
-            </div>
-          </div>
-          <strong>
-            {countLabel(trainerOne.available.length, "kurs", "kurs")}
-            {" · "}
-            {countLabel(trainerOneParticipants, "deltaker", "deltakere")}
-          </strong>
+          <h2 id="reports-t1">Trener 1</h2>
+          {trainerOne.available.length > 0 ? (
+            <button
+              className="nivaa-button nivaa-button--secondary"
+              form="t1-statistikk"
+              type="submit"
+            >
+              Statistikk
+              <span className="nivaa-sr-only">
+                {" "}
+                for valgte kurs, eller alle når ingen er valgt
+              </span>
+            </button>
+          ) : null}
         </div>
 
         {trainerOne.years.length > 1 ? (
@@ -168,27 +165,12 @@ export default async function AdminReportsPage({
         {trainerOne.available.length === 0 ? (
           <p className={styles.empty}>Ingen Trener 1-kurs ennå.</p>
         ) : (
-          <form action="/admin/reports/trener-1" method="get">
+          <form
+            action="/admin/reports/trener-1"
+            id="t1-statistikk"
+            method="get"
+          >
             <input name="ar" type="hidden" value={trainerOne.year ?? ""} />
-            <div className={styles.statsBar}>
-              <span>
-                <strong>Statistikk</strong> for Trener 1 {trainerOne.year ?? ""}
-              </span>
-              <span className={styles.statsActions}>
-                <button
-                  className="nivaa-button nivaa-button--secondary"
-                  type="submit"
-                >
-                  Statistikk for valgte
-                </button>
-                <Link
-                  className="nivaa-button nivaa-button--primary"
-                  href={`/admin/reports/trener-1?ar=${trainerOne.year ?? ""}`}
-                >
-                  Trener 1 totalt
-                </Link>
-              </span>
-            </div>
             <ul className={styles.courseList}>
               {trainerOne.available.map((course) => {
                 const place = course.locationName ?? course.title;
@@ -211,23 +193,13 @@ export default async function AdminReportsPage({
                     >
                       <span className={styles.courseName}>{place}</span>
                       <span className={styles.courseMeta}>
-                        {course.displayYear}
-                        {" · "}
                         {countLabel(
                           counts.get(course.id) ?? 0,
                           "deltaker",
                           "deltakere",
                         )}
-                        {" · "}
-                        {countLabel(
-                          course.sessions.length,
-                          "samling",
-                          "samlinger",
-                        )}
                       </span>
-                      <span aria-hidden="true" className={styles.chevron}>
-                        Rapporter ›
-                      </span>
+                      <Chevron />
                     </Link>
                   </li>
                 );
@@ -250,14 +222,13 @@ export default async function AdminReportsPage({
         name="Trener 3"
       />
 
-      <aside aria-label="Om delvis fravær" className={styles.note}>
-        <strong>Om delvis fravær</strong>
+      <details className="nivaa-fold">
+        <summary>Om tallene</summary>
         <p>
-          Fullt oppmøte vises som «x», fullt fravær som «o» og delvis oppmøte
-          som en objektiv prosent. Det gjør enkelttimer med fravær synlige i
-          rapporten.
+          Deltakere som har trukket seg, er ikke med i snittene. Fullt oppmøte
+          vises som «x», fullt fravær som «o» og delvis oppmøte som prosent.
         </p>
-      </aside>
+      </details>
     </main>
   );
 }

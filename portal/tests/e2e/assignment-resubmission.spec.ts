@@ -7,6 +7,10 @@ const pdfBytes = Buffer.from("%PDF-1.4\n% demo assignment\n");
 test("student improves an assignment after teacher feedback", async ({
   page,
 }) => {
+  // Fem innlogginger, og testen går først mot en dev-server som kompilerer
+  // hver rute ved første treff. 30 s holder ikke på en treg CI-maskin, og et
+  // nytt forsøk starter med den første innleveringen alt sendt.
+  test.slow();
   await page.goto("/test-login?as=student-selma");
   // Hjem er et dashbord; temaene ligger på Pensum.
   await page
@@ -20,12 +24,12 @@ test("student improves an assignment after teacher feedback", async ({
     .click();
   await page.getByRole("link", { name: `Åpne: ${assignmentTitle}` }).click();
 
-  await page.getByLabel("Velg dokument").setInputFiles({
+  await page.getByLabel("Dokument").setInputFiles({
     name: "forste-versjon.pdf",
     mimeType: "application/pdf",
     buffer: pdfBytes,
   });
-  await page.getByLabel("Merknad til lærer").fill("Første versjon");
+  await page.getByLabel("Merknad").fill("Første versjon");
   await page.getByRole("button", { name: "Send inn" }).click();
   await expect(
     page.getByRole("heading", { name: "Sendt til vurdering" }),
@@ -43,11 +47,11 @@ test("student improves an assignment after teacher feedback", async ({
     .fill("Beskriv tydeligere hvordan økten tilpasses utøverne.");
   await page.getByLabel("Ny frist", { exact: true }).fill("2027-03-01T23:59");
   await page
-    .getByLabel("Begrunnelse for ny frist")
+    .getByLabel("Begrunnelse")
     .fill("Tid til å utbedre tilbakemeldingen");
-  await page.getByRole("button", { name: "Be om utbedring" }).click();
+  await page.getByRole("button", { name: "Send tilbake" }).click();
   // Vedtaket sender læreren videre til neste innlevering i køen (LÆR-05).
-  await expect(page.getByText(/Forrige vurdering er lagret/)).toBeVisible();
+  await expect(page.getByText(/Dette er neste i køen/)).toBeVisible();
 
   await page.goto("/test-login?as=student-selma");
   await page.goto(`/student/assignments/${activityId}`);
@@ -55,15 +59,13 @@ test("student improves an assignment after teacher feedback", async ({
     page.getByText("Beskriv tydeligere hvordan økten tilpasses utøverne."),
   ).toBeVisible();
   await expect(page.getByText("Versjon 1", { exact: true })).toBeVisible();
-  await page.getByLabel("Velg dokument").setInputFiles({
+  await page.getByLabel("Dokument").setInputFiles({
     name: "utbedret-versjon.pdf",
     mimeType: "application/pdf",
     buffer: pdfBytes,
   });
-  await page
-    .getByLabel("Merknad til lærer")
-    .fill("Utbedret etter tilbakemelding");
-  await page.getByRole("button", { name: "Send inn på nytt" }).click();
+  await page.getByLabel("Merknad").fill("Utbedret etter tilbakemelding");
+  await page.getByRole("button", { name: "Send inn" }).click();
   await expect(page.getByText("Versjon 2", { exact: true })).toBeVisible();
 
   await page.goto("/test-login?as=teacher-t3");
@@ -88,9 +90,7 @@ test("student improves an assignment after teacher feedback", async ({
   await page.getByLabel("Tilbakemelding").fill("Godkjent etter utbedring.");
   await page.getByRole("button", { name: "Godkjenn" }).click();
   await expect(
-    page.getByText(
-      /Forrige vurdering er lagret|Vurderingskøen er tom|Nye innleveringer dukker opp/,
-    ),
+    page.getByText(/Dette er neste i køen|Alle innleveringer er vurdert/),
   ).toBeVisible();
 
   // STU-08: studenten ser samme vedtak på både liste og detaljside.

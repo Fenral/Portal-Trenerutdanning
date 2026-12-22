@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -142,23 +144,28 @@ export default async function StudentAssignmentPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href={backLink.href}>
-        ← {backLink.label}
+        <BackIcon />
+        {backLink.label}
       </Link>
 
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Innlevering</p>
           <h1>{assignment.title}</h1>
           <p>{assignment.instructions}</p>
         </div>
         <div className={styles.deadline}>
-          <span>Gjeldende frist</span>
+          <span>
+            Frist ·{" "}
+            {assignment.assessmentScale === "pass_fail"
+              ? "Godkjent / ikke godkjent"
+              : "Karakter A–F"}
+          </span>
           <strong>
             {dateFormatter.format(new Date(assignment.effectiveDeadline))}
           </strong>
           {status?.tone === "success" ? null : (
-            <>
-              <span>Ny frist ved stryk</span>
+            <details className={styles.more}>
+              <summary>Ny frist ved stryk</summary>
               <ol className={styles.retakes}>
                 {retakeDeadlines(assignment.effectiveDeadline).map(
                   (date, index) => (
@@ -171,7 +178,7 @@ export default async function StudentAssignmentPage({
                   ),
                 )}
               </ol>
-            </>
+            </details>
           )}
         </div>
       </header>
@@ -186,21 +193,7 @@ export default async function StudentAssignmentPage({
                 : "→"}
           </span>
           <div>
-            <p className={styles.eyebrow}>Status</p>
             <h2>{status.title}</h2>
-            <p>
-              {assignment.status === "submitted"
-                ? "Kurslæreren har mottatt dokumentet og vurderer det."
-                : assignment.status === "revision_required"
-                  ? "Les tilbakemeldingen, utbedre dokumentet og send inn en ny versjon."
-                  : assignment.status === "approved"
-                    ? "Arbeidskravet er godkjent og progresjonen er oppdatert."
-                    : assignment.status === "graded"
-                      ? status.tone === "error"
-                        ? "Arbeidskravet er vurdert til stryk. Les tilbakemeldingen for hva som må gjøres videre."
-                        : "Arbeidskravet er vurdert og karakteren er satt."
-                      : "Siste status for innleveringen din."}
-            </p>
           </div>
         </section>
       ) : null}
@@ -219,7 +212,7 @@ export default async function StudentAssignmentPage({
         <div className={styles.mainColumn}>
           {latestReview ? (
             <section className={styles.feedback}>
-              <p className={styles.eyebrow}>Tilbakemelding fra kurslærer</p>
+              <h2>Tilbakemelding</h2>
               <blockquote>{latestReview.comment}</blockquote>
               <time dateTime={latestReview.reviewedAt}>
                 {dateFormatter.format(new Date(latestReview.reviewedAt))}
@@ -240,14 +233,12 @@ export default async function StudentAssignmentPage({
             />
           ) : null}
 
-          <section className={styles.history}>
-            <div>
-              <p className={styles.eyebrow}>Historikk</p>
-              <h2>Innleverte versjoner</h2>
-            </div>
-            {assignment.versions.length === 0 ? (
-              <p>Ingen versjoner er sendt inn ennå.</p>
-            ) : (
+          {assignment.versions.length > 0 ? (
+            <section className={styles.history}>
+              <div>
+                <h2>Innleverte versjoner</h2>
+              </div>
+
               <ol>
                 {[...assignment.versions].reverse().map((version) => (
                   <li key={version.id}>
@@ -263,28 +254,15 @@ export default async function StudentAssignmentPage({
                         href={`/resources/${attachment.id}?download=1`}
                         key={attachment.id}
                       >
-                        Last ned {attachment.filename}
+                        {attachment.filename}
                       </a>
                     ))}
                   </li>
                 ))}
               </ol>
-            )}
-          </section>
+            </section>
+          ) : null}
         </div>
-
-        <aside className={styles.aside}>
-          <p className={styles.eyebrow}>Vurdering</p>
-          <h2>
-            {assignment.assessmentScale === "pass_fail"
-              ? "Godkjent / ikke godkjent"
-              : "Karakter A–F"}
-          </h2>
-          <p>
-            Tidligere versjoner blir liggende som skrivebeskyttet historikk når
-            du sender inn på nytt.
-          </p>
-        </aside>
       </div>
     </main>
   );

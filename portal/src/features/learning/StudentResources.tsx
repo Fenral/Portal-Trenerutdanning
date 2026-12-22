@@ -38,9 +38,6 @@ export function ResourceLinkList({
               {fileTypeFor(resource.mimeType)} ·{" "}
               {formatBytes(resource.byteSize)}
             </span>
-            {resource.description ? (
-              <small>{resource.description}</small>
-            ) : null}
           </div>
           <div className={styles.fileActions}>
             {resource.mimeType === "application/pdf" ? (
@@ -63,20 +60,12 @@ export function ResourceLinkList({
 export function StudentResources({
   resources,
 }: Readonly<{ resources: readonly StudentResourceView[] }>) {
+  if (resources.length === 0) return null;
+
   return (
     <aside className={styles.resources} aria-labelledby="resources-title">
-      <p className={styles.eyebrow}>Delt med kullet</p>
       <h2 id="resources-title">Filer</h2>
-      {resources.length ? (
-        <ResourceLinkList resources={resources} testId="student-resources" />
-      ) : (
-        <p className={styles.noResources}>
-          Ingen filer er delt med studentene i denne aktiviteten.
-        </p>
-      )}
-      <p className={styles.accessNote}>
-        Noen filer er delt bare med kurslærerne.
-      </p>
+      <ResourceLinkList resources={resources} testId="student-resources" />
     </aside>
   );
 }

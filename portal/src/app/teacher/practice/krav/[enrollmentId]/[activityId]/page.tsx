@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import { requireTeacherRunScope } from "@/features/access/teacher-course";
@@ -90,7 +92,8 @@ export default async function TeacherPracticeReportPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link href={withTeacherScope("/teacher/practice", plan.courseRunId)}>
-        ← Praksis til oppfølging
+        <BackIcon />
+        Praksis
       </Link>
       <PracticeReport
         courseLabel={(run?.title as string | undefined) ?? null}
@@ -123,7 +126,6 @@ export default async function TeacherPracticeReportPage({
               entryCount={plan.entries.length}
               status={supervisorStatus}
               supervisor={plan.supervisor}
-              who="teacher"
             />
           ) : null
         }
@@ -140,7 +142,7 @@ export default async function TeacherPracticeReportPage({
             <input name="activityId" type="hidden" value={plan.activityId} />
             <input name="requirementId" type="hidden" value={requirement.id} />
             <label>
-              Tilbakemelding til deltakeren
+              Tilbakemelding
               <textarea
                 aria-describedby={`hint-${requirement.id}`}
                 maxLength={4000}
@@ -151,12 +153,13 @@ export default async function TeacherPracticeReportPage({
             <div className={reportStyles.decisionActions}>
               <button
                 className="nivaa-button nivaa-button--primary"
+                aria-label={`Godkjenn ${requirement.title.toLowerCase()}`}
                 formNoValidate
                 name="intent"
                 type="submit"
                 value="approve"
               >
-                Godkjenn {requirement.title.toLowerCase()}
+                Godkjenn
               </button>
               <button
                 className="nivaa-button nivaa-button--secondary"
@@ -170,8 +173,7 @@ export default async function TeacherPracticeReportPage({
                 className={reportStyles.decisionHint}
                 id={`hint-${requirement.id}`}
               >
-                Valgfri ved godkjenning, påkrevd ved Send tilbake. Godkjent krav
-                gir hake i læringsløpet.
+                Påkrevd ved Send tilbake
               </span>
             </div>
           </form>

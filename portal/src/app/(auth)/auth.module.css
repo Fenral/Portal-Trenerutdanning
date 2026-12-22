@@ -116,3 +116,11 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+.help summary {
+  cursor: pointer;
+}
+
+.help summary + p {
+  margin: var(--nivaa-space-tight) 0 0;
+}

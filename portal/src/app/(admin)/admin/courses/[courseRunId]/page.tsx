@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { BackIcon } from "@/features/learning/icons";
 import {
   courseHasLearningPath,
   listLearningPathSources,
@@ -22,8 +23,6 @@ import { Status, type StatusTone } from "@/components/ui/Status";
 
 import { Button } from "@/components/ui/Button";
 import { ConsumeNotice } from "@/components/ui/ConsumeNotice";
-import { countLabel } from "@/lib/plural";
-
 import styles from "./page.module.css";
 import { pageTitle } from "@/lib/brand";
 
@@ -73,7 +72,7 @@ const notices: Readonly<
   "lifecycle-error": { text: "Statusendringen kunne ikke lagres.", ok: false },
   created: { text: "Kurset er opprettet.", ok: true },
   "created-with-path": {
-    text: "Kurset er opprettet med læringsløp. Legg til kurslærere og deltakere under «Deltakere, kurslærere og innlogging».",
+    text: "Kurset er opprettet med læringsløp. Legg til kurslærere og deltakere under «Gjør kurset klart».",
     ok: true,
   },
   "path-missing": {
@@ -86,6 +85,11 @@ const notices: Readonly<
     ok: false,
   },
 };
+
+const sessionDate = new Intl.DateTimeFormat("nb-NO", {
+  dateStyle: "medium",
+  timeZone: "Europe/Oslo",
+});
 
 type PageProps = Readonly<{
   params: Promise<{ courseRunId: string }>;
@@ -123,6 +127,12 @@ export default async function AdminCourseDetailPage({
   const arrangementId = arrangement.error
     ? null
     : ((arrangement.data?.arrangement_id as string | null | undefined) ?? null);
+  const sessions = await admin
+    .from("course_sessions")
+    .select("id,title,starts_at,ends_at")
+    .eq("course_run_id", courseRunId)
+    .order("starts_at");
+  if (sessions.error) throw new Error(sessions.error.message);
   const template = await admin
     .from("course_templates")
     .select("level")
@@ -237,83 +247,60 @@ export default async function AdminCourseDetailPage({
   );
   const setupSteps = [
     {
-      label: "Kurslærer tildelt",
+      label: "Kurslærer",
       done: (teachers.data ?? []).length > 0,
-      href: "/admin/access",
-      action: "Tildel kurslærer",
+      href: `/admin/access?kurs=${courseRunId}#grant-title`,
+      action: "Tildel",
     },
     {
-      label: "Deltakere lagt inn",
+      label: "Deltakere",
       done: activeParticipants.length > 0,
       href: `/admin/import?kurs=${courseRunId}`,
-      action: "Importer deltakere",
+      action: "Importer",
     },
     {
-      label: "Innlogging sendt",
+      label: "Innlogging",
       done:
         activeParticipants.length > 0 &&
         activeParticipants.every((participant) =>
           profilesWithLogin.has(participant.profile_id),
         ),
       href: `/admin/brukere?kurs=${courseRunId}`,
-      action: "Lag innlogging",
+      action: "Lag",
     },
   ];
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/admin/courses">
-        ← Alle kurs
+        <BackIcon />
+        Kurs
       </Link>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Kull {course.data.start_year}</p>
           <h1>{course.data.title}</h1>
-          <p>Progresjon, oppmøte og manuelt kontrollert universitetskrav.</p>
-          <dl className={styles.facts}>
-            <div>
-              <dt>Kurssted</dt>
-              <dd>{course.data.location_name ?? "Ikke satt"}</dd>
-            </div>
-            <div>
-              <dt>Arrangements-ID</dt>
-              <dd>
-                {arrangementId ?? (
-                  <span className={styles.factMissing}>
-                    Settes ved første import
-                  </span>
-                )}
-              </dd>
-            </div>
-          </dl>
-          <p>
-            <Link href={`/admin/courses/${courseRunId}/tavle`}>
-              Tavle for kurset
-            </Link>
-            {" · "}
-            <Link href={`/admin/brukere?kurs=${courseRunId}`}>
-              Deltakere, kurslærere og innlogging
-            </Link>
-          </p>
-          <p>
-            <Link
-              className="nivaa-button nivaa-button--secondary"
-              href={`/admin/courses/new?fra=${courseRunId}`}
-            >
-              Dupliser som neste sesong
-            </Link>
-          </p>
         </div>
-        <strong>
-          {countLabel(
-            participants.filter((p) => p.status !== "withdrawn").length,
-            "deltaker",
-            "deltakere",
-          )}
-          {participants.some((p) => p.status === "withdrawn")
-            ? ` · ${participants.filter((p) => p.status === "withdrawn").length} trukket`
-            : ""}
-        </strong>
+        <nav aria-label="Kurset" className={styles.actions}>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
+            href={`/admin/courses/${courseRunId}/tavle`}
+          >
+            Tavle
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
+            href={`/admin/brukere?kurs=${courseRunId}`}
+          >
+            Brukere
+          </Link>
+          <Link
+            aria-label="Dupliser som neste sesong"
+            className="nivaa-button nivaa-button--secondary"
+            href={`/admin/courses/new?fra=${courseRunId}`}
+          >
+            Dupliser
+          </Link>
+        </nav>
       </header>
 
       {notice ? (
@@ -328,13 +315,13 @@ export default async function AdminCourseDetailPage({
           <h2 id="path-title">Kurset mangler læringsløp</h2>
           {learningPathSources.length === 0 ? (
             <p>
-              Ingen andre kurs på samme trinn har et publisert læringsløp å
-              kopiere fra. Deltakerne ser ikke pensum før kurset har et løp.
+              Deltakerne ser ikke pensum ennå. Det finnes ikke noe løp å
+              kopiere.
             </p>
           ) : (
             <form action={copyLearningPathAction} className={styles.pathForm}>
               <input name="courseRunId" type="hidden" value={courseRunId} />
-              <label htmlFor="path-source">Kopier læringsløpet fra</label>
+              <label htmlFor="path-source">Kopier fra</label>
               <select id="path-source" name="sourceCourseRunId" required>
                 {learningPathSources.map((source) => (
                   <option key={source.id} value={source.id}>
@@ -343,7 +330,7 @@ export default async function AdminCourseDetailPage({
                 ))}
               </select>
               <Button priority="primary" type="submit">
-                Kopier læringsløp
+                Kopier
               </Button>
             </form>
           )}
@@ -369,7 +356,15 @@ export default async function AdminCourseDetailPage({
                     {step.done ? " (gjort)" : " (ikke gjort)"}
                   </span>
                 </span>
-                {step.done ? null : <Link href={step.href}>{step.action}</Link>}
+                {step.done ? null : (
+                  <Link href={step.href}>
+                    {step.action}
+                    <span className="nivaa-sr-only">
+                      {" "}
+                      {step.label.toLowerCase()}
+                    </span>
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -382,7 +377,7 @@ export default async function AdminCourseDetailPage({
           <span>Progresjon</span>
           <span>Oppmøte</span>
           <span>Status</span>
-          <span>Universitet</span>
+          <span>{template.data.level >= 2 ? "Universitet" : ""}</span>
           <span />
         </div>
         {participants.map((participant) => {
@@ -396,9 +391,7 @@ export default async function AdminCourseDetailPage({
             >
               <div className={styles.identity}>
                 <strong>{participant.name}</strong>
-                <small>
-                  {participant.club} · {participant.email}
-                </small>
+                <small>{participant.club}</small>
               </div>
               <dl>
                 <div>
@@ -412,9 +405,13 @@ export default async function AdminCourseDetailPage({
                 <div>
                   <dt>Status</dt>
                   <dd>
-                    <Status tone={statusTone(signal.tone)}>
-                      {signal.label}
-                    </Status>
+                    {participant.status === "active" ? (
+                      <span className="nivaa-sr-only">{signal.label}</span>
+                    ) : (
+                      <Status tone={statusTone(signal.tone)}>
+                        {signal.label}
+                      </Status>
+                    )}
                   </dd>
                 </div>
               </dl>
@@ -444,9 +441,7 @@ export default async function AdminCourseDetailPage({
                       </span>
                     </label>
                     <small>
-                      {participant.universityCompleted
-                        ? "Universitet fullført"
-                        : "Ikke kontrollert"}
+                      {participant.universityCompleted ? "Fullført" : "Mangler"}
                     </small>
                     <button className={styles.inlineButton} type="submit">
                       Lagre
@@ -456,8 +451,6 @@ export default async function AdminCourseDetailPage({
                       </span>
                     </button>
                   </form>
-                ) : participant.status !== "withdrawn" ? (
-                  <span className={styles.notRequired}>Ikke påkrevd</span>
                 ) : null}
               </div>
 
@@ -465,7 +458,7 @@ export default async function AdminCourseDetailPage({
                 {participant.status === "active" ? (
                   <details className={styles.withdraw}>
                     <summary className={styles.inlineButton}>
-                      Trekk…
+                      Trekk
                       <span className="nivaa-sr-only"> {participant.name}</span>
                     </summary>
                     <form action={withdrawEnrollmentAction}>
@@ -480,7 +473,11 @@ export default async function AdminCourseDetailPage({
                         value={participant.id}
                       />
                       <label htmlFor={`withdraw-reason-${participant.id}`}>
-                        Begrunnelse for å trekke {participant.name}
+                        Begrunnelse
+                        <span className="nivaa-sr-only">
+                          {" "}
+                          for å trekke {participant.name}
+                        </span>
                       </label>
                       <input
                         className={styles.reasonInput}
@@ -523,6 +520,33 @@ export default async function AdminCourseDetailPage({
           );
         })}
       </section>
+
+      <details className="nivaa-fold">
+        <summary>
+          <h2>Om kurset</h2>
+        </summary>
+        <dl className={styles.about}>
+          <div>
+            <dt>Kurssted</dt>
+            <dd>{course.data.location_name ?? "Ikke satt"}</dd>
+          </div>
+          <div>
+            <dt>Arrangements-ID</dt>
+            <dd>{arrangementId ?? "Settes ved første import"}</dd>
+          </div>
+          {(sessions.data ?? []).map((session) => (
+            <div key={session.id}>
+              <dt>{session.title}</dt>
+              <dd>
+                {sessionDate.formatRange(
+                  new Date(session.starts_at),
+                  new Date(session.ends_at),
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </details>
     </main>
   );
 }

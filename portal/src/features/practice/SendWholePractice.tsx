@@ -97,9 +97,7 @@ export function SendWholePractice({
             {issued && !issued.emailed
               ? `E-posten ble ikke sendt. Kopier lenken og send den til ${waiting.supervisorName} selv.`
               : `Sendt til ${waiting.supervisorName} ${formatConfirmationDate(waiting.createdAt)}.`}{" "}
-            Når veilederen har bekreftet loggen, går praksisen til kurslæreren.
-            Loggen er låst så lenge. Lenken virker til{" "}
-            {formatConfirmationDate(waiting.expiresAt)}.
+            Loggen er låst til veilederen har bekreftet.
           </p>
           {issued?.url ? <CopyLink url={issued.url} /> : null}
           {error ? (
@@ -115,7 +113,7 @@ export function SendWholePractice({
             disabled={revoking}
             type="submit"
           >
-            {revoking ? "Tar tilbake …" : "Ta tilbake og fortsett å føre"}
+            {revoking ? "Tar tilbake …" : "Ta tilbake"}
           </button>
         </form>
       </section>
@@ -132,25 +130,22 @@ export function SendWholePractice({
       data-ready={canSend ? "true" : "false"}
     >
       <div>
-        <h2 id="send-tittel">Send hele praksisen</h2>
+        <h2 id="send-tittel">Send praksisen</h2>
         {!ready ? (
-          <p>Kan sendes når dette er på plass: {missing.join(", ")}.</p>
+          <details className={styles.missing}>
+            <summary>Hva mangler?</summary>
+            <ul>
+              {missing.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </details>
         ) : route === "teacher" ? (
-          <p>
-            Veilederen har bekreftet hele loggen. Send den til kurslæreren for
-            endelig godkjenning.
-          </p>
+          <p>Bekreftet av veilederen. Går til kurslæreren.</p>
         ) : hasSupervisor && supervisor ? (
-          <p>
-            Alle krav er godkjent og totalen er nådd. Praksisen går først til{" "}
-            {supervisor.fullName}, som bekrefter loggen via en lenke på e-post.
-            Deretter går den til kurslæreren for endelig godkjenning.
-          </p>
+          <p>Går til {supervisor.fullName} først, så til kurslæreren.</p>
         ) : (
-          <p>
-            Alle krav er godkjent og totalen er nådd. Legg til veilederen din i
-            klubben øverst på siden, så kan du sende praksisen.
-          </p>
+          <p>Legg til veileder øverst på siden først.</p>
         )}
         {error ? (
           <p className={panelStyles.error} role="alert">
@@ -166,7 +161,7 @@ export function SendWholePractice({
             disabled={!canSend}
             type="submit"
           >
-            Send hele praksisen
+            Send
           </button>
         </form>
       ) : (
@@ -178,7 +173,7 @@ export function SendWholePractice({
             disabled={!canSend || linking}
             type="submit"
           >
-            {linking ? "Sender …" : "Send hele praksisen"}
+            {linking ? "Sender …" : "Send"}
           </button>
         </form>
       )}

@@ -98,6 +98,7 @@
 }
 
 .tableWrap {
+  position: relative;
   overflow-x: auto;
 }
 

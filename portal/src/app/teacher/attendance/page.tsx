@@ -127,10 +127,6 @@ export default async function TeacherAttendancePage({
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={matrixStyles.header}>
         <h1>Oppmøte</h1>
-        <p>
-          Velg samling og før oppmøte for alle på én gang. Fravær føres i hele
-          timer.
-        </p>
       </header>
       <TeacherSessionTabs active="attendance" courseRunId={run?.id} />
 
@@ -145,12 +141,7 @@ export default async function TeacherAttendancePage({
       ) : null}
 
       {sessions.length === 0 || participants.length === 0 ? (
-        <section aria-label="Oppmøtematrise" className={styles.queue}>
-          <div className={styles.empty}>
-            <h2>Ingen oppmøtedata ennå</h2>
-            <p>Oppmøtet kan føres når kurset har samlinger og deltakere.</p>
-          </div>
-        </section>
+        <p className={styles.allDone}>Ingen samlinger eller deltakere ennå.</p>
       ) : (
         <>
           <nav aria-label="Velg samling" className={matrixStyles.picker}>
@@ -169,11 +160,8 @@ export default async function TeacherAttendancePage({
                       <strong>{session.title}</strong>
                       <small>{session.dateLabel}</small>
                       <small className={matrixStyles.pickerState}>
-                        {recorded >= participants.length
-                          ? "✓ Ført"
-                          : recorded > 0
-                            ? `${recorded} av ${participants.length} ført`
-                            : "Ikke ført"}
+                        {recorded} av {participants.length}
+                        <span className="nivaa-sr-only"> ført</span>
                       </small>
                     </Link>
                   </li>
@@ -206,11 +194,7 @@ export default async function TeacherAttendancePage({
             aria-labelledby="overview-title"
             className={matrixStyles.overview}
           >
-            <h2 id="overview-title">Oversikt for kurset</h2>
-            <p>
-              Totalen viser oppmøteprosenten mot 80&nbsp;%-kravet. Åpne en
-              deltaker for detaljer.
-            </p>
+            <h2 id="overview-title">Oversikt</h2>
             <div
               aria-label="Oppmøtematrise, ruller horisontalt"
               className={matrixStyles.scroller}
@@ -279,10 +263,10 @@ export default async function TeacherAttendancePage({
                             {!row.total.recorded
                               ? "Ikke ført"
                               : !row.total.complete
-                                ? `◇ ${row.total.recordedCount} av ${row.total.sessionCount} ført`
+                                ? `${row.total.recordedCount} av ${row.total.sessionCount}`
                                 : row.total.meetsRequirement
-                                  ? "✓ Oppfylt"
-                                  : "✕ Under 80 %"}
+                                  ? "Oppfylt"
+                                  : "Under 80 %"}
                           </small>
                         </span>
                       </td>
@@ -291,10 +275,6 @@ export default async function TeacherAttendancePage({
                 </tbody>
               </table>
             </div>
-            <p className={matrixStyles.legend}>
-              — ikke ført · ✓ til stede · △ delvis fravær i timer · ✕ fraværende
-              hele samlingen · ◇ totalen gjelder kun førte samlinger
-            </p>
           </section>
         </>
       )}

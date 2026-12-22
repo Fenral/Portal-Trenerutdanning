@@ -248,12 +248,7 @@ export default async function AdminDuplicatesPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
-        <p className={styles.eyebrow}>Administrator · deltakere</p>
-        <h1>Duplikater og identitet</h1>
-        <p>
-          Forslagene under endrer ingenting av seg selv. Sammenslåing gjøres
-          alltid manuelt, er reverserbar og logges i revisjonssporet.
-        </p>
+        <h1>Duplikater</h1>
       </header>
 
       {notice ? (
@@ -266,325 +261,296 @@ export default async function AdminDuplicatesPage({
         </p>
       ) : null}
 
-      <div className={styles.grid}>
-        <div className={styles.mainColumn}>
-          <section aria-labelledby="suggestions-title" className={styles.card}>
-            <h2 id="suggestions-title">Duplikatforslag</h2>
-            {suggestions.length === 0 ? (
-              <p className={styles.empty}>
-                Ingen duplikatforslag nå. Nye forslag dukker opp når to profiler
-                deler navn og minst ett støttesignal.
-              </p>
-            ) : (
-              <ul className={styles.suggestionList}>
-                {suggestions.map((suggestion) => {
-                  const a = profileById.get(suggestion.aId);
-                  const b = profileById.get(suggestion.bId);
-                  if (!a || !b) return null;
-                  const pairKey = `${suggestion.aId}-${suggestion.bId}`;
+      <section aria-labelledby="suggestions-title" className={styles.card}>
+        <h2 id="suggestions-title">Forslag</h2>
+        {suggestions.length === 0 ? (
+          <p className={styles.empty}>Ingen forslag nå.</p>
+        ) : (
+          <ul className={styles.suggestionList}>
+            {suggestions.map((suggestion) => {
+              const a = profileById.get(suggestion.aId);
+              const b = profileById.get(suggestion.bId);
+              if (!a || !b) return null;
+              const pairKey = `${suggestion.aId}-${suggestion.bId}`;
 
-                  return (
-                    <li className={styles.suggestion} key={pairKey}>
-                      <div className={styles.suggestionHead}>
-                        <span
-                          aria-label={`Duplikatscore ${suggestion.score} av 100`}
-                          className={styles.score}
-                        >
-                          ≈ {suggestion.score}
-                        </span>
-                        <span className={styles.signals}>
-                          Signaler: {suggestion.signals.join(" + ")}
-                        </span>
-                      </div>
-                      <div className={styles.pair}>
-                        {[a, b].map((profile) => (
-                          <p key={profile.id}>
-                            <strong>{profile.display_name}</strong>
-                            <small>
-                              {profile.club_name ?? "Uten klubb"} ·{" "}
-                              {profile.normalized_email}
-                            </small>
-                          </p>
-                        ))}
-                      </div>
+              return (
+                <li className={styles.suggestion} key={pairKey}>
+                  <div className={styles.suggestionHead}>
+                    <span
+                      aria-label={`Duplikatscore ${suggestion.score} av 100`}
+                      className={styles.score}
+                    >
+                      {suggestion.score}
+                    </span>
+                    <span className={styles.signals}>
+                      {suggestion.signals.join(" + ")}
+                    </span>
+                  </div>
+                  <div className={styles.pair}>
+                    {[a, b].map((profile) => (
+                      <p key={profile.id}>
+                        <strong>{profile.display_name}</strong>
+                        <small>
+                          {profile.club_name ?? "Uten klubb"} ·{" "}
+                          {profile.normalized_email}
+                        </small>
+                      </p>
+                    ))}
+                  </div>
 
-                      <form action={mergePeopleAction}>
-                        <input name="aId" type="hidden" value={a.id} />
-                        <input name="bId" type="hidden" value={b.id} />
-                        <fieldset className={styles.targetChoice}>
-                          <legend>Hvilken profil skal beholdes?</legend>
-                          {[a, b].map((profile) => (
-                            <label key={profile.id}>
-                              <input
-                                name="targetId"
-                                required
-                                type="radio"
-                                value={profile.id}
-                              />
-                              <span>
-                                Behold {profile.display_name} (
-                                {profile.normalized_email})
-                              </span>
-                            </label>
-                          ))}
-                        </fieldset>
-                        <label htmlFor={`merge-reason-${pairKey}`}>
-                          Begrunnelse
+                  <form action={mergePeopleAction}>
+                    <input name="aId" type="hidden" value={a.id} />
+                    <input name="bId" type="hidden" value={b.id} />
+                    <fieldset className={styles.targetChoice}>
+                      <legend>Hvilken profil skal beholdes?</legend>
+                      {[a, b].map((profile) => (
+                        <label key={profile.id}>
+                          <input
+                            name="targetId"
+                            required
+                            type="radio"
+                            value={profile.id}
+                          />
+                          <span>
+                            Behold {profile.display_name} (
+                            {profile.normalized_email})
+                          </span>
                         </label>
-                        <input
-                          className={styles.reasonInput}
-                          id={`merge-reason-${pairKey}`}
-                          name="reason"
-                          placeholder="F.eks. bekreftet samme person mot Checkin"
-                          required
-                          type="text"
-                        />
-                        <p className={styles.mergeHint}>
-                          Kurs der bare én av profilene har registrert
-                          aktivitet, beholdes med aktiviteten. Har begge
-                          aktivitet i samme kurs, stoppes sammenslåingen uten
-                          endringer.
-                        </p>
-                        <button
-                          className="nivaa-button nivaa-button--secondary"
-                          type="submit"
-                        >
-                          Slå sammen
-                        </button>
-                      </form>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+                      ))}
+                    </fieldset>
+                    <label htmlFor={`merge-reason-${pairKey}`}>
+                      Begrunnelse
+                    </label>
+                    <input
+                      className={styles.reasonInput}
+                      id={`merge-reason-${pairKey}`}
+                      name="reason"
+                      placeholder="F.eks. bekreftet samme person mot Checkin"
+                      required
+                      type="text"
+                    />
+                    <p className={styles.mergeHint}>
+                      Kurs der bare én av profilene har registrert aktivitet,
+                      beholdes med aktiviteten. Har begge aktivitet i samme
+                      kurs, stoppes sammenslåingen uten endringer.
+                    </p>
+                    <button
+                      className="nivaa-button nivaa-button--secondary"
+                      type="submit"
+                    >
+                      Slå sammen
+                    </button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
-          <section aria-labelledby="history-title" className={styles.card}>
-            <h2 id="history-title">Sammenslåingshistorikk</h2>
-            {merges.length === 0 ? (
-              <p className={styles.empty}>Ingen sammenslåinger er utført.</p>
-            ) : (
-              <ul className={styles.historyList}>
-                {merges.map((merge) => (
-                  <li key={merge.id}>
-                    <div>
-                      <strong>
-                        {nameFor(merge.source_profile_id)} →{" "}
-                        {nameFor(merge.target_profile_id)}
-                      </strong>
-                      <small>
-                        {dateFormatter.format(new Date(merge.merged_at))} ·{" "}
-                        {merge.reason}
-                      </small>
-                      <span className={styles.historyStatus}>
-                        {merge.reversed_at === null ? (
-                          <>
-                            <span aria-hidden="true">↔</span> Aktiv
-                          </>
-                        ) : (
-                          <>
-                            <span aria-hidden="true">⟲</span> Reversert{" "}
-                            {dateFormatter.format(new Date(merge.reversed_at))}
-                          </>
-                        )}
-                      </span>
-                    </div>
+      {merges.length > 0 ? (
+        <details className="nivaa-fold">
+          <summary>
+            <h2>Historikk</h2>
+          </summary>
+          <ul className={styles.historyList}>
+            {merges.map((merge) => (
+              <li key={merge.id}>
+                <div>
+                  <strong>
+                    {nameFor(merge.source_profile_id)} slått sammen med{" "}
+                    {nameFor(merge.target_profile_id)}
+                  </strong>
+                  <small>
+                    {dateFormatter.format(new Date(merge.merged_at))} ·{" "}
+                    {merge.reason}
+                  </small>
+                  <span className={styles.historyStatus}>
                     {merge.reversed_at === null ? (
-                      <form action={reverseMergeAction}>
-                        <input name="mergeId" type="hidden" value={merge.id} />
-                        <button
-                          className="nivaa-button nivaa-button--secondary"
-                          type="submit"
-                        >
-                          Reverser
-                        </button>
-                      </form>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                      <>Aktiv</>
+                    ) : (
+                      <>
+                        Reversert{" "}
+                        {dateFormatter.format(new Date(merge.reversed_at))}
+                      </>
+                    )}
+                  </span>
+                </div>
+                {merge.reversed_at === null ? (
+                  <form action={reverseMergeAction}>
+                    <input name="mergeId" type="hidden" value={merge.id} />
+                    <button
+                      className="nivaa-button nivaa-button--secondary"
+                      type="submit"
+                    >
+                      Reverser
+                    </button>
+                  </form>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
 
-          <section aria-labelledby="approval-title" className={styles.card}>
-            <h2 id="approval-title">Godkjenn anonymisering</h2>
-            <div className={styles.warning} role="note">
-              <strong>To personer må stå bak.</strong>
-              <p>
-                Anonymisering kan ikke fullføres av én administrator alene. Her
-                registrerer <em>du</em> din egen godkjenning, i din egen
-                innlogging. En annen administrator utfører selve slettingen.
-              </p>
-            </div>
-            <form
-              action={approveAnonymizationAction}
-              className={styles.anonymize}
-            >
-              <label htmlFor="approval-profile">Deltaker</label>
-              <select id="approval-profile" name="profileId" required>
-                <option value="">Velg deltaker</option>
-                {anonymizableProfiles.map((profile) => (
-                  <option key={profile.id} value={profile.id}>
-                    {profile.display_name} ({profile.normalized_email})
-                  </option>
-                ))}
-              </select>
-
-              <label htmlFor="approval-case">Saksreferanse</label>
-              <input
-                id="approval-case"
-                name="caseReference"
-                pattern="[A-ZÆØÅ]{2,10}-[0-9]{4}-[0-9]{1,6}"
-                placeholder="F.eks. NGF-2026-14"
-                required
-                title="Bokstaver, årstall og løpenummer, for eksempel NGF-2026-14"
-                type="text"
-              />
-
-              <label className={`nivaa-check ${styles.confirmCheck}`}>
-                <input
-                  className="nivaa-checkbox"
-                  name="confirm"
-                  required
-                  type="checkbox"
-                  value="yes"
-                />
-                <span>
-                  Jeg godkjenner at denne deltakeren anonymiseres varig.
-                </span>
-              </label>
-
-              <button
-                className="nivaa-button nivaa-button--secondary"
-                type="submit"
-              >
-                Registrer min godkjenning
-              </button>
-            </form>
-          </section>
-
-          <section aria-labelledby="anonymize-title" className={styles.card}>
-            <h2 id="anonymize-title">Anonymisering (personvern)</h2>
-            <div className={styles.warning} role="note">
-              <strong>⚠ Kan ikke angres.</strong>
-              <p>
-                Anonymisering erstatter navn, e-post og telefon med varige
-                plassholdere og deaktiverer innloggingene. Pseudonyme
-                kursaggregater beholdes for statistikk. Flyten krever
-                saksreferanse og godkjenning fra en annen administrator.
-              </p>
-            </div>
-            <form action={anonymizePersonAction} className={styles.anonymize}>
-              <label htmlFor="anonymize-profile">Deltaker</label>
-              <select id="anonymize-profile" name="profileId" required>
-                <option value="">Velg deltaker</option>
-                {anonymizableProfiles.map((profile) => (
-                  <option key={profile.id} value={profile.id}>
-                    {profile.display_name} ({profile.normalized_email})
-                  </option>
-                ))}
-              </select>
-
-              <label htmlFor="anonymize-case">Saksreferanse</label>
-              <input
-                id="anonymize-case"
-                name="caseReference"
-                pattern="[A-ZÆØÅ]{2,10}-[0-9]{4}-[0-9]{1,6}"
-                placeholder="F.eks. NGF-2026-14"
-                required
-                title="Bokstaver, årstall og løpenummer, for eksempel NGF-2026-14"
-                type="text"
-              />
-
-              <label htmlFor="anonymize-approver">
-                Annen administrator som godkjenner
-              </label>
-              <select id="anonymize-approver" name="approverProfileId" required>
-                <option value="">Velg administrator</option>
-                {approverProfiles.map((profile) => (
-                  <option key={profile.id} value={profile.id}>
-                    {profile.display_name}
-                  </option>
-                ))}
-              </select>
-              {approverProfiles.length === 0 ? (
-                <p className={styles.approverHint}>
-                  Ingen annen administrator er registrert. Anonymisering kan
-                  ikke godkjennes før en administrator til finnes.
-                </p>
-              ) : null}
-
-              <label className={`nivaa-check ${styles.confirmCheck}`}>
-                <input
-                  className="nivaa-checkbox"
-                  name="confirm"
-                  required
-                  type="checkbox"
-                  value="yes"
-                />
-                <span>
-                  Jeg bekrefter varig anonymisering av valgt deltaker. Dette kan
-                  ikke angres.
-                </span>
-              </label>
-
-              <button
-                className="nivaa-button nivaa-button--secondary"
-                type="submit"
-              >
-                Anonymiser deltaker
-              </button>
-            </form>
-          </section>
+      <details className="nivaa-fold">
+        <summary>
+          <h2>Godkjenn anonymisering</h2>
+        </summary>
+        <div className={styles.warning} role="note">
+          <strong>To personer må stå bak.</strong>
+          <p>
+            Anonymisering kan ikke fullføres av én administrator alene. Her
+            registrerer <em>du</em> din egen godkjenning, i din egen innlogging.
+            En annen administrator utfører selve slettingen.
+          </p>
         </div>
+        <form action={approveAnonymizationAction} className={styles.anonymize}>
+          <label htmlFor="approval-profile">Deltaker</label>
+          <select id="approval-profile" name="profileId" required>
+            <option value="">Velg deltaker</option>
+            {anonymizableProfiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.display_name} ({profile.normalized_email})
+              </option>
+            ))}
+          </select>
 
-        <aside className={styles.contextColumn}>
-          <section aria-labelledby="definition-title" className={styles.card}>
-            <h2 id="definition-title">Slik virker forslagene</h2>
-            <dl className={styles.definitions}>
-              <div>
-                <dt>Normalisering</dt>
-                <dd>
-                  Navn sammenlignes uten mellomnavn og med normalisert tegnsett.
-                  Telefon normaliseres til +47-format og e-post til lokaldelen.
-                </dd>
-              </div>
-              <div>
-                <dt>Minst to signaler</dt>
-                <dd>
-                  Et navnetreff alene er aldri nok. Forslag krever navn pluss
-                  klubb, telefon eller e-postens lokaldel.
-                </dd>
-              </div>
-              <div>
-                <dt>Terskel</dt>
-                <dd>
-                  Par med score {DUPLICATE_THRESHOLD} eller høyere vises som
-                  forslag. Ingen sammenslåing skjer automatisk.
-                </dd>
-              </div>
-            </dl>
-          </section>
+          <label htmlFor="approval-case">Saksreferanse</label>
+          <input
+            id="approval-case"
+            name="caseReference"
+            pattern="[A-ZÆØÅ]{2,10}-[0-9]{4}-[0-9]{1,6}"
+            placeholder="F.eks. NGF-2026-14"
+            required
+            title="Bokstaver, årstall og løpenummer, for eksempel NGF-2026-14"
+            type="text"
+          />
 
-          <section aria-labelledby="status-title" className={styles.card}>
-            <h2 id="status-title">Systemstatus</h2>
-            <dl className={styles.statusList}>
-              <div>
-                <dt>Profiler</dt>
-                <dd>{profiles.length}</dd>
-              </div>
-              <div>
-                <dt>Åpne forslag</dt>
-                <dd>{suggestions.length}</dd>
-              </div>
-              <div>
-                <dt>Aktive sammenslåinger</dt>
-                <dd>{activelyMergedSources.size}</dd>
-              </div>
-            </dl>
-          </section>
-        </aside>
-      </div>
+          <label className={`nivaa-check ${styles.confirmCheck}`}>
+            <input
+              className="nivaa-checkbox"
+              name="confirm"
+              required
+              type="checkbox"
+              value="yes"
+            />
+            <span>Jeg godkjenner at denne deltakeren anonymiseres varig.</span>
+          </label>
+
+          <button
+            className="nivaa-button nivaa-button--secondary"
+            type="submit"
+          >
+            Godkjenn
+          </button>
+        </form>
+      </details>
+
+      <details className="nivaa-fold">
+        <summary>
+          <h2>Anonymiser</h2>
+        </summary>
+        <div className={styles.warning} role="note">
+          <strong>Kan ikke angres.</strong>
+          <p>
+            Anonymisering erstatter navn, e-post og telefon med varige
+            plassholdere og deaktiverer innloggingene. Pseudonyme kursaggregater
+            beholdes for statistikk. Flyten krever saksreferanse og godkjenning
+            fra en annen administrator.
+          </p>
+        </div>
+        <form action={anonymizePersonAction} className={styles.anonymize}>
+          <label htmlFor="anonymize-profile">Deltaker</label>
+          <select id="anonymize-profile" name="profileId" required>
+            <option value="">Velg deltaker</option>
+            {anonymizableProfiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.display_name} ({profile.normalized_email})
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor="anonymize-case">Saksreferanse</label>
+          <input
+            id="anonymize-case"
+            name="caseReference"
+            pattern="[A-ZÆØÅ]{2,10}-[0-9]{4}-[0-9]{1,6}"
+            placeholder="F.eks. NGF-2026-14"
+            required
+            title="Bokstaver, årstall og løpenummer, for eksempel NGF-2026-14"
+            type="text"
+          />
+
+          <label htmlFor="anonymize-approver">
+            Annen administrator som godkjenner
+          </label>
+          <select id="anonymize-approver" name="approverProfileId" required>
+            <option value="">Velg administrator</option>
+            {approverProfiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.display_name}
+              </option>
+            ))}
+          </select>
+          {approverProfiles.length === 0 ? (
+            <p className={styles.approverHint}>
+              Ingen annen administrator er registrert. Anonymisering kan ikke
+              godkjennes før en administrator til finnes.
+            </p>
+          ) : null}
+
+          <label className={`nivaa-check ${styles.confirmCheck}`}>
+            <input
+              className="nivaa-checkbox"
+              name="confirm"
+              required
+              type="checkbox"
+              value="yes"
+            />
+            <span>
+              Jeg bekrefter varig anonymisering av valgt deltaker. Dette kan
+              ikke angres.
+            </span>
+          </label>
+
+          <button
+            className="nivaa-button nivaa-button--secondary"
+            type="submit"
+          >
+            Anonymiser
+          </button>
+        </form>
+      </details>
+
+      <details className="nivaa-fold">
+        <summary>
+          <h2>Slik virker forslagene</h2>
+        </summary>
+        <dl className={styles.definitions}>
+          <div>
+            <dt>Normalisering</dt>
+            <dd>
+              Navn sammenlignes uten mellomnavn og med normalisert tegnsett.
+              Telefon normaliseres til +47-format og e-post til lokaldelen.
+            </dd>
+          </div>
+          <div>
+            <dt>Minst to signaler</dt>
+            <dd>
+              Et navnetreff alene er aldri nok. Forslag krever navn pluss klubb,
+              telefon eller e-postens lokaldel.
+            </dd>
+          </div>
+          <div>
+            <dt>Terskel</dt>
+            <dd>
+              Par med score {DUPLICATE_THRESHOLD} eller høyere vises som
+              forslag. Ingen sammenslåing skjer automatisk.
+            </dd>
+          </div>
+        </dl>
+      </details>
     </main>
   );
 }

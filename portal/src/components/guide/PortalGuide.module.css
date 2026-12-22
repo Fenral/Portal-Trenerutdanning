@@ -2,20 +2,18 @@
    spotlighten (eller sløret) som demper siden, og kortet som bærer teksten. */
 
 .launcher {
-  display: inline-flex;
+  display: inline-grid;
   flex: 0 0 auto;
   /* Står rett til venstre for «Logg ut», ytterst til høyre i toppfeltet. */
   margin-left: auto;
-  min-height: 2.75rem;
-  align-items: center;
-  padding: 0 var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-surface);
-  color: inherit;
-  font: inherit;
-  font-size: var(--nivaa-font-size-body-sm);
-  gap: var(--nivaa-space-tight);
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nivaa-radius-control);
+  background: none;
+  color: var(--nivaa-text-subtle);
   cursor: pointer;
 }
 
@@ -39,15 +37,14 @@
   stroke-width: 1.75;
 }
 
-@media (max-width: 40rem) {
-  .launcher span {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+/* Bare ikon; navnet leses opp og vises som verktøytips. */
+.launcher span {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* «Logg ut» har også margin-left: auto; dialogen står mellom de to i DOM. */

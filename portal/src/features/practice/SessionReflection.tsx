@@ -35,7 +35,7 @@ export function ReflectionFields({
           defaultValue={plan}
           maxLength={4000}
           name="plan"
-          placeholder="Mål for økta, opplegg og øvelser."
+
           rows={3}
         />
       </label>
@@ -45,18 +45,17 @@ export function ReflectionFields({
           defaultValue={evaluation}
           maxLength={4000}
           name="evaluation"
-          placeholder="Hva gikk bra, hva tar du med deg til neste økt?"
+
           rows={3}
         />
       </label>
       {planningMinutes > 0 ? (
         <p className={styles.reflectionTime}>
-          Tid til planlegging og evaluering:{" "}
-          <strong>{formatMinutes(planningMinutes)}</strong> ført.
+          Tid brukt: <strong>{formatMinutes(planningMinutes)}</strong>
         </p>
       ) : (
         <fieldset className={styles.reflectionDuration}>
-          <legend>Tid brukt på planlegging og evaluering (valgfritt)</legend>
+          <legend>Tid brukt</legend>
           <label>
             <span>Timer</span>
             <input
@@ -112,13 +111,10 @@ export function SessionReflection({
   return (
     <details className={styles.reflection}>
       <summary>
-        <span>Planlegging og evaluering</span>
-        <span
-          className={styles.reflectionState}
-          data-filled={filled ? "true" : "false"}
-        >
-          {filled ?? "Ikke lagt inn"}
-        </span>
+        <span>Plan og evaluering</span>
+        {filled ? (
+          <span className={styles.reflectionState}>{filled}</span>
+        ) : null}
       </summary>
       {editable ? (
         <form action={saveSessionReflectionAction}>

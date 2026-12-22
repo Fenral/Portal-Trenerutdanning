@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import { requireTeacherRunScope } from "@/features/access/teacher-course";
@@ -82,18 +84,13 @@ export default async function TeacherPracticePage({
         className={styles.backLink}
         href={withTeacherScope("/teacher/practice", practice.courseRunId)}
       >
-        ← Til praksiskøen
+        <BackIcon />
+        Praksis
       </Link>
 
       <header className={styles.detailHero}>
         <div>
-          <p className={styles.eyebrow}>
-            Praksis · versjon {practice.versionNumber}
-          </p>
           <h1>{practice.studentName}</h1>
-          <p>
-            {practice.clubName} · {practice.courseTitle}
-          </p>
         </div>
         <span className={styles.detailStatus}>
           <Status
@@ -122,10 +119,9 @@ export default async function TeacherPracticePage({
           <section className={styles.versions}>
             <div className={styles.sectionHeading}>
               <div>
-                <p className={styles.eyebrow}>Frosset timeliste</p>
                 <h2>{practice.activityTitle}</h2>
               </div>
-              <span>{formatDuration(practice.totalMinutes)} totalt</span>
+              <span>{formatDuration(practice.totalMinutes)} </span>
             </div>
             <ol>
               {practice.entries.map((entry) => (
@@ -162,9 +158,7 @@ export default async function TeacherPracticePage({
                         )}
                       </ul>
                     ) : (
-                      <p className={styles.noAttestors}>
-                        Ingen attestant ført på denne økta.
-                      </p>
+                      <p className={styles.noAttestors}>Ingen attestant</p>
                     )}
                   </div>
                 </li>
@@ -173,12 +167,7 @@ export default async function TeacherPracticePage({
           </section>
 
           <section className={styles.reviewHistory}>
-            <div className={styles.sectionHeading}>
-              <div>
-                <p className={styles.eyebrow}>Sporbarhet</p>
-                <h2>Hendelser</h2>
-              </div>
-            </div>
+            <h2>Hendelser</h2>
             <ol>
               {practice.events.map((event) => (
                 <li key={event.id}>
@@ -194,11 +183,9 @@ export default async function TeacherPracticePage({
         </div>
 
         <aside className={styles.reviewPanel}>
-          <p className={styles.eyebrow}>Vurdering</p>
-          <h2>Følg opp praksisen</h2>
+          <h2>Vurdering</h2>
           <p className={styles.deadlineText}>
-            Planlegging: {formatDuration(practice.planningMinutes)} · Øvrig
-            praksis:{" "}
+            Planlegging: {formatDuration(practice.planningMinutes)} · Praksis:{" "}
             {formatDuration(practice.totalMinutes - practice.planningMinutes)}
           </p>
 
@@ -221,7 +208,7 @@ export default async function TeacherPracticePage({
                     type="submit"
                     value="approve"
                   >
-                    Godkjenn praksis
+                    Godkjenn
                   </button>
                 ) : null}
                 {canRequestRevision ? (
@@ -231,7 +218,7 @@ export default async function TeacherPracticePage({
                     type="submit"
                     value="request_revision"
                   >
-                    Be om utbedring
+                    Send tilbake
                   </button>
                 ) : null}
                 {canSpotCheck ? (
@@ -241,15 +228,13 @@ export default async function TeacherPracticePage({
                     type="submit"
                     value="spot_check_revoke"
                   >
-                    Underkjenn etter stikkprøve
+                    Underkjenn
                   </button>
                 ) : null}
               </div>
             </form>
           ) : (
-            <p className={styles.closedReview}>
-              Studenten må sende inn en utbedret versjon før ny vurdering.
-            </p>
+            <p className={styles.closedReview}>Venter på ny versjon.</p>
           )}
         </aside>
       </div>

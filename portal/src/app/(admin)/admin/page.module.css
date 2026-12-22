@@ -15,27 +15,6 @@
 
 .hero h1 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h2, 2rem);
-}
-
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
-.heroStatus {
-  margin: 0;
-  padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
-  border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-warning-soft);
-  color: var(--nivaa-warning);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 600;
-}
-
-.heroStatus[data-clear] {
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
 }
 
 .notice {
@@ -56,7 +35,7 @@
 /* Nøkkeltall: fire små fliser på én rad. */
 .kpiRow {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--nivaa-space-default);
   margin: var(--nivaa-space-comfortable) 0 0;
 }
@@ -120,10 +99,6 @@
 }
 
 @media (max-width: 960px) {
-  .kpiRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .spanWide,
   .spanNarrow,
   .spanThird {
@@ -142,18 +117,6 @@
   margin: 0 0 var(--nivaa-space-compact);
   font-size: var(--nivaa-font-size-body);
   font-weight: 700;
-}
-
-.sectionHint {
-  margin: var(--nivaa-space-compact) 0 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-label);
-}
-
-.empty {
-  margin: 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
 }
 
 .taskList,
@@ -197,14 +160,6 @@
   padding: var(--nivaa-space-tight) 0;
   border-top: 1px solid var(--nivaa-border);
   font-size: var(--nivaa-font-size-body-sm);
-}
-
-.inlineLink {
-  display: inline-block;
-  margin-top: var(--nivaa-space-tight);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 600;
-  color: var(--nivaa-primary);
 }
 
 .portfolioTable {
@@ -260,57 +215,6 @@
   background: var(--nivaa-primary);
 }
 
-.tableFootnote {
-  margin: var(--nivaa-space-compact) 0 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-caption);
-}
-
-.statusList {
-  display: grid;
-  margin: 0;
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.statusList div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--nivaa-space-default);
-  padding: var(--nivaa-space-tight) 0;
-  border-top: 1px solid var(--nivaa-border);
-}
-
-.statusList dt {
-  color: var(--nivaa-text-muted);
-}
-
-.statusList dd {
-  margin: 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-/* Formlene er oppslagsstoff: sammenslått som standard. */
-.definitionsSummary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nivaa-space-compact);
-  align-items: baseline;
-  cursor: pointer;
-}
-
-.definitionsSummary h2 {
-  display: inline;
-  margin: 0;
-}
-
-.definitionsSummary span {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
 .definitions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
@@ -327,4 +231,29 @@
 .definitions dd {
   margin: var(--nivaa-space-micro) 0 0;
   color: var(--nivaa-text-muted);
+}
+
+.fold {
+  margin-top: 0;
+}
+
+.rowLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.about {
+  margin-top: var(--nivaa-space-tight);
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.about summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.about p {
+  margin: var(--nivaa-space-tight) 0 0;
 }

@@ -21,6 +21,18 @@ Dette er det vedtatte grunnsystemet for Trenerutdanningsportalen. Det erstatter 
 
 Nivå er et arbeidsverktøy for studenter, kurslærere og særforbund som samler læring, samlinger, klubbpraksis og vurdering. Klassisk Premium skal føles rolig, presist, tillitsvekkende og umiddelbart forståelig i daglig bruk. Den styrende komposisjonen er én dominant neste handling, støttet av praksisstatus og mentorfeedback — ikke en samling likeverdige instrumentkort. Koksgrå typografi, skifer skall, en kontrollert 8/4-komposisjon og taktile, hvite flater gir identitet uten sports-klisjeer. Fargene og skriften er de samme som på golfforbundet.no, slik at portalen leses som samme hus. Treningspuls er kun et guidet onboarding-mønster og skal ikke endre det permanente grensesnittets formspråk.
 
+## Minimal tekst
+
+Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappene og være ryddig. Mer informasjon får man ett klikk inn.
+
+- **Knapper har ett eller to ord:** «Send», «Lagre», «Åpne», «Last ned». Hele meningen står i `aria-label` eller `nivaa-sr-only`, og den synlige teksten er med i navnet.
+- **En listerad er tittel, nødvendig status og pil.** Dato, sted, forklaring og filer står på siden bak raden. Hele raden er knappen (`nivaa-row-button`).
+- **Ingen undertitler eller versale etiketter** over overskriften. Kursnavnet står én gang, øverst i skallet.
+- **Status vises bare når den krever noe.** «I rute», «Aktiv» og lignende står kun for skjermlesere.
+- **Tomme deler vises ikke.** Er hele siden tom, holder én kort setning.
+- **Det man sjelden trenger, ligger i `nivaa-fold`,** en lukket flate med tittel og pil.
+- **Dette skal aldri kortes bort:** feilmeldinger med hva man gjør videre, advarsler før noe som ikke kan angres, frister og tilbakemeldinger. Hjelpesidene bærer de lange forklaringene.
+
 ## Colors
 
 | Token               |     Verdi | OKLCH                    | Kilde                     |
@@ -94,7 +106,7 @@ Rødt er aldri knapp, lenke, fokusring, valgt menypunkt, status, flagg, nivå el
 
 ## Typography
 
-Titillium Web er eneste standardfamilie, den samme skriften som golfforbundet.no bruker. Store overskrifter settes i normal vekt og får tyngden fra størrelsen, slik nettsiden gjør; brødtekst har romslig linjehøyde for lengre læringsinnhold. `eyebrow` brukes til korte versale kontekstetiketter som «NESTE AKTIVITET», aldri til forklarende brødtekst. `data` trenger ingen egen tallinnstilling: sifrene i Titillium Web er like brede i alle tre vekter. Minimum lesbar brødtekst er 16 px på mobil; 13 px er forbeholdt kort metadata.
+Titillium Web er eneste standardfamilie, den samme skriften som golfforbundet.no bruker. Store overskrifter settes i normal vekt og får tyngden fra størrelsen, slik nettsiden gjør; brødtekst har romslig linjehøyde for lengre læringsinnhold. `eyebrow` brukes ikke over overskrifter; tokenet står igjen for korte etiketter i grafikk. `data` trenger ingen egen tallinnstilling: sifrene i Titillium Web er like brede i alle tre vekter. Minimum lesbar brødtekst er 16 px på mobil; 13 px er forbeholdt kort metadata.
 
 **Tre vekter, ingen andre.** Titillium Web lastes i 400, 600 og 700. Verdier imellom finnes ikke i skriften og skal ikke stå i CSS: 450 og 500 blir 400, 550 og 650 blir 600, 720 til 850 blir 700.
 
@@ -186,7 +198,7 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 
 ### `course-context`
 
-- Kompakt boks øverst i sidefeltet: versal etikett «Aktivt kurs» over kursnavnet.
+- Kompakt boks øverst i sidefeltet med kursnavnet.
 - `surface-subtle` bakgrunn, 1 px `border`, 10 px radius.
 - Gir stabil kurskontekst uten å konkurrere med navigasjonen.
 
@@ -212,13 +224,13 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 
 - Diplomet er NGF sin egen mal per nivå (`public/diplomas/trener-1/2/3.jpg`, A4, 200 ppi). Portalen legger bare på navn og dato. Malen redesignes ikke og får ingen portalfarger.
 - PDF-en lages automatisk av `generate-diploma.ts` når læringsløpet er fullført. Navnet står over streken (Helvetica Bold 21 pt, krymper til 14 pt), datoen under «Dato:» (13 pt).
-- «Mine diplomer» viser samme mal med navn og dato på samme sted, som en forhåndsvisning av PDF-en. Ved siden av står kurs, fullføringsdato, diplomnummer og én hovedknapp «Last ned PDF».
+- «Mine diplomer» viser samme mal med navn og dato på samme sted, som en forhåndsvisning av PDF-en. Ved siden av står kurs, fullføringsdato, diplomnummer og én hovedknapp «Last ned».
 - Bytter NGF malen, økes `CURRENT_DIPLOMA_TEMPLATE_VERSION` så eksisterende diplomer lages på nytt.
 
 ### `diploma-card`
 
 - Vises på studentens hjem når kurset er fullført: suksess-tonet ikonflis,
-  kurs, fullføringsdato, diplomnummer og én primærknapp «Last ned diplom».
+  kurs, fullføringsdato, diplomnummer og én primærknapp «Last ned».
 
 ### `card`
 
@@ -230,11 +242,16 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 
 - Sidens ene dominante handlingskort: `primary-soft` flate, 1 px `border`,
   16 px radius og kortskygge — aldri mørk/invertert flate.
-- Koksgrå tittel, `text-subtle` brødtekst, `primary` eyebrow.
+- Koksgrå tittel og høyst én linje `text-subtle`. Ingen eyebrow.
 - Én fylt hovedknapp (`button-primary`); dominansen kommer fra størrelse og at
   dette er flatens eneste fylte knapp. Himmelblå skiller seg lite fra isblå
   flate, så knappen bæres her av skiferkanten.
 - Brukes for studentens «Anbefalt neste steg» og lærerens «N til oppfølging».
+
+### `fold`
+
+- `details.nivaa-fold`: lukket kort med overskrift og pil, for skjemaer og detaljer man sjelden trenger.
+- Overskriften er ett til tre ord. Aldri en advarsel eller feil inne i en lukket flate.
 
 ### `status`
 
@@ -243,6 +260,7 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 - Frist nærmer seg: `warning-soft` / `warning`.
 - Krever handling: `error-soft` / `error`.
 - Alltid ikon eller form, tekst og farge.
+- Brukes bare når statusen krever noe eller forteller noe nytt.
 
 ### `progress`
 

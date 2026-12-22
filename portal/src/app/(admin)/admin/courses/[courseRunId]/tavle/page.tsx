@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
@@ -47,15 +49,12 @@ export default async function AdminCourseBoardPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href={`/admin/courses/${courseRunId}`}>
-        ← {course.data.title}
+        <BackIcon />
+        {course.data.title}
       </Link>
       <header className={styles.hero}>
         <div>
           <h1>Tavle</h1>
-          <p>
-            Beskjeder til alle deltakerne på {course.data.title}. De vises på
-            Hjem.
-          </p>
         </div>
       </header>
       <AnnouncementEditor

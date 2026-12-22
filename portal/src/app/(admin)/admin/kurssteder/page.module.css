@@ -1,7 +1,7 @@
 .shell {
   width: min(calc(100% - 2rem), var(--nivaa-content-max));
   margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 3rem) 0;
+  padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
 }
 
 .header {
@@ -16,11 +16,6 @@
   max-width: 46rem;
   margin: 0;
   color: var(--nivaa-text-subtle);
-}
-
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-tight);
 }
 
 .kicker {
@@ -466,12 +461,6 @@
   font-size: var(--nivaa-font-size-h3);
 }
 
-.sectionLead {
-  margin: 0 0 var(--nivaa-space-default);
-  color: var(--nivaa-text-subtle);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
 .addressList {
   margin: 0;
   padding: 0;
@@ -491,7 +480,7 @@
   padding: var(--nivaa-space-compact) var(--nivaa-space-default);
   cursor: pointer;
   gap: var(--nivaa-space-default);
-  grid-template-columns: 2.5rem minmax(9rem, 1fr) minmax(0, 2fr) 7rem 3.5rem;
+  grid-template-columns: 2.5rem minmax(9rem, 1fr) minmax(0, 2fr) 3.5rem;
   list-style: none;
 }
 
@@ -515,13 +504,6 @@
   font-size: var(--nivaa-font-size-body-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.addressCount {
-  color: var(--nivaa-text-subtle);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
 .editHint {

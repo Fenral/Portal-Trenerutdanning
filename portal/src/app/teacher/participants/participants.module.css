@@ -4,11 +4,6 @@
   padding: clamp(2rem, 5vw, 4rem) 0 5rem;
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
 .hero,
 .profileHero {
   display: flex;
@@ -143,19 +138,6 @@
   flex: none;
 }
 
-.signalReasons {
-  overflow: hidden;
-  min-width: 0;
-  font-size: var(--nivaa-font-size-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.signal[data-level="followUp"] .signalReasons {
-  color: var(--nivaa-on-surface);
-  font-weight: 600;
-}
-
 .followUpToggle.followUpToggle {
   display: flex;
   min-width: 0;
@@ -199,10 +181,11 @@
 }
 
 .participantRow > .rowArrow {
+  width: 1.125rem;
+  height: 1.125rem;
   padding: 0;
   background: transparent;
-  color: var(--nivaa-primary);
-  font-size: 1.35rem;
+  color: var(--nivaa-text-muted);
 }
 
 .metric strong {
@@ -256,24 +239,6 @@
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-surface);
   box-shadow: var(--nivaa-shadow-card);
-}
-
-.sectionIntro {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  margin-bottom: var(--nivaa-space-default);
-  gap: var(--nivaa-space-default);
-}
-
-.sectionIntro h2,
-.sectionIntro p {
-  margin-bottom: 0;
-}
-
-.sectionIntro > p {
-  max-width: 34rem;
-  color: var(--nivaa-text-muted);
 }
 
 .moduleGrid {
@@ -565,8 +530,7 @@
     justify-self: start;
   }
 
-  .listControls,
-  .sectionIntro {
+  .listControls {
     align-items: stretch;
     flex-direction: column;
   }

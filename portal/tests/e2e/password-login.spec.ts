@@ -34,9 +34,12 @@ test("utdanningsansvarlig oppretter en kurslærer som lager eget passord med per
     .click();
   await expect(admin.getByRole("heading", { name: "Brukere" })).toBeVisible();
 
-  const addSection = admin.getByRole("region", { name: "Legg til person" });
+  const addSection = admin
+    .locator("details")
+    .filter({ hasText: "Legg til person" });
+  await addSection.locator("summary").click();
   await addSection.getByLabel("Navn", { exact: true }).fill("Ellen E2E-lærer");
-  await addSection.getByLabel("E-post (brukernavn)").fill(teacherEmail);
+  await addSection.getByLabel("E-post", { exact: true }).fill(teacherEmail);
   await addSection
     .getByLabel("Rolle", { exact: true })
     .selectOption("course_teacher");
@@ -69,7 +72,7 @@ test("utdanningsansvarlig oppretter en kurslærer som lager eget passord med per
 
   await teacher.getByLabel("Nytt passord").fill(ownPassword);
   await teacher.getByLabel("Gjenta passordet").fill(ownPassword);
-  await teacher.getByRole("button", { name: "Lagre passordet" }).click();
+  await teacher.getByRole("button", { name: "Lagre" }).click();
   await expect(teacher).toHaveURL(/\/teacher(\?kurs=[0-9a-f-]{36})?$/);
 
   // Kurslæreren når ikke administrasjonen.

@@ -20,31 +20,31 @@ test("student logs 45 hours and teacher approves the practice", async ({
   await page
     .getByLabel("Beskrivelse")
     .fill("Gjennomførte treningsøkter med juniorgruppen.");
-  await page.getByRole("button", { name: "Legg til timer" }).click();
+  await page.getByRole("button", { name: "Lagre" }).click();
 
   await expect(page.getByText("45 av 45 timer", { exact: true })).toBeVisible();
-  await page
-    .getByRole("button", { name: "Send praksis til godkjenning" })
-    .click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Sendt til godkjenning" }),
+    page.getByRole("heading", { name: "Til godkjenning" }),
   ).toBeVisible();
 
   await page.goto("/test-login?as=teacher-t3");
   await page.getByRole("link", { name: "Praksis", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Praksis til oppfølging" }),
+    page.getByRole("heading", { name: "Praksis", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: /Følg opp Nora Nordmann/ }).click();
+  await page
+    .getByRole("link", { name: /Nora Nordmann Hele praksisen/ })
+    .click();
   await page
     .getByLabel("Kommentar")
     .fill("Timelisten er kontrollert og godkjent.");
-  await page.getByRole("button", { name: "Godkjenn praksis" }).click();
+  await page.getByRole("button", { name: "Godkjenn" }).click();
   await expect(page.getByRole("status")).toHaveText("Godkjent manuelt");
 
   await page.goto("/test-login?as=student");
   await page.getByRole("link", { name: "Praksis", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Praksisen er godkjent" }),
+    page.getByRole("heading", { name: "Godkjent", exact: true }),
   ).toBeVisible();
 });

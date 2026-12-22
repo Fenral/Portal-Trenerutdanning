@@ -1,12 +1,11 @@
 .page {
   width: min(calc(100% - 2rem), var(--nivaa-content-max));
   margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 3rem) 0;
+  padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
 }
 
 .hero {
-  padding-bottom: var(--nivaa-space-default);
-  border-bottom: 1px solid var(--nivaa-border);
+  padding-bottom: 0;
 }
 
 .hero h1 {
@@ -305,4 +304,27 @@
   align-items: center;
   font-weight: 600;
   gap: var(--nivaa-space-micro);
+}
+
+.more summary {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary:hover {
+  text-decoration: underline;
+}
+
+.more > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--nivaa-space-tight);
 }
