@@ -269,24 +269,21 @@ export default async function StudentAssignmentPage({
 }
 
 /**
- * Tilbakelenken peker dit studenten kom fra: Eksamen-lista, Studieplan eller
- * (standard) pensumet. `fra` settes av lenkene på de to første.
+ * Tilbakelenken går til Studieplan når studenten kom derfra, ellers til
+ * Eksamen-lista. Aldri til Pensum: innleveringene ligger ikke der.
  */
 function assignmentBackLink(
   from: string | undefined,
   courseRunId: string,
 ): Readonly<{ href: string; label: string }> {
-  if (from === "eksamen") {
-    return {
-      href: withCourseScope("/student/assignments", courseRunId),
-      label: "Til eksamen",
-    };
-  }
   if (from === "studieplan") {
     return {
       href: withCourseScope("/student/studieplan", courseRunId),
       label: "Til studieplanen",
     };
   }
-  return { href: `/student/courses/${courseRunId}`, label: "Til pensumet" };
+  return {
+    href: withCourseScope("/student/assignments", courseRunId),
+    label: "Til eksamen",
+  };
 }

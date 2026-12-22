@@ -4,6 +4,7 @@ import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import { ContentDocumentDraft } from "@/features/content/document-schema";
 import { ContentRenderer } from "@/features/learning/ContentRenderer";
 import { ChevronIcon } from "@/features/learning/icons";
+import { isPensumType } from "@/features/learning/pensum";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "../teacher.module.css";
@@ -53,7 +54,9 @@ export default async function TeacherCoursePage({
           .order("sort_order"),
         client
           .from("activities")
-          .select("id,module_id,title,required,sort_order,content_item_id")
+          .select(
+            "id,module_id,title,activity_type,required,sort_order,content_item_id",
+          )
           .eq("learning_path_id", pathResult.data.id)
           .order("sort_order"),
         client
@@ -95,8 +98,13 @@ export default async function TeacherCoursePage({
     ]),
   );
 
-  const modules = modulesResult.data ?? [];
-  const activities = activitiesResult.data ?? [];
+  // Samme regel som deltakerens Pensum: praksis og eksamen har egne sider.
+  const activities = (activitiesResult.data ?? []).filter((activity) =>
+    isPensumType(activity.activity_type),
+  );
+  const modules = (modulesResult.data ?? []).filter((module) =>
+    activities.some((activity) => activity.module_id === module.id),
+  );
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>

@@ -16,8 +16,8 @@ import { itemAnchor, itemDone, itemsFor } from "./theme-items";
 import styles from "./SessionRoute.module.css";
 
 /** Løpet har en samlingsrute når minst ett tema er knyttet til en samling. */
-export function hasSessionRoute(learningPath: StudentLearningPathView) {
-  return learningPath.modules.some(
+export function hasSessionRoute(modules: readonly StudentLearningModule[]) {
+  return modules.some(
     (module) => (module.beforeSessionNumber ?? null) !== null,
   );
 }
@@ -34,15 +34,13 @@ function Group({
   module: StudentLearningModule;
 }>) {
   const headingId = `rute-${module.id}`;
-  // «Arbeidskrav» under overskriften «Arbeidskrav» sier ingenting nytt.
-  const subtitle = heading === module.title ? null : module.title;
 
   return (
     <section aria-labelledby={headingId} className={styles.group}>
       <header className={styles.groupHead}>
         <h3 id={headingId}>
           {heading}
-          {subtitle ? <span> · {subtitle}</span> : null}
+          <span> · {module.title}</span>
         </h3>
         <span className={styles.count}>
           {module.completedCount} av {module.totalCount}
@@ -102,18 +100,21 @@ function SessionBar({
  */
 export function SessionRoute({
   learningPath,
+  modules,
   schedule,
 }: Readonly<{
   learningPath: StudentLearningPathView;
+  /** Temaene som skal vises: bare pensum. */
+  modules: readonly StudentLearningModule[];
   schedule?: CourseScheduleView | null;
 }>) {
   const sessions = (schedule?.sessions ?? []).filter(
     (session) => !session.isYouthDrive,
   );
-  const routed = learningPath.modules.filter(
+  const routed = modules.filter(
     (module) => (module.beforeSessionNumber ?? null) !== null,
   );
-  const anytime = learningPath.modules.filter(
+  const anytime = modules.filter(
     (module) => (module.beforeSessionNumber ?? null) === null,
   );
   const lastNumber = Math.max(
@@ -163,13 +164,7 @@ export function SessionRoute({
           {anytime.map((module) => (
             <Group
               deadlineLabels={deadlineLabels}
-              // Et tema med pensum kan leses når som helst; rene krav
-              // (innleveringer, praksis) heter det de heter.
-              heading={
-                itemsFor(module).some((item) => item.kind === "topic")
-                  ? "Når som helst"
-                  : module.title
-              }
+              heading="Når som helst"
               key={module.id}
               learningPath={learningPath}
               module={module}

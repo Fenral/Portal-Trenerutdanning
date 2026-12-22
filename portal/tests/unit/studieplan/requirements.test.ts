@@ -141,6 +141,24 @@ describe("studieplan: krav for godkjenning", () => {
     expect(view?.doneCount).toBe(1);
   });
 
+  it("fører innleveringer utenfor eksamenstemaet som eksamen, ikke pensum", () => {
+    const view = buildStudyPlanView(
+      {
+        ...learningPath,
+        activities: [
+          ...activities,
+          activity({ id: "i1", title: "Øktplan", activityType: "assignment" }),
+        ],
+      },
+      attendance,
+    );
+    const byId = new Map(view?.gates.map((gate) => [gate.id, gate]));
+    expect(byId.get("pensum")?.progress).toBe("1 av 2");
+    expect(byId.get("exams")?.progress).toBe("1 av 3");
+    expect(byId.get("exams")?.href).toBe("/student/assignments?kurs=run-2");
+    expect(view?.exams.map((exam) => exam.title)).toContain("Øktplan");
+  });
+
   it("viser strøket eksamen uten å telle forsøk", () => {
     expect(activityNote(activities[4])).toBe("Ikke bestått");
     expect(activityNote(activities[3])).toBeNull();

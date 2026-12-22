@@ -4,10 +4,11 @@ import { loadStudentAttendanceOverview } from "@/features/attendance/student-dat
 import type { MatrixRowTotal } from "@/features/attendance/matrix";
 import { withCourseScope } from "@/features/courses/my-courses";
 import {
+  activityNote,
   examNote,
   practiceHref,
-  themeHref,
 } from "@/features/learning/activity-links";
+import { isPensumType } from "@/features/learning/pensum";
 import type {
   StudentLearningActivity,
   StudentLearningPathView,
@@ -87,13 +88,16 @@ export function buildStudyPlanView(
     learningPath.activities.find(
       (activity) => activity.activityType === "practice" && activity.required,
     ) ?? null;
-  const examActivities = learningPath.activities.filter(isExam);
-  // Pensum = alt obligatorisk i læringsløpet som ikke er praksis eller eksamen.
-  const pensum = learningPath.activities.filter(
+  // Obligatoriske innleveringer utenfor eksamenstemaet står sammen med
+  // eksamenene, slik de gjør på Eksamen-siden. De er krav, men ikke pensum.
+  const examActivities = learningPath.activities.filter(
     (activity) =>
-      activity.required &&
-      activity.activityType !== "practice" &&
-      !isExam(activity),
+      isExam(activity) ||
+      (activity.required && activity.activityType === "assignment"),
+  );
+  // Samme regel som Pensum-siden, så tallene er like begge steder.
+  const pensum = learningPath.activities.filter(
+    (activity) => activity.required && isPensumType(activity.activityType),
   );
   const pensumDone = pensum.filter((activity) => activity.completed).length;
 
@@ -113,14 +117,13 @@ export function buildStudyPlanView(
       studyPlanExam(plan, activity.title)?.description ??
       null,
     done: activity.completed,
-    note: examNote(activity),
+    note: activity.exam ? examNote(activity) : activityNote(activity),
     href: activity.exam?.registeredByTeacher
       ? null
       : `${withCourseScope(`/student/assignments/${activity.id}`, courseRunId)}${
           courseRunId ? "&" : "?"
         }fra=studieplan`,
   }));
-  const examModuleId = examActivities[0]?.moduleId ?? null;
 
   const gates: RequirementGate[] = [
     attendanceGate(plan, attendance, courseRunId),
@@ -149,9 +152,7 @@ export function buildStudyPlanView(
         exams.length > 0
           ? `${exams.filter((exam) => exam.done).length} av ${exams.length}`
           : "Ikke lagt inn",
-      href: examModuleId
-        ? themeHref(courseRunId, examModuleId)
-        : `/student/courses/${courseRunId}`,
+      href: withCourseScope("/student/assignments", courseRunId),
     });
   }
 

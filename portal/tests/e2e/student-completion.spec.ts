@@ -11,9 +11,9 @@ test("a student can complete a reach-end lesson and sees updated progress", asyn
     .click();
 
   const progress = page.getByRole("progressbar", {
-    name: "Fremdrift mot godkjenning",
+    name: "Fremdrift i pensum",
   });
-  await expect(progress).toHaveAttribute("aria-valuenow", "20");
+  await expect(progress).toHaveAttribute("aria-valuenow", "25");
   await page
     .getByRole("link", {
       name: "Fortsett aktiviteten: Planlegging av treningsøkt",
@@ -33,5 +33,5 @@ test("a student can complete a reach-end lesson and sees updated progress", asyn
   // Tilbake går via temaet aktiviteten hører til.
   await page.getByRole("link", { name: "Temaet" }).click();
   await page.getByRole("main").getByRole("link", { name: "Pensum" }).click();
-  await expect(progress).toHaveAttribute("aria-valuenow", "40");
+  await expect(progress).toHaveAttribute("aria-valuenow", "50");
 });
