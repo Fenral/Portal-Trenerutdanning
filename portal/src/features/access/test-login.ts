@@ -32,7 +32,7 @@ const syntheticAliases: Readonly<Record<string, TestLoginIdentity>> = {
   },
   "teacher-t2": {
     email: "lead.t2@nivaa.invalid",
-    destination: "/teacher/practice",
+    destination: "/teacher",
   },
   "student-emil": {
     email: "emil.berg@nivaa.invalid",
