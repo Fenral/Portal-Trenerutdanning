@@ -99,6 +99,26 @@ describe("mobilnavigasjonen", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("student: tidslinja har sitt eget menypunkt rett etter Studieplan", () => {
+    pathname = "/student/studielop";
+    search = "kurs=t2";
+    render(
+      <StudentShell courses={courses} userName="Henrik Aas">
+        <p>innhold</p>
+      </StudentShell>,
+    );
+    const [sidebar] = screen.getAllByRole("navigation", { name: "Hovedmeny" });
+    const links = within(sidebar).getAllByRole("link");
+    const labels = links.map((link) => link.textContent?.trim());
+    const index = labels.indexOf("Tidslinje");
+    expect(labels[index - 1]).toBe("Studieplan");
+    expect(links[index].getAttribute("href")).toBe(
+      "/student/studielop?kurs=t2",
+    );
+    expect(links[index].getAttribute("aria-current")).toBe("page");
+    expect(links[index - 1].getAttribute("aria-current")).toBeNull();
+  });
+
   it("student: kursbytteren i toppfeltet er et mål for velkomstguiden", () => {
     pathname = "/student/practice";
     search = "kurs=t2";
@@ -115,6 +135,28 @@ describe("mobilnavigasjonen", () => {
         .getByRole("link", { name: "Praksis" })
         .getAttribute("data-guide"),
     ).toBe("Praksis");
+  });
+
+  it("demo: nivåvalget i «Mer»-arket markerer kurset som vises", () => {
+    pathname = "/student";
+    search = "kurs=t2";
+    const { container } = render(
+      <StudentShell courses={courses} demoMode userName="Henrik Aas">
+        <p>innhold</p>
+      </StudentShell>,
+    );
+    fireEvent.click(within(tabBar()).getByRole("button", { name: /^Mer/ }));
+    const switcher = container.querySelector<HTMLElement>(
+      'dialog nav[aria-label="Bytt demovisning"]',
+    );
+    expect(switcher).not.toBeNull();
+    const links = within(switcher!);
+    expect(links.getByText("Trener 2").getAttribute("aria-current")).toBe(
+      "true",
+    );
+    expect(links.getByText("Trener 1").getAttribute("href")).toBe(
+      "/test-login?as=student-marius",
+    );
   });
 
   it("student på Trener 1: ingen Eksamen i menyen, Trener 1 har ingen eksamen", () => {

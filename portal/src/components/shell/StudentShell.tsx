@@ -260,10 +260,13 @@ export function StudentShell({
       label: "Studieplan",
       icon: "plan",
       href: withCourseScope("/student/studieplan", courseRunId),
-      // Studieløpet er en fane i Studieplan.
-      isCurrent: (path) =>
-        path.startsWith("/student/studieplan") ||
-        path.startsWith("/student/studielop"),
+      isCurrent: (path) => path.startsWith("/student/studieplan"),
+    },
+    {
+      label: "Tidslinje",
+      icon: "track",
+      href: withCourseScope("/student/studielop", courseRunId),
+      isCurrent: (path) => path.startsWith("/student/studielop"),
     },
     {
       label: "Pensum",
@@ -362,7 +365,11 @@ export function StudentShell({
         </Link>
 
         {demoMode ? (
-          <DemoRoleSwitcher currentRole="student" phase={demoPhase} />
+          <DemoRoleSwitcher
+            currentLevel={activeCourse?.level ?? null}
+            currentRole="student"
+            phase={demoPhase}
+          />
         ) : null}
 
         {/* Kursvalget ligger øverst i menyen (Sivert 18.12.2026): Trener 1,
@@ -489,6 +496,7 @@ export function StudentShell({
 
       <MobileTabBar
         helpHref={HELP_PATH.student}
+        demoLevel={activeCourse?.level ?? null}
         demoPhase={demoPhase}
         demoRole={demoMode ? "student" : undefined}
         more={mobileNavigation.more}

@@ -11,13 +11,11 @@ import { ChevronIcon } from "@/features/learning/icons";
 import { Tick } from "@/features/learning/Tick";
 import { loadPracticeRoster } from "@/features/practice/plan-data";
 import { AboutEducation } from "@/features/studieplan/AboutEducation";
-import {
-  isExamModuleTitle,
-  studyPlanFor,
-} from "@/features/studieplan/study-plans";
+import { studyPlanFor } from "@/features/studieplan/study-plans";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { isPensumType } from "@/features/learning/pensum";
 import styles from "../../student/studieplan/page.module.css";
 import { loadTeacherAttendance } from "../sessions/teacher-session-data";
 
@@ -380,26 +378,12 @@ async function loadPensumCount(
     .limit(1)
     .maybeSingle();
   if (path.error || !path.data) return 0;
-  const [modules, activities] = await Promise.all([
-    client
-      .from("modules")
-      .select("id,title")
-      .eq("learning_path_id", path.data.id),
-    client
-      .from("activities")
-      .select("module_id,activity_type,required")
-      .eq("learning_path_id", path.data.id),
-  ]);
-  if (modules.error || activities.error) return 0;
-  const examModules = new Set(
-    (modules.data ?? [])
-      .filter((module) => isExamModuleTitle(module.title))
-      .map((module) => module.id),
-  );
-  return (activities.data ?? []).filter(
-    (activity) =>
-      activity.required &&
-      activity.activity_type !== "practice" &&
-      !examModules.has(activity.module_id),
+  const activities = await client
+    .from("activities")
+    .select("activity_type,required")
+    .eq("learning_path_id", path.data.id);
+  if (activities.error) return 0;
+  return activities.data.filter(
+    (activity) => activity.required && isPensumType(activity.activity_type),
   ).length;
 }

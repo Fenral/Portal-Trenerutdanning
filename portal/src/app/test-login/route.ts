@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { resolveTeacherCourseScope } from "@/features/access/teacher-course";
 import { withTeacherScope } from "@/features/access/teacher-scope";
 import { resolveTestLogin } from "@/features/access/test-login";
+import { loadStudentIdentity } from "@/features/content/student-data";
+import { withCourseScope } from "@/features/courses/my-courses";
 import {
   DEMO_CELEBRATION_COOKIE,
   DEMO_PHASE_COOKIE,
@@ -21,7 +23,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * slutter å virke.
  */
 export async function GET(request: Request): Promise<never> {
-  const alias = new URL(request.url).searchParams.get("as");
+  const { searchParams } = new URL(request.url);
+  const alias = searchParams.get("as");
   const resolution = resolveTestLogin(isDemoMode(), () => alias);
 
   if (resolution.status !== "allowed") {
@@ -73,17 +76,30 @@ export async function GET(request: Request): Promise<never> {
     });
   }
 
-  redirect(await landingPath(supabase, resolution.destination));
+  redirect(
+    await landingPath(
+      supabase,
+      resolution.destination,
+      Number(searchParams.get("niva")) || null,
+    ),
+  );
 }
 
 /**
  * Lærersidene krever ?kurs=. Settes det her, lander kurslæreren rett på riktig
  * adresse i stedet for at siden sender videre i nettleseren etter innlasting.
+ * En student på flere nivåer lander på kurset for nivået som ble valgt.
  */
 async function landingPath(
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
   destination: string,
+  level: number | null,
 ): Promise<string> {
+  if (destination.startsWith("/student") && level) {
+    const { courses } = await loadStudentIdentity(supabase);
+    const course = courses.find((candidate) => candidate.level === level);
+    return course ? withCourseScope(destination, course.id) : destination;
+  }
   if (!destination.startsWith("/teacher")) return destination;
   const scope = await resolveTeacherCourseScope(supabase);
   return scope.run ? withTeacherScope(destination, scope.run.id) : destination;

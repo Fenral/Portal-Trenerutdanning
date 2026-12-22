@@ -12,6 +12,8 @@ import {
   practiceTickAnchor,
   themeHref,
 } from "./activity-links";
+import { withCourseScope } from "@/features/courses/my-courses";
+import { pensumModule, pensumView } from "./pensum";
 import { BackIcon, ChevronIcon, ExternalIcon } from "./icons";
 import type {
   StudentLearningActivity,
@@ -58,35 +60,45 @@ export function ThemeView({
   learningPath: StudentLearningPathView;
   module: StudentLearningModule;
 }>) {
-  const items = itemsFor(module);
+  // Et tema med pensum viser bare pensumet. Rene krav (praksis, eksamen) er
+  // ikke pensum, så derfra går veien tilbake til Studieplan.
+  const pensum = pensumModule(module);
+  const theme = pensum ?? module;
+  const items = itemsFor(theme);
   // Den ene sterke knappen går til det første som gjenstår og kan gjøres nå.
   const current = items.find((item) => !itemDone(item) && !itemLocked(item));
-  const index = learningPath.modules.findIndex(
-    (candidate) => candidate.id === module.id,
+  const pensumModules = pensumView(learningPath).modules;
+  const index = pensumModules.findIndex(
+    (candidate) => candidate.id === theme.id,
   );
-  const nextModule = learningPath.modules[index + 1] ?? null;
-  const overviewHref = `/student/courses/${learningPath.courseRunId}`;
+  const nextModule = pensum ? (pensumModules[index + 1] ?? null) : null;
+  const back = pensum
+    ? { href: `/student/courses/${learningPath.courseRunId}`, label: "Pensum" }
+    : {
+        href: withCourseScope("/student/studieplan", learningPath.courseRunId),
+        label: "Studieplan",
+      };
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link className={styles.back} href={overviewHref}>
+      <Link className={styles.back} href={back.href}>
         <BackIcon className={styles.backIcon} />
-        Pensum
+        {back.label}
       </Link>
 
       <header className={styles.header}>
         <div>
-          <h1>{module.title}</h1>
+          <h1>{theme.title}</h1>
         </div>
         <p className={styles.count}>
-          {moduleDone(module) ? <Tick done label="" /> : null}
+          {moduleDone(theme) ? <Tick done label="" /> : null}
           <span>
-            <strong>{module.completedCount}</strong> av {module.totalCount}
+            <strong>{theme.completedCount}</strong> av {theme.totalCount}
           </span>
         </p>
       </header>
 
-      <ol className={styles.items} aria-label={`Innhold i ${module.title}`}>
+      <ol className={styles.items} aria-label={`Innhold i ${theme.title}`}>
         {items.map((item) => {
           const done = itemDone(item);
           const isCurrent = item === current;

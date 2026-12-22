@@ -50,7 +50,7 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
       {
         target: "Hjem",
         title: "Start på Hjem",
-        body: "Hjem viser det som haster, neste samling og hvor du slapp sist. Studieplan viser alle krav, og fanen Hele løpet viser frister og samlinger i rekkefølge.",
+        body: "Hjem viser det som haster, neste samling og hvor du slapp sist. Studieplan viser alle krav, og Tidslinje viser frister og samlinger i rekkefølge.",
       },
       {
         target: "Pensum",

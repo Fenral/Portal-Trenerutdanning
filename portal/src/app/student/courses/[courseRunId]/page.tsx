@@ -4,10 +4,6 @@ import { CourseNotPublished } from "@/features/courses/MyCourses";
 import { LearningOverview } from "@/features/learning/LearningOverview";
 import { loadCourseSchedule } from "@/features/learning/course-timeline-data";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
-import {
-  buildStudyPlanView,
-  loadAttendanceTotal,
-} from "@/features/studieplan/requirements";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { pageTitle } from "@/lib/brand";
 
@@ -64,18 +60,8 @@ export default async function StudentCoursePage({ params }: PageProps) {
     );
   }
 
-  // Studieløpet har sin egen side i menyen; læringsløpet viser bare temaene.
-  const [schedule, attendance] = await Promise.all([
-    loadCourseSchedule(client, learningPath),
-    loadAttendanceTotal(client, learningPath.courseRunId),
-  ]);
-  const studyPlan = buildStudyPlanView(learningPath, attendance);
+  // Bare pensum her: de andre kravene står på Studieplan.
+  const schedule = await loadCourseSchedule(client, learningPath);
 
-  return (
-    <LearningOverview
-      learningPath={learningPath}
-      requirements={studyPlan?.gates ?? null}
-      schedule={schedule}
-    />
-  );
+  return <LearningOverview learningPath={learningPath} schedule={schedule} />;
 }

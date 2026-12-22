@@ -30,7 +30,7 @@ describe("hjelpesidene", () => {
     const text = allText("student");
     for (const term of [
       "Studieplan",
-      "Studieløpet",
+      "Tidslinje",
       "Pensum",
       "Velg 2",
       "20 %",

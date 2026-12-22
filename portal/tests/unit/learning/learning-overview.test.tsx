@@ -88,11 +88,11 @@ function schedule(dateLabel: string | null): CourseScheduleView {
       events: dateLabel
         ? [
             {
-              id: "deadline-a2",
+              id: "deadline-p2",
               kind: "deadline",
-              title: "Praksisrapport",
+              title: "Balltreff",
               dateLabel,
-              href: "/student/assignments/a2",
+              href: "/student/courses/run-1/activities/p2",
               state: "upcoming",
             },
           ]
@@ -114,37 +114,126 @@ describe("LearningOverview – STU-01", () => {
     expect(within(list).getByText("Til vurdering")).toBeTruthy();
   });
 
-  it("viser temaene med lenke inn til hvert tema", () => {
+  it("sender deltakeren tilbake til Studieplan fra et rent krav", () => {
+    const path = learningPath();
+    render(<ThemeView learningPath={path} module={path.modules[0]} />);
+
+    expect(
+      screen.getByRole("link", { name: "Studieplan" }).getAttribute("href"),
+    ).toBe("/student/studieplan?kurs=run-1");
+  });
+});
+
+/** Et løp med pensum, og med andre krav både for seg og i samme tema. */
+function mixedPath(): StudentLearningPathView {
+  const base = learningPath();
+  const [assignment] = base.activities;
+  const read = {
+    ...assignment,
+    id: "p1",
+    moduleId: "mod-2",
+    moduleTitle: "Golfteknikk",
+    title: "Ballflukt",
+    activityType: "lesson" as const,
+    completionMode: "reach_end" as const,
+    submissionState: null,
+    completed: true,
+  };
+  const next = { ...read, id: "p2", title: "Balltreff", completed: false };
+  const practice = {
+    ...assignment,
+    id: "pr1",
+    moduleId: "mod-3",
+    moduleTitle: "Praksis i klubb",
+    title: "Praksis",
+    activityType: "practice" as const,
+    submissionState: null,
+  };
+  const mixedIn = { ...assignment, id: "a9", moduleId: "mod-2", title: "Logg" };
+  const modules = [
+    { ...base.modules[0], id: "mod-3", title: "Praksis i klubb" },
+    { ...base.modules[0], id: "mod-2", title: "Golfteknikk", totalCount: 3 },
+    { ...base.modules[0], title: "Eksamen" },
+  ];
+  return {
+    ...base,
+    modules: [
+      { ...modules[0], activities: [practice] },
+      { ...modules[1], completedCount: 1, activities: [read, next, mixedIn] },
+      modules[2],
+    ],
+    activities: [practice, read, next, mixedIn, ...base.activities],
+    nextActivity: practice,
+  };
+}
+
+describe("LearningOverview – bare pensum", () => {
+  it("viser ikke temaer som bare er praksis eller eksamen", () => {
     render(
-      <LearningOverview
-        learningPath={learningPath()}
-        schedule={schedule(null)}
-      />,
+      <LearningOverview learningPath={mixedPath()} schedule={schedule(null)} />,
     );
 
-    const link = within(
+    const links = within(
       screen.getByRole("region", { name: "Temaer" }),
-    ).getByRole("link", { name: /Modul 1/ });
-    expect(link.getAttribute("href")).toBe(
-      "/student/courses/run-1/temaer/mod-1",
+    ).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe(
+      "/student/courses/run-1/temaer/mod-2",
     );
-    expect(within(link).getByText("Ikke fullført")).toBeTruthy();
+    expect(within(links[0]).getByText("Ikke fullført")).toBeTruthy();
+    expect(within(links[0]).getByText("1 av 2")).toBeTruthy();
+    expect(screen.queryByText(/Praksis|Eksamen|Krav for/)).toBeNull();
   });
 
-  it("lar aldri «Anbefalt neste steg» peke på det som ligger til vurdering", () => {
+  it("teller bare pensum i framdriften", () => {
+    render(
+      <LearningOverview learningPath={mixedPath()} schedule={schedule(null)} />,
+    );
+
+    expect(
+      screen
+        .getByRole("progressbar", { name: "Fremdrift i pensum" })
+        .getAttribute("aria-valuenow"),
+    ).toBe("50");
+  });
+
+  it("foreslår neste pensum, selv om praksis er neste krav i løpet", () => {
+    render(
+      <LearningOverview learningPath={mixedPath()} schedule={schedule(null)} />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Balltreff" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Praksis" })).toBeNull();
+  });
+
+  it("sier at pensum er fullført selv om andre krav gjenstår", () => {
+    const path = mixedPath();
+    const done = path.modules.map((module) => ({
+      ...module,
+      activities: module.activities.map((activity) => ({
+        ...activity,
+        completed: activity.activityType === "lesson",
+      })),
+    }));
     render(
       <LearningOverview
-        learningPath={learningPath()}
+        learningPath={{ ...path, modules: done }}
         schedule={schedule(null)}
       />,
     );
 
     expect(
-      screen.getByRole("heading", { name: "Praksisrapport" }),
+      screen.getByRole("heading", { name: "Alt pensum er fullført" }),
     ).toBeTruthy();
-    expect(
-      screen.queryByRole("heading", { name: "Refleksjonsnotat" }),
-    ).toBeNull();
+  });
+
+  it("viser bare pensumdelene inne i et blandet tema", () => {
+    const path = mixedPath();
+    render(<ThemeView learningPath={path} module={path.modules[1]} />);
+
+    expect(screen.getByRole("heading", { name: "Balltreff" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Logg" })).toBeNull();
+    expect(screen.queryByText("Neste tema")).toBeNull();
   });
 });
 
@@ -152,7 +241,7 @@ describe("LearningOverview – STU-02", () => {
   it("viser gjeldende frist på neste-steg-kortet", () => {
     render(
       <LearningOverview
-        learningPath={learningPath()}
+        learningPath={mixedPath()}
         schedule={schedule("12. des.")}
       />,
     );
@@ -162,10 +251,7 @@ describe("LearningOverview – STU-02", () => {
 
   it("sier ikke «Frist» når aktiviteten ikke har noen", () => {
     render(
-      <LearningOverview
-        learningPath={learningPath()}
-        schedule={schedule(null)}
-      />,
+      <LearningOverview learningPath={mixedPath()} schedule={schedule(null)} />,
     );
 
     expect(screen.queryByText(/^Frist /)).toBeNull();
@@ -174,10 +260,12 @@ describe("LearningOverview – STU-02", () => {
 
 describe("LearningOverview – samlingsruta", () => {
   function routedPath(): StudentLearningPathView {
-    const base = learningPath();
+    const base = mixedPath();
     return {
       ...base,
-      modules: [{ ...base.modules[0], beforeSessionNumber: 1 }],
+      modules: base.modules.map((module) =>
+        module.id === "mod-2" ? { ...module, beforeSessionNumber: 1 } : module,
+      ),
     };
   }
 
@@ -208,9 +296,9 @@ describe("LearningOverview – samlingsruta", () => {
     const group = screen.getByRole("region", {
       name: /Før samling 1/,
     });
-    const row = within(group).getByRole("link", { name: /Praksisrapport/ });
+    const row = within(group).getByRole("link", { name: /Balltreff/ });
     expect(row.getAttribute("href")).toBe(
-      "/student/courses/run-1/temaer/mod-1#del-a2",
+      "/student/courses/run-1/temaer/mod-2#del-p2",
     );
     expect(within(row).getByText("Frist 12. des.")).toBeTruthy();
     expect(screen.getByText("20. mars · Elverum")).toBeTruthy();
@@ -219,7 +307,7 @@ describe("LearningOverview – samlingsruta", () => {
   it("viser temalisten når ingen temaer er knyttet til en samling", () => {
     render(
       <LearningOverview
-        learningPath={learningPath()}
+        learningPath={mixedPath()}
         schedule={routedSchedule()}
       />,
     );

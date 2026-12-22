@@ -31,27 +31,58 @@ const demoRoles: ReadonlyArray<Readonly<{ id: DemoRole; label: string }>> = [
   { id: "admin", label: "Admin" },
 ];
 
-function loginHref(role: DemoRole, phase: DemoPhase): string {
-  return `/test-login?as=${demoLogins[role][phase]}`;
+type DemoLevel = 1 | 2 | 3;
+
+const demoLevels: readonly DemoLevel[] = [1, 2, 3];
+
+/**
+ * Demobrukerne per nivå midt i studiet (Sivert 21.12: «hvor kan jeg velge
+ * Trener 1, 2 og 3?», 22.12: også som student). Henrik (student-t2) går på
+ * alle tre nivåene, så «niva» åpner Trener 2-kurset hans.
+ */
+const levelLogins: Readonly<
+  Record<"student" | "teacher", Readonly<Record<DemoLevel, string>>>
+> = {
+  student: {
+    1: "student-marius",
+    2: "student-t2&niva=2",
+    3: demoLogins.student.during,
+  },
+  teacher: {
+    1: "teacher",
+    2: "teacher-t2",
+    3: demoLogins.teacher.during,
+  },
+};
+
+function isDemoLevel(level: number | null): level is DemoLevel {
+  return level === 1 || level === 2 || level === 3;
 }
 
 /**
- * Demokurslærerne per nivå midt i studiet. Hver kurslærer har bare kurs på
- * sitt nivå, så nivåvalget bytter kurslærer (Sivert 21.12: «hvor kan jeg
- * velge Trener 1, 2 og 3?»).
+ * «Før start» og «Fullført» finnes bare for Trener 3 i demodataene. Trener 1
+ * og 2 åpnes derfor alltid midt i studiet.
  */
-const teacherLevelLogins = [
-  { level: 1, label: "Trener 1", alias: "teacher" },
-  { level: 2, label: "Trener 2", alias: "teacher-t2" },
-  { level: 3, label: "Trener 3", alias: "teacher-t3" },
-] as const;
+function loginHref(
+  role: DemoRole,
+  phase: DemoPhase,
+  level: number | null,
+): string {
+  const alias =
+    role !== "admin" &&
+    isDemoLevel(level) &&
+    (phase === "during" || level !== 3)
+      ? levelLogins[role][level]
+      : demoLogins[role][phase];
+  return `/test-login?as=${alias}`;
+}
 
 export function DemoRoleSwitcher({
   currentLevel = null,
   currentRole,
   phase = "during",
 }: Readonly<{
-  /** Nivået på kurset som vises; markerer valgt nivå for kurslærer. */
+  /** Nivået på kurset som vises; markerer valgt nivå. */
   currentLevel?: number | null;
   currentRole: DemoRole;
   phase?: DemoPhase;
@@ -64,9 +95,9 @@ export function DemoRoleSwitcher({
           <a
             aria-current={role.id === currentRole ? "page" : undefined}
             data-current={role.id === currentRole || undefined}
-            // Rollebytte holder tidspunktet, så «før start» kan vises for
-            // både student og kurslærer etter hverandre.
-            href={loginHref(role.id, phase)}
+            // Rollebytte holder tidspunktet og nivået, så samme visning kan
+            // vises for både student og kurslærer etter hverandre.
+            href={loginHref(role.id, phase, currentLevel)}
             key={role.id}
           >
             {role.label}
@@ -81,34 +112,32 @@ export function DemoRoleSwitcher({
               <a
                 aria-current={option.id === phase ? "true" : undefined}
                 data-current={option.id === phase || undefined}
-                href={loginHref(currentRole, option.id)}
+                href={loginHref(
+                  currentRole,
+                  option.id,
+                  option.id === "during" ? currentLevel : null,
+                )}
                 key={option.id}
               >
                 {option.label}
               </a>
             ))}
           </div>
-        </>
-      )}
-      {currentRole === "teacher" && phase === "during" ? (
-        <>
           <p className={styles.phaseLabel}>Nivå</p>
           <div className={styles.phases}>
-            {teacherLevelLogins.map((option) => (
+            {demoLevels.map((level) => (
               <a
-                aria-current={
-                  option.level === currentLevel ? "true" : undefined
-                }
-                data-current={option.level === currentLevel || undefined}
-                href={`/test-login?as=${option.alias}`}
-                key={option.alias}
+                aria-current={level === currentLevel ? "true" : undefined}
+                data-current={level === currentLevel || undefined}
+                href={loginHref(currentRole, phase, level)}
+                key={level}
               >
-                {option.label}
+                {`Trener ${level}`}
               </a>
             ))}
           </div>
         </>
-      ) : null}
+      )}
     </nav>
   );
 }

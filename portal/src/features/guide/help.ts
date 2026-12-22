@@ -50,8 +50,8 @@ const sharedGlossary: HelpSection = {
       text: "Deltakerens sjekkliste for å bli godkjent: oppmøte, pensum, praksis og eksamen, med lenke til der hvert krav gjøres.",
     },
     {
-      term: "Studieløpet",
-      text: "Fanen «Hele løpet» i Studieplan: hele kurset i tidsrekkefølge, med samlinger, frister, praksis og prøver. «Du er her» viser hvor deltakeren er i dag.",
+      term: "Tidslinje",
+      text: "Hele kurset i tidsrekkefølge, med samlinger, frister, praksis og prøver. «Du er her» viser hvor deltakeren er i dag.",
     },
     {
       term: "Pensum",
@@ -99,7 +99,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
     sections: [
       {
         id: "studieplan",
-        title: "Læringsløpet, Studieplan, Studieløpet og Pensum",
+        title: "Læringsløpet, Studieplan, Tidslinje og Pensum",
         entries: [
           {
             term: "Læringsløpet",
@@ -110,8 +110,8 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
             text: "Sjekklisten for å bli godkjent. Her står alle kravene: oppmøte, pensum, praksis og eksamen. Hvert krav lenker til siden der du gjør det.",
           },
           {
-            term: "Studieløpet",
-            text: "Fanen «Hele løpet» i Studieplan: hele kurset i tidsrekkefølge, med samlinger, frister, praksis og prøver. «Du er her» viser hvor du er i dag.",
+            term: "Tidslinje",
+            text: "Hele kurset i tidsrekkefølge, med samlinger, frister, praksis og prøver. «Du er her» viser hvor du er i dag.",
           },
           {
             term: "Pensum",
@@ -165,7 +165,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Frister og ny frist",
         entries: [
           {
-            text: "Fristene står i Studieplan, under Hele løpet, og det som haster står øverst på Hjem. Trener 2 og 3 har eksamen; den leverer du under Eksamen.",
+            text: "Fristene står under Tidslinje, og det som haster står øverst på Hjem. Trener 2 og 3 har eksamen; den leverer du under Eksamen.",
           },
           {
             term: "Underkjent",

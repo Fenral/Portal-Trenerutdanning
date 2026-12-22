@@ -5,13 +5,12 @@ import { loadStudentLearningPath } from "@/features/learning/student-learning-da
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-import { StudyPlanTabs } from "@/features/studieplan/StudyPlanTabs";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: pageTitle("Studieløpet"),
+  title: pageTitle("Tidslinje"),
 };
 
 type PageProps = Readonly<{
@@ -34,7 +33,7 @@ export default async function StudyTrackPage({ searchParams }: PageProps) {
     return (
       <main className={styles.page} id="main-content" tabIndex={-1}>
         <header className={styles.hero}>
-          <h1>Løpet ditt vises her</h1>
+          <h1>Tidslinja vises her</h1>
           <p>Kommer når samlinger og arbeidskrav er publisert.</p>
         </header>
       </main>
@@ -46,10 +45,8 @@ export default async function StudyTrackPage({ searchParams }: PageProps) {
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
-        <h1 id="study-track-title">Studieplan</h1>
+        <h1 id="study-track-title">Tidslinje</h1>
       </header>
-
-      <StudyPlanTabs active="track" courseRunId={learningPath.courseRunId} />
 
       <section className={styles.card} aria-labelledby="study-track-title">
         <StudyTrack headingId="study-track-title" track={track} />
