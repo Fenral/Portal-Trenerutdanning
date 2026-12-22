@@ -117,6 +117,28 @@ describe("mobilnavigasjonen", () => {
     ).toBe("Praksis");
   });
 
+  it("demo: nivåvalget i «Mer»-arket markerer kurset som vises", () => {
+    pathname = "/student";
+    search = "kurs=t2";
+    const { container } = render(
+      <StudentShell courses={courses} demoMode userName="Henrik Aas">
+        <p>innhold</p>
+      </StudentShell>,
+    );
+    fireEvent.click(within(tabBar()).getByRole("button", { name: /^Mer/ }));
+    const switcher = container.querySelector<HTMLElement>(
+      'dialog nav[aria-label="Bytt demovisning"]',
+    );
+    expect(switcher).not.toBeNull();
+    const links = within(switcher!);
+    expect(links.getByText("Trener 2").getAttribute("aria-current")).toBe(
+      "true",
+    );
+    expect(links.getByText("Trener 1").getAttribute("href")).toBe(
+      "/test-login?as=student-marius",
+    );
+  });
+
   it("student på Trener 1: ingen Eksamen i menyen, Trener 1 har ingen eksamen", () => {
     pathname = "/student/sessions";
     search = "kurs=t1";
