@@ -76,8 +76,10 @@ test("B1: «Mine kurs» viser begge kursene og «Fortsett» lander i riktig kurs
   await expect(page.getByRole("heading", { name: firstCourse })).toBeVisible();
   await expect(page.getByRole("heading", { name: secondCourse })).toBeVisible();
 
-  // Kurstype og periode per kort.
-  await expect(page.getByText("Trener 1", { exact: true })).toBeVisible();
+  // Kurstype og periode per kort. Demomenyen har også et valg «Trener 1».
+  await expect(
+    page.getByRole("main").getByText("Trener 1", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Fana GK · 24. apr.–13. sep.")).toBeVisible();
   // «Neste samling» avhenger av dagens dato mot faste demodatoer og dekkes av
   // enhetstestene (my-courses, my-courses-view); her holder kurstype og periode.
