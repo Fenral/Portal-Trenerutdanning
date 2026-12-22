@@ -52,7 +52,7 @@
 .rows > li {
   display: grid;
   align-items: center;
-  padding: var(--nivaa-space-compact) 0;
+  padding: var(--nivaa-space-tight) 0;
   border-bottom: 1px solid var(--nivaa-border);
   gap: var(--nivaa-space-tight) var(--nivaa-space-default);
   grid-template-areas:
@@ -121,6 +121,7 @@
 /* Bred skjerm: navn, valg og status på én linje. */
 @media (min-width: 60rem) {
   .rows > li {
+    padding-block: 0.375rem;
     grid-template-areas: "person choice state";
     grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr) 8.5rem;
   }

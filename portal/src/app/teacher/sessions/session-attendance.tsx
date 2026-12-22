@@ -29,7 +29,7 @@ export type SessionAttendanceParticipant = Readonly<{
 type SessionAttendanceProps = Readonly<{
   sessionId: string;
   sessionTitle: string;
-  /** Samlingens start (ISO); gir timeplan i «Legg til når». */
+  /** Samlingens start (ISO); gir timeplanen som vises ved «Fravær». */
   sessionStartsAt?: string;
   participants: readonly SessionAttendanceParticipant[];
   /** Hvor lagringen sender læreren tilbake (med ?kurs= og ?samling=). */

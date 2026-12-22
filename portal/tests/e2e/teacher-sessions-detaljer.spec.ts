@@ -86,8 +86,14 @@ test("teacher records absence on the session page", async ({ page }) => {
   await expect(participantRow.getByText("◇ Ikke registrert")).toBeVisible();
 
   await participantRow.getByLabel("Fravær", { exact: true }).check();
-  // «Fravær» starter på hele samlingen; timene kan justeres.
-  await participantRow.getByLabel("Timer fravær").fill("2");
+  // «Fravær» starter på hele samlingen; markerte timer i timeplanen blir
+  // fraværet.
+  const slots = participantRow
+    .getByRole("group", { name: "Timeplan: marker timene med fravær" })
+    .getByRole("button");
+  await slots.nth(0).click();
+  await slots.nth(1).click();
+  await expect(participantRow.getByText(/^2 av \d+ t fravær/)).toBeVisible();
   await expect(attendance.getByText("1 endring ikke lagret")).toBeVisible();
   // Én lagring for hele samlingen.
   await attendance.getByRole("button", { name: "Lagre oppmøte" }).click();

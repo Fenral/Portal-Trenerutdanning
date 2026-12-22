@@ -49,7 +49,7 @@ test("attendance matrix shows cell states for the demo cohort", async ({
   ).toBeVisible();
 });
 
-test("teacher adds an optional absence note with an extra tap", async ({
+test("teacher marks the absent hours in the session schedule", async ({
   page,
 }) => {
   await page.goto("/test-login?as=teacher-t3");
@@ -64,15 +64,11 @@ test("teacher adds an optional absence note with an extra tap", async ({
   ).toBeChecked();
   await expect(firstSession.getByText("△ 4 t fravær")).toBeVisible();
 
-  // Ekstratrykket: «Legg til når» åpner timeplanen for samlingen.
-  // Idempotent mot delt demo-data: finnes notatet allerede, står
-  // <details> åpen, og et nytt trykk ville lukket den.
+  // Timeplanen for samlingen står åpen ved «Fravær».
   const schedule = firstSession.getByRole("group", {
     name: "Timeplan: marker timene med fravær",
   });
-  if (!(await schedule.isVisible())) {
-    await firstSession.getByText("Legg til når", { exact: true }).click();
-  }
+  await expect(schedule).toBeVisible();
   // Marker de fire første timene (og ingen andre).
   const slots = schedule.getByRole("button");
   const count = await slots.count();
@@ -81,7 +77,7 @@ test("teacher adds an optional absence note with an extra tap", async ({
     const pressed = (await slot.getAttribute("aria-pressed")) === "true";
     if (pressed !== index < 4) await slot.click();
   }
-  await expect(firstSession.getByLabel("Timer fravær")).toHaveValue("4");
+  await expect(firstSession.getByText(/^4 av \d+ t fravær/)).toBeVisible();
   // Lagre er av til noe er endret. Står de fire timene allerede lagret (et
   // nytt forsøk mot samme data), er det ingenting å lagre.
   const save = page.getByRole("button", { name: "Lagre oppmøte" });
@@ -118,7 +114,7 @@ test("teacher registers a whole session on one phone screen", async ({
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   await absent.check();
   await expect(nora.getByText("● Ikke lagret")).toBeVisible();
-  await expect(nora.getByLabel("Timer fravær")).not.toHaveValue("0");
+  await expect(nora.getByText(/Fravær hele samlingen/)).toBeVisible();
   await expect(
     registration.getByRole("button", { name: "Lagre oppmøte" }),
   ).toBeEnabled();
