@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 import {
@@ -15,11 +15,11 @@ import {
   meetsAttendanceRequirement,
   ATTENDANCE_REQUIREMENT_RATIO,
 } from "@/features/attendance/percentage";
-import { Progress } from "@/components/ui/Progress";
 
 import { AttendanceChoice } from "../../attendance/attendance-choice";
 import { recordAttendanceBatchAction } from "../actions";
 import styles from "../participants.module.css";
+import { groupModulesByRequirement } from "./requirement-groups";
 
 type AttendanceSession = Readonly<{
   id: string;
@@ -66,6 +66,37 @@ const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
 
 function remainingAbsenceText(hours: number): string {
   return `${hours} ${hours === 1 ? "time" : "timer"} fravær igjen`;
+}
+
+function GroupHead({
+  title,
+  done,
+  total,
+  summary,
+  tone,
+}: Readonly<{
+  title: string;
+  done: number;
+  total: number;
+  /** Erstatter «x av y fullført» der kravet ikke telles i aktiviteter. */
+  summary?: string;
+  tone?: "success" | "danger";
+}>) {
+  const percentage = total === 0 ? 0 : Math.round((done / total) * 100);
+  const text = summary ?? `${done} av ${total} fullført`;
+  return (
+    <div className={styles.requirementGroupHead} data-tone={tone}>
+      <h3>{title}</h3>
+      <span
+        aria-label={`${title}: ${text}`}
+        className={styles.requirementBar}
+        role="img"
+      >
+        <span style={{ width: `${percentage}%` }} />
+      </span>
+      <span className={styles.requirementCount}>{text}</span>
+    </div>
+  );
 }
 
 function SaveButton({ changes }: Readonly<{ changes: number }>) {
@@ -161,6 +192,28 @@ export function ParticipantAttendanceView({
     };
   }, [drafts, participant.sessions]);
 
+  const groups = useMemo(
+    () => groupModulesByRequirement(participant.modules),
+    [participant.modules],
+  );
+
+  // Oppmøtet løper fra første samling, rett etter oppstarten.
+  const attendanceGroup = (
+    <li className={styles.requirementGroup}>
+      <GroupHead
+        done={attendance.percentage}
+        summary={`${attendance.percentage} % oppmøte, krav 80 % · ${attendance.recordedSessionCount} av ${attendance.sessionCount} samlinger ført`}
+        title="Oppmøte"
+        tone={
+          attendance.percentage >= ATTENDANCE_REQUIREMENT_RATIO * 100
+            ? "success"
+            : "danger"
+        }
+        total={100}
+      />
+    </li>
+  );
+
   function update(sessionId: string, draft: AttendanceDraft) {
     setDrafts((current) => ({ ...current, [sessionId]: draft }));
   }
@@ -219,41 +272,58 @@ export function ParticipantAttendanceView({
             <p className={styles.eyebrow}>Detaljert læringsstatus</p>
             <h2>Modulprogresjon</h2>
           </div>
-          <p>
-            Klikk på en modul for å se hva som er gjort og hva som gjenstår.
-          </p>
+          <p>Fra oppstart til eksamen. Alle krav vises.</p>
         </div>
-        <div className={styles.moduleGrid}>
-          {participant.modules.map((module) => (
-            <details className={styles.moduleCard} key={module.id}>
-              <summary>
-                <strong>{module.title}</strong>
-                {/* Den delte komponenten eier klamring, aria og markup — en
-                    kopi her ville før eller siden drevet fra sporet den
-                    etterligner. */}
-                <Progress
-                  ariaLabel={`${module.title}: ${module.completedCount} av ${module.totalCount} gjennomført`}
-                  label={`${module.completedCount} av ${module.totalCount} gjennomført`}
-                  value={module.percentage}
+        <ol className={styles.requirementTree}>
+          {groups[0]?.key === "oppstart" ? null : attendanceGroup}
+          {groups.map((group) => (
+            <Fragment key={group.key}>
+              <li className={styles.requirementGroup}>
+                <GroupHead
+                  done={group.completedCount}
+                  title={group.title}
+                  total={group.totalCount}
                 />
-              </summary>
-              <ul className={styles.activityList}>
-                {module.activities.map((activity) => (
-                  <li key={activity.id}>
-                    <span>{activity.title}</span>
-                    <strong data-completed={activity.completed || undefined}>
-                      {activity.completed
-                        ? "Fullført"
-                        : activity.required
-                          ? "Gjenstår"
-                          : "Valgfri"}
-                    </strong>
-                  </li>
-                ))}
-              </ul>
-            </details>
+                <ul className={styles.requirementModules}>
+                  {group.modules.map((module) => (
+                    <li key={module.id}>
+                      <div className={styles.requirementModuleHead}>
+                        <strong>{module.title}</strong>
+                        <span>
+                          {module.completedCount} av {module.totalCount}
+                        </span>
+                      </div>
+                      <ul className={styles.requirementItems}>
+                        {module.activities.map((activity) => (
+                          <li
+                            data-state={
+                              activity.completed
+                                ? "done"
+                                : activity.required
+                                  ? "open"
+                                  : "optional"
+                            }
+                            key={activity.id}
+                          >
+                            <span>{activity.title}</span>
+                            <small>
+                              {activity.completed
+                                ? "Fullført"
+                                : activity.required
+                                  ? "Gjenstår"
+                                  : "Valgfri"}
+                            </small>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+              {group.key === "oppstart" ? attendanceGroup : null}
+            </Fragment>
           ))}
-        </div>
+        </ol>
       </section>
 
       <section className={styles.sessionSection}>
