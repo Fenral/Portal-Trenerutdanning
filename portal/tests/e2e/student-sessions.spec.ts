@@ -144,14 +144,10 @@ test("editor moves a shared file to a session and back", async ({
 
 test("timeline session click lands on the session page", async ({ page }) => {
   await page.goto("/test-login?as=student");
-  // Tidslinja ligger på fanen «Hele løpet» i Studieplan, ikke på Hjem.
+  // Tidslinja har sitt eget menypunkt.
   await page
     .getByRole("navigation", { name: "Hovedmeny" })
-    .getByRole("link", { name: "Studieplan" })
-    .click();
-  await page
-    .getByRole("navigation", { name: "Studieplan" })
-    .getByRole("link", { name: "Hele løpet" })
+    .getByRole("link", { name: "Tidslinje" })
     .click();
   await page
     .getByRole("link", { name: /Samling 1/ })

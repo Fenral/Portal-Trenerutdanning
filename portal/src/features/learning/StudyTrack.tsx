@@ -151,7 +151,7 @@ export function StudyTrack({
   headingId: string;
   /**
    * Nivået på «Krav uten frist». 2 når løpet står rett under sidens h1
-   * (Studieløpet), 3 når det ligger under en egen h2 (kurslærerens Pensum).
+   * (Tidslinje), 3 når det ligger under en egen h2 (kurslærerens Pensum).
    */
   subheadingLevel?: 2 | 3;
   track: StudyTrackView;

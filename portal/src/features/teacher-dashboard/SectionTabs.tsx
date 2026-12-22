@@ -1,11 +1,10 @@
 import Link from "next/link";
 
 import { withTeacherScope } from "@/features/access/teacher-scope";
-import styles from "@/features/studieplan/StudyPlanTabs.module.css";
+import styles from "./SectionTabs.module.css";
 
 /**
- * Faner under ett menypunkt hos kurslæreren, slik studentens Studieplan har
- * faner. Samlinger og oppmøteføringen er to visninger av samme samlinger.
+ * Faner under ett menypunkt hos kurslæreren. Samlinger og oppmøteføringen er to visninger av samme samlinger.
  */
 export function TeacherSessionTabs({
   active,

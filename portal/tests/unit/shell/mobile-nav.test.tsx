@@ -99,6 +99,26 @@ describe("mobilnavigasjonen", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("student: tidslinja har sitt eget menypunkt rett etter Studieplan", () => {
+    pathname = "/student/studielop";
+    search = "kurs=t2";
+    render(
+      <StudentShell courses={courses} userName="Henrik Aas">
+        <p>innhold</p>
+      </StudentShell>,
+    );
+    const [sidebar] = screen.getAllByRole("navigation", { name: "Hovedmeny" });
+    const links = within(sidebar).getAllByRole("link");
+    const labels = links.map((link) => link.textContent?.trim());
+    const index = labels.indexOf("Tidslinje");
+    expect(labels[index - 1]).toBe("Studieplan");
+    expect(links[index].getAttribute("href")).toBe(
+      "/student/studielop?kurs=t2",
+    );
+    expect(links[index].getAttribute("aria-current")).toBe("page");
+    expect(links[index - 1].getAttribute("aria-current")).toBeNull();
+  });
+
   it("student: kursbytteren i toppfeltet er et mål for velkomstguiden", () => {
     pathname = "/student/practice";
     search = "kurs=t2";

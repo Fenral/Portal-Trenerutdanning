@@ -260,10 +260,13 @@ export function StudentShell({
       label: "Studieplan",
       icon: "plan",
       href: withCourseScope("/student/studieplan", courseRunId),
-      // Studieløpet er en fane i Studieplan.
-      isCurrent: (path) =>
-        path.startsWith("/student/studieplan") ||
-        path.startsWith("/student/studielop"),
+      isCurrent: (path) => path.startsWith("/student/studieplan"),
+    },
+    {
+      label: "Tidslinje",
+      icon: "track",
+      href: withCourseScope("/student/studielop", courseRunId),
+      isCurrent: (path) => path.startsWith("/student/studielop"),
     },
     {
       label: "Pensum",
