@@ -22,25 +22,6 @@
   overflow-wrap: anywhere;
 }
 
-.textButton {
-  justify-self: start;
-  min-height: 2.75rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--nivaa-primary);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-
-.textButton:focus-visible {
-  outline: 3px solid var(--nivaa-focus);
-  outline-offset: 3px;
-}
-
 .form,
 .link,
 .copy label {
@@ -154,4 +135,9 @@
 
 .copy label {
   flex: 1 1 12rem;
+}
+
+.person > button {
+  justify-self: start;
+  margin-top: var(--nivaa-space-tight);
 }

@@ -85,9 +85,7 @@ export function SessionsOverview({
               {attendance.status.label}
             </Status>
           ) : null}
-          <p className={styles.attendanceRule}>
-            Krav: minst 80 % av de obligatoriske samlingene.
-          </p>
+          <p className={styles.attendanceRule}>Krav 80 %</p>
         </section>
       ) : null}
 
@@ -123,11 +121,6 @@ export function SessionsOverview({
                     </strong>
                     {/* Datoflisa er skjult for skjermlesere. */}
                     <span className="nivaa-sr-only">{item.dateLabel}</span>
-                    {item.locationText ? (
-                      <span className={styles.rowMeta}>
-                        {item.locationText}
-                      </span>
-                    ) : null}
                   </span>
                   <span className={styles.rowFacts}>
                     {/* Bare neste samling får nedtelling; datoflisa holder
@@ -152,14 +145,12 @@ export function SessionsOverview({
             <li>
               <Link className={styles.row} href={shared.href}>
                 <span aria-hidden="true" className={styles.tile}>
-                  <strong>◇</strong>
-                  <span>Kurs</span>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M3.5 6.5h6l2 2.5h9v9.5h-17z" />
+                  </svg>
                 </span>
                 <span className={styles.rowCopy}>
-                  <strong className={styles.rowTitle}>Felles for kurset</strong>
-                  <span className={styles.rowMeta}>
-                    Filer som gjelder hele kurset, ikke én samling
-                  </span>
+                  <strong className={styles.rowTitle}>Felles filer</strong>
                 </span>
                 <ChevronIcon className={styles.chevron} />
               </Link>
@@ -337,9 +328,6 @@ export function SessionDetail({
       </Link>
 
       <header className={styles.detailHeader}>
-        <span className={styles.eyebrow}>
-          {view.kicker} · {view.courseTitle}
-        </span>
         <div className={styles.titleRow}>
           <h1>{view.title}</h1>
           {view.timing ? <TimingChip timing={view.timing} /> : null}
@@ -347,13 +335,6 @@ export function SessionDetail({
             <div className={styles.headerActions}>{slots.headerActions}</div>
           ) : null}
         </div>
-        {view.info ? (
-          <p className={styles.detailMeta}>
-            {[view.info.scheduleLabel, view.info.locationText]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        ) : null}
       </header>
 
       {slots.notice}
@@ -371,33 +352,33 @@ export function SessionDetail({
                   itemEditor={slots.programItemEditor}
                 />
               ) : (
-                <p className={styles.empty}>
-                  Kurslæreren legger ut programmet her.
-                </p>
+                <p className={styles.empty}>Kommer</p>
               )}
               {slots.programAdd}
             </section>
           ) : null}
 
-          <section aria-labelledby="files-title" className={styles.panel}>
-            <h2 className={styles.panelTitle} id="files-title">
-              Filer
-            </h2>
-            {hasFiles ? (
-              view.fileGroups
-                .filter((group) => group.files.length > 0)
-                .map((group) => (
-                  <div className={styles.fileGroup} key={group.title}>
-                    {view.fileGroups.length > 1 ? (
-                      <h3 className={styles.fileGroupTitle}>{group.title}</h3>
-                    ) : null}
-                    <ResourceLinkList resources={group.files} />
-                  </div>
-                ))
-            ) : (
-              <p className={styles.empty}>Ingen filer er lagt ut.</p>
-            )}
-          </section>
+          {hasFiles || !isSession ? (
+            <section aria-labelledby="files-title" className={styles.panel}>
+              <h2 className={styles.panelTitle} id="files-title">
+                Filer
+              </h2>
+              {hasFiles ? (
+                view.fileGroups
+                  .filter((group) => group.files.length > 0)
+                  .map((group) => (
+                    <div className={styles.fileGroup} key={group.title}>
+                      {view.fileGroups.length > 1 ? (
+                        <h3 className={styles.fileGroupTitle}>{group.title}</h3>
+                      ) : null}
+                      <ResourceLinkList resources={group.files} />
+                    </div>
+                  ))
+              ) : (
+                <p className={styles.empty}>Ingen filer</p>
+              )}
+            </section>
+          ) : null}
 
           {slots.attendance}
         </div>
@@ -423,13 +404,14 @@ export function SessionDetail({
                   <dt>Oppmøte</dt>
                   <dd>
                     {view.info.countsTowardAttendance
-                      ? "Obligatorisk, teller mot 80 %"
-                      : "Teller ikke mot oppmøtekravet"}
+                      ? "Obligatorisk"
+                      : "Valgfritt"}
                   </dd>
                 </div>
-                {view.info.attendance ? (
+                {view.info.attendance &&
+                view.info.attendance.tone !== "neutral" ? (
                   <div>
-                    <dt>Din føring</dt>
+                    <dt>Status</dt>
                     <dd>
                       <Status tone={view.info.attendance.tone}>
                         {view.info.attendance.label}

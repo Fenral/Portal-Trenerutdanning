@@ -32,7 +32,7 @@ function helpStep(whoToAsk: string): GuideStep {
   return {
     target: "rundtur",
     title: "Rundturen ligger her",
-    body: `Trykk «Rundtur» når du vil se dette igjen. ${whoToAsk}`,
+    body: `Trykk på spørsmålstegnet øverst når du vil se dette igjen. ${whoToAsk}`,
   };
 }
 

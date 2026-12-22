@@ -29,14 +29,17 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
     .filter({ hasText: "Emil Berg" })
     .first()
     .click();
-  await teacherPage.getByRole("link", { name: "Send melding" }).click();
+  await teacherPage
+    .getByRole("main")
+    .getByRole("link", { name: "Melding" })
+    .click();
   await expect(teacherPage).toHaveURL(/\/teacher\/inbox\//);
   await expect(
     teacherPage.getByRole("heading", { level: 1, name: "Emil Berg" }),
   ).toBeVisible();
 
-  await teacherPage.getByLabel("Melding til Emil Berg").fill(teacherMessage);
-  await teacherPage.getByRole("button", { name: "Send melding" }).click();
+  await teacherPage.getByLabel("Melding", { exact: true }).fill(teacherMessage);
+  await teacherPage.getByRole("button", { name: "Send", exact: true }).click();
   await expect(teacherPage.getByText("Meldingen er sendt.")).toBeFocused();
   await expect(teacherPage.getByText(teacherMessage)).toBeVisible();
 
@@ -72,12 +75,14 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
   await expect(studentPage).toHaveURL(/\/student\/messages\/[0-9a-f-]+\//);
   await expect(studentPage.getByText(teacherMessage)).toBeVisible();
   await studentPage.getByLabel("Svar til Liv Trener 3").fill(studentReply);
-  await studentPage.getByRole("button", { name: "Send svar" }).click();
+  await studentPage.getByRole("button", { name: "Send", exact: true }).click();
   await expect(studentPage.getByText("Meldingen er sendt.")).toBeFocused();
 
   // Tråden er lest: menymerket er borte.
   await expect(
-    studentPage.getByRole("link", { name: /Meldinger/ }),
+    studentPage
+      .getByRole("navigation", { name: "Hovedmeny" })
+      .getByRole("link", { name: /Meldinger/ }),
   ).not.toContainText(/\d+ ulest/);
 
   // Læreren ser svaret med uleste-markering; åpning kvitterer ut.
@@ -92,7 +97,9 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
   await expect(teacherPage).toHaveURL(
     /\/teacher\/inbox\/[0-9a-f-]+(\?kurs=[0-9a-f-]{36})?$/,
   );
-  await expect(teacherPage.getByLabel("Melding til Emil Berg")).toBeVisible();
+  await expect(
+    teacherPage.getByLabel("Melding", { exact: true }),
+  ).toBeVisible();
   await expect(teacherPage.getByText(studentReply)).toBeVisible();
 
   await teacherPage.goto("/teacher/inbox");

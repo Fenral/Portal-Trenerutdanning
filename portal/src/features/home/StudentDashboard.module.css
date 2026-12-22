@@ -32,11 +32,6 @@
   font-size: clamp(1.75rem, 3vw, var(--nivaa-font-size-h1));
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin: 0 0 var(--nivaa-space-micro);
-}
-
 /* ---- Felles ---- */
 .grid {
   display: grid;
@@ -95,7 +90,6 @@
 }
 
 .list,
-.themes,
 .progressList {
   display: grid;
   margin: 0;
@@ -142,12 +136,9 @@
   font-weight: 600;
 }
 
-.when small {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-caption);
-}
-
-.arrow {
+.chevron {
+  width: 1.125rem;
+  height: 1.125rem;
   flex: none;
   color: var(--nivaa-text-muted);
 }
@@ -165,7 +156,6 @@
   margin-top: var(--nivaa-space-comfortable);
   padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
   border: 1px solid var(--nivaa-warning);
-  border-left-width: 6px;
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-warning-soft);
   gap: var(--nivaa-space-tight);
@@ -187,16 +177,6 @@
 .urgentHead h2 {
   margin: 0;
   font-size: var(--nivaa-font-size-h3);
-}
-
-.urgentCount {
-  color: var(--nivaa-warning);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 700;
-}
-
-.urgent[data-overdue] .urgentCount {
-  color: var(--nivaa-error);
 }
 
 /* Den viktigste fristen: stor tittel, når, og én hovedknapp. */
@@ -241,7 +221,6 @@
   margin-top: var(--nivaa-space-default);
   padding: var(--nivaa-space-tight) var(--nivaa-space-default);
   border-color: var(--nivaa-border);
-  border-left-color: var(--nivaa-success);
   background: var(--nivaa-surface);
   grid-auto-flow: column;
   justify-content: start;
@@ -259,7 +238,6 @@
   margin-top: var(--nivaa-space-comfortable);
   padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
   border: 1px solid var(--nivaa-border-strong);
-  border-left: 6px solid var(--nivaa-primary);
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-surface);
   gap: var(--nivaa-space-tight);
@@ -284,7 +262,6 @@
   margin-top: var(--nivaa-space-comfortable);
   padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
   border: 1px solid var(--nivaa-success);
-  border-left: 6px solid var(--nivaa-brand-gold);
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-success-soft);
   gap: var(--nivaa-space-tight);
@@ -297,25 +274,14 @@
   line-height: 1.2;
 }
 
-.doneText {
-  margin: 0;
-  color: var(--nivaa-text-subtle);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-/* ---- Festet beskjed: rolig flate, høyst to linjer ---- */
 .pinned {
-  border-left: 3px solid var(--nivaa-border-strong);
-  background: var(--nivaa-surface);
-  color: inherit;
+  margin-top: var(--nivaa-space-default);
 }
 
-.clamp {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.pinned > svg:first-child {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
 }
 
 /* ---- 2. Fortsett og Neste samling ---- */
@@ -368,18 +334,6 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.themes a {
-  display: flex;
-  min-height: var(--home-target);
-  align-items: center;
-  color: inherit;
-  font-size: var(--nivaa-font-size-body-sm);
-  gap: var(--nivaa-space-compact);
-  text-decoration: none;
 }
 
 /* ---- 3. Framdrift: to korte linjer ---- */
@@ -493,9 +447,5 @@
   .urgent[data-calm] {
     grid-auto-flow: row;
     gap: var(--nivaa-space-micro);
-  }
-
-  .when small {
-    display: none;
   }
 }

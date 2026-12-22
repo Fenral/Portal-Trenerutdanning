@@ -93,7 +93,7 @@ describe("one save for all sessions", () => {
       />,
     );
 
-    const save = screen.getByRole("button", { name: "Lagre oppmøte" });
+    const save = screen.getByRole("button", { name: "Lagre" });
     expect(save).toBeDisabled();
     expect(screen.getAllByRole("button", { name: /Lagre/ })).toHaveLength(1);
 

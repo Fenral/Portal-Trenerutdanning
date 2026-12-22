@@ -11,28 +11,15 @@ export function TeacherCourses({
 }: Readonly<{
   cards: readonly TeacherCourseCard[];
 }>) {
-  const single = cards.length === 1;
-
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <p className="nivaa-eyebrow">Mine kurs</p>
-        <h1>Kursene dine</h1>
-        <p>
-          {single
-            ? "Du er kurslærer på ett kurs. Sidene dine viser alltid det kurset."
-            : `Du er kurslærer på ${cards.length} kurs. Velg hvilket kurs sidene dine skal vise. Du kan også bytte i kursvalget i menyen.`}
-        </p>
+        <h1>Kurs</h1>
       </header>
 
       {cards.length === 0 ? (
-        <div className={`nivaa-card ${styles.empty}`}>
-          <h2>Du er ikke knyttet til noe kurs</h2>
-          <p>
-            Du er registrert som kurslærer, men ikke koblet til et kurs ennå.
-            Utdanningsansvarlig kobler deg til kurset.
-          </p>
-        </div>
+        <p className={styles.empty}>Ingen kurs ennå.</p>
       ) : null}
 
       {cards.length > 0 ? (
@@ -44,20 +31,17 @@ export function TeacherCourses({
             >
               <div className={styles.main}>
                 <div className={styles.badges}>
-                  <Status tone="neutral">{card.levelLabel}</Status>
-                  {card.selected ? <Status tone="info">Vises nå</Status> : null}
+                  {card.selected ? <Status tone="info">Valgt</Status> : null}
                 </div>
                 <h2 className={styles.title}>{card.title}</h2>
-                <p className={styles.meta}>{card.meta}</p>
+
                 {card.nextEvent ? (
                   <p className={styles.event}>
                     <svg aria-hidden="true" viewBox="0 0 16 16">
                       <rect height="11" rx="2" width="12" x="2" y="3" />
                       <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" />
                     </svg>
-                    <span>
-                      <strong>Neste samling:</strong> {card.nextEvent.title}
-                    </span>
+                    <span>{card.nextEvent.title}</span>
                     <time dateTime={card.nextEvent.isoDate}>
                       {card.nextEvent.dateLabel}
                     </time>
@@ -71,7 +55,7 @@ export function TeacherCourses({
                   className={`nivaa-button nivaa-button--${card.selected ? "secondary" : "primary"}`}
                   href={withTeacherScope("/teacher", card.courseRunId)}
                 >
-                  {card.selected ? "Åpne kurset" : "Bytt til dette kurset"}
+                  {card.selected ? "Åpne" : "Velg"}
                 </Link>
               </div>
             </article>

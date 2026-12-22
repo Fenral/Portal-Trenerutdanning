@@ -7,8 +7,8 @@ const menuItems = [
   { label: "Studieplan", heading: "Studieplan" },
   { label: "Pensum", heading: "Pensum" },
   { label: "Samlinger", heading: "Samlinger" },
-  { label: "Praksis", heading: "Praksis til oppfølging" },
-  { label: "Eksamen", heading: "Eksamen og praksis" },
+  { label: "Praksis", heading: "Praksis" },
+  { label: "Eksamen", heading: "Eksamen" },
   { label: "Meldinger", heading: "Meldinger" },
   { label: "Deltakere", heading: "Deltakere" },
 ] as const;

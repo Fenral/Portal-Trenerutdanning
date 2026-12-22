@@ -7,8 +7,6 @@
 .header {
   display: grid;
   align-items: end;
-  padding-bottom: var(--nivaa-space-section);
-  border-bottom: 1px solid var(--nivaa-border);
   gap: var(--nivaa-space-spacious);
   grid-template-columns: minmax(0, 1fr) auto;
 }
@@ -173,4 +171,13 @@
     align-items: stretch;
     flex-direction: column;
   }
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: var(--nivaa-space-default);
+  color: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
 }

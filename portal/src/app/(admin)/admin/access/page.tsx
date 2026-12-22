@@ -179,13 +179,12 @@ export default async function AdminAccessPage({
       courseRoles.includes(assignment.role as (typeof courseRoles)[number]),
     ),
   }));
-  const sortedRuns = [
-    ...runsWithStaffing.filter((entry) => entry.assignments.length === 0),
-    ...runsWithStaffing.filter((entry) => entry.assignments.length > 0),
-  ];
-  const unstaffedCount = runsWithStaffing.filter(
+  const staffedRuns = runsWithStaffing.filter(
+    (entry) => entry.assignments.length > 0,
+  );
+  const unstaffedRuns = runsWithStaffing.filter(
     (entry) => entry.assignments.length === 0,
-  ).length;
+  );
 
   const notice = query.notice ? notices[query.notice] : undefined;
 
@@ -193,23 +192,8 @@ export default async function AdminAccessPage({
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>Administrator · tilganger</p>
-          <h1>Kurslærere og tilganger</h1>
-          <p>
-            Hvem som har kursansvar på hvert kurs, og hvem som har roller i hele
-            portalen.
-          </p>
+          <h1>Tilganger</h1>
         </div>
-        {unstaffedCount > 0 ? (
-          <div className={styles.warningCount}>
-            <strong>{unstaffedCount}</strong>
-            <span>
-              {unstaffedCount === 1
-                ? "kurs mangler kurslærer"
-                : "kurs mangler kurslærer"}
-            </span>
-          </div>
-        ) : null}
       </header>
 
       {notice ? (
@@ -222,8 +206,13 @@ export default async function AdminAccessPage({
         </p>
       ) : null}
 
-      <section aria-labelledby="grant-title" className={styles.card}>
-        <h2 id="grant-title">Gi tilgang til et kurs</h2>
+      <details
+        className="nivaa-fold"
+        open={Boolean(query.kurs) || personQuery !== ""}
+      >
+        <summary>
+          <h2 id="grant-title">Gi tilgang</h2>
+        </summary>
         <form
           action="/admin/access#grant-title"
           className={styles.grantForm}
@@ -253,7 +242,7 @@ export default async function AdminAccessPage({
         </form>
         <p className={styles.searchHint}>
           {searchRows === null
-            ? "Lista under viser dem som allerede har en rolle. Søk for å finne andre."
+            ? null
             : candidates.length === 0
               ? `Ingen personer passer til «${personQuery}». Personen må finnes under Brukere først.`
               : tooManyCandidates
@@ -309,55 +298,63 @@ export default async function AdminAccessPage({
             Gi tilgang
           </button>
         </form>
-      </section>
+      </details>
+
+      {unstaffedRuns.length > 0 ? (
+        <section aria-labelledby="missing-title" className={styles.card}>
+          <h2 id="missing-title">Mangler kurslærer</h2>
+          <ul className={`nivaa-row-list ${styles.missingList}`}>
+            {unstaffedRuns.map(({ run }) => (
+              <li key={run.id}>
+                <a
+                  className={`nivaa-row-button ${styles.missingRow}`}
+                  href={`/admin/access?kurs=${run.id}#grant-title`}
+                >
+                  <strong>{run.title}</strong>
+                  <span>Tildel</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-labelledby="course-access-title" className={styles.card}>
-        <h2 id="course-access-title">Kursansvar per kurs</h2>
-        {sortedRuns.length === 0 ? (
-          <p className={styles.empty}>Ingen kurs finnes ennå.</p>
+        <h2 id="course-access-title">Kurslærere</h2>
+        {staffedRuns.length === 0 ? (
+          <p className={styles.empty}>Ingen ennå.</p>
         ) : (
           <ul className={styles.runList}>
-            {sortedRuns.map(({ run, assignments: runAssignments }) => (
+            {staffedRuns.map(({ run, assignments: runAssignments }) => (
               <li key={run.id}>
-                <h3>
-                  {run.title}
-                  {runAssignments.length === 0 ? (
-                    <span className={styles.missing}>
-                      <span aria-hidden="true">⚠</span> Mangler kurslærer
-                    </span>
-                  ) : null}
-                </h3>
-                {runAssignments.length === 0 ? (
-                  <p className={styles.empty}>
-                    Ingen kurslærer eller kursleder er tildelt. Deltakerne har
-                    ingen å levere til.{" "}
-                    <a
-                      className={styles.grantShortcut}
-                      href={`/admin/access?kurs=${run.id}#grant-title`}
-                    >
-                      Gi tilgang til dette kurset
-                    </a>
-                  </p>
-                ) : (
-                  <ul className={styles.personList}>
-                    {runAssignments.map((assignment) => {
-                      const profile = profiles.get(assignment.profile_id);
-                      if (!profile) return null;
+                <h3>{run.title}</h3>
+                <ul className={styles.personList}>
+                  {runAssignments.map((assignment) => {
+                    const profile = profiles.get(assignment.profile_id);
+                    if (!profile) return null;
 
-                      return (
-                        <li key={assignment.id}>
-                          <span className={styles.person}>
-                            <strong>{profile.display_name}</strong>
-                            {profile.club_name ? (
-                              <small>{profile.club_name}</small>
-                            ) : null}
-                          </span>
-                          <span
-                            className={styles.rolePill}
-                            data-role={assignment.role}
-                          >
-                            {roleLabels[assignment.role]}
-                          </span>
+                    return (
+                      <li key={assignment.id}>
+                        <span className={styles.person}>
+                          <strong>{profile.display_name}</strong>
+                          {profile.club_name ? (
+                            <small>{profile.club_name}</small>
+                          ) : null}
+                        </span>
+                        <span
+                          className={styles.rolePill}
+                          data-role={assignment.role}
+                        >
+                          {roleLabels[assignment.role]}
+                        </span>
+                        <details className={styles.revoke}>
+                          <summary>
+                            Fjern
+                            <span className="nivaa-sr-only">
+                              {" "}
+                              {profile.display_name}
+                            </span>
+                          </summary>
                           <form
                             action={revokeCourseRoleAction}
                             className={styles.revokeForm}
@@ -386,11 +383,11 @@ export default async function AdminAccessPage({
                               Fjern tilgang
                             </button>
                           </form>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                        </details>
+                      </li>
+                    );
+                  })}
+                </ul>
               </li>
             ))}
           </ul>
@@ -398,7 +395,7 @@ export default async function AdminAccessPage({
       </section>
 
       <section aria-labelledby="system-access-title" className={styles.card}>
-        <h2 id="system-access-title">Roller i hele portalen</h2>
+        <h2 id="system-access-title">Hele portalen</h2>
         <ul className={styles.personList}>
           {systemRoles.flatMap((role) =>
             assignments

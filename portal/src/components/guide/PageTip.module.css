@@ -8,25 +8,10 @@
     calc(var(--nivaa-content-max) - 2 * var(--tip-inset))
   );
   align-items: flex-start;
-  margin: clamp(1rem, 3vw, 1.5rem) auto 0;
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border);
-  border-left: 4px solid var(--nivaa-accent-active);
-  border-radius: var(--nivaa-radius-surface);
+  justify-content: space-between;
+  margin: var(--nivaa-space-default) auto 0;
+  border-radius: var(--nivaa-radius-control);
   background: var(--nivaa-info-soft);
-  gap: var(--nivaa-space-compact);
-}
-
-.icon {
-  flex: 0 0 auto;
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-top: 0.125rem;
-  fill: none;
-  stroke: var(--nivaa-info);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.75;
 }
 
 .text {
@@ -34,34 +19,75 @@
   min-width: 0;
 }
 
+.text > summary {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-inline: var(--nivaa-space-default);
+  cursor: pointer;
+  list-style: none;
+}
+
+.text > summary::-webkit-details-marker {
+  display: none;
+}
+
+.text > summary::after {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  margin-left: var(--nivaa-space-compact);
+  border-right: 2px solid var(--nivaa-text-muted);
+  border-bottom: 2px solid var(--nivaa-text-muted);
+  content: "";
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.text[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
 .title {
-  margin: 0 0 var(--nivaa-space-micro);
-  font-size: var(--nivaa-font-size-body);
-  font-weight: 700;
-  line-height: 1.4;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
 }
 
 .body {
+  max-width: 44rem;
   margin: 0;
+  padding: 0 var(--nivaa-space-default) var(--nivaa-space-compact);
   font-size: var(--nivaa-font-size-body-sm);
   line-height: 1.5;
 }
 
-.tip button {
-  flex: 0 0 auto;
-  align-self: center;
+.close {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: var(--nivaa-radius-control);
+  background: none;
+  color: var(--nivaa-text-subtle);
+  cursor: pointer;
 }
 
-@media (max-width: 34rem) {
-  .tip {
-    flex-wrap: wrap;
-  }
+.close:hover {
+  color: var(--nivaa-on-surface);
+}
 
-  .icon {
-    display: none;
-  }
+.close:focus-visible,
+.text > summary:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
+}
 
-  .tip button {
-    align-self: flex-start;
-  }
+.close svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.75;
 }

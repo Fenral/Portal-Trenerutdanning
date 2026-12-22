@@ -9,7 +9,7 @@ test("teacher filters compact participant rows and opens module profile", async 
   await expect(page.getByRole("button", { name: /^Åpne/ })).toHaveCount(0);
 
   // Oppfølgingsfilteret viser bare rader merket «Må følges opp».
-  const onlyFollowUp = page.getByLabel(/^Bare de som må følges opp/);
+  const onlyFollowUp = page.getByLabel(/^Må følges opp/);
   await onlyFollowUp.check();
   const levels = await page
     .locator("[data-sort-percentage] [data-level]")
@@ -46,15 +46,13 @@ test("teacher filters compact participant rows and opens module profile", async 
   await expect(
     page.getByRole("heading", { name: "Kari Ferdig" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Modulprogresjon" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Progresjon" })).toBeVisible();
   await page.getByText("Golfteknikk", { exact: true }).click();
   await expect(page.getByText("Ballfluktslover og balltreff")).toBeVisible();
 
   await page.goto("/teacher/participants");
   await page.getByRole("link").filter({ hasText: "Trond" }).first().click();
-  await page.getByRole("button", { name: "Send påminnelse" }).click();
+  await page.getByRole("button", { name: "Påminnelse" }).click();
   await expect(page.getByRole("status")).toContainText(
     "Påminnelsen er lagt i utsendingskøen",
     { timeout: 15_000 },

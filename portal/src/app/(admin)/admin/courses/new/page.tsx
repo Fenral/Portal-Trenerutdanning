@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
@@ -55,21 +56,20 @@ export default async function NewCourseRunPage({
 
   return (
     <main className={styles.shell} id="main-content" tabIndex={-1}>
+      <Link className={styles.backLink} href="/admin/courses">
+        <BackIcon />
+        Kurs
+      </Link>
       <header className={styles.header}>
         <div>
-          <h1>{source ? "Neste sesong av kurset" : "Nytt kurs"}</h1>
-          <p>
-            {source
-              ? `Fylt ut fra «${source.title}»: samme trinn, sted og kursleder, samlingene flyttet ett år fram til samme ukedag. Sjekk datoene før du oppretter.`
-              : "Kurset, samlingene og kurslederen opprettes samlet. Ingenting lagres hvis én samling er ugyldig."}
-          </p>
+          <h1>{source ? "Neste sesong" : "Nytt kurs"}</h1>
+          {source ? (
+            <p>
+              Kopiert fra {source.title}. Samlingene er flyttet ett år fram, så
+              sjekk datoene.
+            </p>
+          ) : null}
         </div>
-        <Link
-          className="nivaa-button nivaa-button--secondary"
-          href="/admin/courses"
-        >
-          Tilbake til kurs
-        </Link>
       </header>
 
       <NewCourseForm

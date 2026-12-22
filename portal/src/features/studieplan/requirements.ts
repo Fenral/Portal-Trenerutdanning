@@ -2,7 +2,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { loadStudentAttendanceOverview } from "@/features/attendance/student-data";
 import type { MatrixRowTotal } from "@/features/attendance/matrix";
-import { ATTENDANCE_NOT_RECORDED } from "@/features/attendance/student-overview";
 import { withCourseScope } from "@/features/courses/my-courses";
 import {
   examNote,
@@ -24,13 +23,10 @@ import { studyPlanExam, studyPlanFor, type StudyPlan } from "./study-plans";
 export type RequirementGate = Readonly<{
   id: "attendance" | "pensum" | "practice" | "exams";
   title: string;
-  /** Kravet med studieplanens ord. */
-  rule: string;
   done: boolean;
   /** «85 % · 2 av 2 samlinger ført», «46,5 av 75 t» osv. */
   progress: string;
   href: string;
-  linkLabel: string;
 }>;
 
 export type ExamView = Readonly<{
@@ -66,20 +62,16 @@ function attendanceGate(
   total: MatrixRowTotal | null,
   courseRunId: string,
 ): RequirementGate {
-  let progress = `Oppmøte ${ATTENDANCE_NOT_RECORDED.toLowerCase()}`;
+  let progress = "";
   if (total?.recorded) {
-    progress = total.complete
-      ? `${total.percentage} %`
-      : `${total.percentage} % så langt · ${total.recordedCount} av ${total.sessionCount} samlinger registrert`;
+    progress = `${total.percentage} %`;
   }
   return {
     id: "attendance",
     title: "Oppmøte",
-    rule: plan.authorization.attendance,
     done: Boolean(total?.complete && total.meetsRequirement),
     progress,
     href: withCourseScope("/student/sessions", courseRunId),
-    linkLabel: "Samlinger",
   };
 }
 
@@ -107,25 +99,11 @@ export function buildStudyPlanView(
 
   const ticks = practice?.practiceRequirements ?? [];
   const totalTick = ticks.find((tick) => tick.kind === "total");
-  const mandatory = ticks.filter((tick) => tick.kind === "mandatory");
-  const electivesApproved = ticks.filter(
-    (tick) => tick.kind === "elective" && tick.done,
-  ).length;
-  const practiceProgress = practice
-    ? [
-        totalTick?.note
-          ? `${totalTick.note.replace(/ ført$/, "")} av ${HOURS.format(plan.practice.totalHours)} t`
-          : null,
-        mandatory.length > 0
-          ? `${mandatory.filter((tick) => tick.done).length} av ${mandatory.length} obligatoriske`
-          : null,
-        plan.practice.electivesRequired > 0 && ticks.length > 0
-          ? `${Math.min(electivesApproved, plan.practice.electivesRequired)} av ${plan.practice.electivesRequired} valgfrie`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(" · ") || "Ikke startet"
-    : "Praksis er ikke lagt inn i læringsløpet ennå";
+  const practiceProgress = !practice
+    ? "Ikke lagt inn"
+    : totalTick?.note
+      ? `${totalTick.note.replace(/ ført$/, "")} av ${HOURS.format(plan.practice.totalHours)} t`
+      : "";
 
   const exams: ExamView[] = examActivities.map((activity) => ({
     id: activity.id,
@@ -149,20 +127,16 @@ export function buildStudyPlanView(
     {
       id: "pensum",
       title: "Pensum",
-      rule: plan.authorization.pensum,
       done: pensum.length > 0 && pensumDone === pensum.length,
-      progress: `${pensumDone} av ${pensum.length} pensumaktiviteter fullført`,
+      progress: `${pensumDone} av ${pensum.length}`,
       href: `/student/courses/${courseRunId}`,
-      linkLabel: "Pensum",
     },
     {
       id: "practice",
       title: "Praksis i klubb",
-      rule: plan.authorization.practice,
       done: practice?.completed ?? false,
       progress: practiceProgress,
       href: practiceHref(courseRunId),
-      linkLabel: "Praksis",
     },
   ];
 
@@ -170,16 +144,14 @@ export function buildStudyPlanView(
     gates.push({
       id: "exams",
       title: "Eksamener",
-      rule: plan.authorization.exams,
       done: exams.length > 0 && exams.every((exam) => exam.done),
       progress:
         exams.length > 0
-          ? `${exams.filter((exam) => exam.done).length} av ${exams.length} bestått`
-          : "Ikke lagt inn i læringsløpet ennå",
+          ? `${exams.filter((exam) => exam.done).length} av ${exams.length}`
+          : "Ikke lagt inn",
       href: examModuleId
         ? themeHref(courseRunId, examModuleId)
         : `/student/courses/${courseRunId}`,
-      linkLabel: "Eksamen",
     });
   }
 

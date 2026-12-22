@@ -1,11 +1,12 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import {
   loadContentEditor,
   summarizeContentDocument,
 } from "@/features/content/editor-data";
-import { CONTENT_KIND_LABEL } from "@/features/content/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { ResourcePanel } from "./ResourcePanel";
@@ -72,14 +73,12 @@ export default async function ContentEditorPage({
   return (
     <main className={styles.shell} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/editor/content">
-        ← Til innhold
+        <BackIcon />
+        Innhold
       </Link>
 
       <header className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>
-            {CONTENT_KIND_LABEL[content.item.kind] ?? "Innhold"}
-          </p>
           <h1>{draftSummary.heading}</h1>
           {draftSummary.heading.trim().toLocaleLowerCase("nb") ===
           content.item.title.trim().toLocaleLowerCase("nb") ? null : (
@@ -128,13 +127,8 @@ export default async function ContentEditorPage({
         <section className={styles.panel} aria-labelledby="draft-heading">
           <div className={styles.panelHeading}>
             <div>
-              <p className={styles.eyebrow}>Arbeidskopi</p>
-              <h2 id="draft-heading">Rediger kladd</h2>
+              <h2 id="draft-heading">Kladd</h2>
             </div>
-            <small>
-              Sist endret{" "}
-              {dateFormatter.format(new Date(content.draft.updatedAt))}
-            </small>
           </div>
 
           <form action={saveAction} className={styles.editForm}>
@@ -207,9 +201,7 @@ export default async function ContentEditorPage({
                       name={`video-${index}-captions-confirmed`}
                       type="checkbox"
                     />
-                    <span>
-                      Jeg bekrefter at videoen er tekstet hos leverandøren
-                    </span>
+                    <span>Videoen er tekstet hos leverandøren</span>
                   </label>
                 )}
                 <label className={styles.videoCheck}>
@@ -237,9 +229,8 @@ export default async function ContentEditorPage({
                 className="nivaa-button nivaa-button--primary"
                 type="submit"
               >
-                Lagre kladd
+                Lagre
               </button>
-              <span>Endringen må publiseres før studentene ser den.</span>
             </div>
           </form>
         </section>
@@ -247,8 +238,7 @@ export default async function ContentEditorPage({
         <aside className={styles.panel} aria-labelledby="publish-heading">
           <div className={styles.panelHeading}>
             <div>
-              <p className={styles.eyebrow}>Kontrollert publisering</p>
-              <h2 id="publish-heading">Publiser versjon</h2>
+              <h2 id="publish-heading">Publiser</h2>
             </div>
           </div>
 
@@ -266,11 +256,8 @@ export default async function ContentEditorPage({
             </label>
 
             <fieldset>
-              <legend>Oppdater aktive kull nå</legend>
-              <p>
-                Ingen kull oppdateres automatisk. Kryss av bare kullene som skal
-                få den nye versjonen.
-              </p>
+              <legend>Oppdater kull</legend>
+              <p>Bare kull du krysser av, får den nye versjonen.</p>
               {content.courseBindings.map((binding) => (
                 <label
                   className={styles.courseChoice}
@@ -285,7 +272,7 @@ export default async function ContentEditorPage({
                   <span>
                     <strong>{binding.courseTitle}</strong>
                     <small>
-                      Beholder nå v
+                      Har v
                       {content.history.find(
                         (revision) => revision.id === binding.revisionId,
                       )?.revisionNumber ?? "?"}
@@ -299,7 +286,7 @@ export default async function ContentEditorPage({
               className="nivaa-button nivaa-button--primary"
               type="submit"
             >
-              Publiser kladden
+              Publiser
             </button>
           </form>
         </aside>
@@ -311,13 +298,10 @@ export default async function ContentEditorPage({
         sessionOptions={content.sessionOptions}
       />
 
-      <section className={styles.panel} aria-labelledby="history-heading">
-        <div className={styles.panelHeading}>
-          <div>
-            <p className={styles.eyebrow}>Sporbarhet</p>
-            <h2 id="history-heading">Versjonshistorikk</h2>
-          </div>
-        </div>
+      <details className="nivaa-fold">
+        <summary>
+          <h2>Versjoner</h2>
+        </summary>
         <ol className={styles.versionList}>
           {content.history.map((revision) => (
             <li key={revision.id}>
@@ -332,7 +316,7 @@ export default async function ContentEditorPage({
             </li>
           ))}
         </ol>
-      </section>
+      </details>
     </main>
   );
 }

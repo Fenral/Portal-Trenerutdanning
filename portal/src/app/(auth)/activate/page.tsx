@@ -6,7 +6,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 import { requestInvitationSignIn } from "./actions";
 import styles from "./page.module.css";
-import { BRAND_NAME, pageTitle } from "@/lib/brand";
+import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
   title: pageTitle("Aktiver tilgangen din"),
@@ -39,7 +39,6 @@ function MessageCard({ title, body }: { title: string; body: string }) {
   return (
     <main className={styles.shell} id="main-content" tabIndex={-1}>
       <section className={styles.card}>
-        <p className={styles.eyebrow}>{BRAND_NAME} · trenerutdanning</p>
         <h1>{title}</h1>
         <p className={styles.lead}>{body}</p>
       </section>
@@ -100,7 +99,6 @@ export default async function ActivatePage({
   return (
     <main className={styles.shell} id="main-content" tabIndex={-1}>
       <section className={styles.card}>
-        <p className={styles.eyebrow}>{BRAND_NAME} · trenerutdanning</p>
         <h1>Aktiver tilgangen din</h1>
         <p className={styles.lead}>
           Vi sender en sikker engangslenke til{" "}
@@ -109,13 +107,10 @@ export default async function ActivatePage({
         <form action={requestInvitationSignIn} className={styles.actions}>
           <input name="token" type="hidden" value={rawToken} />
           <Button priority="primary" type="submit">
-            Send innloggingslenke
+            Send lenke
           </Button>
         </form>
-        <p className={styles.help}>
-          Du trenger ikke passord. Lenken virker bare én gang og må åpnes innen
-          kort tid.
-        </p>
+        <p className={styles.help}>Lenken virker bare én gang.</p>
       </section>
     </main>
   );

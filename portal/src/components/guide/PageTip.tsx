@@ -30,8 +30,8 @@ function readSeen(key: string): boolean {
 }
 
 /**
- * Et kort tips øverst på en deltakerside første gang den åpnes. Lukkes med
- * «Skjønner» og huskes per bruker og side i nettleseren.
+ * Et kort tips øverst på en deltakerside første gang den åpnes: én linje,
+ * forklaringen ett klikk inn. Lukkes med krysset og huskes per bruker og side i nettleseren.
  */
 export function StudentPageTip({
   enabled = true,
@@ -68,21 +68,23 @@ export function StudentPageTip({
 
   return (
     <aside aria-labelledby={titleId} className={styles.tip}>
-      <svg aria-hidden="true" className={styles.icon} viewBox="0 0 24 24">
-        <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z" />
-      </svg>
-      <div className={styles.text}>
-        <h2 className={styles.title} id={titleId}>
-          {tip.title}
-        </h2>
+      <details className={styles.text}>
+        <summary>
+          <span className={styles.title} id={titleId}>
+            {tip.title}
+          </span>
+        </summary>
         <p className={styles.body}>{tip.body}</p>
-      </div>
+      </details>
       <button
-        className="nivaa-button nivaa-button--secondary"
+        aria-label="Lukk tipset"
+        className={styles.close}
         onClick={dismiss}
         type="button"
       >
-        Skjønner
+        <svg aria-hidden="true" viewBox="0 0 16 16">
+          <path d="m4 4 8 8M12 4l-8 8" />
+        </svg>
       </button>
     </aside>
   );

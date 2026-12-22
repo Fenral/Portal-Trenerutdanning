@@ -60,12 +60,7 @@ export default async function AdminImportPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
-        <p className="nivaa-eyebrow">Administrator · import</p>
-        <h1>Importer deltakere fra Checkin</h1>
-        <p>
-          Last opp originaleksporten fra Checkin, til et kurs som finnes eller
-          et nytt kurs. Du får se rad for rad hva importen gjør før noe lagres.
-        </p>
+        <h1>Importer fra Checkin</h1>
       </header>
 
       <section className={styles.card}>

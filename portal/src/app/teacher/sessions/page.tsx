@@ -51,9 +51,8 @@ export default async function TeacherSessionsPage({
     return (
       <main className={pageStyles.page} id="main-content" tabIndex={-1}>
         <header className={pageStyles.header}>
-          <span className={pageStyles.eyebrow}>Kursplan</span>
           <h1>Samlinger</h1>
-          <p>Samlingene vises her når du er kurslærer på et kurs.</p>
+          <p>Ingen kurs ennå.</p>
         </header>
       </main>
     );
@@ -107,21 +106,12 @@ export default async function TeacherSessionsPage({
   return (
     <main className={pageStyles.page} id="main-content" tabIndex={-1}>
       <header className={pageStyles.header}>
-        <span className={pageStyles.eyebrow}>{run.title}</span>
         <h1>Samlinger</h1>
-        <p>
-          Åpne en samling for å skrive program og informasjon til deltakerne og
-          føre oppmøte.
-        </p>
       </header>
       <TeacherSessionTabs active="sessions" courseRunId={run.id} />
 
       {items.length === 0 ? (
-        <section className={pageStyles.emptyState}>
-          <span aria-hidden="true">◇</span>
-          <h2>Ingen samlinger er lagt inn ennå</h2>
-          <p>Samlingene vises her når kursplanen er klar.</p>
-        </section>
+        <p>Ingen samlinger ennå.</p>
       ) : (
         <SessionsOverview
           attendance={null}

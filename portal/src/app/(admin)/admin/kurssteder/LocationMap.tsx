@@ -471,7 +471,9 @@ export function LocationMap({
             ))}
           </div>
           <div className={styles.clubPicker}>
-            <label htmlFor="kursstedvalg">Kurssted</label>
+            <label className="nivaa-sr-only" htmlFor="kursstedvalg">
+              Kurssted
+            </label>
             <button
               aria-label="Forrige kurssted"
               disabled={pickableCourses.length < 2}
@@ -504,7 +506,7 @@ export function LocationMap({
           </div>
         </div>
         <label className={styles.threshold}>
-          Overnatting når kjøring én vei er over
+          Overnatting over
           <select
             onChange={(event) => setThreshold(Number(event.target.value))}
             value={threshold}
@@ -520,7 +522,7 @@ export function LocationMap({
 
       <dl className={styles.figures}>
         <div>
-          <dt>Kurssteder på kartet</dt>
+          <dt>På kartet</dt>
           <dd>
             {onMap}
             <small> av {visibleCourses.length}</small>
@@ -531,14 +533,11 @@ export function LocationMap({
           <dd>{totals.participants}</dd>
         </div>
         <div data-tone="warning">
-          <dt>Trenger trolig overnatting</dt>
-          <dd>
-            {totals.overnight}
-            <small> over {formatThreshold(threshold)} én vei</small>
-          </dd>
+          <dt>Overnatting</dt>
+          <dd>{totals.overnight}</dd>
         </div>
         <div>
-          <dt>Ukjent klubb eller sted</dt>
+          <dt>Ukjent klubb</dt>
           <dd>{totals.unknown}</dd>
         </div>
       </dl>
@@ -574,7 +573,7 @@ export function LocationMap({
                   }}
                   type="button"
                 >
-                  Alle steder
+                  Alle
                 </button>
               </div>
 
@@ -676,21 +675,14 @@ export function LocationMap({
                   ) : null}
                 </>
               ) : (
-                <p className={styles.empty}>
-                  Kursstedet har ingen koordinater ennå. Legg inn adressen
-                  under, så kommer det på kartet.
-                </p>
+                <p className={styles.empty}>Mangler adresse.</p>
               )}
             </>
           ) : (
             <>
               <div className={styles.panelHead}>
                 <div>
-                  <p className={styles.kicker}>{levelLabels[level]}</p>
                   <h2>Velg et kurssted</h2>
-                  <p className={styles.address}>
-                    Trykk på et sted for å se reiseveien fra klubbene.
-                  </p>
                 </div>
               </div>
               <ol className={styles.courseList}>

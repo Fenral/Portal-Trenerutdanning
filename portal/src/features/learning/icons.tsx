@@ -45,7 +45,7 @@ export function ChevronIcon({ className }: IconProps) {
   );
 }
 
-export function BackIcon({ className }: IconProps) {
+export function BackIcon({ className = "nivaa-back-icon" }: IconProps) {
   return (
     <Svg className={className}>
       <path d="M16 10H4M9 5l-5 5 5 5" />

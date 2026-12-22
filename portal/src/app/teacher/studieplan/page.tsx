@@ -10,6 +10,7 @@ import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data
 import { ChevronIcon } from "@/features/learning/icons";
 import { Tick } from "@/features/learning/Tick";
 import { loadPracticeRoster } from "@/features/practice/plan-data";
+import { AboutEducation } from "@/features/studieplan/AboutEducation";
 import {
   isExamModuleTitle,
   studyPlanFor,
@@ -29,18 +30,15 @@ export const dynamic = "force-dynamic";
 type Gate = Readonly<{
   id: string;
   title: string;
-  rule: string;
   done: boolean;
   progress: string;
   href: string;
-  linkLabel: string;
 }>;
 
 function Empty({ title, text }: Readonly<{ title: string; text: string }>) {
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
-        <p className="nivaa-eyebrow">Studieplan</p>
         <h1>{title}</h1>
         <p>{text}</p>
       </header>
@@ -125,11 +123,6 @@ export default async function TeacherStudyPlanPage({
         ),
       ).meetsRequirement,
   ).length;
-  const sessionsRecorded = sessions.filter((session) =>
-    participants.every((participant) =>
-      recordByKey.has(`${participant.enrollmentId}:${session.id}`),
-    ),
-  ).length;
 
   const practiceApproved = overview.rows.filter(
     (row) => row.practice?.label === "Godkjent",
@@ -146,48 +139,36 @@ export default async function TeacherStudyPlanPage({
     {
       id: "attendance",
       title: "Oppmøte",
-      rule: plan.authorization.attendance,
       done: attendanceRatio.done,
       progress:
-        sessions.length > 0
-          ? `${attendanceRatio.text} oppfyller · ${sessionsRecorded} av ${sessions.length} samlinger ført`
-          : "Ingen samlinger lagt inn ennå",
+        sessions.length > 0 ? `${attendanceRatio.text}` : "Ingen samlinger",
       href: scoped("/teacher/attendance"),
-      linkLabel: "Oppmøte",
     },
     {
       id: "pensum",
       title: "Pensum",
-      rule: plan.authorization.pensum,
       done: false,
-      progress: `${pensumCount} pensumaktiviteter`,
+      progress: `${pensumCount} deler`,
       href: scoped("/teacher/course"),
-      linkLabel: "Pensum",
     },
     {
       id: "practice",
       title: "Praksis i klubb",
-      rule: plan.authorization.practice,
       done: practiceRatio.done,
       progress: overview.hasPractice
-        ? `${practiceRatio.text} godkjent`
-        : "Praksis er ikke lagt inn i læringsløpet ennå",
+        ? `${practiceRatio.text}`
+        : "Ikke lagt inn",
       href: scoped("/teacher/practice"),
-      linkLabel: "Praksis",
     },
   ];
   if (plan.authorization.exams) {
     gates.push({
       id: "exams",
       title: "Eksamener",
-      rule: plan.authorization.exams,
       done: examRatio.done,
       progress:
-        overview.exams.length > 0
-          ? `${examRatio.text} har bestått alle`
-          : "Ikke lagt inn i læringsløpet ennå",
+        overview.exams.length > 0 ? `${examRatio.text}` : "Ikke lagt inn",
       href: scoped("/teacher/eksamen"),
-      linkLabel: "Eksamen",
     });
   }
 
@@ -218,13 +199,7 @@ export default async function TeacherStudyPlanPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
-        <p className="nivaa-eyebrow">{run.title}</p>
         <h1>Studieplan</h1>
-        <p>
-          {plan.title} · {plan.nifLevel}. Her ser du hva som skal til for å bli
-          godkjent, og hvor langt kullet har kommet. Hvert krav lenker dit du
-          fører eller godkjenner det.
-        </p>
       </header>
 
       <section aria-labelledby="krav-title" className={styles.card}>
@@ -241,13 +216,9 @@ export default async function TeacherStudyPlanPage({
                 <Tick done={gate.done} />
                 <span className={styles.gateCopy}>
                   <strong>{gate.title}</strong>
-                  <span>{gate.rule}</span>
                 </span>
                 <span className={styles.gateProgress}>{gate.progress}</span>
-                <span className={styles.gateLink}>
-                  {gate.linkLabel}
-                  <ChevronIcon className={styles.chevron} />
-                </span>
+                <ChevronIcon className={styles.chevron} />
               </Link>
             </li>
           ))}
@@ -257,15 +228,13 @@ export default async function TeacherStudyPlanPage({
       <section aria-labelledby="praksis-title" className={styles.card}>
         <header className={styles.cardHead}>
           <h2 id="praksis-title">Praksis i klubb</h2>
-          <Link className={styles.headLink} href={scoped("/teacher/practice")}>
-            Til praksis <span aria-hidden="true">→</span>
+          <Link
+            className={`nivaa-row-button ${styles.headLink}`}
+            href={scoped("/teacher/practice")}
+          >
+            Åpne<span className="nivaa-sr-only"> praksis</span>
           </Link>
         </header>
-        <p className={styles.lead}>
-          {plan.practice.summary} Praksiskravet er minst{" "}
-          {plan.practice.minimumHours} timer, og inntil 20 % av dem kan være
-          planlegging og evaluering.
-        </p>
 
         {requirements.length > 0 ? (
           <div className={styles.reqGroups}>
@@ -298,7 +267,6 @@ export default async function TeacherStudyPlanPage({
                               {count.text}
                             </span>
                           </strong>
-                          <span>{requirement.description}</span>
                         </span>
                         <ChevronIcon className={styles.chevron} />
                       </Link>
@@ -313,10 +281,8 @@ export default async function TeacherStudyPlanPage({
               data-kind="elective"
             >
               <header>
-                <h3 id="valgfrie-title">
-                  Velg minst {electivesRequired} av {electives.length}
-                </h3>
-                <span>Valgt · godkjent</span>
+                <h3 id="valgfrie-title">Velg {electivesRequired}</h3>
+                <span>Godkjent av valgte</span>
               </header>
               <ul className={styles.reqList} role="list">
                 {electives.map((requirement) => {
@@ -334,11 +300,9 @@ export default async function TeacherStudyPlanPage({
                           <strong>
                             {requirement.title}
                             <span className={styles.reqState}>
-                              {chosenBy(requirement.id)} valgt · {approved}{" "}
-                              godkjent
+                              {approved} av {chosenBy(requirement.id)}
                             </span>
                           </strong>
-                          <span>{requirement.description}</span>
                         </span>
                         <ChevronIcon className={styles.chevron} />
                       </Link>
@@ -349,19 +313,19 @@ export default async function TeacherStudyPlanPage({
             </section>
           </div>
         ) : (
-          <p className={styles.muted}>
-            Arbeidskravene i praksisen er ikke lagt inn for kurset ennå.
-          </p>
+          <p className={styles.muted}>Ingen arbeidskrav ennå.</p>
         )}
-        <p className={styles.note}>{plan.practice.supervisor}</p>
       </section>
 
       {plan.exams.length > 0 ? (
         <section aria-labelledby="eksamen-title" className={styles.card}>
           <header className={styles.cardHead}>
             <h2 id="eksamen-title">Eksamen</h2>
-            <Link className={styles.headLink} href={scoped("/teacher/eksamen")}>
-              Til eksamen <span aria-hidden="true">→</span>
+            <Link
+              className={`nivaa-row-button ${styles.headLink}`}
+              href={scoped("/teacher/eksamen")}
+            >
+              Åpne<span className="nivaa-sr-only"> eksamen</span>
             </Link>
           </header>
           <ul className={styles.reqList} role="list">
@@ -385,15 +349,9 @@ export default async function TeacherStudyPlanPage({
                       <strong>
                         {exam.title}
                         <span className={styles.reqState}>
-                          {count
-                            ? `${count.text} bestått`
-                            : "Ikke lagt inn ennå"}
-                          {exam.registeredByTeacher
-                            ? " · registreres av deg"
-                            : ""}
+                          {count ? count.text : "Ikke lagt inn"}
                         </span>
                       </strong>
-                      <span>{exam.description}</span>
                     </span>
                     <ChevronIcon className={styles.chevron} />
                   </Link>
@@ -404,25 +362,7 @@ export default async function TeacherStudyPlanPage({
         </section>
       ) : null}
 
-      <section aria-labelledby="om-title" className={styles.card}>
-        <header className={styles.cardHead}>
-          <h2 id="om-title">Om utdanningen</h2>
-        </header>
-        <dl className={styles.facts}>
-          {plan.facts.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <h3 className={styles.rulesTitle}>Regler</h3>
-        <ul className={styles.rules}>
-          {plan.rules.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
-      </section>
+      <AboutEducation plan={plan} />
     </main>
   );
 }

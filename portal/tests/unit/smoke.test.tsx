@@ -15,19 +15,22 @@ describe("portal landing page", () => {
         name: "Hvordan vil du gå inn?",
       }),
     ).toBeVisible();
-    expect(screen.getByText("Demo · fiktive data")).toBeVisible();
+    expect(screen.getByText("Demo")).toBeVisible();
     expect(
       screen.getByRole("link", { name: /Utforsk portalen/ }),
     ).toHaveAttribute("href", "/test-login?as=student-t2");
-    expect(
-      screen.getByRole("link", { name: /Start som student/ }),
-    ).toHaveAttribute("href", "/test-login?as=student-selma");
-    expect(
-      screen.getByRole("link", { name: /Start som kurslærer/ }),
-    ).toHaveAttribute("href", "/test-login?as=teacher-t3");
-    expect(
-      screen.getByRole("link", { name: /Start som administrator/ }),
-    ).toHaveAttribute("href", "/test-login?as=admin");
+    expect(screen.getByRole("link", { name: "Student" })).toHaveAttribute(
+      "href",
+      "/test-login?as=student-selma",
+    );
+    expect(screen.getByRole("link", { name: "Kurslærer" })).toHaveAttribute(
+      "href",
+      "/test-login?as=teacher-t3",
+    );
+    expect(screen.getByRole("link", { name: "Administrator" })).toHaveAttribute(
+      "href",
+      "/test-login?as=admin",
+    );
 
     // Bare de fire valgene står på siden.
     expect(

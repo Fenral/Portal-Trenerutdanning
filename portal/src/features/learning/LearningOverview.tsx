@@ -167,7 +167,7 @@ export function LearningOverview({
               learningPath.courseRunId,
             )}
           >
-            Studieplan <span aria-hidden="true">→</span>
+            Studieplan
           </Link>
         </nav>
       ) : null}
@@ -180,7 +180,7 @@ export function LearningOverview({
           <header className={styles.trackHead}>
             <h2 id="home-track-title">Studieløpet</h2>
             <Link className="nivaa-row-button" href="/student/studielop">
-              Se hele løpet <span aria-hidden="true">→</span>
+              Hele løpet
             </Link>
           </header>
           <StudyTrack headingId="home-track-title" track={track} />
@@ -194,7 +194,6 @@ export function LearningOverview({
           <div className={styles.nextCopy}>
             <h2 id="next-title">{nextPensum?.title ?? nextActivity.title}</h2>
             <p className={styles.nextMeta}>
-              <span>Neste steg</span>
               <Link
                 href={themeHref(
                   learningPath.courseRunId,
@@ -215,15 +214,19 @@ export function LearningOverview({
                   className="nivaa-button nivaa-button--secondary"
                   href={activityHref(learningPath, nextPensum)}
                 >
-                  Åpne pensum
-                  <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
+                  Les
+                  <span className="nivaa-sr-only">
+                    {" "}
+                    pensum (åpnes i ny fane)
+                  </span>
                   <ExternalIcon className={styles.buttonIcon} />
                 </PensumLink>
                 <Link
+                  aria-label={`Kontrollspørsmål: ${nextPensum.title}`}
                   className="nivaa-button nivaa-button--primary"
                   href={activityHref(learningPath, nextActivity)}
                 >
-                  Kontrollspørsmål
+                  Spørsmål
                 </Link>
               </>
             ) : opensExternally(nextActivity) ? (
@@ -231,8 +234,8 @@ export function LearningOverview({
                 className="nivaa-button nivaa-button--primary"
                 href={activityHref(learningPath, nextActivity)}
               >
-                Åpne pensum
-                <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
+                Les
+                <span className="nivaa-sr-only"> pensum (åpnes i ny fane)</span>
                 <ExternalIcon className={styles.buttonIcon} />
               </PensumLink>
             ) : (
@@ -251,25 +254,25 @@ export function LearningOverview({
           <div className={styles.nextCopy}>
             {failedRequired.length > 0 ? (
               <>
-                <h2 id="done-title">Et arbeidskrav er vurdert til stryk</h2>
+                <h2 id="done-title">Ikke bestått</h2>
                 <p>
                   {failedRequired.length === 1
-                    ? `${failedRequired[0].title} er ikke bestått. Kurslæreren må åpne innleveringen igjen før du kan levere på nytt.`
-                    : `${failedRequired.length} arbeidskrav er ikke bestått. Kurslæreren må åpne innleveringene igjen før du kan levere på nytt.`}
+                    ? `${failedRequired[0].title}. Kurslæreren må åpne for ny innlevering.`
+                    : `${failedRequired.length} arbeidskrav. Kurslæreren må åpne for ny innlevering.`}
                 </p>
               </>
             ) : awaitingReview.length > 0 ? (
               <>
-                <h2 id="done-title">Du har levert alt som venter på deg</h2>
+                <h2 id="done-title">Alt er levert</h2>
                 <p>
                   {awaitingReview.length === 1
-                    ? `${awaitingReview[0].title} ligger til vurdering hos kurslæreren. Du får beskjed når den er vurdert.`
-                    : `${awaitingReview.length} aktiviteter ligger til vurdering hos kurslæreren. Du får beskjed når de er vurdert.`}
+                    ? `${awaitingReview[0].title} er til vurdering.`
+                    : `${awaitingReview.length} er til vurdering.`}
                 </p>
               </>
             ) : blockedRequired.length > 0 ? (
               <>
-                <h2 id="done-title">Neste arbeidskrav er låst</h2>
+                <h2 id="done-title">Låst</h2>
                 <p>
                   {blockingTitles.length > 0
                     ? `${blockedRequired[0].title} åpnes når du har gjort ${blockingTitles.join(", ")}.`
@@ -277,9 +280,7 @@ export function LearningOverview({
                 </p>
               </>
             ) : (
-              <h2 id="done-title">
-                Alle obligatoriske aktiviteter er fullført
-              </h2>
+              <h2 id="done-title">Alt er fullført</h2>
             )}
           </div>
         </section>
@@ -304,9 +305,6 @@ export function LearningOverview({
                     <Tick done={done} />
                     <span className={styles.themeCopy}>
                       <strong>{module.title}</strong>
-                      {module.description ? (
-                        <span>{module.description}</span>
-                      ) : null}
                     </span>
                     <span className={styles.themeCount}>
                       {module.completedCount} av {module.totalCount}

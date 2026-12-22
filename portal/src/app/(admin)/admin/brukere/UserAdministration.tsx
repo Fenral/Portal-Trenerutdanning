@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useId, useMemo, useState } from "react";
+import {
+  useActionState,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { Button } from "@/components/ui/Button";
 import type { IssuedCredential } from "@/features/access/accounts/admin-accounts";
@@ -33,18 +39,14 @@ type Props = Readonly<{
   filter: PeopleFilter;
   /** «Viser 1–50 av 276 personer», eller tom når lista er tom. */
   summary: string;
+  /** Sendes lenkene på e-post, eller må administratoren sende dem selv? */
+  mailConfigured: boolean;
 }>;
 
 const loginLabel: Readonly<Record<PersonRow["login"], string>> = {
   none: "Ingen innlogging",
   active: "Kan logge inn",
   blocked: "Sperret",
-};
-
-const loginSymbol: Readonly<Record<PersonRow["login"], string>> = {
-  none: "–",
-  active: "✓",
-  blocked: "✕",
 };
 
 function csvCell(value: string): string {
@@ -133,9 +135,7 @@ function CredentialPanel({
       {state.credentials.length > 0 ? (
         <>
           <p className={styles.resultWarning}>
-            Lenkene vises bare nå. Kopier meldingen eller last ned lista før du
-            går videre. Hver lenke virker én gang, og personen lager passordet
-            sitt selv. Mister du en lenke, lager du en ny med «Ny lenke».
+            Lenkene vises bare nå, og hver lenke virker én gang.
           </p>
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -170,9 +170,7 @@ function CredentialPanel({
                     </td>
                     <td className={styles.rowActions}>
                       <Button onClick={() => void copy(credential)}>
-                        {copied === credential.profileId
-                          ? "Kopiert"
-                          : "Kopier melding"}
+                        {copied === credential.profileId ? "Kopiert" : "Kopier"}
                       </Button>
                     </td>
                   </tr>
@@ -182,7 +180,7 @@ function CredentialPanel({
           </div>
           <div className={styles.resultActions}>
             <Button onClick={download} priority="primary">
-              Last ned liste (CSV)
+              Last ned
             </Button>
           </div>
         </>
@@ -191,7 +189,25 @@ function CredentialPanel({
   );
 }
 
+/** «Endre» samler handlingene på en person som allerede har innlogging. */
+function PersonActions({
+  children,
+  collapsed,
+  name,
+}: Readonly<{ children: ReactNode; collapsed: boolean; name: string }>) {
+  if (!collapsed) return children;
+  return (
+    <details className={styles.more}>
+      <summary>
+        Endre<span className="nivaa-sr-only"> {name}</span>
+      </summary>
+      <div>{children}</div>
+    </details>
+  );
+}
+
 export function UserAdministration({
+  mailConfigured,
   people,
   courses,
   filter,
@@ -232,8 +248,10 @@ export function UserAdministration({
 
   return (
     <>
-      <section aria-labelledby={`${formId}-add`} className={styles.card}>
-        <h2 id={`${formId}-add`}>Legg til person</h2>
+      <details className="nivaa-fold">
+        <summary>
+          <h2>Legg til person</h2>
+        </summary>
         <form
           action={addAction}
           className={styles.form}
@@ -256,7 +274,7 @@ export function UserAdministration({
             />
           </div>
           <div className={styles.field}>
-            <label htmlFor={`${formId}-email`}>E-post (brukernavn)</label>
+            <label htmlFor={`${formId}-email`}>E-post</label>
             <input
               autoComplete="off"
               id={`${formId}-email`}
@@ -290,9 +308,7 @@ export function UserAdministration({
                 required={role === "student"}
               >
                 <option value="">
-                  {role === "student"
-                    ? "Velg kurs"
-                    : "Ikke knyttet til kurs ennå"}
+                  {role === "student" ? "Velg kurs" : "Ingen"}
                 </option>
                 {courses.map((course) => (
                   <option key={course.id} value={course.id}>
@@ -303,7 +319,7 @@ export function UserAdministration({
             </div>
           )}
           <div className={styles.field}>
-            <label htmlFor={`${formId}-club`}>Golfklubb (valgfritt)</label>
+            <label htmlFor={`${formId}-club`}>Klubb (valgfritt)</label>
             <input
               autoComplete="off"
               id={`${formId}-club`}
@@ -330,7 +346,7 @@ export function UserAdministration({
               name="createLogin"
               type="checkbox"
             />
-            Lag innlogging og personlig lenke nå
+            Lag innlogging nå
           </label>
           <div className={styles.formActions}>
             <Button disabled={busy} priority="primary" type="submit">
@@ -339,20 +355,20 @@ export function UserAdministration({
           </div>
         </form>
         {role === "administrator" ? (
-          <p className={styles.hint}>
-            Utdanningsansvarlig ser alle kurs og alle personer, og kan opprette
-            brukere og kurs.
-          </p>
+          <p className={styles.hint}>Ser og endrer alt i portalen.</p>
         ) : null}
         <CredentialPanel origin={origin} state={addState} />
-      </section>
+      </details>
 
-      <section aria-labelledby={`${formId}-bulk`} className={styles.card}>
-        <h2 id={`${formId}-bulk`}>Lag innlogging for et helt kurs</h2>
+      <details className="nivaa-fold">
+        <summary>
+          <h2>Innlogging for et kurs</h2>
+        </summary>
         <p className={styles.hint}>
-          Alle deltakere og kurslærere på kurset som ikke har innlogging fra
-          før, får en personlig lenke for å lage passord. De som allerede kan
-          logge inn berøres ikke.
+          Alle på kurset som mangler innlogging, får en personlig lenke.{" "}
+          {mailConfigured
+            ? "Lenkene sendes på e-post."
+            : "Du sender lenkene selv."}
         </p>
         <form action={bulkAction} className={styles.inlineForm}>
           <div className={styles.field}>
@@ -372,23 +388,23 @@ export function UserAdministration({
             </select>
           </div>
           <Button disabled={busy} type="submit">
-            {bulking ? "Lager innlogging …" : "Lag innlogging"}
+            {bulking ? "Lager …" : "Lag lenker"}
           </Button>
         </form>
         <CredentialPanel origin={origin} state={bulkState} />
-      </section>
+      </details>
 
       <section aria-labelledby={`${formId}-list`} className={styles.card}>
-        <h2 id={`${formId}-list`}>Alle personer</h2>
+        <h2 className="nivaa-sr-only" id={`${formId}-list`}>
+          Alle personer
+        </h2>
         <form
           action="/admin/brukere"
           className={styles.inlineForm}
           method="get"
         >
           <div className={`${styles.field} ${styles.searchField}`}>
-            <label htmlFor={`${formId}-q`}>
-              Søk på navn, e-post eller klubb
-            </label>
+            <label htmlFor={`${formId}-q`}>Søk</label>
             <input
               defaultValue={filter.query}
               id={`${formId}-q`}
@@ -506,63 +522,74 @@ export function UserAdministration({
                       </ul>
                     </td>
                     <td>
-                      <span className={styles.login} data-login={person.login}>
-                        <span aria-hidden="true">
-                          {loginSymbol[person.login]}
-                        </span>{" "}
-                        {loginLabel[person.login]}
-                      </span>
+                      {person.login === "active" ? (
+                        <span className="nivaa-sr-only">
+                          {loginLabel.active}
+                        </span>
+                      ) : (
+                        <span
+                          className={styles.login}
+                          data-login={person.login}
+                        >
+                          {loginLabel[person.login]}
+                        </span>
+                      )}
                     </td>
                     <td className={styles.rowActions}>
-                      <form
-                        action={issueAction}
-                        onSubmit={(event) => {
-                          if (
-                            person.login !== "none" &&
-                            !window.confirm(
-                              `Lage ny lenke til ${person.displayName}? Passordet og eldre lenker slutter å virke.`,
-                            )
-                          ) {
-                            event.preventDefault();
-                          }
-                        }}
+                      <PersonActions
+                        collapsed={person.login !== "none"}
+                        name={person.displayName}
                       >
-                        <input
-                          name="profileId"
-                          type="hidden"
-                          value={person.profileId}
-                        />
-                        <Button disabled={busy} type="submit">
-                          {person.login === "none"
-                            ? "Lag innlogging"
-                            : "Ny lenke"}
-                        </Button>
-                      </form>
-                      {person.login === "none" ? null : (
-                        <form action={activeAction}>
+                        <form
+                          action={issueAction}
+                          onSubmit={(event) => {
+                            if (
+                              person.login !== "none" &&
+                              !window.confirm(
+                                `Lage ny lenke til ${person.displayName}? Passordet og eldre lenker slutter å virke.`,
+                              )
+                            ) {
+                              event.preventDefault();
+                            }
+                          }}
+                        >
                           <input
                             name="profileId"
                             type="hidden"
                             value={person.profileId}
                           />
-                          <input
-                            name="active"
-                            type="hidden"
-                            value={
-                              person.login === "blocked" ? "true" : "false"
-                            }
-                          />
-                          <Button
-                            disabled={busy}
-                            priority="quiet"
-                            type="submit"
-                          >
-                            {person.login === "blocked"
-                              ? "Åpne igjen"
-                              : "Sperr"}
+                          <Button disabled={busy} type="submit">
+                            {person.login === "none"
+                              ? "Lag innlogging"
+                              : "Ny lenke"}
                           </Button>
                         </form>
-                      )}
+                        {person.login === "none" ? null : (
+                          <form action={activeAction}>
+                            <input
+                              name="profileId"
+                              type="hidden"
+                              value={person.profileId}
+                            />
+                            <input
+                              name="active"
+                              type="hidden"
+                              value={
+                                person.login === "blocked" ? "true" : "false"
+                              }
+                            />
+                            <Button
+                              disabled={busy}
+                              priority="quiet"
+                              type="submit"
+                            >
+                              {person.login === "blocked"
+                                ? "Åpne igjen"
+                                : "Sperr"}
+                            </Button>
+                          </form>
+                        )}
+                      </PersonActions>
                     </td>
                   </tr>
                 ))}

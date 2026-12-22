@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import { MessageThread } from "@/components/ui/MessageThread";
@@ -60,13 +62,12 @@ export default async function StudentThreadPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/student/messages">
-        ← Alle meldinger
+        <BackIcon />
+        Meldinger
       </Link>
 
       <header className={styles.header}>
-        <span className={styles.eyebrow}>{identity.courseTitle}</span>
-        <h1>Samtale med {thread.teacherName}</h1>
-        <p>Svaret ditt går kun til {thread.teacherName}.</p>
+        <h1>{thread.teacherName}</h1>
       </header>
 
       {notice ? <ThreadNotice text={notice.text} tone={notice.tone} /> : null}
@@ -91,9 +92,9 @@ export default async function StudentThreadPage({
         <div className={threadStyles.composerFooter}>
           {/* STU-05: ingen tekst skal love e-postvarsling før utsendelse
               faktisk skjer. SMTP er ikke i drift; portalen er kanalen. */}
-          <small>Læreren ser svaret i innboksen sin i portalen.</small>
+
           <button className="nivaa-button nivaa-button--primary" type="submit">
-            Send svar
+            Send
           </button>
         </div>
       </form>

@@ -36,10 +36,6 @@ export default async function TeacherBoardPage({ searchParams }: PageProps) {
       <header className={styles.detailHero}>
         <div>
           <h1>Tavle</h1>
-          <p>
-            Beskjeder til alle deltakerne på {run?.title ?? "kurset"}. De vises
-            på Hjem. Svar fra deltakerne kommer i Meldinger.
-          </p>
         </div>
       </header>
       {run ? (
@@ -51,7 +47,7 @@ export default async function TeacherBoardPage({ searchParams }: PageProps) {
           roleLabel="teacher"
         />
       ) : (
-        <p>Du er ikke knyttet til et kurs ennå.</p>
+        <p>Ingen kurs ennå.</p>
       )}
     </main>
   );

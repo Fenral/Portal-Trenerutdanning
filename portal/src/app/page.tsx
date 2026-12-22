@@ -21,9 +21,6 @@ const choices = [
   {
     title: "Utforsk portalen",
     persona: "Henrik Aas · Trener 1, 2 og 3",
-    description:
-      "Se læringsløpet på alle tre nivåene. Bytt mellom Trener 1, 2 og 3 øverst i menyen.",
-    cta: "Utforsk portalen",
     href: "/test-login?as=student-t2",
     featured: true,
     icon: (
@@ -36,9 +33,6 @@ const choices = [
   {
     title: "Student",
     persona: "Selma Dahl · Trener 3",
-    description:
-      "Kurstidslinje, pensum, quiz, praksistimer og innlevering, helt frem til diplomet.",
-    cta: "Start som student",
     href: "/test-login?as=student-selma",
     featured: false,
     icon: (
@@ -51,9 +45,6 @@ const choices = [
   {
     title: "Kurslærer",
     persona: "Liv Trener 3 · Losby GK",
-    description:
-      "Hele kullet med trafikklys og filtre, vurderingskø, praksisgodkjenning og oppmøte.",
-    cta: "Start som kurslærer",
     href: "/test-login?as=teacher-t3",
     featured: false,
     icon: (
@@ -67,9 +58,6 @@ const choices = [
   {
     title: "Administrator",
     persona: "Ada Admin · NGF",
-    description:
-      "Driftskø, kursportefølje, tilganger, rapporter i Excel/PDF og objektivt AI-søk.",
-    cta: "Start som administrator",
     href: "/test-login?as=admin",
     featured: false,
     icon: (
@@ -106,13 +94,12 @@ export default function Home() {
           <span>{BRAND_WORDMARK}</span>
           <span className={styles.brandOwner}>{BRAND_OWNER}</span>
         </span>
-        <span className={styles.demoBadge}>Demo · fiktive data</span>
+        <span className={styles.demoBadge}>Demo</span>
       </header>
 
       <main className={styles.page} id="main-content" tabIndex={-1}>
         <section aria-labelledby="valg-tittel" className={styles.choices}>
           <div className={styles.sectionHead}>
-            <p className="nivaa-eyebrow">Trenerutdanning · demo</p>
             <h1 id="valg-tittel">Hvordan vil du gå inn?</h1>
           </div>
 
@@ -130,15 +117,12 @@ export default function Home() {
                   <span aria-hidden="true" className={styles.choiceIcon}>
                     <svg viewBox="0 0 24 24">{choice.icon}</svg>
                   </span>
-                  <h2>{choice.title}</h2>
+                  <h2>
+                    <Link className={styles.choiceGo} href={choice.href}>
+                      {choice.title}
+                    </Link>
+                  </h2>
                   <p className={styles.choicePersona}>{choice.persona}</p>
-                  <p>{choice.description}</p>
-                  {/* Lenken er bare handlingen; ::after strekker treffflaten
-                      over hele kortet, så beskrivelsen slipper å leses opp
-                      på nytt ved hvert tabstopp. */}
-                  <Link className={styles.choiceGo} href={choice.href}>
-                    {choice.cta} <span aria-hidden="true">→</span>
-                  </Link>
                 </li>
               ))}
             </ul>
@@ -147,10 +131,7 @@ export default function Home() {
       </main>
 
       <footer className={styles.footer}>
-        <p>
-          Demonstrasjonsmiljø · ingen ekte persondata · tilbakemeldinger mottas
-          med takk
-        </p>
+        <p>Ingen ekte persondata</p>
       </footer>
     </>
   );

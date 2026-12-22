@@ -43,10 +43,8 @@ export function ResourcePanel({
     <section className={styles.panel} aria-labelledby="resources-heading">
       <div className={styles.panelHeading}>
         <div>
-          <p className={styles.eyebrow}>Separate ressurser</p>
-          <h2 id="resources-heading">Filer til kurslærere og deltakere</h2>
+          <h2 id="resources-heading">Filer</h2>
         </div>
-        <span className={styles.countPill}>{resources.length} filer</span>
       </div>
 
       <div className={styles.resourceList}>
@@ -57,28 +55,22 @@ export function ResourcePanel({
           const hasMultipleRuns = new Set(resource.courseRunIds).size > 1;
 
           return (
-            <article className={styles.resourceCard} key={resource.id}>
-              <div className={styles.resourceIcon} aria-hidden="true">
-                {resource.published
-                  ? fileTypeFor(resource.published.mimeType).slice(0, 1)
-                  : "–"}
-              </div>
-              <div className={styles.resourceBody}>
-                <div className={styles.resourceTitleLine}>
-                  <div>
-                    <h3>{resource.title}</h3>
-                    <p>{resource.description}</p>
-                  </div>
+            <details
+              className={`nivaa-fold ${styles.resourceFold}`}
+              key={resource.id}
+            >
+              <summary>
+                <h3>{resource.title}</h3>
+                {resource.audience === "teachers" ? (
                   <span
                     className={styles.audienceBadge}
                     data-audience={resource.audience}
                   >
-                    {resource.audience === "teachers"
-                      ? "Kun kurslærere"
-                      : "Kurslærere og deltakere"}
+                    Kurslærere
                   </span>
-                </div>
-
+                ) : null}
+              </summary>
+              <div className={styles.resourceBody}>
                 {resource.published ? (
                   <div className={styles.fileMeta}>
                     <strong>{resource.published.filename}</strong>
@@ -101,7 +93,7 @@ export function ResourcePanel({
                       rel="noreferrer"
                       target="_blank"
                     >
-                      Forhåndsvis PDF
+                      Åpne
                       <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
                     </a>
                   ) : null}
@@ -114,7 +106,7 @@ export function ResourcePanel({
                     </a>
                   ) : null}
                   <details className={styles.historyDetails}>
-                    <summary>Versjonshistorikk</summary>
+                    <summary>Versjoner</summary>
                     <ol>
                       {resource.history.map((revision) => (
                         <li key={`${resource.id}-${revision.revisionNumber}`}>
@@ -140,7 +132,7 @@ export function ResourcePanel({
                     className={styles.sessionForm}
                   >
                     <label>
-                      <span>Hører til samling</span>
+                      <span>Samling</span>
                       <select
                         defaultValue={resource.courseSessionId ?? ""}
                         name="course-session-id"
@@ -159,24 +151,15 @@ export function ResourcePanel({
                       className="nivaa-button nivaa-button--secondary"
                       type="submit"
                     >
-                      Lagre samlingsvalg
+                      Lagre
                     </button>
                   </form>
                 ) : null}
               </div>
-            </article>
+            </details>
           );
         })}
       </div>
-
-      <aside className={styles.uploadNotice}>
-        <strong>Sikker opplasting er klargjort</strong>
-        <p>
-          Nye filer går via privat karantene og virusskann før de kan
-          publiseres. Selve opplastingsknappen aktiveres når EU-skanneren og
-          lagringsbøtten er konfigurert.
-        </p>
-      </aside>
     </section>
   );
 }

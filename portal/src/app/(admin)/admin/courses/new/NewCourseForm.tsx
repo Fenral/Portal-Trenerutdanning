@@ -47,13 +47,12 @@ export function NewCourseForm({
       />
 
       <div className={styles.actions}>
-        <span>Kurset opprettes som utkast.</span>
         <button
           className="nivaa-button nivaa-button--primary"
           disabled={pending}
           type="submit"
         >
-          {pending ? "Oppretter …" : "Opprett kurs"}
+          {pending ? "Oppretter …" : "Opprett"}
         </button>
       </div>
     </form>

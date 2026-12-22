@@ -210,9 +210,7 @@ test("B4: fullført kurs vises med status og lenke til diplomet", async ({
   await expect(
     page.getByRole("heading", { name: /Gratulerer, du har fullført/ }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Last ned diplom" }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Last ned" })).toBeVisible();
 
   await page.goto("/student/courses");
   await expect(page.getByText("Fullførte kurs")).toBeVisible();
@@ -232,7 +230,7 @@ test("B5: kurslærer med to gjennomføringer kan bytte kurs fra sin egen velger"
 
   // Egen identitet, ikke en tilfeldig deltaker læreren har leserett på.
   await expect(page.getByText("Tove Tokurs")).toBeVisible();
-  await expect(page.getByText("Vises nå")).toBeVisible();
+  await expect(page.getByText("Valgt", { exact: true })).toBeVisible();
 
   await page
     .getByRole("link", { name: "Bytt til dette kurset: Trener 2 · 2026" })

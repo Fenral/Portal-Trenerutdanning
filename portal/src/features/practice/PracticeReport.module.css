@@ -151,78 +151,6 @@
   white-space: nowrap;
 }
 
-.barWrap {
-  display: grid;
-  grid-column: 1 / -1;
-  gap: var(--nivaa-space-tight);
-}
-
-.bar {
-  position: relative;
-  display: flex;
-  height: 0.75rem;
-  border-radius: var(--nivaa-radius-pill);
-  background: var(--nivaa-surface-subtle);
-}
-
-.barMinimum {
-  background: var(--nivaa-primary);
-  border-radius: var(--nivaa-radius-pill) 0 0 var(--nivaa-radius-pill);
-}
-
-.barOther {
-  background: var(--nivaa-accent);
-}
-
-.marker {
-  position: absolute;
-  top: -0.25rem;
-  bottom: -0.25rem;
-  width: 3px;
-  margin-left: -1px;
-  border-radius: 2px;
-  background: var(--nivaa-on-surface);
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nivaa-space-micro) var(--nivaa-space-default);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--nivaa-text-subtle);
-  font-size: var(--nivaa-font-size-caption);
-}
-
-.legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.swatchMinimum,
-.swatchOther,
-.swatchMarker {
-  display: inline-block;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 2px;
-}
-
-.swatchMinimum {
-  background: var(--nivaa-primary);
-}
-
-.swatchOther {
-  background: var(--nivaa-accent);
-}
-
-.swatchMarker {
-  width: 3px;
-  background: var(--nivaa-on-surface);
-}
-
 /* Seksjoner */
 .block {
   display: grid;
@@ -241,12 +169,6 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
   font-weight: 600;
-}
-
-.note {
-  margin: 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
 }
 
 /* Tabeller */
@@ -528,4 +450,33 @@
   font-size: var(--nivaa-font-size-caption);
   font-weight: 400;
   white-space: nowrap;
+}
+
+/* Hele raden er lenken til rapporten. */
+.table tr:has(.rowLink) {
+  position: relative;
+}
+
+.rowLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowLink::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.table tr:has(.rowLink:hover) {
+  background: var(--nivaa-canvas);
+}
+
+.rowLink:focus-visible {
+  outline: 0;
+}
+
+.rowLink:focus-visible::after {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
 }

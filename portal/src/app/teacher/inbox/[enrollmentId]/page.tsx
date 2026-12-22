@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import {
@@ -64,22 +66,21 @@ export default async function TeacherThreadPage({
         className={styles.backLink}
         href={withTeacherScope("/teacher/inbox", runId)}
       >
-        ← Alle samtaler
+        <BackIcon />
+        Meldinger
       </Link>
 
       <header className={styles.detailHero}>
         <div>
-          <p className={styles.eyebrow}>Samtale med deltaker</p>
           <h1>{thread.participantName}</h1>
           <p>
-            {thread.participantClub ?? "Uten klubb"} ·{" "}
             <Link
               href={withTeacherScope(
                 `/teacher/participants/${thread.enrollmentId}`,
                 runId,
               )}
             >
-              Åpne deltakerprofilen
+              Profil
             </Link>
           </p>
         </div>
@@ -109,26 +110,20 @@ export default async function TeacherThreadPage({
             value={thread.participantProfileId}
           />
           <label>
-            <span>Melding til {thread.participantName}</span>
+            <span>Melding</span>
             <textarea maxLength={4000} name="body" required rows={4} />
           </label>
           <div className={threadStyles.composerFooter}>
-            <small>
-              Deltakeren varsles på e-post uten selve meldingsteksten.
-            </small>
             <button
               className="nivaa-button nivaa-button--primary"
               type="submit"
             >
-              Send melding
+              Send
             </button>
           </div>
         </form>
       ) : (
-        <p className={threadStyles.readState}>
-          Deltakeren har ikke lenger aktiv kursplass, så nye meldinger kan ikke
-          sendes.
-        </p>
+        <p className={threadStyles.readState}>Ikke lenger aktiv kursplass.</p>
       )}
     </main>
   );

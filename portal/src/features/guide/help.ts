@@ -63,7 +63,7 @@ const sharedGlossary: HelpSection = {
     },
     {
       term: "Valgfritt krav",
-      text: "Deltakeren velger selv. «Velg minst 2 av 5» betyr at minst to av de fem må velges og godkjennes.",
+      text: "Deltakeren velger selv. «Velg 2» betyr at minst to av de valgfrie må velges og godkjennes.",
     },
     {
       term: `${PLANNING_PERCENT} %-regelen`,
@@ -129,7 +129,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Valgfritt",
-            text: "Du velger selv hvilke du tar. «Velg minst 2 av 5» betyr at du velger minst to av de fem, og at de må godkjennes. Du kan bytte så lenge kravet ikke er sendt inn eller godkjent.",
+            text: "Du velger selv hvilke du tar. «Velg 2» betyr at du velger minst to av dem, og at de må godkjennes. Du kan bytte så lenge kravet ikke er sendt inn eller godkjent.",
           },
         ],
       },
@@ -148,14 +148,14 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
       },
       {
         id: "innsending",
-        title: "Send til godkjenning eller send hele praksisen",
+        title: "Send ett krav eller hele praksisen",
         entries: [
           {
-            term: "Send til godkjenning",
+            term: "Send på et krav",
             text: "Sender ett krav til kurslæreren når det er ferdig. Godkjent krav får hake.",
           },
           {
-            term: "Send hele praksisen",
+            term: "Send praksisen",
             text: "Når alle obligatoriske og nok valgfrie krav er godkjent og totalen er nådd, sender du hele loggen. Den går først til veilederen din i klubben, som bekrefter den via en lenke på e-post, og deretter til kurslæreren for endelig godkjenning. Loggen er låst så lenge.",
           },
         ],
@@ -165,7 +165,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Frister og ny frist",
         entries: [
           {
-            text: "Fristene står under Studieplan → Hele løpet, og det som haster står øverst på Hjem. Trener 2 og 3 har eksamen; den leverer du under Eksamen.",
+            text: "Fristene står i Studieplan, under Hele løpet, og det som haster står øverst på Hjem. Trener 2 og 3 har eksamen; den leverer du under Eksamen.",
           },
           {
             term: "Underkjent",
@@ -247,7 +247,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
             text: "Deltakeren får hake automatisk.",
           },
           {
-            term: "Be om utbedring",
+            term: "Send tilbake",
             text: "Du må skrive en tilbakemelding og sette en ny frist. Deltakeren ser begge deler med en gang.",
           },
         ],

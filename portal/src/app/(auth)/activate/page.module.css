@@ -15,11 +15,6 @@
   box-shadow: var(--nivaa-shadow-card);
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-default);
-}
-
 .lead {
   max-width: 34rem;
   margin-bottom: var(--nivaa-space-spacious);

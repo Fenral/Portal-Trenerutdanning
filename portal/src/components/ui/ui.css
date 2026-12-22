@@ -322,3 +322,78 @@ input[type="radio"]:not(.nivaa-sr-only) {
 .nivaa-row-list.nivaa-row-list > li {
   border: 0;
 }
+
+/* Pil foran «tilbake»-lenker. */
+.nivaa-back-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  margin-right: 0.25rem;
+  vertical-align: -0.15em;
+}
+
+/* Sammenslått kort: overskriften er knappen, detaljene ligger bak den. */
+.nivaa-fold {
+  margin-top: var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+  background: var(--nivaa-surface);
+}
+
+.nivaa-fold > summary {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
+  border-radius: inherit;
+  gap: var(--nivaa-space-default);
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+.nivaa-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nivaa-fold > summary::after {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  margin: -0.25rem 0.25rem 0 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.nivaa-fold[open] > summary::after {
+  margin-top: 0.25rem;
+  transform: rotate(-135deg);
+}
+
+.nivaa-fold > summary:hover {
+  background: var(--nivaa-surface-subtle);
+}
+
+.nivaa-fold > summary:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+.nivaa-fold > summary h2,
+.nivaa-fold > summary h3 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-body);
+  font-weight: 700;
+}
+
+.nivaa-fold > :not(summary) {
+  margin-right: var(--nivaa-space-default);
+  margin-left: var(--nivaa-space-default);
+}
+
+.nivaa-fold > :last-child:not(summary) {
+  margin-bottom: var(--nivaa-space-default);
+}

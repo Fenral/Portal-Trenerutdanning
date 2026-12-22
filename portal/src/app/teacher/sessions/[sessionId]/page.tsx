@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import {
@@ -135,11 +134,11 @@ export default async function TeacherSessionPage({
 
   const fileGroups = (files: typeof resources) => [
     {
-      title: "Bare for kurslærere",
+      title: "Kurslærere",
       files: files.filter((file) => file.audience === "teachers"),
     },
     {
-      title: "Delt med deltakerne",
+      title: "Deltakere",
       files: files.filter((file) => file.audience === "course_members"),
     },
   ];
@@ -149,7 +148,7 @@ export default async function TeacherSessionPage({
       courseTitle: run.title,
       backHref,
       kicker: "Hele kurset",
-      title: "Felles for kurset",
+      title: "Felles filer",
       timing: null,
       info: null,
       program: [],
@@ -262,12 +261,7 @@ export default async function TeacherSessionPage({
             />
           ),
           programAdd: days.length ? (
-            <ProgramAddForm
-              days={days}
-              files={files}
-              open={program.items.length === 0}
-              sessionId={session.id}
-            />
+            <ProgramAddForm days={days} files={files} sessionId={session.id} />
           ) : null,
           attendance: attendance ? (
             <section
@@ -276,9 +270,8 @@ export default async function TeacherSessionPage({
             >
               <h2 id="attendance-title">Oppmøte</h2>
               <p>
-                {summary
-                  ? `✓ Oppmøte ført for ${summary.registered} av ${attendance.participants.length} deltakere · ${summary.withAbsence} med fravær`
-                  : "◇ Oppmøte er ikke registrert ennå."}
+                {summary?.registered ?? 0} av {attendance.participants.length}
+                <span className="nivaa-sr-only"> ført</span>
               </p>
               <SessionAttendance
                 collapsible
@@ -291,16 +284,6 @@ export default async function TeacherSessionPage({
                 sessionStartsAt={session.startsAt}
                 sessionTitle={session.title}
               />
-              <p>
-                <Link
-                  href={withTeacherScope(
-                    `/teacher/attendance?samling=${session.id}`,
-                    run.id,
-                  )}
-                >
-                  Åpne i Oppmøte
-                </Link>
-              </p>
             </section>
           ) : null,
         }}

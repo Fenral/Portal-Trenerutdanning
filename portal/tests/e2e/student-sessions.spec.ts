@@ -36,9 +36,7 @@ test("student finds session files and shared course files", async ({
     page.getByRole("heading", { level: 1, name: "Samling 2" }),
   ).toBeVisible();
   await expect(
-    page
-      .getByRole("region", { name: "Program" })
-      .getByText("Kurslæreren legger ut programmet her."),
+    page.getByRole("region", { name: "Program" }).getByText("Kommer"),
   ).toBeVisible();
 
   // Pila mellom samlingene går til forrige samling.
@@ -63,10 +61,10 @@ test("student finds session files and shared course files", async ({
   await page.getByRole("link", { name: "Alle samlinger" }).click();
   await page
     .getByRole("navigation", { name: "Samlingene i kurset" })
-    .getByRole("link", { name: /^Felles for kurset/ })
+    .getByRole("link", { name: /^Felles filer/ })
     .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Felles for kurset" }),
+    page.getByRole("heading", { level: 1, name: "Felles filer" }),
   ).toBeVisible();
   await expect(page.getByText("Pensum som PDF")).toBeVisible();
   await expect(page.getByText("Observasjonsskjema")).toBeVisible();
@@ -97,14 +95,12 @@ test("editor moves a shared file to a session and back", async ({
     .click();
 
   const resourceCard = adminPage
-    .locator("article")
-    .filter({ hasText: "Observasjonsskjema" });
-  await resourceCard
-    .getByLabel("Hører til samling")
-    .selectOption({ label: "Samling 2" });
-  await resourceCard
-    .getByRole("button", { name: "Lagre samlingsvalg" })
-    .click();
+    .locator("details")
+    .filter({ hasText: "Observasjonsskjema" })
+    .first();
+  await resourceCard.locator("summary").first().click();
+  await resourceCard.getByLabel("Samling").selectOption({ label: "Samling 2" });
+  await resourceCard.getByRole("button", { name: "Lagre" }).click();
   await expect(adminPage.getByText(/Samlingsvalget er lagret/)).toBeVisible();
 
   const studentPage = await browser.newPage();
@@ -114,7 +110,7 @@ test("editor moves a shared file to a session and back", async ({
     name: "Samlingene i kurset",
   });
   const sharedHref = await studentList
-    .getByRole("link", { name: /^Felles for kurset/ })
+    .getByRole("link", { name: /^Felles filer/ })
     .getAttribute("href");
   await studentList.getByRole("link", { name: /^Samling 2(?!\d)/ }).click();
   await expect(
@@ -124,13 +120,13 @@ test("editor moves a shared file to a session and back", async ({
   const shared = studentPage.getByRole("main");
   await expect(shared.getByText("Observasjonsskjema")).toHaveCount(0);
 
-  // Tilbakestill til «Felles for kurset» så seed-tilstanden består.
+  // Tilbakestill til felles filer så seed-tilstanden består. Raden er lukket
+  // igjen etter lagringen.
+  await resourceCard.locator("summary").first().click();
   await resourceCard
-    .getByLabel("Hører til samling")
+    .getByLabel("Samling")
     .selectOption({ label: "Felles for kurset" });
-  await resourceCard
-    .getByRole("button", { name: "Lagre samlingsvalg" })
-    .click();
+  await resourceCard.getByRole("button", { name: "Lagre" }).click();
   await expect(adminPage.getByText(/Samlingsvalget er lagret/)).toBeVisible();
 
   // Kvitteringen fra første lagring står fortsatt på skjermen, så den sier

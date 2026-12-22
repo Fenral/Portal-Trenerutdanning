@@ -149,9 +149,8 @@ function ValidPage({
       <header className={styles.head}>
         <h1>Bekreft praksis for {view.studentName}</h1>
         <p className={styles.lead}>
-          {view.submitsPractice
-            ? `${view.studentName} har ført ferdig praksisen og sendt den til deg. Se over praksisloggen og bekreft det du kan stå inne for. Når du bekrefter loggen, går praksisen til kurslæreren, som gjør den endelige godkjenningen.`
-            : `${view.studentName} har oppgitt deg som veileder i klubben. Se over praksisloggen og bekreft det du kan stå inne for. Kurslæreren gjør den endelige godkjenningen.`}
+          Bekreft det du kan stå inne for. Kurslæreren gjør den endelige
+          godkjenningen.
         </p>
         <dl className={styles.facts}>
           <div>
@@ -192,12 +191,7 @@ function ValidPage({
             </svg>
             {confirmationBadge(view.confirmation)}
           </p>
-          <p>
-            {confirmationScope(view.confirmation)}, med{" "}
-            {view.confirmation.confirmedEntryCount} økter og{" "}
-            {formatHours(view.confirmation.confirmedMinutes)} t. Er det ført
-            flere økter siden, kan du bekrefte på nytt.
-          </p>
+          <p>{confirmationScope(view.confirmation)}.</p>
         </section>
       ) : null}
 
@@ -274,7 +268,7 @@ function ValidPage({
           </fieldset>
           {deliveries.length > 0 ? (
             <label className={styles.field}>
-              <span>Hvilken økt observerte du? (valgfritt)</span>
+              <span>Hvilken økt? (valgfritt)</span>
               <select defaultValue="" name="observedEntryId">
                 <option value="">Velg økt</option>
                 {deliveries.map((entry) => (
@@ -287,7 +281,7 @@ function ValidPage({
             </label>
           ) : null}
           <label className={styles.field}>
-            <span>Kommentar og vurdering (valgfritt)</span>
+            <span>Kommentar (valgfritt)</span>
             <textarea
               maxLength={2000}
               name="comment"

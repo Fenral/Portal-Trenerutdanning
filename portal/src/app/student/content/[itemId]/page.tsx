@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import { loadStudentContent } from "@/features/content/student-data";
@@ -50,7 +52,8 @@ export default async function StudentContentPage({ params }: PageProps) {
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/student">
-        ← Til pensumet
+        <BackIcon />
+        Pensum
       </Link>
 
       <header className={styles.hero}>

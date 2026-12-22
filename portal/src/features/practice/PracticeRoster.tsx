@@ -19,11 +19,9 @@ export function PracticeRoster({
           <th className={styles.num} scope="col">
             Timer
           </th>
-          <th className={styles.num} scope="col">
-            Praksis
-          </th>
-          <th scope="col">Obligatoriske</th>
-          <th scope="col">Valgfrie</th>
+
+          <th scope="col">Obligatorisk</th>
+          <th scope="col">Valgfritt</th>
           <th scope="col">Status</th>
         </tr>
       </thead>
@@ -51,7 +49,7 @@ export function PracticeRoster({
                 ? "Alt oppfylt"
                 : returned > 0
                   ? `${returned} sendt tilbake`
-                  : "Underveis";
+                  : null;
           return (
             <tr
               data-state={toReview > 0 ? "submitted" : undefined}
@@ -59,37 +57,24 @@ export function PracticeRoster({
             >
               <th scope="row">
                 <Link
+                  className={styles.rowLink}
                   href={`/teacher/practice/krav/${enrollmentId}/${activityId}`}
                 >
                   {plan.studentName ?? "Deltaker"}
                 </Link>
-                {plan.supervisor ? (
-                  <span className={styles.amountSub}>
-                    Veileder {plan.supervisor.fullName}
-                    {plan.supervisor.clubName
-                      ? `, ${plan.supervisor.clubName}`
-                      : ""}
-                  </span>
-                ) : null}
               </th>
               <td className={styles.num}>
                 {formatHours(summary.totalMinutes)} av{" "}
                 {formatHours(plan.requiredMinutes)}
               </td>
-              <td className={styles.num}>
-                {summary.minimum?.minMinutes
-                  ? `${formatHours(summary.minimumCounted)} av ${formatHours(summary.minimum.minMinutes)}`
-                  : "–"}
-              </td>
+
               <td>
                 {summary.mandatoryApproved} av {summary.mandatoryCount}
               </td>
               <td>
                 {summary.electivesApproved} av {summary.electivesRequired}
               </td>
-              <td>
-                <Status tone={tone}>{label}</Status>
-              </td>
+              <td>{label ? <Status tone={tone}>{label}</Status> : null}</td>
             </tr>
           );
         })}

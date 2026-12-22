@@ -23,17 +23,15 @@ test("a student can complete a reach-end lesson and sees updated progress", asyn
     page.getByRole("heading", { name: "Planlegging av treningsøkt" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Marker som fullført" }).click();
-  await expect(
-    page.getByText("Aktiviteten er registrert som fullført."),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Fullfør" }).click();
+  await expect(page.getByText("Fullført.")).toBeVisible();
   // Demomenyen har også en «Fullført»-lenke; statusen står i innholdet.
   await expect(
-    page.getByRole("main").getByText("Fullført", { exact: true }),
+    page.getByRole("heading", { name: "Fullført", exact: true }),
   ).toBeVisible();
 
   // Tilbake går via temaet aktiviteten hører til.
-  await page.getByRole("link", { name: "Til temaet" }).click();
-  await page.getByRole("link", { name: "Alle temaer" }).click();
+  await page.getByRole("link", { name: "Temaet" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Pensum" }).click();
   await expect(progress).toHaveAttribute("aria-valuenow", "40");
 });

@@ -8,7 +8,7 @@ import { requireCourseScope } from "@/features/courses/course-scope";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { deadlineStatusView } from "@/features/learning/deadline-status";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
-import { retakeDeadlinesLabel } from "@/features/exams/retake-deadlines";
+import { ChevronIcon } from "@/features/learning/icons";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -160,18 +160,14 @@ export default async function StudentAssignmentsPage({
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <header className={styles.hero}>
-        <div>
-          <p className={styles.eyebrow}>{learningPath.courseTitle}</p>
-          <h1>Eksamen</h1>
-          <p>Eksamenene dine, tilbakemeldinger og tidligere versjoner.</p>
-        </div>
+      <header className={styles.listHeader}>
+        <h1>Eksamen</h1>
       </header>
-      <section className={styles.history}>
+      <section>
         {assignments.length === 0 ? (
-          <p>Kurset ditt har ingen eksamener å levere.</p>
+          <p>Ingen eksamener</p>
         ) : (
-          <ol>
+          <ol className="nivaa-row-list">
             {assignments.map((assignment) => {
               const status = assignmentStatus(
                 assignment.completed,
@@ -181,37 +177,27 @@ export default async function StudentAssignmentsPage({
                 now,
               );
               const deadline = deadlineByActivity.get(assignment.id)?.label;
-              const deadlineIso =
-                deadlineByActivity.get(assignment.id)?.iso ?? null;
-              // Konte-fristene står bare så lenge eksamenen ikke er bestått.
-              const retakes =
-                deadlineIso && !assignment.completed
-                  ? retakeDeadlinesLabel(deadlineIso)
-                  : null;
-
               return (
                 <li key={assignment.id}>
-                  <strong>{assignment.title}</strong>
-                  <p>
-                    <Status tone={status.tone}>{status.label}</Status>
-                    {deadline && deadline !== "Uten frist" ? (
-                      <span className={styles.listDeadline}>
-                        Frist {deadline}
-                      </span>
-                    ) : null}
-                  </p>
-                  {retakes ? (
-                    <p className={styles.listRetakes}>
-                      Ny frist ved stryk: {retakes}
-                    </p>
-                  ) : null}
                   <Link
+                    className={`nivaa-row-button ${styles.listRow}`}
                     href={`${withCourseScope(
                       `/student/assignments/${assignment.id}`,
                       learningPath.courseRunId,
                     )}&fra=eksamen`}
                   >
-                    Åpne innleveringen
+                    <strong>{assignment.title}</strong>
+                    {/* «Kommende» sier ikke mer enn datoen gjør. */}
+                    {status.tone !== "neutral" ? (
+                      <Status tone={status.tone}>{status.label}</Status>
+                    ) : null}
+                    {deadline && deadline !== "Uten frist" ? (
+                      <span className={styles.listDeadline}>
+                        <span className="nivaa-sr-only">Frist </span>
+                        {deadline}
+                      </span>
+                    ) : null}
+                    <ChevronIcon className={styles.chevron} />
                   </Link>
                 </li>
               );

@@ -14,7 +14,7 @@ import { recordExamResultAction } from "./actions";
 import styles from "./page.module.css";
 
 export const metadata = {
-  title: pageTitle("Eksamen og praksis"),
+  title: pageTitle("Eksamen"),
 };
 
 export const dynamic = "force-dynamic";
@@ -52,7 +52,7 @@ function RegisterForm({
         <input name="activityId" type="hidden" value={cell.activityId} />
         <label>
           <span>
-            Begrunnelse <small>(må fylles ut ved ikke godkjent)</small>
+            Begrunnelse <small>(ved ikke godkjent)</small>
           </span>
           <textarea
             aria-label={`Begrunnelse for ${examTitle}, ${studentName}`}
@@ -99,8 +99,8 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
   if (!access.run) {
     return (
       <main className={teacherStyles.page} id="main-content" tabIndex={-1}>
-        <h1>Eksamen og praksis</h1>
-        <p>Du har ikke noe kurs å følge opp ennå.</p>
+        <h1>Eksamen</h1>
+        <p>Ingen kurs ennå.</p>
       </main>
     );
   }
@@ -110,15 +110,7 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <header className={styles.hero}>
-        <p className="nivaa-eyebrow">{access.run.title}</p>
-        <h1>Eksamen og praksis</h1>
-        <p>
-          Godkjent eller ikke godkjent per deltaker. Eksamener med innlevering
-          vurderer du på innleveringen; DAT og andre eksamener uten innlevering
-          registrerer du her.
-        </p>
-      </header>
+      <h1 className={styles.title}>Eksamen</h1>
 
       {notice ? (
         <p
@@ -131,11 +123,9 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
       ) : null}
 
       {columns === 0 ? (
-        <p className={styles.empty}>
-          Kurset har verken eksamen eller praksis i læringsløpet.
-        </p>
+        <p className={styles.empty}>Ingen eksamen på dette kurset.</p>
       ) : overview.rows.length === 0 ? (
-        <p className={styles.empty}>Ingen deltakere er meldt på kurset.</p>
+        <p className={styles.empty}>Ingen deltakere ennå.</p>
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -146,9 +136,6 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
                 {overview.exams.map((exam) => (
                   <th key={exam.id} scope="col">
                     {exam.title}
-                    {exam.registerHere ? (
-                      <small>Registreres av kurslærer</small>
-                    ) : null}
                   </th>
                 ))}
               </tr>
@@ -160,10 +147,18 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
                   {row.practice ? (
                     <td>
                       <div className={styles.cell}>
-                        <Status tone={row.practice.tone}>
-                          {row.practice.label}
-                        </Status>
-                        <Link href={row.practice.href}>Praksisrapport</Link>
+                        <Link
+                          aria-label={`Praksis for ${row.name}: ${row.practice.label}`}
+                          href={row.practice.href}
+                        >
+                          {row.practice.tone === "neutral" ? (
+                            "Åpne"
+                          ) : (
+                            <Status tone={row.practice.tone}>
+                              {row.practice.label}
+                            </Status>
+                          )}
+                        </Link>
                       </div>
                     </td>
                   ) : null}
@@ -172,7 +167,11 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
                     return (
                       <td key={cell.activityId}>
                         <div className={styles.cell}>
-                          <Status tone={cell.tone}>{cell.label}</Status>
+                          {cell.tone === "neutral" ? (
+                            <span className="nivaa-sr-only">{cell.label}</span>
+                          ) : (
+                            <Status tone={cell.tone}>{cell.label}</Status>
+                          )}
                           {cell.registerHere ? (
                             <RegisterForm
                               cell={cell}
@@ -184,7 +183,7 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
                             <Link href={cell.reviewHref}>
                               {cell.label === "Til vurdering"
                                 ? "Vurder"
-                                : "Se innlevering"}
+                                : "Åpne"}
                             </Link>
                           ) : null}
                           {cell.comment && cell.tone === "error" ? (

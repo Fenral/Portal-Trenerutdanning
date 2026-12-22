@@ -15,7 +15,6 @@
 
 .hero,
 .panelHeading,
-.resourceTitleLine,
 .formFooter,
 .fileMeta,
 .resourceActions {
@@ -40,11 +39,6 @@
   color: var(--nivaa-text-muted);
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
 .statusStack {
   display: flex;
   flex-wrap: wrap;
@@ -53,7 +47,6 @@
 }
 
 .statusBadge,
-.countPill,
 .audienceBadge {
   padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
   border-radius: var(--nivaa-radius-pill);
@@ -67,8 +60,7 @@
   color: var(--nivaa-warning);
 }
 
-.statusBadge[data-status="published"],
-.countPill {
+.statusBadge[data-status="published"] {
   background: var(--nivaa-success-soft);
   color: var(--nivaa-success);
 }
@@ -118,16 +110,13 @@
   gap: var(--nivaa-space-default);
 }
 
-.panelHeading h2,
-.resourceCard h3,
-.resourceCard p {
+.panelHeading h2 {
   margin-bottom: 0;
 }
 
 .panelHeading > small,
 .formFooter span,
 .publishForm fieldset > p,
-.resourceCard p,
 .fileMeta,
 .versionList small {
   color: var(--nivaa-text-muted);
@@ -238,43 +227,8 @@
   gap: var(--nivaa-space-tight);
 }
 
-.resourceCard {
-  display: grid;
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-inner);
-  gap: var(--nivaa-space-default);
-  grid-template-columns: 3rem minmax(0, 1fr);
-}
-
-.resourceIcon {
-  display: grid;
-  width: 3rem;
-  height: 3rem;
-  place-items: center;
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-primary-soft);
-  color: var(--nivaa-on-primary-soft);
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
 .resourceBody {
   min-width: 0;
-}
-
-.resourceTitleLine {
-  align-items: start;
-  justify-content: space-between;
-  gap: var(--nivaa-space-default);
-}
-
-.resourceCard h3 {
-  font-size: 1rem;
-}
-
-.resourceCard p {
-  font-size: var(--nivaa-font-size-body-sm);
 }
 
 .audienceBadge[data-audience="teachers"] {
@@ -332,18 +286,6 @@
   grid-column: 1 / -1;
 }
 
-.uploadNotice {
-  margin-top: var(--nivaa-space-comfortable);
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-info);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-info-soft);
-}
-
-.uploadNotice p {
-  margin: var(--nivaa-space-micro) 0 0;
-}
-
 .versionList {
   display: grid;
   margin: 0;
@@ -376,18 +318,13 @@
 
 @media (max-width: 48rem) {
   .hero,
-  .panelHeading,
-  .resourceTitleLine {
+  .panelHeading {
     display: grid;
     align-items: start;
   }
 
   .statusStack {
     justify-content: start;
-  }
-
-  .resourceCard {
-    grid-template-columns: 1fr;
   }
 
   .versionList li {
@@ -424,4 +361,12 @@
   background: var(--nivaa-surface);
   color: var(--nivaa-on-surface);
   font-weight: 400;
+}
+
+.resourceFold {
+  margin-top: 0;
+}
+
+.resourceFold > summary h3 {
+  flex: 1;
 }

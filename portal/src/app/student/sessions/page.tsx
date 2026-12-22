@@ -46,7 +46,6 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
     return (
       <main className={styles.page} id="main-content" tabIndex={-1}>
         <header className={styles.header}>
-          <span className={styles.eyebrow}>Kursplan</span>
           <h1>Samlinger</h1>
           <p>Samlingene dukker opp her når du er meldt inn i et kurs.</p>
         </header>
@@ -96,15 +95,14 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.header}>
-        <span className={styles.eyebrow}>{identity.courseTitle}</span>
         <h1>Samlinger</h1>
         {/* Vanlig lenke, ikke <Link>: ruta svarer med en fil. */}
         <a
-          className={styles.calendarLink}
+          className={`nivaa-button nivaa-button--secondary ${styles.calendarLink}`}
           download
           href={`/student/sessions/kalender?${COURSE_SCOPE_PARAM}=${encodeURIComponent(courseRunId)}`}
         >
-          Legg samlinger og frister i kalenderen (.ics)
+          Legg til i kalender
         </a>
       </header>
 
@@ -113,12 +111,7 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
           aria-labelledby="sessions-empty-title"
           className={styles.emptyState}
         >
-          <span aria-hidden="true">◇</span>
-          <h2 id="sessions-empty-title">Ingen samlinger er lagt inn ennå</h2>
-          <p>
-            Når kurslæreren planlegger samlinger og publiserer filer, finner du
-            dem her.
-          </p>
+          <h2 id="sessions-empty-title">Ingen samlinger ennå</h2>
         </section>
       ) : (
         <SessionsOverview

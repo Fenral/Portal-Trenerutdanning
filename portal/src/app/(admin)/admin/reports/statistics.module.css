@@ -301,13 +301,6 @@
 
 /* Kort */
 
-.split {
-  display: grid;
-  align-items: start;
-  gap: var(--nivaa-space-default);
-  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
-}
-
 .card {
   overflow: hidden;
   border: 1px solid var(--nivaa-border);
@@ -334,15 +327,6 @@
   margin: 0.125rem 0 0;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
-}
-
-.cardHeader .cardEyebrow {
-  margin: 0 0 0.125rem;
-  color: var(--nivaa-text-muted);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* Liggende søyler: én rad per kurs, søylen fyller raden */
@@ -496,6 +480,7 @@
 /* Tabell */
 
 .tableScroll {
+  position: relative;
   overflow-x: auto;
   border-top: 1px solid var(--nivaa-border);
 }
@@ -564,10 +549,6 @@
   .kpis {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 40rem) {
@@ -612,6 +593,7 @@
   .cardHeader .segmented {
     flex-wrap: nowrap;
     max-width: 100%;
+    position: relative;
     overflow-x: auto;
   }
 

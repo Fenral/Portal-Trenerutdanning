@@ -22,7 +22,7 @@ test("attendance matrix shows cell states for the demo cohort", async ({
   const kariRow = page.getByRole("row", { name: /Kari Ferdig/ });
   await expect(kariRow.getByText("✓ Til stede")).toHaveCount(6);
   await expect(kariRow.getByText("100 %")).toBeVisible();
-  await expect(kariRow.getByText("✓ Oppfylt")).toBeVisible();
+  await expect(kariRow.getByText("Oppfylt")).toBeVisible();
 
   // Delvis fravær vises i timer, fullt fravær som fraværende, resten «—».
   const jonasRow = page.getByRole("row", { name: /Jonas/ });
@@ -33,7 +33,7 @@ test("attendance matrix shows cell states for the demo cohort", async ({
   // Samling 1 på nytt med samlingens 7 timer (testene kjører parallelt).
   await expect(jonasRow.getByText(/^(25|21) %$/)).toBeVisible();
   // Kravet kan ikke være oppfylt (eller avgjort) før alle samlinger er ført.
-  await expect(jonasRow.getByText("◇ 2 av 6 ført")).toBeVisible();
+  await expect(jonasRow.getByText("2 av 6")).toBeVisible();
 
   // Ingen føring ennå: «— Ikke ført» i alle celler og ingen prosent i totalen.
   const noraRow = page.getByRole("row", { name: /Nora Nordmann/ });
@@ -84,7 +84,7 @@ test("teacher adds an optional absence note with an extra tap", async ({
   await expect(firstSession.getByLabel("Timer fravær")).toHaveValue("4");
   // Lagre er av til noe er endret. Står de fire timene allerede lagret (et
   // nytt forsøk mot samme data), er det ingenting å lagre.
-  const save = page.getByRole("button", { name: "Lagre oppmøte" });
+  const save = page.getByRole("button", { name: "Lagre" });
   if (await save.isEnabled()) {
     await save.click();
     await expect(page.getByText("Oppmøtet er lagret.")).toBeVisible();
@@ -112,15 +112,15 @@ test("teacher registers a whole session on one phone screen", async ({
   const nora = registration
     .getByRole("listitem")
     .filter({ hasText: "Nora Nordmann" });
-  await expect(nora.getByText("◇ Ikke registrert")).toBeVisible();
+  await expect(nora.getByText("Ikke registrert")).toBeAttached();
   const absent = nora.getByLabel("Fravær", { exact: true });
   const box = await absent.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   await absent.check();
-  await expect(nora.getByText("● Ikke lagret")).toBeVisible();
+  await expect(nora.getByText("Ikke lagret")).toBeVisible();
   await expect(nora.getByLabel("Timer fravær")).not.toHaveValue("0");
   await expect(
-    registration.getByRole("button", { name: "Lagre oppmøte" }),
+    registration.getByRole("button", { name: "Lagre" }),
   ).toBeEnabled();
 
   // Ingen sidescroll på telefon; matrisen ruller i sin egen boks.
@@ -134,9 +134,7 @@ test("teacher registers a whole session on one phone screen", async ({
   await picker.getByRole("link", { name: /^Samling 5/ }).click();
   const upcoming = page.getByRole("region", { name: /^Samling 5/ });
   await expect(upcoming.getByText(/ikke startet/i)).toHaveCount(0);
-  await expect(
-    upcoming.getByRole("button", { name: "Lagre oppmøte" }),
-  ).toBeVisible();
+  await expect(upcoming.getByRole("button", { name: "Lagre" })).toBeVisible();
   await expect(
     upcoming.getByLabel("Til stede", { exact: true }).first(),
   ).toBeEnabled();

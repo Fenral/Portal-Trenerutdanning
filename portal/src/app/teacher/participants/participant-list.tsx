@@ -6,7 +6,8 @@ import { useMemo, useState } from "react";
 import { withTeacherScope } from "@/features/access/teacher-scope";
 import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
 import { matchesName } from "@/features/courses/name-search";
-import { countLabel } from "@/lib/plural";
+import { ChevronIcon } from "@/features/learning/icons";
+
 import {
   NO_FOLLOW_UP_SIGNAL,
   type FollowUpSignal,
@@ -184,31 +185,30 @@ export function ParticipantList({
         <p className={styles.kravNotice}>
           {krav ? (
             <>
-              Viser status for arbeidskravet <strong>{krav.title}</strong>,
-              sortert med de som mangler det først.
+              <strong>{krav.title}</strong>
             </>
           ) : (
-            <>Fant ikke arbeidskravet lenken pekte på — viser alle deltakere.</>
+            <>Fant ikke arbeidskravet.</>
           )}{" "}
           <Link href={withTeacherScope("/teacher/participants", courseRunId)}>
-            Vis uten kravfilter
+            Vis alle
           </Link>
         </p>
       ) : null}
 
       <section aria-label="Filtrer deltakere" className={styles.listControls}>
         <label>
-          <span>Søk på navn</span>
+          <span className="nivaa-sr-only">Søk på navn</span>
           <input
             autoComplete="off"
             onChange={(event) => setNameQuery(event.target.value)}
-            placeholder="For eksempel Amalie"
+            placeholder="Søk"
             type="search"
             value={nameQuery}
           />
         </label>
         <label>
-          <span>Vis modul</span>
+          <span className="nivaa-sr-only">Vis modul</span>
           <select
             onChange={(event) => setSelectedModuleId(event.target.value)}
             value={selectedModuleId}
@@ -227,24 +227,24 @@ export function ParticipantList({
             onChange={(event) => setOnlyFollowUp(event.target.checked)}
             type="checkbox"
           />
-          <span>Bare de som må følges opp ({followUpCount})</span>
+          <span>Må følges opp ({followUpCount})</span>
         </label>
         <label>
-          <span>Sorter deltakere</span>
+          <span className="nivaa-sr-only">Sorter deltakere</span>
           <select
             onChange={(event) => setSortMode(event.target.value as SortMode)}
             value={sortMode}
           >
-            <option value="recommended">Mest alvorlig først</option>
-            <option value="progress-desc">Mest gjennomført først</option>
-            <option value="progress-asc">Minst gjennomført først</option>
+            <option value="recommended">Mest alvorlig</option>
+            <option value="progress-desc">Mest gjennomført</option>
+            <option value="progress-asc">Minst gjennomført</option>
           </select>
         </label>
         {/* UU-06: filtrering uten tilbakemelding er usynlig for den som
             ikke ser lista endre seg. Telleren er derfor en live-region. */}
-        <strong aria-live="polite" role="status">
-          {countLabel(rows.length, "deltaker", "deltakere")} vist
-        </strong>
+        <span aria-live="polite" className="nivaa-sr-only" role="status">
+          {rows.length} deltakere vist
+        </span>
       </section>
 
       <section aria-label="Deltakerliste" className={styles.participantList}>
@@ -256,10 +256,6 @@ export function ParticipantList({
             selectedModule,
             signal,
           }) => {
-            const reasonText = signal.reasons
-              .map((reason) => reason.text)
-              .join(" · ");
-
             return (
               <Link
                 aria-label={rowLabel({
@@ -282,9 +278,7 @@ export function ParticipantList({
               >
                 <div className={styles.participantIdentity}>
                   <strong>{participant.studentName}</strong>
-                  <small>
-                    {participant.clubName} · {participant.courseTitle}
-                  </small>
+                  <small>{participant.clubName}</small>
                 </div>
                 {/* Merket alene sier ikke hva læreren skal gjøre. Grunnen
                     står ved siden av, på samme linje, så raden ikke vokser. */}
@@ -297,10 +291,9 @@ export function ParticipantList({
                       : undefined
                   }
                 >
-                  <Status tone={signal.tone}>{signal.label}</Status>
-                  {reasonText ? (
-                    <small className={styles.signalReasons}>{reasonText}</small>
-                  ) : null}
+                  {signal.tone === "success" ? null : (
+                    <Status tone={signal.tone}>{signal.label}</Status>
+                  )}
                 </div>
                 {kravActivity ? (
                   /* Kravfilteret svarer på «hvem mangler dette?», så kolonnen
@@ -329,9 +322,7 @@ export function ParticipantList({
                   <small>Oppmøte</small>
                   <strong>{participant.attendancePercentage} %</strong>
                 </div>
-                <span className={styles.rowArrow} aria-hidden="true">
-                  →
-                </span>
+                <ChevronIcon className={styles.rowArrow} />
               </Link>
             );
           },

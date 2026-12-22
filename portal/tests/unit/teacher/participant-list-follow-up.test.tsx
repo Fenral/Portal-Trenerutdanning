@@ -60,11 +60,11 @@ describe("ParticipantList med oppfølgingssignal", () => {
     const rows = screen.getAllByRole("link");
     expect(rows[0]).toHaveTextContent("Bo Berg");
     expect(rows[0]).toHaveTextContent("Må følges opp");
-    expect(rows[0]).toHaveTextContent("Oppmøte 60 %");
+    expect(screen.getByTitle(/60 %/)).toBeVisible();
     expect(rows[0]).toHaveAccessibleName(/kravet er 80 %/);
-    expect(rows[1]).toHaveTextContent("I rute");
+    expect(rows[1]).toHaveAccessibleName(/i rute/);
 
-    fireEvent.click(screen.getByLabelText("Bare de som må følges opp (1)"));
+    fireEvent.click(screen.getByLabelText("Må følges opp (1)"));
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.queryByText("Ada Åsen")).toBeNull();
   });

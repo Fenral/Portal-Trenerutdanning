@@ -98,7 +98,7 @@ export function ImportForm({
       <form action={formAction} className={styles.uploadForm}>
         <input name="mode" type="hidden" value={mode} />
         <fieldset className={styles.modeChoice}>
-          <legend>Hvor skal deltakerne?</legend>
+          <legend className="nivaa-sr-only">Hvor skal deltakerne?</legend>
           <label className="nivaa-check">
             <input
               checked={mode === "existing"}
@@ -158,7 +158,7 @@ export function ImportForm({
 
         <div className={styles.fileRow}>
           <div className={styles.field}>
-            <label htmlFor="import-file">Excel-fil fra Checkin</label>
+            <label htmlFor="import-file">Excel-fil</label>
             <input
               accept=".xlsx"
               id="import-file"
@@ -188,8 +188,7 @@ export function ImportForm({
           </div>
         </div>
         <p className={styles.hintText} id="import-arrangement-hint">
-          Hentes fra filnavnet (attendees-215478-… gir 215478). Rett den hvis
-          den er feil, eller la feltet stå tomt.
+          Hentes fra filnavnet.
         </p>
 
         {arrangementMismatch ? (
@@ -210,7 +209,7 @@ export function ImportForm({
           disabled={pending}
           type="submit"
         >
-          {pending ? "Leser filen …" : "Vis hva importen gjør"}
+          {pending ? "Leser filen …" : "Forhåndsvis"}
         </button>
       </form>
 
@@ -295,8 +294,7 @@ export function ImportForm({
                   : ""}
                 Importen er gjennomført:{" "}
                 {countLabel(commit.created, "ny deltaker", "nye deltakere")},{" "}
-                {commit.updated} oppdatert, {commit.enrolled} meldt på kurset.
-                Kjører du samme fil igjen, vil alt stå som «Uendret».{" "}
+                {commit.updated} oppdatert, {commit.enrolled} meldt på kurset.{" "}
                 <Link href={`/admin/courses/${commit.courseRunId}`}>
                   Gå til kurset
                 </Link>
@@ -317,11 +315,8 @@ export function ImportForm({
               />
               <input name="payload" type="hidden" value={state.payload} />
               <p className={styles.pendingNote} role="note">
-                <strong>Ingenting er lagret ennå.</strong> Bekreft under for å{" "}
-                {state.courseDraft
-                  ? "opprette kurset, de nye deltakerne og oppdatere de endrede."
-                  : "opprette de nye deltakerne og oppdatere de endrede."}{" "}
-                Rader merket «Uendret», «Mulig duplikat» og «Avvist» røres ikke.
+                <strong>Ingenting er lagret ennå.</strong> Bare nye og endrede
+                deltakere lagres.
               </p>
               <label className={`nivaa-check ${styles.confirmCheck}`}>
                 <input
@@ -331,16 +326,14 @@ export function ImportForm({
                   type="checkbox"
                   value="yes"
                 />
-                <span>
-                  Jeg har sett gjennom listen og vil gjennomføre importen.
-                </span>
+                <span>Jeg har sett gjennom listen.</span>
               </label>
               <button
                 className="nivaa-button nivaa-button--primary"
                 disabled={committing}
                 type="submit"
               >
-                {committing ? "Gjennomfører …" : "Gjennomfør importen"}
+                {committing ? "Importerer …" : "Importer"}
               </button>
               {commit.status === "error" ? (
                 <p className={styles.error} role="alert">

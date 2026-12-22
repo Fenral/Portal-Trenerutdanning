@@ -68,12 +68,7 @@ export default async function CourseLocationsPage({
   return (
     <main className={styles.shell} id="main-content" tabIndex={-1}>
       <header className={styles.header}>
-        <p className={styles.eyebrow}>Administrator · kurssteder</p>
         <h1>Kurssteder</h1>
-        <p>
-          Hvor kursene holdes, hvor mange som deltar, og hvor langt deltakerne
-          reiser fra golfklubben sin. Trykk på et sted for å se reiseveien.
-        </p>
       </header>
 
       {notice ? (
@@ -91,10 +86,7 @@ export default async function CourseLocationsPage({
 
       <section className={styles.addresses} aria-labelledby="adresser">
         <h2 id="adresser">Adresser</h2>
-        <p className={styles.sectionLead}>
-          Adressen vises på kartet og brukes til reisevei. «Finn på kart» slår
-          opp koordinatene i OpenStreetMap.
-        </p>
+
         <ol className={styles.addressList}>
           {sorted.map((course) => (
             <li key={course.id}>
@@ -105,9 +97,7 @@ export default async function CourseLocationsPage({
                   <span className={styles.addressText}>
                     {course.address ?? "Adresse mangler"}
                   </span>
-                  <span className={styles.addressCount}>
-                    {course.participantCount} deltakere
-                  </span>
+
                   <span className={styles.editHint}>Endre</span>
                 </summary>
                 <LocationEditor

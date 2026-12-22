@@ -222,8 +222,8 @@ export function CourseRunFields({
                 Adressen legger du inn under{" "}
                 <Link href="/admin/kurssteder" target="_blank">
                   Kurssteder
-                </Link>{" "}
-                etterpå, så stedet kommer på kartet.
+                </Link>
+                .
               </small>
             </div>
           ) : null}
@@ -271,11 +271,8 @@ export function CourseRunFields({
                   : startYear === currentYear
                     ? " · inneværende år"
                     : " · tidligere år"}
-                . Settes fra startdatoen.
               </>
-            ) : (
-              "Kursåret settes fra startdatoen."
-            )}
+            ) : null}
           </p>
 
           <label className={styles.wide} htmlFor={id("title")}>
@@ -302,7 +299,7 @@ export function CourseRunFields({
                 }
                 value={value.leadProfileId}
               >
-                <option value="">Ingen ennå · tildeles senere</option>
+                <option value="">Ingen ennå</option>
                 {leads.map((lead) => (
                   <option key={lead.id} value={lead.id}>
                     {lead.display_name}
@@ -312,12 +309,7 @@ export function CourseRunFields({
               </select>
             </label>
             <small className={styles.hint} id={id("lead-hint")}>
-              Mangler personen? Opprett kurset uten, og tildel kursleder fra
-              kurssiden. Eller{" "}
-              <Link href="/admin/brukere" target="_blank">
-                legg personen til under Brukere
-              </Link>{" "}
-              (ny fane) og last siden på nytt.
+              Kan også settes senere.
             </small>
           </div>
 
@@ -329,7 +321,7 @@ export function CourseRunFields({
               }
               type="checkbox"
             />
-            Kopier læringsløpet fra det nyeste kurset på samme trinn
+            Kopier læringsløp fra forrige kurs
           </label>
         </div>
       </fieldset>
@@ -339,10 +331,7 @@ export function CourseRunFields({
           Samlinger{" "}
           <span className={styles.count}>({value.sessions.length})</span>
         </legend>
-        <p className={styles.hint}>
-          Samlinger uten dato lagres ikke. Stedet følger kursstedet til du
-          endrer det.
-        </p>
+        <p className={styles.hint}>Samlinger uten dato lagres ikke.</p>
         <ol className={styles.sessions}>
           {value.sessions.map((session, index) => {
             const label = session.title.trim() || `Samling ${index + 1}`;

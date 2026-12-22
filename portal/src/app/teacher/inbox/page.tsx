@@ -29,38 +29,14 @@ export default async function TeacherInboxPage({
   const inbox = await loadTeacherInbox(client, access.run?.id);
   if (!inbox) notFound();
 
-  const unreadTotal = inbox.threads.reduce(
-    (sum, item) => sum + item.thread.unreadCount,
-    0,
-  );
-
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <header className={styles.detailHero}>
-        <div>
-          <p className={styles.eyebrow}>{inbox.courseTitle}</p>
-          <h1>Meldinger</h1>
-          <p>
-            Meldinger mellom deg og deltakerne dine. Start en ny samtale fra
-            deltakerens profil.
-          </p>
-        </div>
-        <div className={styles.queueCount}>
-          <strong>{unreadTotal}</strong>
-          <span>
-            {unreadTotal === 1 ? "ulest melding" : "uleste meldinger"}
-          </span>
-        </div>
-      </header>
+      <h1 className={styles.title}>Meldinger</h1>
 
       <section aria-label="Meldingstråder">
         {inbox.threads.length === 0 ? (
           <div className={threadStyles.empty}>
-            <h2>Ingen samtaler ennå</h2>
-            <p>
-              Åpne en deltakerprofil og velg «Send melding» for å starte den
-              første samtalen.
-            </p>
+            <p>Ingen meldinger ennå.</p>
           </div>
         ) : (
           <ThreadList

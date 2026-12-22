@@ -56,7 +56,7 @@ test("administrator får sin egen rundtur", async ({ page }) => {
 test("hjelpesiden nås fra menyen og starter rundturen", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/test-login?as=teacher-t3");
-  await page.getByRole("link", { name: "Hjelp og ordliste" }).click();
+  await page.getByRole("link", { name: "Hjelp", exact: true }).click();
   await expect(page).toHaveURL(/\/teacher\/hjelp$/);
   await expect(
     page.getByRole("heading", { name: "Hjelp for kurslærere", level: 1 }),
@@ -76,6 +76,6 @@ test("admin finner hjelp i «Mer» på mobil", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/test-login?as=admin");
   await page.getByRole("button", { name: "Mer" }).click();
-  await page.getByRole("link", { name: "Hjelp og ordliste" }).click();
+  await page.getByRole("link", { name: "Hjelp", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/hjelp$/);
 });

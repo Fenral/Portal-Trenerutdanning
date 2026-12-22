@@ -118,12 +118,6 @@
   font-weight: 700;
 }
 
-.legend {
-  margin: var(--nivaa-space-default) 0 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
 /* Kort topp: på telefon skal føringen være det første man treffer. */
 .header {
   margin-bottom: var(--nivaa-space-comfortable);
@@ -162,6 +156,7 @@
   padding: 0 0 var(--nivaa-space-tight);
   gap: var(--nivaa-space-tight);
   list-style: none;
+  position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;

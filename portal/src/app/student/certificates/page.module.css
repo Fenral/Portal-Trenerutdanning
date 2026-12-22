@@ -20,12 +20,6 @@
   color: var(--nivaa-text-muted);
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  display: block;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
 .wall {
   display: grid;
   margin-top: var(--nivaa-space-spacious);
@@ -131,24 +125,6 @@
 }
 
 .emptyState {
-  display: grid;
-  max-width: 46rem;
-  min-height: 20rem;
-  place-content: center;
-  justify-items: center;
-  padding: var(--nivaa-space-spacious);
-  border: 1px dashed var(--nivaa-border-strong);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  text-align: center;
-}
-
-.emptyState > span {
-  color: var(--nivaa-primary);
-  font-size: 4rem;
-}
-
-.emptyState p {
   margin: 0;
   color: var(--nivaa-text-muted);
 }

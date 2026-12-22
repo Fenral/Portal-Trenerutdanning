@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import { AttachmentPreview } from "@/features/assessment/assignments/AttachmentPreview";
@@ -7,7 +9,6 @@ import { withTeacherScope } from "@/features/access/teacher-scope";
 
 import { describeReviewDecision } from "@/features/assessment/assignments/review-decision";
 import { loadTeacherAssignment } from "@/features/assessment/assignments/teacher-data";
-import { countLabel } from "@/lib/plural";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "../../teacher.module.css";
@@ -64,16 +65,14 @@ export default async function TeacherAssignmentPage({
         className={styles.backLink}
         href={withTeacherScope("/teacher", assignment.courseRunId)}
       >
-        ← Til vurderingskøen
+        <BackIcon />
+        Hjem
       </Link>
 
       <header className={styles.detailHero}>
         <div>
-          <p className={styles.eyebrow}>{assignment.courseTitle}</p>
           <h1>{assignment.studentName}</h1>
-          <p>
-            {assignment.clubName} · {assignment.activityTitle}
-          </p>
+          <p>{assignment.activityTitle}</p>
         </div>
         <span className={styles.detailStatus}>
           <Status
@@ -99,8 +98,7 @@ export default async function TeacherAssignmentPage({
       {/* LÆR-05: læreren er flyttet hit automatisk, og skal vite hvorfor. */}
       {query.notice === "neste" ? (
         <p className={styles.notice} data-ok="true" role="status">
-          <span aria-hidden="true">✓</span> Forrige vurdering er lagret. Dette
-          er neste innlevering i køen.
+          Lagret. Dette er neste i køen.
         </p>
       ) : null}
 
@@ -108,13 +106,7 @@ export default async function TeacherAssignmentPage({
         <div className={styles.detailMain}>
           <section className={styles.versions}>
             <div className={styles.sectionHeading}>
-              <div>
-                <p className={styles.eyebrow}>Dokumentasjon</p>
-                <h2>Innleverte versjoner</h2>
-              </div>
-              <span>
-                {countLabel(assignment.versions.length, "versjon", "versjoner")}
-              </span>
+              <h2>Innlevert</h2>
             </div>
             <ol>
               {/* Versjonene kommer nyeste først; bare den har åpen
@@ -142,7 +134,7 @@ export default async function TeacherAssignmentPage({
 
           {assignment.reviews.length > 0 ? (
             <section className={styles.reviewHistory}>
-              <p className={styles.eyebrow}>Tidligere vurderinger</p>
+              <h2>Tidligere vurderinger</h2>
               <ol>
                 {assignment.reviews.map((review) => {
                   // LÆR-07: en tilbakemelding uten vedtak og versjon er ikke
@@ -177,12 +169,7 @@ export default async function TeacherAssignmentPage({
         </div>
 
         <aside className={styles.reviewPanel}>
-          <p className={styles.eyebrow}>Vurdering</p>
-          <h2>
-            {assignment.assessmentScale === "pass_fail"
-              ? "Godkjent / ikke godkjent"
-              : "Karakter A–F"}
-          </h2>
+          <h2>Vurdering</h2>
           <p className={styles.deadlineText}>
             Frist:{" "}
             {dateFormatter.format(new Date(assignment.effectiveDeadline))}
@@ -205,7 +192,7 @@ export default async function TeacherAssignmentPage({
                   <input name="newDeadline" type="datetime-local" />
                 </label>
                 <label>
-                  <span>Begrunnelse for ny frist</span>
+                  <span>Begrunnelse</span>
                   <input maxLength={1000} name="deadlineReason" type="text" />
                 </label>
               </div>
@@ -214,7 +201,7 @@ export default async function TeacherAssignmentPage({
                   <span>Karakter</span>
                   <select defaultValue="" name="grade" required>
                     <option disabled value="">
-                      Velg karakter
+                      Velg
                     </option>
                     {LETTER_GRADES.map((grade) => (
                       <option key={grade} value={grade}>
@@ -231,7 +218,7 @@ export default async function TeacherAssignmentPage({
                   type="submit"
                   value="request_revision"
                 >
-                  Be om utbedring
+                  Send tilbake
                 </button>
                 {/* En bokstavkarakter kan ikke «godkjennes»: RPC-en godtar
                     kun `approve` på pass_fail-skalaen. Uten karakterknappen
@@ -248,7 +235,7 @@ export default async function TeacherAssignmentPage({
                   }
                 >
                   {assignment.assessmentScale === "letter"
-                    ? "Sett karakter"
+                    ? "Lagre"
                     : "Godkjenn"}
                 </button>
               </div>
@@ -256,8 +243,8 @@ export default async function TeacherAssignmentPage({
           ) : (
             <p className={styles.closedReview}>
               {assignment.status === "revision_required"
-                ? "Studenten kan nå sende inn en utbedret versjon."
-                : "Denne vurderingen er avsluttet."}
+                ? "Venter på ny versjon."
+                : "Ferdig vurdert."}
             </p>
           )}
         </aside>

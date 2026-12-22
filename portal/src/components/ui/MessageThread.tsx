@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ChevronIcon } from "@/features/learning/icons";
 import type { ThreadListItem } from "@/features/messaging/data";
 import type { MessageRow } from "@/features/messaging/threads";
 
@@ -55,7 +56,6 @@ export function ThreadList({
               </p>
               {thread.unreadCount > 0 ? (
                 <span className={styles.unread}>
-                  <span aria-hidden="true">●</span>{" "}
                   {countLabel(thread.unreadCount, "ulest", "uleste")}
                 </span>
               ) : (
@@ -66,9 +66,7 @@ export function ThreadList({
               <time className={styles.threadTime} dateTime={last.created_at}>
                 {formatMessageTime(last.created_at)}
               </time>
-              <span aria-hidden="true" className={styles.threadArrow}>
-                →
-              </span>
+              <ChevronIcon className={styles.threadArrow} />
             </Link>
           </li>
         );
@@ -90,8 +88,7 @@ export function MessageThread({
   if (messages.length === 0) {
     return (
       <section aria-label="Meldingshistorikk" className={styles.empty}>
-        <h2>Ingen meldinger ennå</h2>
-        <p>Start samtalen med feltet under.</p>
+        <p>Ingen meldinger ennå.</p>
       </section>
     );
   }

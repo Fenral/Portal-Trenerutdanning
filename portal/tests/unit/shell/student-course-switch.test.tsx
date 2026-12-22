@@ -83,6 +83,6 @@ describe("kursbytteren i sidefeltet", () => {
       </StudentShell>,
     );
     expect(screen.queryByRole("navigation", { name: "Kursvalg" })).toBeNull();
-    expect(screen.getByText("Aktivt kurs")).toBeTruthy();
+    expect(screen.getAllByText(courses[0].title).length).toBeGreaterThan(0);
   });
 });

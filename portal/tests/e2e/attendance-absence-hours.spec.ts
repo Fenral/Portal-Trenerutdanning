@@ -8,14 +8,9 @@ test("teacher records absence in whole hours and sees live attendance", async ({
   await page.getByRole("link", { name: /^Kari Ferdig,/ }).click();
 
   await expect(
-    page.getByText("100 % oppmøte – krav oppfylt", { exact: true }),
+    page.getByText("100 %, krav oppfylt", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText("Oppmøtekrav 80 %", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("8 timer fravær igjen", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("8 t", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Planlagte minutter")).toHaveCount(0);
   await expect(page.getByLabel("Tilstede minutter")).toHaveCount(0);
 
@@ -26,9 +21,7 @@ test("teacher records absence in whole hours and sees live attendance", async ({
   await firstSession.getByLabel("Timer fravær").fill("7");
 
   await expect(
-    page.getByText("83 % oppmøte – krav oppfylt", { exact: true }),
+    page.getByText("83 %, krav oppfylt", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText("1 time fravær igjen", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("1 t", { exact: true })).toBeVisible();
 });

@@ -58,9 +58,7 @@ describe("SessionAttendance", () => {
     );
 
     expect(screen.getByText("1 av 3")).toBeVisible();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Resten til stede (2)" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Resten til stede" }));
     expect(screen.getByText("3 av 3")).toBeVisible();
     expect(screen.getByText("2 endringer ikke lagret")).toBeVisible();
 
@@ -82,7 +80,7 @@ describe("SessionAttendance", () => {
         `input[name="absenceHours.${participants[2].enrollmentId}"]`,
       ),
     ).toHaveValue("6");
-    expect(screen.getByRole("button", { name: "Lagre oppmøte" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Lagre" })).toBeEnabled();
   });
 
   it("lets the teacher record a session that has not started yet", () => {
@@ -97,7 +95,7 @@ describe("SessionAttendance", () => {
       />,
     );
     expect(screen.queryByText(/ikke startet/i)).toBeNull();
-    expect(screen.getByRole("button", { name: "Lagre oppmøte" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Lagre" })).toBeVisible();
     for (const radio of screen.getAllByLabelText("Til stede")) {
       expect(radio).toBeEnabled();
     }

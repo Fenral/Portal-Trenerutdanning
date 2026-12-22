@@ -162,16 +162,9 @@ export function AssignmentUploadForm({
 
   return (
     <form className={styles.uploadForm} onSubmit={handleSubmit}>
-      <div>
-        <p className={styles.eyebrow}>
-          {firstVersion ? "Lever oppgaven" : "Ny versjon"}
-        </p>
-        <h2>
-          {firstVersion ? "Last opp dokumentet" : "Last opp utbedret dokument"}
-        </h2>
-      </div>
+      <h2>{firstVersion ? "Lever" : "Ny versjon"}</h2>
       <label className={styles.fileField}>
-        <span>Velg dokument</span>
+        <span>Dokument</span>
         <input
           accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.mp4,.mov"
           disabled={busy}
@@ -181,19 +174,12 @@ export function AssignmentUploadForm({
           type="file"
         />
         <small>
-          PDF, Word, Excel, PowerPoint, bilde (JPG, PNG) eller video (MP4, MOV).
-          Inntil {formatSize(maxBytes)}.
+          PDF, Office, bilde eller video, inntil {formatSize(maxBytes)}
         </small>
       </label>
       <label className={styles.textField}>
-        <span>Merknad til lærer</span>
-        <textarea
-          disabled={busy}
-          maxLength={2000}
-          name="note"
-          placeholder="Kort beskjed om det du leverer"
-          rows={4}
-        />
+        <span>Merknad</span>
+        <textarea disabled={busy} maxLength={2000} name="note" rows={4} />
       </label>
       {busy ? (
         <div className={styles.progress} role="status">
@@ -214,7 +200,7 @@ export function AssignmentUploadForm({
         disabled={busy}
         type="submit"
       >
-        {firstVersion ? "Send inn" : "Send inn på nytt"}
+        Send inn
       </button>
     </form>
   );

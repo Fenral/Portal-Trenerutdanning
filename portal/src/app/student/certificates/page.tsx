@@ -102,9 +102,7 @@ export default async function CertificatesPage() {
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.header}>
-        <span className={styles.eyebrow}>Dokumentasjon</span>
         <h1>Mine diplomer</h1>
-        <p>Fullførte trenerutdanninger samles her og kan lastes ned på nytt.</p>
       </header>
 
       {diplomas[0] ? (
@@ -115,11 +113,7 @@ export default async function CertificatesPage() {
       ) : null}
 
       {diplomas.length === 0 ? (
-        <section className={styles.emptyState}>
-          <span aria-hidden="true">◇</span>
-          <h2>Veggen venter på ditt første diplom</h2>
-          <p>Diplomet kommer hit automatisk når alle kurskrav er godkjent.</p>
-        </section>
+        <p className={styles.emptyState}>Ingen diplom ennå.</p>
       ) : (
         <section aria-label="Diplomveggen" className={styles.wall}>
           {diplomas.map(({ certificate, url }) => (
@@ -138,7 +132,7 @@ export default async function CertificatesPage() {
                   </div>
                 </dl>
                 <a className="nivaa-button nivaa-button--primary" href={url}>
-                  Last ned PDF
+                  Last ned
                 </a>
               </div>
             </article>

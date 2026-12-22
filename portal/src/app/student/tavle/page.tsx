@@ -9,6 +9,7 @@ import {
   MY_COURSES_PATH,
 } from "@/features/courses/my-courses";
 import { requireCourseScope } from "@/features/courses/course-scope";
+import { BackIcon } from "@/features/learning/icons";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -53,13 +54,10 @@ export default async function StudentBoardPage({ searchParams }: PageProps) {
         className={pageStyles.back}
         href={`/student?${COURSE_SCOPE_PARAM}=${encodeURIComponent(learningPath.courseRunId)}`}
       >
-        ← Hjem
+        <BackIcon /> Hjem
       </Link>
       <h1>Tavle</h1>
-      <p className={pageStyles.lead}>
-        Beskjeder om {learningPath.courseTitle}. Har du spørsmål, svar i
-        Meldinger.
-      </p>
+
       {announcements.length === 0 ? (
         <p className={styles.empty}>Ingen beskjeder ennå.</p>
       ) : (
@@ -82,7 +80,7 @@ export default async function StudentBoardPage({ searchParams }: PageProps) {
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Åpne lenken
+                  Åpne
                   <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
                 </a>
               ) : null}

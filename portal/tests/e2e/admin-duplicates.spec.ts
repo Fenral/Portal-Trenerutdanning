@@ -61,9 +61,7 @@ test("administrator sees duplicate suggestions with signals and manual merge", a
   await page.goto("/test-login?as=admin");
   await page.goto("/admin/people/duplicates");
 
-  await expect(
-    page.getByRole("heading", { name: "Duplikater og identitet" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Duplikater" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Deltakere" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -75,9 +73,7 @@ test("administrator sees duplicate suggestions with signals and manual merge", a
     .filter({ hasText: "Vera K Duplikat" })
     .filter({ has: page.getByRole("button", { name: "Slå sammen" }) });
   await expect(suggestion).toHaveCount(1);
-  await expect(
-    suggestion.getByText("Signaler: navn + klubb + telefon"),
-  ).toBeVisible();
+  await expect(suggestion.getByText("navn + klubb + telefon")).toBeVisible();
   await expect(
     suggestion.getByRole("group", { name: "Hvilken profil skal beholdes?" }),
   ).toBeVisible();
@@ -87,9 +83,10 @@ test("administrator sees duplicate suggestions with signals and manual merge", a
     suggestion.getByRole("button", { name: "Slå sammen" }),
   ).toBeVisible();
 
+  await page.locator("summary", { hasText: /^Anonymiser$/ }).click();
   // Anonymisering ligger bak tydelig advarsel og bruker aldri ordet «Slett».
   await expect(
-    page.getByRole("heading", { name: "Anonymisering (personvern)" }),
+    page.getByRole("heading", { name: "Anonymiser", exact: true }),
   ).toBeVisible();
   // «Kan ikke angres.» står både i advarselen og i bekreftelsesteksten;
   // sjekk advarselsblokken (role=note) entydig.
@@ -97,9 +94,7 @@ test("administrator sees duplicate suggestions with signals and manual merge", a
     page.getByRole("note").filter({ hasText: "Kan ikke angres." }),
   ).toHaveCount(1);
   await expect(page.getByRole("button", { name: /Slett/ })).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Anonymiser deltaker" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Anonymiser" })).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(
@@ -115,7 +110,7 @@ test("course teacher gets 404 on the direct duplicates URL", async ({
   await page.goto("/test-login?as=teacher");
   const response = await page.goto("/admin/people/duplicates");
   expect(response?.status()).toBe(404);
-  await expect(
-    page.getByRole("heading", { name: "Duplikater og identitet" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Duplikater" })).toHaveCount(
+    0,
+  );
 });

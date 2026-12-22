@@ -127,12 +127,6 @@
   flex-wrap: wrap;
 }
 
-.rowMeta {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
-}
-
 .youthDrive {
   padding: 0.0625rem 0.5rem;
   border-radius: var(--nivaa-radius-pill);
@@ -204,12 +198,6 @@
   }
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  display: block;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
 /* Samlingssiden */
 .back {
   display: inline-flex;
@@ -257,12 +245,6 @@
     width: 100%;
     margin-left: 0;
   }
-}
-
-.detailMeta {
-  margin: var(--nivaa-space-tight) 0 0;
-  color: var(--nivaa-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .detailGrid {
@@ -530,4 +512,14 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+/* Felles filer har mappe i stedet for dato. */
+.tile svg {
+  width: 1.5rem;
+  height: 2.2rem;
+  fill: none;
+  stroke: var(--nivaa-text-muted);
+  stroke-linejoin: round;
+  stroke-width: 1.65;
 }

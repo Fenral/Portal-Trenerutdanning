@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import { ContentDocumentDraft } from "@/features/content/document-schema";
 import { ContentRenderer } from "@/features/learning/ContentRenderer";
-import cardStyles from "@/features/learning/CourseSessions.module.css";
+import { ChevronIcon } from "@/features/learning/icons";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import styles from "../teacher.module.css";
@@ -14,15 +14,6 @@ export const metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-const activityTypeLabels: Readonly<Record<string, string>> = {
-  lesson: "Leksjon",
-  quiz: "Quiz",
-  knowledge_test: "Kunnskapsprøve",
-  assignment: "Innlevering",
-  practice: "Praksis",
-  attendance: "Oppmøte",
-};
 
 function assertNoQueryError(error: { message: string } | null): void {
   if (error) throw new Error(`TEACHER_COURSE_QUERY_FAILED:${error.message}`);
@@ -62,9 +53,7 @@ export default async function TeacherCoursePage({
           .order("sort_order"),
         client
           .from("activities")
-          .select(
-            "id,module_id,title,activity_type,required,sort_order,content_item_id",
-          )
+          .select("id,module_id,title,required,sort_order,content_item_id")
           .eq("learning_path_id", pathResult.data.id)
           .order("sort_order"),
         client
@@ -111,91 +100,64 @@ export default async function TeacherCoursePage({
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <header className={styles.hero}>
-        <div>
-          <p className={styles.eyebrow}>{run.title}</p>
-          <h1>Pensum</h1>
-          <p>
-            Lesevisning av det publiserte pensumet slik deltakerne møter det –
-            moduler, aktiviteter og publisert innhold.
-          </p>
-        </div>
-        <div className={styles.queueCount}>
-          <strong>{modules.length}</strong>
-          <span>moduler</span>
-        </div>
-      </header>
+      <h1 className={styles.title}>Pensum</h1>
 
       {modules.length === 0 ? (
-        <section className={styles.queue} aria-label="Pensum">
-          <div className={styles.empty}>
-            <h2>Læringsløpet er ikke publisert ennå</h2>
-            <p>Pensumet vises her når læringsløpet er publisert for kurset.</p>
-          </div>
-        </section>
+        <p className={styles.allDone}>Ikke publisert ennå.</p>
       ) : (
-        <div className={styles.cards}>
-          {modules.map((learningModule) => {
-            const moduleActivities = activities.filter(
-              (activity) => activity.module_id === learningModule.id,
-            );
-
-            return (
-              <section
-                aria-labelledby={`module-title-${learningModule.id}`}
-                className={cardStyles.card}
-                key={learningModule.id}
-              >
-                <header className={cardStyles.head}>
-                  <div className={cardStyles.copy}>
-                    <h2 id={`module-title-${learningModule.id}`}>
-                      {learningModule.title}
-                    </h2>
-                  </div>
-                  <div className={cardStyles.meta}>
-                    <span>
-                      {moduleActivities.length}{" "}
-                      {moduleActivities.length === 1
-                        ? "aktivitet"
-                        : "aktiviteter"}
-                    </span>
-                  </div>
-                </header>
-                <ol className={styles.moduleList}>
-                  {moduleActivities.map((activity) => {
+        <div className={styles.modules}>
+          {modules.map((learningModule) => (
+            <section
+              aria-labelledby={`module-title-${learningModule.id}`}
+              className={styles.module}
+              key={learningModule.id}
+            >
+              <h2 id={`module-title-${learningModule.id}`}>
+                {learningModule.title}
+              </h2>
+              <ol>
+                {activities
+                  .filter(
+                    (activity) => activity.module_id === learningModule.id,
+                  )
+                  .map((activity) => {
                     const revisionId = activity.content_item_id
                       ? revisionIdByItem.get(activity.content_item_id)
                       : undefined;
                     const document = revisionId
                       ? documentByRevision.get(revisionId)
                       : undefined;
+                    const title = (
+                      <>
+                        <span>{activity.title}</span>
+                        {activity.required ? null : <small>Valgfri</small>}
+                      </>
+                    );
 
                     return (
                       <li key={activity.id}>
-                        <div className={styles.activityHead}>
-                          <strong>{activity.title}</strong>
-                          <span className={styles.activityType}>
-                            {activityTypeLabels[activity.activity_type] ??
-                              activity.activity_type}
-                            {activity.required ? "" : " · valgfri"}
-                          </span>
-                        </div>
                         {document ? (
-                          <details className={styles.activityContent}>
-                            <summary>Vis publisert innhold</summary>
-                            <ContentRenderer
-                              document={document}
-                              hidePrimaryHeading={false}
-                            />
+                          <details>
+                            <summary className={styles.activityRow}>
+                              {title}
+                              <ChevronIcon className={styles.arrow} />
+                            </summary>
+                            <div className={styles.activityBody}>
+                              <ContentRenderer
+                                document={document}
+                                hidePrimaryHeading={false}
+                              />
+                            </div>
                           </details>
-                        ) : null}
+                        ) : (
+                          <div className={styles.activityRow}>{title}</div>
+                        )}
                       </li>
                     );
                   })}
-                </ol>
-              </section>
-            );
-          })}
+              </ol>
+            </section>
+          ))}
         </div>
       )}
     </main>

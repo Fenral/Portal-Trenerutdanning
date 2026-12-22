@@ -6,22 +6,6 @@
   gap: var(--nivaa-space-comfortable);
 }
 
-.hero {
-  display: grid;
-  gap: var(--nivaa-space-tight);
-}
-
-.hero h1 {
-  font-size: var(--nivaa-font-size-h1);
-  line-height: 1.08;
-}
-
-.hero p:last-child {
-  max-width: 62ch;
-  color: var(--nivaa-text-muted);
-  line-height: 1.55;
-}
-
 .notice {
   margin: 0;
   padding: var(--nivaa-space-compact) var(--nivaa-space-default);
@@ -39,6 +23,7 @@
 }
 
 .tableWrap {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-surface);
@@ -93,10 +78,31 @@
 
 .cell a,
 .register summary {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
   color: var(--nivaa-on-surface);
-  font-weight: 600;
-  text-decoration: underline;
   cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  text-decoration: none;
+}
+
+.register summary::-webkit-details-marker {
+  display: none;
+}
+
+.register summary,
+.cell a:not(:has(*)) {
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-strong);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+}
+
+.register summary:hover,
+.cell a:not(:has(*)):hover {
+  background: var(--nivaa-primary-soft);
 }
 
 .comment {
@@ -135,4 +141,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--nivaa-space-tight);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--nivaa-font-size-h1);
+  line-height: 1.1;
 }

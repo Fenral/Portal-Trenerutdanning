@@ -8,11 +8,6 @@
   box-shadow: var(--nivaa-shadow-card);
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
 .resources h2 {
   margin-bottom: var(--nivaa-space-comfortable);
 }
@@ -78,18 +73,6 @@
   font-size: var(--nivaa-font-size-body-sm);
   font-weight: 700;
   text-underline-offset: 0.2rem;
-}
-
-.noResources,
-.accessNote {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.accessNote {
-  margin: var(--nivaa-space-comfortable) 0 0;
-  padding-top: var(--nivaa-space-default);
-  border-top: 1px solid var(--nivaa-border);
 }
 
 @media (max-width: 64rem) {

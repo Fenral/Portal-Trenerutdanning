@@ -32,10 +32,10 @@ describe("hjelpesidene", () => {
       "Studieplan",
       "Studieløpet",
       "Pensum",
-      "Velg minst 2 av 5",
+      "Velg 2",
       "20 %",
-      "Send til godkjenning",
-      "Send hele praksisen",
+      "Send på et krav",
+      "Send praksisen",
       "ny frist",
       "80 %",
       "automatisk",
@@ -52,7 +52,7 @@ describe("hjelpesidene", () => {
     for (const term of [
       "Krever din handling",
       "Oppmøte",
-      "Be om utbedring",
+      "Send tilbake",
       "ny frist",
       "praksisrapport",
     ]) {

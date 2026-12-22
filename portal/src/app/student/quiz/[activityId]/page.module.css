@@ -36,31 +36,6 @@
   font-size: var(--nivaa-font-size-body-lg);
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
-.passMark {
-  display: grid;
-  min-width: 10rem;
-  padding-left: var(--nivaa-space-comfortable);
-  border-left: 1px solid var(--nivaa-border-strong);
-}
-
-.passMark strong {
-  color: var(--nivaa-on-surface);
-  font-size: 2.25rem;
-  letter-spacing: -0.01em;
-  line-height: 1;
-}
-
-.passMark span {
-  margin-top: var(--nivaa-space-tight);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
 .result {
   display: grid;
   align-items: center;
@@ -78,29 +53,9 @@
   background: var(--nivaa-success-soft);
 }
 
-.resultIcon {
-  display: grid;
-  width: 3.5rem;
-  height: 3.5rem;
-  place-items: center;
-  border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-surface);
-  color: var(--nivaa-warning);
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.result[data-passed="true"] .resultIcon {
-  color: var(--nivaa-success);
-}
-
 .result h2,
 .result p:last-child {
   margin-bottom: 0;
-}
-
-.result .eyebrow {
-  color: currentColor;
 }
 
 .notice {
@@ -142,29 +97,20 @@
 }
 
 .question legend {
-  display: grid;
+  /* Flyter, så spørsmålet står inne i kortet og ikke på rammen. */
+  float: left;
   width: 100%;
-  align-items: start;
   padding: 0;
-  gap: var(--nivaa-space-default);
-  grid-template-columns: 2.5rem minmax(0, 1fr);
+  margin-bottom: var(--nivaa-space-default);
   color: var(--nivaa-on-surface);
   font-size: var(--nivaa-font-size-body-lg);
   font-weight: 700;
   line-height: 1.45;
 }
 
-.questionNumber {
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
 .options {
   display: grid;
-  margin-top: var(--nivaa-space-comfortable);
-  padding-left: 3.5rem;
+  clear: both;
   gap: var(--nivaa-space-tight);
 }
 
@@ -238,18 +184,7 @@
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-surface);
   box-shadow: var(--nivaa-shadow-menu);
-  gap: var(--nivaa-space-default);
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.submitBar div {
-  display: grid;
-  gap: var(--nivaa-space-micro);
-}
-
-.submitBar span {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
+  justify-content: end;
 }
 
 .aside {
@@ -328,13 +263,6 @@
   .aside {
     align-items: stretch;
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .passMark {
-    padding-top: var(--nivaa-space-default);
-    padding-left: 0;
-    border-top: 1px solid var(--nivaa-border-strong);
-    border-left: 0;
   }
 
   .options {

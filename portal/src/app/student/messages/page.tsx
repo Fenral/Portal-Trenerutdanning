@@ -57,24 +57,13 @@ export default async function StudentMessagesPage() {
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.header}>
-        <span className={styles.eyebrow}>{identity.courseTitle}</span>
         <h1>Meldinger</h1>
-        {/* STU-05: e-postutsendelse er ikke i drift, så flaten lover den
-            ikke. Nye meldinger varsles der de faktisk vises — startsiden. */}
-        <p>
-          Samtaler mellom deg og kurslærerne dine. Nye meldinger vises som
-          varsel på startsiden din.
-        </p>
       </header>
 
       <section aria-label="Meldingstråder">
         {view.threads.length === 0 ? (
           <div className={threadStyles.empty}>
-            <h2>Ingen meldinger ennå</h2>
-            <p>
-              Her finner du samtalene dine med kurslærerne. Du kan starte den
-              første selv i skjemaet under.
-            </p>
+            <p>Ingen meldinger ennå</p>
           </div>
         ) : (
           <ThreadList
@@ -90,11 +79,8 @@ export default async function StudentMessagesPage() {
       {recipientGroups.length ? (
         <section aria-labelledby="new-thread-title" id="ny-samtale">
           <h2 className={styles.newThreadTitle} id="new-thread-title">
-            Start en ny samtale
+            Ny melding
           </h2>
-          <p className={styles.newThreadIntro}>
-            Meldingen går bare til kurslæreren du velger.
-          </p>
 
           {recipientGroups.map((group) => {
             // Med flere kurs finnes skjemaet flere ganger. Uten kursnavnet i
@@ -148,12 +134,14 @@ export default async function StudentMessagesPage() {
                   <textarea maxLength={4000} name="body" required rows={4} />
                 </label>
                 <div className={threadStyles.composerFooter}>
-                  <small>Kurslæreren ser meldingen i innboksen sin.</small>
                   <button
                     className="nivaa-button nivaa-button--primary"
                     type="submit"
                   >
-                    Send melding{suffix}
+                    Send
+                    {many ? (
+                      <span className="nivaa-sr-only">{suffix}</span>
+                    ) : null}
                   </button>
                 </div>
               </form>

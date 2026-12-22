@@ -304,7 +304,7 @@ test("private email completes passwordless activation exactly once", async ({
   ).toBeVisible();
   await expect(page.getByText(/^n\*\*\*@gmail\.com$/)).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
-  await page.getByRole("button", { name: "Send innloggingslenke" }).click();
+  await page.getByRole("button", { name: "Send lenke" }).click();
   await expect(
     page.getByRole("heading", { name: "Sjekk e-posten din" }),
   ).toBeVisible();

@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 
@@ -205,7 +207,8 @@ export async function StatisticsView({
       tabIndex={-1}
     >
       <Link className={styles.backLink} href="/admin/reports">
-        ← Rapporter
+        <BackIcon />
+        Rapporter
       </Link>
 
       <header className={styles.topBar}>
@@ -300,13 +303,13 @@ export async function StatisticsView({
                     className="nivaa-button nivaa-button--primary"
                     type="submit"
                   >
-                    Vis valgte
+                    Vis
                   </button>
                   <Link
                     className="nivaa-button nivaa-button--secondary"
                     href={`${basePath}?ar=${yearParameter}`}
                   >
-                    Alle kurs
+                    Alle
                   </Link>
                 </span>
               </form>
@@ -346,9 +349,7 @@ export async function StatisticsView({
               <dt>Påmeldte</dt>
               <dd className={styles.kpiValue}>{total.enrolled}</dd>
               <dd className={styles.kpiNote}>
-                {total.withdrawn
-                  ? `${total.withdrawn} trukket`
-                  : "Ingen trukket"}
+                {total.withdrawn ? `${total.withdrawn} trukket` : null}
               </dd>
             </div>
             <div>
@@ -359,28 +360,28 @@ export async function StatisticsView({
               </dd>
             </div>
             <div>
-              <dt>Snitt progresjon</dt>
+              <dt>Progresjon</dt>
               <dd className={styles.kpiValue}>{total.averageProgress} %</dd>
               <dd className={styles.kpiNote}>
                 <Meter value={total.averageProgress} />
               </dd>
             </div>
             <div>
-              <dt>Snitt oppmøte</dt>
+              <dt>Oppmøte</dt>
               <dd className={styles.kpiValue}>{total.averageAttendance} %</dd>
               <dd className={styles.kpiNote}>
                 <Meter value={total.averageAttendance} />
               </dd>
             </div>
             <div>
-              <dt>Oppmøtekrav oppfylt</dt>
+              <dt>Oppmøtekrav</dt>
               <dd className={styles.kpiValue}>{total.attendanceMet}</dd>
               <dd className={styles.kpiNote}>
                 {share(total.attendanceMet, total.enrolled)}
               </dd>
             </div>
             <div>
-              <dt>Praksis godkjent</dt>
+              <dt>Praksis</dt>
               <dd className={styles.kpiValue}>{total.practiceApproved}</dd>
               <dd className={styles.kpiNote}>
                 {share(total.practiceApproved, total.enrolled)}
@@ -388,139 +389,132 @@ export async function StatisticsView({
             </div>
           </dl>
 
-          <div className={styles.split}>
-            <section aria-labelledby="chart-title" className={styles.card}>
-              <div className={styles.cardHeader}>
-                <div>
-                  <p className={styles.cardEyebrow}>{metric.title} per kurs</p>
-                  <h2 id="chart-title">{scope}</h2>
-                </div>
-                <nav aria-label="Vis tall for" className={styles.segmented}>
-                  {metrics.map((item) => (
-                    <Link
-                      aria-current={item === metric ? "true" : undefined}
-                      href={hrefWith({
-                        vis: item === metrics[0] ? "" : item.key,
-                      })}
-                      key={item.key}
-                      scroll={false}
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </nav>
-              </div>
-              <div
-                className={styles.barsArea}
-                style={{ "--average": `${average}%` } as CSSProperties}
-              >
-                <ol className={styles.bars}>
-                  {ranked.map((course) => {
-                    const value = metric.value(course);
-                    return (
-                      <li key={course.courseRunId}>
-                        <Link
-                          className={styles.bar}
-                          href={`/admin/reports/kurs/${course.courseRunId}`}
-                          style={{ "--value": `${value}%` } as CSSProperties}
-                        >
-                          <span className={styles.barName}>{course.place}</span>
-                          <span className={styles.barValue}>
-                            {value} %
-                            <small>
-                              {countLabel(
-                                course.enrolled,
-                                "deltaker",
-                                "deltakere",
-                              )}
-                            </small>
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ol>
-                {courses.length > 1 ? (
-                  <span aria-hidden="true" className={styles.averageLine} />
-                ) : null}
-              </div>
-              {courses.length > 1 ? (
-                <p className={styles.averageNote}>
-                  <span aria-hidden="true" className={styles.averageSwatch} />
-                  <span>
-                    Snitt for utvalget: <strong>{average} %</strong>, vektet
-                    etter deltakere
+          <section aria-labelledby="chart-title" className={styles.card}>
+            <div className={styles.cardHeader}>
+              <div>
+                <h2 id="chart-title">
+                  <span className="nivaa-sr-only">
+                    {metric.title} per kurs:{" "}
                   </span>
-                </p>
-              ) : null}
-            </section>
-
-            <aside aria-labelledby="summary-title" className={styles.card}>
-              <div className={styles.cardHeader}>
-                <h2 id="summary-title">Sammendrag</h2>
+                  {scope}
+                </h2>
               </div>
-              <dl className={styles.summary}>
+              <nav aria-label="Vis tall for" className={styles.segmented}>
+                {metrics.map((item) => (
+                  <Link
+                    aria-current={item === metric ? "true" : undefined}
+                    href={hrefWith({
+                      vis: item === metrics[0] ? "" : item.key,
+                    })}
+                    key={item.key}
+                    scroll={false}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+            <div
+              className={styles.barsArea}
+              style={{ "--average": `${average}%` } as CSSProperties}
+            >
+              <ol className={styles.bars}>
+                {ranked.map((course) => {
+                  const value = metric.value(course);
+                  return (
+                    <li key={course.courseRunId}>
+                      <Link
+                        className={styles.bar}
+                        href={`/admin/reports/kurs/${course.courseRunId}`}
+                        style={{ "--value": `${value}%` } as CSSProperties}
+                      >
+                        <span className={styles.barName}>{course.place}</span>
+                        <span className={styles.barValue}>
+                          {value} %
+                          <small>
+                            {countLabel(
+                              course.enrolled,
+                              "deltaker",
+                              "deltakere",
+                            )}
+                          </small>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+              {courses.length > 1 ? (
+                <span aria-hidden="true" className={styles.averageLine} />
+              ) : null}
+            </div>
+            {courses.length > 1 ? (
+              <p className={styles.averageNote}>
+                <span aria-hidden="true" className={styles.averageSwatch} />
+                <span>
+                  Snitt <strong>{average} %</strong>
+                </span>
+              </p>
+            ) : null}
+          </section>
+
+          <details className="nivaa-fold">
+            <summary>
+              <h2>Sammendrag</h2>
+            </summary>
+            <dl className={styles.summary}>
+              <div>
+                <dt>Kurs i utvalget</dt>
+                <dd>{courses.length}</dd>
+              </div>
+
+              <div>
+                <dt>Igjen å fullføre</dt>
+                <dd>{total.enrolled - total.completed}</dd>
+              </div>
+              <div>
+                <dt>Mangler godkjent praksis</dt>
+                <dd>{total.enrolled - total.practiceApproved}</dd>
+              </div>
+              <div>
+                <dt>Under oppmøtekravet</dt>
+                <dd className={styles.attention}>
+                  {total.enrolled - total.attendanceMet}
+                </dd>
+              </div>
+              {largest ? (
                 <div>
-                  <dt>Kurs i utvalget</dt>
-                  <dd>{courses.length}</dd>
-                </div>
-                <div>
-                  <dt>Påmeldte</dt>
-                  <dd>{total.enrolled}</dd>
-                </div>
-                <div>
-                  <dt>Trukket</dt>
-                  <dd>{total.withdrawn}</dd>
-                </div>
-                <div>
-                  <dt>Igjen å fullføre</dt>
-                  <dd>{total.enrolled - total.completed}</dd>
-                </div>
-                <div>
-                  <dt>Mangler godkjent praksis</dt>
-                  <dd>{total.enrolled - total.practiceApproved}</dd>
-                </div>
-                <div>
-                  <dt>Under oppmøtekravet</dt>
-                  <dd className={styles.attention}>
-                    {total.enrolled - total.attendanceMet}
+                  <dt>Største kurs</dt>
+                  <dd>
+                    {largest.place} <small>{largest.enrolled}</small>
                   </dd>
                 </div>
-                {largest ? (
-                  <div>
-                    <dt>Største kurs</dt>
-                    <dd>
-                      {largest.place} <small>{largest.enrolled}</small>
-                    </dd>
-                  </div>
-                ) : null}
-                {bestProgress ? (
-                  <div>
-                    <dt>Høyest progresjon</dt>
-                    <dd className={styles.positive}>
-                      {bestProgress.place}{" "}
-                      <small>{bestProgress.averageProgress} %</small>
-                    </dd>
-                  </div>
-                ) : null}
-                {lowestAttendance ? (
-                  <div>
-                    <dt>Lavest oppmøte</dt>
-                    <dd className={styles.attention}>
-                      {lowestAttendance.place}{" "}
-                      <small>{lowestAttendance.averageAttendance} %</small>
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
-            </aside>
-          </div>
+              ) : null}
+              {bestProgress ? (
+                <div>
+                  <dt>Høyest progresjon</dt>
+                  <dd className={styles.positive}>
+                    {bestProgress.place}{" "}
+                    <small>{bestProgress.averageProgress} %</small>
+                  </dd>
+                </div>
+              ) : null}
+              {lowestAttendance ? (
+                <div>
+                  <dt>Lavest oppmøte</dt>
+                  <dd className={styles.attention}>
+                    {lowestAttendance.place}{" "}
+                    <small>{lowestAttendance.averageAttendance} %</small>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </details>
 
           <section aria-labelledby="per-course" className={styles.card}>
             <div className={styles.cardHeader}>
               <div>
                 <h2 id="per-course">Per kurs</h2>
-                <p>Trukne deltakere telles bare i siste kolonne.</p>
               </div>
             </div>
             <div className={styles.tableScroll}>
@@ -530,10 +524,10 @@ export async function StatisticsView({
                     <th scope="col">{level === "T1" ? "Kurssted" : "Kurs"}</th>
                     <th scope="col">Påmeldte</th>
                     <th scope="col">Fullført</th>
-                    <th scope="col">Snitt progresjon</th>
-                    <th scope="col">Snitt oppmøte</th>
-                    <th scope="col">Oppmøtekrav oppfylt</th>
-                    <th scope="col">Praksis godkjent</th>
+                    <th scope="col">Progresjon</th>
+                    <th scope="col">Oppmøte</th>
+                    <th scope="col">Oppmøtekrav</th>
+                    <th scope="col">Praksis</th>
                     <th scope="col">Trukket</th>
                   </tr>
                 </thead>

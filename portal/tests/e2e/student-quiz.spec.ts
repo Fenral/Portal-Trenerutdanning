@@ -35,12 +35,10 @@ test("a student passes the knowledge test and updates the learning path", async 
   await page.getByLabel("20 prosent").check();
   await page.getByLabel("80 prosent").check();
   await page.getByLabel("45 timer").check();
-  await page.getByRole("button", { name: "Lever svar" }).click();
+  await page.getByRole("button", { name: "Lever" }).click();
 
-  await expect(
-    page.getByRole("heading", { name: "Prøven er bestått" }),
-  ).toBeVisible();
-  await expect(page.getByText("5 av 5 poeng")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bestått" })).toBeVisible();
+  await expect(page.getByText(/5 av 5 riktige/)).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(
@@ -49,7 +47,7 @@ test("a student passes the knowledge test and updates the learning path", async 
     ),
   ).toEqual([]);
 
-  await page.getByRole("link", { name: "Til temaet" }).click();
+  await page.getByRole("link", { name: "Temaet" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Avslutning" }),
   ).toBeVisible();

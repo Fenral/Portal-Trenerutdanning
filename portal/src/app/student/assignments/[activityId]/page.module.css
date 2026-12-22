@@ -36,11 +36,6 @@
   font-size: var(--nivaa-font-size-body-lg);
 }
 
-.eyebrow {
-  composes: nivaa-eyebrow from global;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
 .deadline {
   display: grid;
   padding-left: var(--nivaa-space-comfortable);
@@ -134,7 +129,6 @@
   align-items: start;
   padding-top: var(--nivaa-space-section);
   gap: var(--nivaa-space-comfortable);
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
 }
 
 .mainColumn {
@@ -145,8 +139,7 @@
 
 .feedback,
 .uploadForm,
-.history,
-.aside {
+.history {
   padding: clamp(1.5rem, 4vw, 2.5rem);
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-surface);
@@ -178,8 +171,7 @@
 }
 
 .uploadForm h2,
-.history h2,
-.aside h2 {
+.history h2 {
   margin-bottom: 0;
 }
 
@@ -262,27 +254,6 @@
   text-underline-offset: 0.2rem;
 }
 
-.aside {
-  position: sticky;
-  top: calc(4.5rem + var(--nivaa-space-comfortable));
-}
-
-.aside p:last-child {
-  margin-bottom: 0;
-  color: var(--nivaa-text-muted);
-}
-
-@media (max-width: 64rem) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .aside {
-    position: static;
-    grid-row: 1;
-  }
-}
-
 @media (max-width: 42rem) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
@@ -304,17 +275,56 @@
   }
 }
 
-/* Fristen i innleveringslista står ved siden av statusen, ikke i stedet for. */
+/* Eksamen-lista: hele raden er knappen, detaljene ligger på neste side. */
+.listHeader {
+  margin-bottom: var(--nivaa-space-comfortable);
+}
+
+.listHeader h1 {
+  margin: 0;
+}
+
+.listRow {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: var(--nivaa-space-default);
+}
+
+.listRow strong {
+  min-width: 0;
+  flex: 1;
+}
+
 .listDeadline {
-  margin-left: var(--nivaa-space-tight);
   color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  color: var(--nivaa-text-muted);
+}
+
+.more summary {
+  color: var(--nivaa-text-muted);
+  cursor: pointer;
   font-size: var(--nivaa-font-size-body-sm);
 }
 
-.listRetakes {
-  margin: 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
+@media (max-width: 36rem) {
+  .listRow {
+    flex-wrap: wrap;
+    gap: var(--nivaa-space-micro) var(--nivaa-space-compact);
+  }
+
+  .listRow strong {
+    flex: 1 1 100%;
+  }
 }
 
 /* Fristutløpt-notisen lenker videre til meldingsflaten (STU-03). */

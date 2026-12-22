@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import {
@@ -46,7 +48,8 @@ export default async function TeacherParticipantPage({
         className={styles.backLink}
         href={withTeacherScope("/teacher/participants", runId)}
       >
-        ← Alle deltakere
+        <BackIcon />
+        Deltakere
       </Link>
       {reminderNotice ? (
         <p
@@ -65,7 +68,7 @@ export default async function TeacherParticipantPage({
               className="nivaa-button nivaa-button--secondary"
               href={withTeacherScope(`/teacher/inbox/${enrollmentId}`, runId)}
             >
-              Send melding
+              Melding
             </Link>
             <form action={sendReminderAction}>
               <input name="enrollmentId" type="hidden" value={enrollmentId} />
@@ -73,7 +76,7 @@ export default async function TeacherParticipantPage({
                 className="nivaa-button nivaa-button--secondary"
                 type="submit"
               >
-                Send påminnelse
+                Påminnelse
               </button>
             </form>
           </>

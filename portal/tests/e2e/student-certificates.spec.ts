@@ -70,8 +70,10 @@ test("student sees, celebrates and downloads only her own diploma", async ({
   await expect(
     page.getByRole("heading", { name: "Mine diplomer" }),
   ).toBeVisible();
-  await expect(page.getByText("Trener 3 · 2026–2027").first()).toBeVisible();
-  const download = page.getByRole("link", { name: "Last ned PDF" });
+  await expect(
+    page.getByRole("heading", { name: "Trener 3 · 2026–2027" }),
+  ).toBeVisible();
+  const download = page.getByRole("link", { name: "Last ned" });
   await expect(download).toHaveAttribute(
     "href",
     /\/storage\/v1\/object\/sign\/certificates\//,

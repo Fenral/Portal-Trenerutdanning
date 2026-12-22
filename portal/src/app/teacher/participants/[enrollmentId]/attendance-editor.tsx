@@ -65,7 +65,7 @@ const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
 });
 
 function remainingAbsenceText(hours: number): string {
-  return `${hours} ${hours === 1 ? "time" : "timer"} fravær igjen`;
+  return `${hours} t`;
 }
 
 function SaveButton({ changes }: Readonly<{ changes: number }>) {
@@ -76,7 +76,7 @@ function SaveButton({ changes }: Readonly<{ changes: number }>) {
       disabled={changes === 0 || pending}
       type="submit"
     >
-      {pending ? "Lagrer …" : "Lagre oppmøte"}
+      {pending ? "Lagrer …" : "Lagre"}
     </button>
   );
 }
@@ -169,7 +169,6 @@ export function ParticipantAttendanceView({
     <>
       <header className={styles.profileHero}>
         <div>
-          <p className={styles.eyebrow}>{participant.courseTitle}</p>
           <h1>{participant.studentName}</h1>
           <p>{participant.clubName}</p>
         </div>
@@ -181,20 +180,17 @@ export function ParticipantAttendanceView({
           <span data-tone={attendance.meetsRequirement ? "success" : "danger"}>
             <small>Oppmøte</small>
             <strong aria-live="polite">
-              {attendance.percentage} % oppmøte –{" "}
-              {attendance.meetsRequirement
-                ? "krav oppfylt"
-                : attendance.recordedSessionCount < attendance.sessionCount
-                  ? `${attendance.recordedSessionCount} av ${attendance.sessionCount} samlinger ført`
-                  : "under kravet"}
+              {attendance.percentage} %
+              <span className="nivaa-sr-only">
+                {attendance.meetsRequirement
+                  ? ", krav oppfylt"
+                  : ", under kravet"}
+              </span>
             </strong>
           </span>
+
           <span>
-            <small>Krav</small>
-            <strong>Oppmøtekrav 80 %</strong>
-          </span>
-          <span>
-            <small>Fraværsramme</small>
+            <small>Fravær igjen</small>
             <strong aria-live="polite">
               {remainingAbsenceText(attendance.remainingHours)}
             </strong>
@@ -214,15 +210,7 @@ export function ParticipantAttendanceView({
       ) : null}
 
       <section className={styles.moduleSection}>
-        <div className={styles.sectionIntro}>
-          <div>
-            <p className={styles.eyebrow}>Detaljert læringsstatus</p>
-            <h2>Modulprogresjon</h2>
-          </div>
-          <p>
-            Klikk på en modul for å se hva som er gjort og hva som gjenstår.
-          </p>
-        </div>
+        <h2>Progresjon</h2>
         <div className={styles.moduleGrid}>
           {participant.modules.map((module) => (
             <details className={styles.moduleCard} key={module.id}>
@@ -233,7 +221,7 @@ export function ParticipantAttendanceView({
                     etterligner. */}
                 <Progress
                   ariaLabel={`${module.title}: ${module.completedCount} av ${module.totalCount} gjennomført`}
-                  label={`${module.completedCount} av ${module.totalCount} gjennomført`}
+                  label={`${module.completedCount} av ${module.totalCount}`}
                   value={module.percentage}
                 />
               </summary>
@@ -257,10 +245,7 @@ export function ParticipantAttendanceView({
       </section>
 
       <section className={styles.sessionSection}>
-        <div>
-          <p className={styles.eyebrow}>Føres etter hver samling</p>
-          <h2>Oppmøte per samling</h2>
-        </div>
+        <h2>Oppmøte</h2>
         <form action={recordAttendanceBatchAction}>
           <input
             name="returnPath"
@@ -301,11 +286,13 @@ export function ParticipantAttendanceView({
                       className={styles.sessionStatus}
                       data-recorded={(session.recorded && !dirty) || undefined}
                     >
-                      {dirty
-                        ? "Ikke lagret"
-                        : session.recorded
-                          ? "Registrert"
-                          : "Ikke registrert"}
+                      {dirty ? (
+                        "Ikke lagret"
+                      ) : (
+                        <span className="nivaa-sr-only">
+                          {session.recorded ? "Registrert" : "Ikke registrert"}
+                        </span>
+                      )}
                     </span>
                     <div className={styles.sessionChoice}>
                       <AttendanceChoice
@@ -340,7 +327,7 @@ export function ParticipantAttendanceView({
           <div className={styles.sessionSaveBar}>
             <p aria-live="polite">
               {changes === 0
-                ? "Ingen endringer å lagre"
+                ? ""
                 : `${changes} ${changes === 1 ? "samling" : "samlinger"} ikke lagret`}
             </p>
             <SaveButton changes={changes} />

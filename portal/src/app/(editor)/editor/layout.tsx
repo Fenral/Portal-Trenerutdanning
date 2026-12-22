@@ -41,7 +41,7 @@ export default async function EditorLayout({
       contextLabel="Innhold"
       demoMode={isDemoMode()}
       roleLabel={identity.role === "editor" ? "Redaktør" : "Administrator"}
-      topbarLabel="Pensum · Bokmål"
+
       userName={displayNameFor(user)}
     >
       {children}
