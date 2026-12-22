@@ -73,6 +73,12 @@ h3 {
   outline-offset: 3px;
 }
 
+/* Sideinnholdet får fokus fra hopplenken og når ruteren bytter side, men er
+   ikke en kontroll. Ringen ble en blå strek tvers over siden. */
+main[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 ::selection {
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
