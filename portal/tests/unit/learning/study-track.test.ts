@@ -84,10 +84,10 @@ describe("buildStudyTrack", () => {
     });
 
     // Rett etter samlingen holdes flagget unna teksten under noden.
-    expect(track.flags[0].position).toBe(0.3);
+    expect(track.flags[0].position).toBe(0.36);
     expect(track.flags[1].position).toBeCloseTo(0.5, 1);
-    // Samme mellomrom: hver sin rad.
-    expect(track.flags.map((item) => item.lane)).toEqual([0, 1]);
+    // Det første ligger dypest, så stilken går klar av teksten til det neste.
+    expect(track.flags.map((item) => item.lane)).toEqual([1, 0]);
   });
 
   it("legger flagg i nabomellomrom på hver sin rad når de står tett", () => {
@@ -122,7 +122,7 @@ describe("buildStudyTrack", () => {
     });
 
     expect(track.flags.map((item) => item.afterNodeIndex)).toEqual([0, 1, 1]);
-    // 0,7 og 1,3: for tett, egen rad. 1,7 er en hel kolonne fra 0,7.
+    // 0,64 rekker akkurat ikke bort til 1,36. 1,36 må under 1,64.
     expect(track.flags.map((item) => item.lane)).toEqual([0, 1, 0]);
   });
 
@@ -146,7 +146,43 @@ describe("buildStudyTrack", () => {
       now,
     });
 
-    expect(track.flags.map((item) => item.position)).toEqual([0.3, 0.7]);
+    expect(track.flags.map((item) => item.position)).toEqual([0.36, 0.64]);
+  });
+
+  it("lar aldri en stilk gå gjennom teksten til et annet flagg", () => {
+    const day = 86_400_000;
+    const start = now.getTime();
+    const track = buildStudyTrack({
+      sessions: [0, 60, 120, 180].map((offset, index) => ({
+        id: `s${index}`,
+        title: `Samling ${index + 1}`,
+        startsAt: new Date(start + offset * day),
+        endsAt: new Date(start + (offset + 1) * day),
+        locationText: null,
+      })),
+      requirements: [5, 20, 30, 55, 70, 100, 130, 170, 200].map((offset) => ({
+        id: `f${offset}`,
+        kind: "deadline" as const,
+        title: `Frist ${offset}`,
+        date: new Date(start + offset * day),
+        href: "/student",
+        state: "upcoming" as const,
+      })),
+      now,
+    });
+
+    const flags = track.flags.map((item) => ({
+      x: item.afterNodeIndex + item.position,
+      lane: item.lane,
+    }));
+    for (const text of flags) {
+      for (const stem of flags) {
+        // Teksten dekker 0,68 kolonner til høyre for sin egen stilk.
+        if (stem.x > text.x && stem.x < text.x + 0.68) {
+          expect(stem.lane).toBeLessThan(text.lane);
+        }
+      }
+    }
   });
 
   it("plasserer et krav før første samling utenfor linjen", () => {

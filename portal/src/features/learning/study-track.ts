@@ -47,10 +47,10 @@ export type TrackFlag = Readonly<{
   afterNodeIndex: number;
   /**
    * Hvor langt mellom noden og den neste flagget står, 0–1. Holdes mellom
-   * 0,3 og 0,7 så stilken aldri krysser teksten under en samling.
+   * 0,36 og 0,64 så stilken går klar av teksten under samlingene.
    */
   position: number;
-  /** Rad under linjen, når flagg står så tett at tekstene ville kollidert. */
+  /** Rad under linjen, valgt slik at ingen stilk går gjennom en tekst. */
   lane: number;
 }>;
 
@@ -114,6 +114,15 @@ function dateLabel(date: Date, reference: Date): string {
     ? DAY_MONTH.format(date)
     : DAY_MONTH_YEAR.format(date);
 }
+
+/** Flagg holdes så langt fra samlingene at stilken går klar av teksten der. */
+const FLAG_MIN = 0.36;
+const FLAG_MAX = 0.64;
+/**
+ * Bredden på et flagg, i kolonner. Teksten står til høyre for stilken.
+ * Samme tall som i StudyTrack.module.css (.placed).
+ */
+const FLAG_WIDTH = 0.7;
 
 export function buildStudyTrack(
   input: Readonly<{
@@ -210,14 +219,13 @@ export function buildStudyTrack(
       href: requirement.href,
       state: requirement.state,
       afterNodeIndex,
-      position: Math.min(0.7, Math.max(0.3, raw)),
+      position: Math.min(FLAG_MAX, Math.max(FLAG_MIN, raw)),
       lane: 0,
     };
   });
 
   // Flagg som havner (nesten) på samme sted i et mellomrom spres utover i
-  // datorekkefølge. Ellers går stilken til flagget på raden under rett
-  // gjennom teksten til flagget over.
+  // datorekkefølge, så stilkene kan skilles fra hverandre.
   const byGap = new Map<number, number[]>();
   flags.forEach((flag, index) => {
     byGap.set(flag.afterNodeIndex, [
@@ -232,43 +240,30 @@ export function buildStudyTrack(
         .slice(i + 1)
         .some(
           (other) =>
-            Math.abs(flags[index].position - flags[other].position) < 0.15,
+            Math.abs(flags[index].position - flags[other].position) < 0.09,
         ),
     );
     if (!crowded) continue;
     indexes.forEach((index, i) => {
       flags[index] = {
         ...flags[index],
-        position: 0.3 + (0.4 * i) / (indexes.length - 1),
+        position: FLAG_MIN + ((FLAG_MAX - FLAG_MIN) * i) / (indexes.length - 1),
       };
     });
   }
 
-  // Tidslinjen skaleres til bredden av kortet, så et flagg er omtrent én
-  // kolonne bredt. Rader fordeles derfor over hele løpet, ikke bare innenfor
-  // ett mellomrom: to flagg på samme rad må stå minst én kolonne fra
-  // hverandre, ellers kolliderer tekstene. Og et flagg på en dypere rad må
-  // stå et stykke unna flaggene over, ellers går stilken gjennom teksten.
+  // Stilkene går fra linja og helt ned til flagget, og teksten står til høyre
+  // for stilken. Et flagg må derfor ligge dypere enn alle flagg teksten rekker
+  // bort til på høyre side; da krysser ingen stilk en tekst. Radene fordeles
+  // over hele løpet, fra høyre mot venstre.
   const placed: { x: number; lane: number }[] = [];
   flags
     .map((flag, index) => ({ index, x: flag.afterNodeIndex + flag.position }))
-    .sort((a, b) => a.x - b.x)
+    .sort((a, b) => b.x - a.x || b.index - a.index)
     .forEach(({ index, x }) => {
-      const free = (lane: number, avoidStems: boolean) =>
-        placed.every((other) =>
-          other.lane === lane
-            ? Math.abs(other.x - x) >= 1
-            : !avoidStems || Math.abs(other.x - x) >= 0.45,
-        );
-      // Én rad mer enn det som er brukt er alltid ledig på samme rad.
-      const lanes = Array.from(
-        { length: placed.length + 1 },
-        (_, lane) => lane,
-      );
-      const lane =
-        lanes.find((candidate) => free(candidate, true)) ??
-        lanes.find((candidate) => free(candidate, false)) ??
-        placed.length;
+      const lane = placed
+        .filter((other) => other.x - x < FLAG_WIDTH)
+        .reduce((deepest, other) => Math.max(deepest, other.lane + 1), 0);
       placed.push({ x, lane });
       flags[index] = { ...flags[index], lane };
     });
