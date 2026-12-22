@@ -25,7 +25,7 @@ test("teacher sees schedule, location and files for each session", async ({
 
   const main = page.getByRole("main");
   await expect(
-    main.getByText(/søn 15\. feb\.( \d{4})? · 09:00–16:00/).first(),
+    main.getByText(/13\.–15\. feb\.( \d{4})? · 09:00–16:00/).first(),
   ).toBeVisible();
   await expect(
     main.getByText("I forlengelse av fellessamling 1").first(),
