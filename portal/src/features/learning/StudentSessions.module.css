@@ -166,12 +166,8 @@
   color: var(--nivaa-on-primary-soft);
 }
 
-.files {
-  min-width: 9.5rem;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-caption);
-  text-align: right;
-  white-space: nowrap;
+.row .chevron {
+  grid-column: 4;
 }
 
 .chevron {
@@ -188,6 +184,7 @@
 @media (max-width: 48rem) {
   .row {
     grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 0.375rem;
   }
 
   .rowFacts {
@@ -195,11 +192,6 @@
     flex-wrap: nowrap;
     grid-column: 2 / 3;
     grid-row: 2;
-  }
-
-  .files {
-    min-width: 0;
-    text-align: left;
   }
 
   .row .chevron {
