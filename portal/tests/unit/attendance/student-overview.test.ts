@@ -1,15 +1,41 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  attendanceRequirementStatus,
-  buildStudentAttendance,
-  studentAttendancePercentage,
+  buildStudentAttendance as build,
+  studentAttendanceSummary,
 } from "@/features/attendance/student-overview";
 
 const sessions = [
-  { id: "s1", title: "Samling 1", dateLabel: "søn 20. sep." },
-  { id: "s2", title: "Samling 2", dateLabel: "søn 18. okt." },
+  {
+    id: "s1",
+    title: "Samling 1",
+    dateLabel: "søn 20. sep.",
+    endsAt: "2026-09-20T14:00:00Z",
+  },
+  {
+    id: "s2",
+    title: "Samling 2",
+    dateLabel: "søn 18. okt.",
+    endsAt: "2026-10-18T14:00:00Z",
+  },
 ] as const;
+
+const BEFORE = new Date("2026-09-20T13:59:00Z");
+const BETWEEN = new Date("2026-09-20T14:00:00Z");
+const AFTER = new Date("2026-11-01T12:00:00Z");
+
+const buildStudentAttendance = (
+  input: Parameters<typeof build>[0],
+  records: Parameters<typeof build>[1],
+  now = AFTER,
+) => build(input, records, now);
+
+const record = (sessionId: string, presentMinutes: number) => ({
+  sessionId,
+  plannedMinutes: 420,
+  presentMinutes,
+  absenceNote: null,
+});
 
 describe("studentens oppmøteoversikt", () => {
   it("merker hver samling som ført møtt, fraværende eller ikke ført", () => {
@@ -69,7 +95,7 @@ describe("studentens oppmøteoversikt", () => {
 
     expect(overview.total.percentage).toBe(79);
     expect(overview.total.meetsRequirement).toBe(false);
-    expect(attendanceRequirementStatus(overview.total)).toEqual({
+    expect(studentAttendanceSummary(overview).status).toEqual({
       label: "Under kravet på 80 %",
       tone: "error",
     });
@@ -91,7 +117,7 @@ describe("studentens oppmøteoversikt", () => {
       },
     ]);
     expect(complete.total.meetsRequirement).toBe(true);
-    expect(attendanceRequirementStatus(complete.total)).toEqual({
+    expect(studentAttendanceSummary(complete).status).toEqual({
       label: "Kravet er oppfylt",
       tone: "success",
     });
@@ -105,35 +131,61 @@ describe("studentens oppmøteoversikt", () => {
       },
     ]);
     expect(partial.total.meetsRequirement).toBe(false);
-    expect(attendanceRequirementStatus(partial.total)).toEqual({
-      label: "1 av 2 samlinger er registrert",
-      tone: "info",
-    });
-  });
-
-  it("sier ingenting er ført når læreren ikke har ført noe", () => {
-    const overview = buildStudentAttendance(sessions, []);
-    expect(attendanceRequirementStatus(overview.total)).toEqual({
-      label: "Oppmøte ikke registrert ennå",
-      tone: "neutral",
-    });
   });
 });
 
-describe("studentAttendancePercentage", () => {
-  it("teller ikke uregistrerte samlinger som 0 %", () => {
-    const none = buildStudentAttendance(sessions, []);
-    expect(studentAttendancePercentage(none.total)).toBeNull();
-
-    const one = buildStudentAttendance(sessions, [
+describe("oppmøtet så langt", () => {
+  it("teller bare samlinger som har vært, etter dato", () => {
+    // Samling 2 er ført på forhånd, men har ikke vært ennå.
+    const three = [
+      ...sessions,
       {
-        sessionId: "s1",
-        plannedMinutes: 420,
-        presentMinutes: 420,
-        absenceNote: null,
+        id: "s3",
+        title: "Samling 3",
+        dateLabel: "søn 7. feb.",
+        endsAt: "2027-02-07T15:00:00Z",
       },
-    ]);
-    // Bare den registrerte samlingen regnes med.
-    expect(studentAttendancePercentage(one.total)).toBe(100);
+    ];
+    const records = [record("s1", 420), record("s2", 0)];
+
+    expect(
+      studentAttendanceSummary(buildStudentAttendance(three, records, BETWEEN)),
+    ).toEqual({
+      percentage: 100,
+      basis: "Etter 1 av 3 samlinger",
+      status: { label: "Over kravet så langt", tone: "success" },
+    });
+    expect(
+      studentAttendanceSummary(buildStudentAttendance(three, records, AFTER)),
+    ).toEqual({
+      percentage: 50,
+      basis: "Etter 2 av 3 samlinger",
+      status: { label: "Under kravet så langt", tone: "warning" },
+    });
+  });
+
+  it("viser ingen prosent før første samling er ferdig", () => {
+    const overview = buildStudentAttendance(sessions, [], BEFORE);
+    expect(studentAttendanceSummary(overview)).toEqual({
+      percentage: null,
+      basis: "Ingen samlinger har vært ennå",
+      status: null,
+    });
+  });
+
+  it("teller ikke en samling som ikke er ført som fravær, men nevner den", () => {
+    const none = buildStudentAttendance(sessions, []);
+    expect(studentAttendanceSummary(none)).toEqual({
+      percentage: null,
+      basis: "Etter 2 av 2 samlinger",
+      status: { label: "Ikke registrert ennå", tone: "neutral" },
+    });
+
+    const one = buildStudentAttendance(sessions, [record("s1", 420)]);
+    expect(studentAttendanceSummary(one)).toEqual({
+      percentage: 100,
+      basis: "Etter 2 av 2 samlinger, 1 ikke registrert ennå",
+      status: { label: "Over kravet så langt", tone: "success" },
+    });
   });
 });

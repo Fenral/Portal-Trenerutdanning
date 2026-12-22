@@ -1,8 +1,7 @@
 import { loadStudentAttendanceOverview } from "@/features/attendance/student-data";
 import {
   ATTENDANCE_CELL_TONE,
-  attendanceRequirementStatus,
-  studentAttendancePercentage,
+  studentAttendanceSummary,
 } from "@/features/attendance/student-overview";
 import {
   loadStudentIdentity,
@@ -79,9 +78,6 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
   const attendanceBySession = new Map(
     (attendance?.sessions ?? []).map((row) => [row.sessionId, row]),
   );
-  const attendanceStatus = attendance
-    ? attendanceRequirementStatus(attendance.total)
-    : null;
   const items: SessionListItem[] = grouped.sessions.map(
     ({ session, resources: files }) => {
       const row = attendanceBySession.get(session.id);
@@ -135,15 +131,7 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
         </section>
       ) : (
         <SessionsOverview
-          attendance={
-            attendance && attendanceStatus
-              ? {
-                  percentage: studentAttendancePercentage(attendance.total),
-                  tone: attendanceStatus.tone,
-                  label: attendanceStatus.label,
-                }
-              : null
-          }
+          attendance={attendance ? studentAttendanceSummary(attendance) : null}
           items={items}
           shared={
             grouped.shared.length
