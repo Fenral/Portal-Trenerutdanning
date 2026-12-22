@@ -21,18 +21,12 @@ export type SessionListItem = Readonly<{
   title: string;
   href: string;
   isYouthDrive: boolean;
-  scheduleLabel: string;
+  dateLabel: string;
   locationText: string | null;
   tile: Readonly<{ days: string; month: string }> | null;
   timing: SessionTimingView | null;
   attendance: Tone | null;
-  fileCount: number;
-  programCount: number;
 }>;
-
-function fileCount(count: number): string {
-  return `${count} ${count === 1 ? "fil" : "filer"}`;
-}
 
 function timingText(timing: SessionTimingView): string {
   return timing.timing === "next"
@@ -57,7 +51,7 @@ export function SessionsOverview({
 }: Readonly<{
   attendance: StudentAttendanceSummary | null;
   items: readonly SessionListItem[];
-  shared: Readonly<{ count: number; href: string }> | null;
+  shared: Readonly<{ href: string }> | null;
 }>) {
   return (
     <>
@@ -127,11 +121,13 @@ export function SessionsOverview({
                         <span className={styles.youthDrive}>Ungdomsdriven</span>
                       ) : null}
                     </strong>
-                    <span className={styles.rowMeta}>
-                      {[item.scheduleLabel, item.locationText]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
+                    {/* Datoflisa er skjult for skjermlesere. */}
+                    <span className="nivaa-sr-only">{item.dateLabel}</span>
+                    {item.locationText ? (
+                      <span className={styles.rowMeta}>
+                        {item.locationText}
+                      </span>
+                    ) : null}
                   </span>
                   <span className={styles.rowFacts}>
                     {/* Bare neste samling får nedtelling; datoflisa holder
@@ -145,14 +141,6 @@ export function SessionsOverview({
                         {item.attendance.label}
                       </Status>
                     ) : null}
-                    <span className={styles.files}>
-                      {[
-                        item.programCount > 0 ? "Program" : null,
-                        item.fileCount > 0 ? fileCount(item.fileCount) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ") || "Ikke lagt ut ennå"}
-                    </span>
                   </span>
                   <ChevronIcon className={styles.chevron} />
                 </Link>
@@ -171,11 +159,6 @@ export function SessionsOverview({
                   <strong className={styles.rowTitle}>Felles for kurset</strong>
                   <span className={styles.rowMeta}>
                     Filer som gjelder hele kurset, ikke én samling
-                  </span>
-                </span>
-                <span className={styles.rowFacts}>
-                  <span className={styles.files}>
-                    {fileCount(shared.count)}
                   </span>
                 </span>
                 <ChevronIcon className={styles.chevron} />
