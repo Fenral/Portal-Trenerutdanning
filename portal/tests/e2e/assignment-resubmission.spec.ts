@@ -7,6 +7,10 @@ const pdfBytes = Buffer.from("%PDF-1.4\n% demo assignment\n");
 test("student improves an assignment after teacher feedback", async ({
   page,
 }) => {
+  // Fem innlogginger, og testen går først mot en dev-server som kompilerer
+  // hver rute ved første treff. 30 s holder ikke på en treg CI-maskin, og et
+  // nytt forsøk starter med den første innleveringen alt sendt.
+  test.slow();
   await page.goto("/test-login?as=student-selma");
   // Hjem er et dashbord; temaene ligger på Pensum.
   await page
