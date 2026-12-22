@@ -261,6 +261,7 @@ function initialsFor(name: string): string {
  * (navn, rolle, Logg ut) og — i demo — bytte av demovisning.
  */
 export function MobileTabBar({
+  demoLevel,
   demoPhase,
   demoRole,
   helpHref,
@@ -269,6 +270,8 @@ export function MobileTabBar({
   roleLabel,
   userName,
 }: Readonly<{
+  /** Demo: nivået på kurset som vises. */
+  demoLevel?: number | null;
   /** Demo: før studiestart eller midt i studiet. */
   demoPhase?: DemoPhase;
   /** Satt i demo: viser bytte av demovisning i «Mer». */
@@ -408,7 +411,11 @@ export function MobileTabBar({
         {demoRole ? (
           <div className={styles.demo}>
             <p className={styles.demoNote}>DEMO · fiktive data</p>
-            <DemoRoleSwitcher currentRole={demoRole} phase={demoPhase} />
+            <DemoRoleSwitcher
+              currentLevel={demoLevel}
+              currentRole={demoRole}
+              phase={demoPhase}
+            />
           </div>
         ) : null}
       </MobileSheet>

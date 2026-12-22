@@ -425,6 +425,7 @@ export function TeacherShell({
 
       <MobileTabBar
         helpHref={HELP_PATH.teacher}
+        demoLevel={activeCourse?.level ?? null}
         demoPhase={demoPhase}
         demoRole={demoMode ? "teacher" : undefined}
         more={mobileNavigation.more}
