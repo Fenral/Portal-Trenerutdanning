@@ -32,10 +32,10 @@
 .rail {
   /* Midten av linjen, målt fra toppen av en kolonne: dato + halve punktet. */
   --rail-center: 3.05rem;
-  /* Avstand fra linja ned til datoaksen, som flaggene henger under. Holder
+  /* Avstand fra linja ned til den øverste raden med flagg. Holder
      teksten under samlingene fri (tittel + to linjer sted + «Neste»). */
-  --axis-drop: 6.5rem;
-  --flag-row: 4.75rem;
+  --flag-drop: 7.5rem;
+  --flag-row: 6rem;
   /* Én bevegelseskurve for hele tidslinja: rask start, myk landing. */
   --track-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
@@ -53,7 +53,7 @@
   align-content: start;
   /* Plass til flaggradene under linjen (de er absolutt plassert). */
   min-height: calc(
-    var(--rows, 0) * var(--flag-row) + var(--rail-center) + var(--axis-drop) +
+    var(--rows, 0) * var(--flag-row) + var(--rail-center) + var(--flag-drop) +
       1rem
   );
   padding: 0 var(--nivaa-space-micro);
@@ -78,27 +78,6 @@
 .column:last-child .railLine {
   right: 50%;
   border-radius: 0 3px 3px 0;
-}
-
-/* Datoaksen: en hårfin linje under samlingene. Samlingene eier hovedlinja;
-   fristene får sin egen, stillere akse, så de to nivåene ikke konkurrerer. */
-.rail[data-flags="true"] .column::after {
-  position: absolute;
-  z-index: 0;
-  top: calc(var(--rail-center) + var(--axis-drop));
-  right: 0;
-  left: 0;
-  height: 1px;
-  background: var(--nivaa-border);
-  content: "";
-}
-
-.rail[data-flags="true"] .column:first-child::after {
-  left: 50%;
-}
-
-.rail[data-flags="true"] .column:last-child::after {
-  right: 50%;
 }
 
 .node {
@@ -150,11 +129,10 @@
 }
 
 .nodeBody {
-  max-width: 11rem;
-  overflow-wrap: anywhere;
-  /* Når kolonnene er smale kan en flaggstilk gå forbi teksten under en
-     samling. Bakgrunnen dekker stilken så teksten forblir lesbar. */
-  background: var(--nivaa-surface);
+  /* Smal nok til at stilkene ved siden av (FLAG_MIN i study-track.ts) går
+     klar av teksten. */
+  max-width: min(11rem, 68%);
+  overflow-wrap: break-word;
 }
 
 .nodeBody strong {
@@ -242,30 +220,31 @@
   top: var(--rail-center);
   left: calc(50% + var(--at, 0.5) * 100%);
   display: grid;
-  /* Én kolonne bred (prosent av kolonnen), maks 9 rem. Radene i
-     study-track.ts holder flagg på samme rad minst én kolonne fra hverandre. */
-  width: min(9rem, 100%);
-  margin-left: max(-4.5rem, -50%);
-  justify-items: center;
+  /* Teksten står til høyre for stilken. Bredden er den samme som FLAG_WIDTH
+     i study-track.ts, som velger rader slik at ingen stilk krysser en tekst. */
+  width: min(9rem, 68%);
+  justify-items: start;
 }
 
-/* Stilken går hele veien fra hovedlinja ned til vimpelen, men bare biten
-   under datoaksen vises. Ved hover rulles resten ut oppover (clip-path), og
-   en prikk på hovedlinja viser hvor datoen ligger mellom samlingene. */
+/* Stilken går hele veien fra hovedlinja ned til vimpelen (Sivert 23.12.2026),
+   så datoen alltid kan leses mot samlingene. Den starter i underkanten av
+   linja; ved hover kommer prikken på hovedlinja fram (clip-path). */
 .stick {
   position: relative;
   z-index: 0;
   width: 1px;
-  height: calc(var(--axis-drop) + 0.5rem + var(--lane, 0) * var(--flag-row));
+  height: calc(var(--flag-drop) + 0.5rem + var(--lane, 0) * var(--flag-row));
   background: var(--nivaa-border-strong);
-  clip-path: inset(var(--axis-drop) 0 0 0);
+  clip-path: inset(3px 0 0 0);
   transition:
     clip-path 220ms var(--track-ease),
     background-color 160ms ease;
 }
 
+/* Prikken på hovedlinja: bare for flagget du peker på. */
 .stick::before {
   position: absolute;
+  visibility: hidden;
   top: -5px;
   left: calc(50% - 5.5px);
   width: 11px;
@@ -297,21 +276,20 @@
   z-index: 1;
   display: grid;
   width: 100%;
-  background: var(--nivaa-surface);
-  padding: 0 var(--nivaa-space-micro) var(--nivaa-space-micro);
+  padding: 0 0 var(--nivaa-space-micro);
   border-radius: var(--nivaa-radius-control);
-  justify-items: center;
+  justify-items: start;
   gap: 0;
   color: inherit;
-  text-align: center;
+  text-align: left;
   text-decoration: none;
   transition: opacity 160ms ease;
 }
 
 /* ---- Hover og fokus ----
    Ingen grå boks. Det du peker på kobles til sin plass på linja: en samling
-   får tydelig ring, et flagg trekker stilken opp til hovedlinja i sin egen
-   farge mens de andre flaggene trer tilbake. Samme svar ved tastaturfokus. */
+   får tydelig ring, et flagg farger stilken og får en prikk på hovedlinja
+   mens de andre flaggene trer tilbake. Samme svar ved tastaturfokus. */
 @media (hover: hover) and (pointer: fine) {
   .node:hover .nodeMark {
     /* Uten halo: haloen er «Neste»-markøren og skal ikke kopieres av hover. */
@@ -328,6 +306,10 @@
     width: 2px;
     background: var(--flag-color);
     clip-path: inset(-6px -6px 0 -6px);
+  }
+
+  .placed:hover .stick::before {
+    visibility: visible;
   }
 
   .placed:hover .flagTitle {
@@ -351,6 +333,10 @@
   clip-path: inset(-6px -6px 0 -6px);
 }
 
+.placed:focus-within .stick::before {
+  visibility: visible;
+}
+
 .node:active .nodeMark {
   transform: scale(0.96);
 }
@@ -370,7 +356,6 @@
 /* Vimpelen henger i toppen av stilken: venstre kant mot stilken. */
 .placed .pennant {
   margin-bottom: 0.25rem;
-  transform: translateX(50%);
 }
 
 .pennant {
@@ -405,13 +390,13 @@
   line-height: 1.3;
 }
 
-/* Andre nivå: datoen bærer, tittelen står stille under. Maks to linjer, så
+/* Andre nivå: datoen bærer, tittelen står stille under. Maks tre linjer, så
    radene kan stå tett; hele tittelen ligger i lenka og på siden bak. */
 .flagTitle {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow-wrap: anywhere;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
@@ -497,9 +482,9 @@
   max-width: 12rem;
 }
 
-/* Mobil: tidslinjen står loddrett. En horisontal tidslinje på 390 px blir
+/* Mobil og nettbrett: tidslinjen står loddrett. En horisontal tidslinje på 390 px blir
    enten uleselig eller en scrollfelle — briefen krever vertikal. */
-@media (max-width: 48rem) {
+@media (max-width: 78rem) {
   .scroller {
     overflow-x: visible;
     padding-inline: 0;
@@ -578,13 +563,8 @@
     display: none;
   }
 
-  .rail[data-flags="true"] .column::after {
-    display: none;
-  }
-
   .placed .pennant {
     margin: 0;
-    transform: none;
   }
 
   .flag {

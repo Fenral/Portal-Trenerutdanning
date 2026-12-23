@@ -115,9 +115,9 @@ function Flag({ flag, now }: { flag: TrackFlag; now: Date }) {
 }
 
 /**
- * Ett flagg på tidsaksen. Stilken står kort under en tynn akse; når pekeren
- * eller fokus står på flagget, trekkes den opp til hovedlinja og viser
- * nøyaktig hvor datoen ligger mellom samlingene.
+ * Ett flagg på tidsaksen. Stilken går fra hovedlinja, der datoen ligger
+ * mellom samlingene, og ned til vimpelen. Når pekeren eller fokus står på
+ * flagget, får stilken flaggets farge og en prikk på linja.
  */
 function PlacedFlag({ flag, now }: { flag: TrackFlag; now: Date }) {
   return (
@@ -139,7 +139,7 @@ function PlacedFlag({ flag, now }: { flag: TrackFlag; now: Date }) {
 
 /**
  * Hele studieløpet som én tidslinje. Horisontal på desktop, skalert til
- * bredden av kortet; under 48rem
+ * bredden av kortet; under 78rem
  * legger CSS-en den om til en vertikal liste — en horisontal tidslinje på
  * mobil blir enten uleselig eller en scrollfelle.
  */
@@ -188,7 +188,6 @@ export function StudyTrack({
         <ol
           aria-labelledby={headingId}
           className={styles.rail}
-          data-flags={rows > 0 ? "true" : undefined}
           style={{ "--rows": rows } as React.CSSProperties}
         >
           {flagsBefore.length > 0 ? (
