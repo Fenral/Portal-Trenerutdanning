@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { kravActivityFor } from "@/app/teacher/participants/participant-list";
+import { pensumPercentage } from "@/features/attendance/participant-table-data";
 import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
+
+vi.mock("@/app/teacher/eksamen/actions", () => ({
+  recordExamResultAction: vi.fn(),
+}));
 
 function participant(
   enrollmentId: string,
@@ -60,5 +65,26 @@ describe("kravActivityFor (?krav=-filteret i deltakerlista)", () => {
     ]);
 
     expect(kravActivityFor(otherCohort, "act-2")).toBeNull();
+  });
+});
+
+describe("pensumPercentage", () => {
+  const person = participant("enr-1", [
+    { id: "leksjon", completed: true },
+    { id: "quiz", completed: false },
+    { id: "praksis", completed: true },
+  ]);
+
+  it("teller bare pensum, ikke praksis og andre krav", () => {
+    const types = new Map([
+      ["leksjon", "lesson"],
+      ["quiz", "quiz"],
+      ["praksis", "practice"],
+    ]);
+    expect(pensumPercentage(person, types)).toBe(50);
+  });
+
+  it("gir null når kurset ikke har pensum", () => {
+    expect(pensumPercentage(person, new Map())).toBeNull();
   });
 });

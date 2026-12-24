@@ -25,9 +25,6 @@
 .tableWrap {
   position: relative;
   overflow-x: auto;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
 }
 
 .table {
@@ -114,37 +111,6 @@
   margin-bottom: var(--nivaa-space-tight);
 }
 
-.form {
-  display: grid;
-  min-width: 15rem;
-  gap: var(--nivaa-space-tight);
-}
-
-.form label {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.form label small {
-  color: var(--nivaa-text-muted);
-}
-
-.form textarea {
-  width: 100%;
-  padding: 0.5rem;
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-control, 0.375rem);
-  font: inherit;
-}
-
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nivaa-space-tight);
-}
-
 .title {
   margin: 0;
-  font-size: var(--nivaa-font-size-h1);
-  line-height: 1.1;
 }

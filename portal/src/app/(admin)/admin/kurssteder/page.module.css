@@ -107,7 +107,7 @@
 }
 
 .segmented button[aria-pressed="true"] {
-  background: var(--nivaa-primary);
+  background: var(--nivaa-on-surface);
   color: var(--nivaa-on-primary);
   font-weight: 600;
 }
@@ -241,6 +241,8 @@
 }
 
 .map {
+  /* Leaflet bruker høye z-indekser; de skal bli inne i kartet. */
+  isolation: isolate;
   height: clamp(26rem, 68vh, 40rem);
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-surface);
@@ -323,7 +325,6 @@
 
 .panelHead h2 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .address {
@@ -458,7 +459,6 @@
 
 .addresses h2 {
   margin-bottom: var(--nivaa-space-tight);
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .addressList {

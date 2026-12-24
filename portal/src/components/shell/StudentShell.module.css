@@ -4,17 +4,6 @@
   grid-template-columns: var(--nivaa-sidebar-width) minmax(0, 1fr);
 }
 
-/* Skjoldlinjen: en tynn rød linje over hele skallet. Dekor uten betydning. */
-.frame::before {
-  position: fixed;
-  z-index: 40;
-  inset: 0 0 auto;
-  height: var(--nivaa-brand-line);
-  background: var(--nivaa-brand-red);
-  content: "";
-  pointer-events: none;
-}
-
 .sidebar {
   position: sticky;
   z-index: 20;
@@ -40,8 +29,8 @@
   --nivaa-border: var(--nivaa-sidebar-border);
   --nivaa-primary: var(--nivaa-accent);
   --nivaa-on-primary: var(--nivaa-on-accent);
-  --nivaa-primary-soft: var(--nivaa-accent);
-  --nivaa-on-primary-soft: var(--nivaa-on-accent);
+  --nivaa-primary-soft: var(--nivaa-sidebar-raised);
+  --nivaa-on-primary-soft: var(--nivaa-on-sidebar);
   --nivaa-focus: var(--nivaa-on-sidebar);
 }
 
@@ -56,9 +45,6 @@
   font-weight: 700;
   letter-spacing: -0.01em;
   text-decoration: none;
-  /* Gullrammen fra skjoldet, alltid på skifer. */
-  padding-bottom: var(--nivaa-space-compact);
-  border-bottom: 1px solid var(--nivaa-brand-gold);
 }
 
 .brandMark {
@@ -83,8 +69,6 @@
   color: var(--nivaa-text-muted);
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .activeCourse strong {
@@ -123,8 +107,6 @@
   color: var(--nivaa-text-muted);
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .courseChooser ul {
@@ -204,6 +186,10 @@
   font-weight: 700;
 }
 
+.navigationItem[data-active] svg {
+  color: var(--nivaa-accent);
+}
+
 .navigationItem[href]:hover {
   background: var(--nivaa-surface-subtle);
 }
@@ -235,8 +221,6 @@
   color: var(--nivaa-on-disabled);
   font-size: 0.625rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .profile {
@@ -292,7 +276,7 @@
   z-index: 10;
   top: 0;
   display: flex;
-  min-height: 4.5rem;
+  min-height: 3.5rem;
   align-items: center;
   justify-content: space-between;
   padding: 0 clamp(1rem, 3vw, 2rem);
@@ -326,6 +310,14 @@
   min-width: 0;
 }
 
+/* Én sideramme for alle sider: tittelen starter på samme sted overalt. */
+.content > main {
+  width: 100%;
+  max-width: var(--nivaa-content-max);
+  margin: 0;
+  padding: var(--nivaa-space-comfortable) 1.75rem var(--nivaa-space-page);
+}
+
 @media (max-width: 64rem) {
   .frame {
     grid-template-columns: 13rem minmax(0, 1fr);
@@ -351,7 +343,7 @@
 
   .topbar {
     min-height: 3.5rem;
-    padding: var(--nivaa-brand-line) var(--nivaa-space-default) 0;
+    padding: 0 var(--nivaa-space-default);
     gap: var(--nivaa-space-tight);
   }
 
@@ -362,6 +354,11 @@
 
   .content {
     padding-bottom: var(--nivaa-bottom-nav);
+  }
+
+  .content > main {
+    padding: var(--nivaa-space-default) var(--nivaa-space-default)
+      var(--nivaa-space-spacious);
   }
 }
 

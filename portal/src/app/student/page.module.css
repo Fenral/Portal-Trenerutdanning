@@ -27,11 +27,7 @@
 
 .progressCard {
   display: grid;
-  padding: var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
   gap: var(--nivaa-space-tight);
 }
 
@@ -67,11 +63,7 @@
 .contentCard {
   display: grid;
   align-items: center;
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
   gap: var(--nivaa-space-comfortable);
   grid-template-columns: 3.25rem minmax(0, 1fr) auto;
 }

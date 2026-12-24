@@ -15,11 +15,11 @@ Dette er det vedtatte grunnsystemet for Trenerutdanningsportalen. Det erstatter 
 - Menneskelig referanse: `http://127.0.0.1:47831/design.html`
 - Maskinlesbar kilde: `http://127.0.0.1:47831/design.md`
 - Kontrollert visuelt og lest 30. august 2026.
-- Revidert 17. desember 2026: palett og skrift er lagt om til golfforbundet.no (palett E, skifer skall). Layout, spacing, former, komponentstruktur og reglene under er uendret der ikke annet står.
+- Revidert 24. desember 2026: tabellstilen. Ny palett, ny skrift, flate lister og tabeller, og én felles sideramme. Reglene under gjelder foran den eldre referansen.
 
 ## Overview
 
-Nivå er et arbeidsverktøy for studenter, kurslærere og særforbund som samler læring, samlinger, klubbpraksis og vurdering. Klassisk Premium skal føles rolig, presist, tillitsvekkende og umiddelbart forståelig i daglig bruk. Den styrende komposisjonen er én dominant neste handling, støttet av praksisstatus og mentorfeedback — ikke en samling likeverdige instrumentkort. Koksgrå typografi, skifer skall, en kontrollert 8/4-komposisjon og taktile, hvite flater gir identitet uten sports-klisjeer. Fargene og skriften er de samme som på golfforbundet.no, slik at portalen leses som samme hus. Treningspuls er kun et guidet onboarding-mønster og skal ikke endre det permanente grensesnittets formspråk.
+Nivå er et arbeidsverktøy for studenter, kurslærere og særforbund som samler læring, samlinger, klubbpraksis og vurdering. Det skal føles rolig, presist og umiddelbart forståelig i daglig bruk: hvit flate, tabeller og lister man kan lese nedover, én tydelig hovedknapp, og detaljene ett klikk inn.
 
 ## Minimal tekst
 
@@ -35,106 +35,99 @@ Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappen
 
 ## Colors
 
-| Token               |     Verdi | OKLCH                    | Kilde                     |
-| ------------------- | --------: | ------------------------ | ------------------------- |
-| `canvas`            | `#E9F2F4` | `oklch(95.5% 0.010 213)` | golfforbundet.no          |
-| `surface`           | `#FFFFFF` | `oklch(100.0% 0 0)`      |                           |
-| `surface-subtle`    | `#DCEAEF` | `oklch(92.8% 0.016 221)` | utledet                   |
-| `on-surface`        | `#242322` | `oklch(25.7% 0 0)`       | koksgrå, NGF-profilen     |
-| `text-muted`        | `#4A5761` | `oklch(44.9% 0.023 241)` | utledet                   |
-| `text-subtle`       | `#333F48` | `oklch(36.1% 0.022 241)` | skifer, golfforbundet.no  |
-| `primary`           | `#333F48` | `oklch(36.1% 0.022 241)` | skifer, golfforbundet.no  |
-| `on-primary`        | `#FFFFFF` | `oklch(100.0% 0 0)`      |                           |
-| `primary-hover`     | `#25303B` | `oklch(30.4% 0.025 249)` | Pantone 432               |
-| `primary-active`    | `#1B242D` | `oklch(25.6% 0.021 249)` | utledet                   |
-| `primary-soft`      | `#C9DEE4` | `oklch(88.7% 0.024 217)` | isblå, golfforbundet.no   |
-| `on-primary-soft`   | `#242322` | `oklch(25.7% 0 0)`       |                           |
-| `accent`            | `#8CD0E5` | `oklch(82.0% 0.074 219)` | himmelblå, Pantone 630    |
-| `on-accent`         | `#242322` | `oklch(25.7% 0 0)`       |                           |
-| `accent-hover`      | `#74C2DA` | `oklch(77.2% 0.084 220)` | utledet                   |
-| `accent-active`     | `#5FB3CD` | `oklch(72.4% 0.090 220)` | utledet                   |
-| `border`            | `#ACBFC6` | `oklch(79.2% 0.023 222)` | utledet                   |
-| `border-strong`     | `#9AAAB3` | `oklch(72.8% 0.022 232)` | utledet                   |
-| `border-control`    | `#74828C` | `oklch(59.9% 0.022 239)` | utledet                   |
-| `focus`             | `#315BCE` | `oklch(51.1% 0.184 265)` | uendret                   |
-| `disabled`          | `#E4EBEE` | `oklch(93.6% 0.009 225)` | utledet                   |
-| `on-disabled`       | `#76838C` | `oklch(60.2% 0.021 238)` | utledet                   |
-| `success`           | `#1D6A3E` | `oklch(46.6% 0.103 154)` | uendret                   |
-| `success-soft`      | `#E5F1E9` | `oklch(94.7% 0.017 157)` | uendret                   |
-| `warning`           | `#8A5A13` | `oklch(50.9% 0.102 71)`  | uendret                   |
-| `warning-soft`      | `#F8EFD9` | `oklch(95.3% 0.031 88)`  | uendret                   |
-| `error`             | `#A43E35` | `oklch(50.4% 0.137 28)`  | uendret                   |
-| `error-soft`        | `#F7E8E5` | `oklch(94.2% 0.017 31)`  | uendret                   |
-| `info`              | `#2F6973` | `oklch(48.6% 0.062 210)` | uendret                   |
-| `info-soft`         | `#E3EFF1` | `oklch(94.4% 0.013 209)` | uendret                   |
-| `ai`                | `#405CF5` | `oklch(55.1% 0.229 269)` | uendret                   |
-| `on-ai`             | `#FFFFFF` | `oklch(100.0% 0 0)`      | uendret                   |
-| `ai-soft`           | `#E9ECFF` | `oklch(94.6% 0.026 279)` | uendret                   |
-| `on-ai-soft`        | `#2F43BD` | `oklch(45.0% 0.191 270)` | uendret                   |
-| `sidebar`           | `#333F48` | `oklch(36.1% 0.022 241)` | skifer, golfforbundet.no  |
-| `sidebar-raised`    | `#414E59` | `oklch(41.7% 0.025 244)` | utledet                   |
-| `sidebar-border`    | `#5B6873` | `oklch(51.0% 0.024 244)` | utledet                   |
-| `on-sidebar`        | `#FFFFFF` | `oklch(100.0% 0 0)`      |                           |
-| `on-sidebar-muted`  | `#C9DEE4` | `oklch(88.7% 0.024 217)` | isblå                     |
-| `on-sidebar-subtle` | `#E9F2F4` | `oklch(95.5% 0.010 213)` |                           |
-| `level-1`           | `#30B566` | `oklch(68.4% 0.161 152)` | uendret                   |
-| `level-2`           | `#1D9BD7` | `oklch(65.3% 0.134 236)` | uendret                   |
-| `level-3`           | `#E0592A` | `oklch(63.3% 0.179 38)`  | uendret                   |
-| `flag-deadline`     | `#1D6FB8` | `oklch(53.2% 0.137 250)` | uendret verdi, nytt token |
-| `flag-practice`     | `#176B3A` | `oklch(46.7% 0.111 153)` | uendret verdi, nytt token |
-| `flag-milestone`    | `#C4512A` | `oklch(57.9% 0.157 38)`  | uendret verdi, nytt token |
-| `flag-completion`   | `#6B4FA3` | `oklch(49.7% 0.131 297)` | uendret verdi, nytt token |
-| `brand-red`         | `#C40044` | `oklch(52.2% 0.209 14)`  | skjoldrødt, NGF-logoen    |
-| `brand-gold`        | `#B59E5C` | `oklch(70.5% 0.090 91)`  | gullrammen, NGF-logoen    |
+| Token               | Verdi     | OKLCH                    |
+| ------------------- | --------- | ------------------------ |
+| `canvas`            | `#FFFFFF` | `oklch(100.0% 0.000 0)`  |
+| `surface`           | `#FFFFFF` | `oklch(100.0% 0.000 0)`  |
+| `surface-subtle`    | `#F2F5ED` | `oklch(96.6% 0.011 123)` |
+| `on-surface`        | `#133329` | `oklch(29.3% 0.042 170)` |
+| `text-muted`        | `#52635A` | `oklch(48.3% 0.025 162)` |
+| `text-subtle`       | `#2C473D` | `oklch(37.3% 0.037 169)` |
+| `primary`           | `#1F5C46` | `oklch(42.9% 0.073 166)` |
+| `on-primary`        | `#FFFFFF` | `oklch(100.0% 0.000 0)`  |
+| `primary-hover`     | `#174A38` | `oklch(36.9% 0.063 166)` |
+| `primary-active`    | `#10332A` | `oklch(29.2% 0.044 174)` |
+| `primary-soft`      | `#E4EBE1` | `oklch(93.2% 0.015 136)` |
+| `on-primary-soft`   | `#133329` | `oklch(29.3% 0.042 170)` |
+| `accent`            | `#E0A83E` | `oklch(76.6% 0.136 80)`  |
+| `on-accent`         | `#133329` | `oklch(29.3% 0.042 170)` |
+| `accent-hover`      | `#D59A2B` | `oklch(72.5% 0.138 78)`  |
+| `accent-active`     | `#C78C1F` | `oklch(68.2% 0.134 77)`  |
+| `border`            | `#D8E1D6` | `oklch(90.0% 0.018 140)` |
+| `border-strong`     | `#B4C3B2` | `oklch(80.1% 0.029 142)` |
+| `border-control`    | `#75867B` | `oklch(60.3% 0.026 157)` |
+| `focus`             | `#1F5C46` | `oklch(42.9% 0.073 166)` |
+| `disabled`          | `#EAF0E7` | `oklch(94.8% 0.014 135)` |
+| `on-disabled`       | `#75867B` | `oklch(60.3% 0.026 157)` |
+| `success`           | `#1B513D` | `oklch(39.3% 0.067 165)` |
+| `success-soft`      | `#DFEEE3` | `oklch(93.5% 0.022 154)` |
+| `warning`           | `#6D4A05` | `oklch(43.7% 0.089 77)`  |
+| `warning-soft`      | `#FBEFD2` | `oklch(95.4% 0.040 88)`  |
+| `error`             | `#8C2F1D` | `oklch(44.0% 0.130 33)`  |
+| `error-soft`        | `#F9E4DE` | `oklch(93.4% 0.025 37)`  |
+| `info`              | `#26576B` | `oklch(43.2% 0.062 228)` |
+| `info-soft`         | `#E1EDF1` | `oklch(93.8% 0.014 220)` |
+| `ai`                | `#405CF5` | `oklch(55.1% 0.229 269)` |
+| `on-ai`             | `#FFFFFF` | `oklch(100.0% 0.000 0)`  |
+| `ai-soft`           | `#E9ECFF` | `oklch(94.6% 0.026 279)` |
+| `on-ai-soft`        | `#2F43BD` | `oklch(45.0% 0.191 270)` |
+| `sidebar`           | `#10332A` | `oklch(29.2% 0.044 174)` |
+| `sidebar-raised`    | `#28473E` | `oklch(37.1% 0.040 173)` |
+| `sidebar-border`    | `#3D5B51` | `oklch(44.4% 0.039 172)` |
+| `on-sidebar`        | `#FFFFFF` | `oklch(100.0% 0.000 0)`  |
+| `on-sidebar-muted`  | `#C3D3C8` | `oklch(85.2% 0.023 156)` |
+| `on-sidebar-subtle` | `#E4EBE1` | `oklch(93.2% 0.015 136)` |
+| `level-1`           | `#30B566` | `oklch(68.4% 0.161 152)` |
+| `level-2`           | `#1D9BD7` | `oklch(65.3% 0.134 236)` |
+| `level-3`           | `#E0592A` | `oklch(63.3% 0.179 38)`  |
+| `flag-deadline`     | `#1D6FB8` | `oklch(53.2% 0.137 250)` |
+| `flag-practice`     | `#176B3A` | `oklch(46.7% 0.111 153)` |
+| `flag-milestone`    | `#C4512A` | `oklch(57.9% 0.157 38)`  |
+| `flag-completion`   | `#6B4FA3` | `oklch(49.7% 0.131 297)` |
+| `brand-red`         | `#C40044` | `oklch(52.2% 0.209 14)`  |
+| `brand-gold`        | `#B59E5C` | `oklch(70.5% 0.090 91)`  |
 
-Kontrastløft 15.12.2026 (retning «skoggrønn meny»): mørkere tekst, synlige kanter (`border` 1,9:1 mot `surface`), tydelig forskjell mellom `canvas` og `surface`, og en mørk sidemeny (`sidebar`) som rammer inn arbeidsområdet. Kanter bærer strukturen; skygger er bare en svak forankring. `level-1` til `level-3` er faste nivåmerker for Trener 1, 2 og 3 og brukes alltid sammen med tekst.
+Tabellstilen 24.12.2026 (Sivert): hvit, flat arbeidsflate med tynne skillelinjer, skoggrønn meny og én grønn hovedknapp. Den avløser palett E (golfforbundet.no). Hex er normativ verdi fordi `tokens.css` og kontrasttesten leser hex; OKLCH-kolonnen er avledet.
 
-Palett E 17.12.2026 (retning «golfforbundet.no»): skoggrønt er byttet ut med fargene Norges Golfforbund bruker på nett. Skifer, isblå og himmelblå er målt på golfforbundet.no; himmelblå er Pantone 630 og koksgrå er profilens egen. Hex er normativ verdi fordi `tokens.css` og kontrasttesten leser hex; OKLCH-kolonnen er avledet av hex. «Utledet» betyr at fargen ikke finnes på nettsiden og er laget i samme tone. Kantene holder nivået fra kontrastløftet (`border` 1,9:1 mot `surface`, `border-control` minst 3:1 mot alle tre flater).
-
-`canvas` er en lys isblå arbeidsbakgrunn, mens `surface` løfter konkrete oppgaver og data uten hard kontrast. `on-surface` er koksgrå fremfor rent svart og bærer all primærtekst; `text-muted` brukes bare for støttetekst som fortsatt må møte WCAG 2.2 AA. `primary` er skifer og bærer struktur: sekundærknapp, fullførte steg, fremdrift og sidemeny. `accent` er himmelblå og brukes bare på to ting: sidens hovedhandling og valgt menypunkt. Statusfarger brukes med ikon og tekst, aldri alene. `ai` er en avgrenset funksjonsfarge for Datapilot og AI-generert innhold; den er aldri generell dekor eller fokusfarge.
-
-**Himmelblå er flate, aldri tekst.** `accent` har 1,7:1 mot hvit og 1,2:1 mot `primary-soft`. Den brukes derfor bare som fylt flate med `on-accent` tekst, og hovedknappen får alltid 1,5 px kant i `primary` så den også skilles fra isblå flater.
-
-**Skjoldfargene står i rammen, aldri i arbeidet** (vedtatt 18.12.2026). Rødt og gull er målt i `public/ngf-skjold.png` og brukes bare her:
-
-- `brand-red`: logoen og skjoldlinjen øverst i skallet (3 px, `brand-line`) og på forsiden (4 px).
-- `brand-gold`: 1 px strek under logoen i sidemenyen.
-
-Rødt er aldri knapp, lenke, fokusring, valgt menypunkt, status, flagg, nivå eller graf, og står aldri i samme flate som `error` (1,03:1 mellom dem, så de skilles på plass, ikke farge). Rødt har bare 1,8:1 mot skifer og legges derfor ikke som markør i sidemenyen. Gull har 4,1:1 mot skifer, men 2,7:1 mot hvit, så gull står alltid på skifer. Marine fra skjoldet brukes ikke.
+- `canvas` og `surface` er begge hvite. `surface-subtle` er pek, åpen rad og overskriftsrad for en gruppe.
+- `on-surface` er mørkt grønnsvart blekk for all primærtekst, fremdriftslinjer og **valgte** knapper i en gruppe. `text-muted` er støttetekst og møter WCAG 2.2 AA.
+- `primary` er skoggrønn og er forbeholdt hovedknappen, fullførte steg og avkryssing. Et valgt filter er aldri grønt, så det ikke forveksles med hovedknappen.
+- `accent` er gull. Den brukes bare på mørk grønn meny: ikonet på valgt punkt, og valget i demobryteren og menyen på mobil. Aldri som tekst på hvitt.
+- `border` er skillelinjer. `border-control` står rundt alt man kan skrive i eller slå av og på, og har minst 3:1 mot alle flater.
+- Statusfarger brukes med ikon og tekst, aldri alene. `ai` er forbeholdt AI-generert innhold.
+- Rødt og gult fra NGF-skjoldet finnes bare i selve logoen. Skjoldlinjene i rammen er fjernet.
 
 **Flagg og nivå deler fargefamilier.** `flag-practice` er grønn som `level-1` og `flag-milestone` oransje som `level-3`. De skilles på form: kategori er alltid et flagg, nivå er alltid et merke med tekst. `level-1` til `level-3` er uendret fordi de deles med pensumsiden.
 
 ## Typography
 
-Titillium Web er eneste standardfamilie, den samme skriften som golfforbundet.no bruker. Store overskrifter settes i normal vekt og får tyngden fra størrelsen, slik nettsiden gjør; brødtekst har romslig linjehøyde for lengre læringsinnhold. `eyebrow` brukes ikke over overskrifter; tokenet står igjen for korte etiketter i grafikk. `data` trenger ingen egen tallinnstilling: sifrene i Titillium Web er like brede i alle tre vekter. Minimum lesbar brødtekst er 16 px på mobil; 13 px er forbeholdt kort metadata.
+Source Sans 3 bærer grensesnittet. Fraunces 600 brukes bare i `h1` og `h2` (sidens tittel og seksjonene). Navnet på en rad er alltid Source Sans 3, også når det er en overskrift i koden. Minste brødtekst er 16 px på mobil.
 
-**Tre vekter, ingen andre.** Titillium Web lastes i 400, 600 og 700. Verdier imellom finnes ikke i skriften og skal ikke stå i CSS: 450 og 500 blir 400, 550 og 650 blir 600, 720 til 850 blir 700.
-
-**Ingen tett sperring.** Titillium Web er smal fra før. `letter-spacing` under −0,01 em brukes ikke.
+**Tre vekter, ingen andre.** Source Sans 3 lastes i 400, 600 og 700.
 
 | Stil      | Størrelse | Vekt | Linjehøyde | Bokstavavstand |
 | --------- | --------: | ---: | ---------: | -------------: |
-| `display` |     48 px |  400 |        1.0 |       −0.01 em |
-| `h1`      |     36 px |  400 |       1.08 |       −0.01 em |
-| `h2`      |     28 px |  600 |       1.16 |         normal |
+| `display` |     40 px |  600 |        1.0 |       −0.01 em |
+| `h1`      |     30 px |  600 |       1.08 |       −0.01 em |
+| `h2`      |     20 px |  600 |       1.16 |         normal |
 | `h3`      |     18 px |  600 |       1.35 |         normal |
 | `body-lg` |     18 px |  400 |        1.6 |         normal |
 | `body`    |     16 px |  400 |        1.6 |         normal |
-| `body-sm` |     14 px |  400 |       1.55 |         normal |
-| `label`   |     13 px |  600 |       1.35 |         normal |
+| `body-sm` |     15 px |  400 |       1.55 |         normal |
+| `label`   |     14 px |  600 |       1.35 |         normal |
 | `eyebrow` |     12 px |  700 |        1.3 |      +0.065 em |
 | `data`    |     16 px |  600 |        1.3 |         normal |
-| `button`  |     15 px |  700 |        1.2 |         normal |
-| `caption` |     13 px |  400 |       1.45 |         normal |
+| `button`  |     15 px |  600 |        1.2 |         normal |
+| `caption` |     14 px |  400 |       1.45 |         normal |
 
 ```css
---font-ui:
-  "Titillium Web", "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
+--font-ui: "Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif;
+--font-display: Fraunces, Georgia, serif;
 ```
 
 ## Layout
 
-Desktop bruker et fast sidefelt på 228–240 px, et verktøyfelt på 68–72 px og et 12-kolonners arbeidsområde. Hovedoppgaven bruker normalt åtte kolonner og kontekstflaten fire, med 28–32 px mellomrom; underseksjoner følger samme akser. Ytre innholdsbredde er maksimalt 1280 px, med 32–64 px sidepadding og 32 px kortpadding. På mobil blir neste handling det første operative elementet, mens sekundær status følger under i én kolonne. Alle interaktive mål er minst 44 × 44 px, og faste flater må reservere plass for safe areas.
+Alle sider har samme ramme, satt ett sted i skallet: tittelen starter 28 px fra menyen og 24 px under topplinjen (16 px på mobil), og innholdet er høyst 1280 px bredt. En side setter ikke egen bredde eller sidemarg. Lesetekst holdes likevel på høyst 65–75 tegn per linje. Tittel, søk, filter og hovedknapp står på samme linje. Alle interaktive mål er minst 44 × 44 px, og faste flater må reservere plass for safe areas.
 
 ### Spacing
 
@@ -152,7 +145,7 @@ Desktop bruker et fast sidefelt på 228–240 px, et verktøyfelt på 68–72 px
 
 ## Elevation & Depth
 
-Systemet er nesten flatt og skaper dybde med hvit flate, `border` og svært myke koksgrå-tonede skygger. Standardkort bruker et lagdelt par — `0 1px 2px rgba(36, 35, 34, 0.04), 0 8px 24px rgba(36, 35, 34, 0.05)` — der den korte skyggen forankrer kanten og den lange gir luft. Interaktive kort kan løftes til `0 2px 4px rgba(36, 35, 34, 0.05), 0 12px 32px rgba(36, 35, 34, 0.08)` med maks 1 px translateY på hover (180 ms, ease-out; deaktiveres ved redusert bevegelse). Flytende menyer kan bruke `0 16px 40px rgba(36, 35, 34, 0.08)`. Alle kombineres med en 1 px kant, slik at informasjonen fortsatt har struktur når skygger ikke oppfattes. Innvendige seksjoner bruker kun tonet bakgrunn eller skillelinje. Harde skygger, glass, glow og flere stablede elevasjonsnivåer er ikke tillatt.
+Systemet er flatt. Kort og lister har ingen skygge; strukturen kommer fra luft og skillelinjer. Bare det som ligger over siden (menyer og sidefeltet på smale skjermer) har skygge. Harde skygger, glass og glow er ikke tillatt.
 
 ## Shapes
 
@@ -161,8 +154,8 @@ Systemet er nesten flatt og skaper dybde med hvit flate, `border` og svært myke
 | `none`    |   0 px | tabell og strukturell kant         |
 | `control` |   8 px | knapp og navigasjon                |
 | `field`   |  10 px | inndata                            |
-| `inner`   |  12 px | innvendig flate og ikonflis        |
-| `surface` |  16 px | hovedflate og kort                 |
+| `inner`   |  10 px | innvendig flate og ikonflis        |
+| `surface` |  12 px | hovedflate og kort                 |
 | `pill`    | 999 px | korte statuser og progresjonslinje |
 
 Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillradius er reservert for korte statuser og må aldri bli standardformen for knapper, kort eller navigasjon.
@@ -171,16 +164,14 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 
 ### `button-primary`
 
-- 48 px høy, 8 px radius, `accent` flate med `on-accent` tekst og 1,5 px kant i `primary`.
-- Fargene hentes fra `action`-tokenene, som peker på `accent`. Skal hovedknappen bli skifer, byttes de fem `action`-linjene i `tokens.css` og ingenting annet.
-- Padding: 12 px × 24 px.
-- Sidens ene dominante handling.
-- Hover `accent-hover`, active `accent-active`, disabled `disabled` / `on-disabled`.
+- 44 px høy, 8 px radius, `action`-flate (skoggrønn) med hvit tekst.
+- Sidens ene dominante handling. Høyst én per side.
+- Hover `primary-hover`, active `primary-active`, disabled `disabled` / `on-disabled`.
 - Fokus: 3 px `focus` med 3 px offset.
 
 ### `button-secondary`
 
-- 48 px høy, 8 px radius, hvit flate og 1 px `primary`-kant.
+- 44 px høy, 8 px radius, hvit flate, 1 px `border-strong`-kant og blekkfarget tekst.
 - Brukes til støttende og reversible handlinger.
 - To fylte knapper skal ikke konkurrere i samme region.
 
@@ -193,7 +184,7 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 ### `nav-item`
 
 - 44 px høy og 8 px radius; tekstfarge `on-sidebar` på `sidebar`, vekt 600.
-- Pek: `sidebar-raised`. Aktiv tilstand: `accent` / `on-accent`, vekt 700. Fokusring i `on-sidebar`.
+- Pek: `sidebar-raised`. Aktiv tilstand: `sidebar-raised` med ikonet i `accent`. Fokusring i `on-sidebar`.
 - Hoveddestinasjoner holdes stabile og synlige.
 
 ### `course-context`
@@ -234,18 +225,31 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 
 ### `card`
 
-- Representerer én selvstendig oppgave eller kontekst, ikke hvert avsnitt.
-- Hvit flate, 16 px radius og 32 px padding.
-- Standard border og myk kortskygge.
+- Brukes sparsomt: nøkkeltall, noe som haster og beskjeder. Aldri rundt en liste eller tabell.
+- Hvit flate, 1 px `border`, ingen skygge.
+
+### `table`
+
+- Lista når man skal se flere samtidig: deltakere, eksamen, praksis, brukere.
+- Ingen ytre ramme. Rader på 44–56 px med 1 px `border` under, kolonneoverskrift i `text-muted`.
+- Overskrifter man kan sortere etter, er knapper med `aria-sort`.
+- Hele raden er klikkflaten. Navnet er knappen for tastatur og skjermleser.
+- Klikk åpner et sidefelt til høyre med det bak tallene. Under 1200 px legger feltet seg over siden. Escape lukker og gir fokus tilbake.
+- Statuskolonnen viser alle statuser, også «I rute», så fargene kan leses nedover. Dette er unntaket fra regelen i «Minimal tekst».
+- På smal plass skjules de minst viktige kolonnene; tallene står fortsatt i sidefeltet.
+
+### `filter`
+
+- Søk og knappen «Filter» står ved tittelen. Valgene vises først når man trykker, og knappen viser hvor mange som er på.
+- Valgt: `on-surface`-flate med hvit tekst.
 
 ### `next-step` (neste-steg-/kø-hero)
 
 - Sidens ene dominante handlingskort: `primary-soft` flate, 1 px `border`,
-  16 px radius og kortskygge — aldri mørk/invertert flate.
-- Koksgrå tittel og høyst én linje `text-subtle`. Ingen eyebrow.
+  12 px radius — aldri mørk/invertert flate.
+- Tittel og høyst én linje `text-subtle`. Ingen eyebrow.
 - Én fylt hovedknapp (`button-primary`); dominansen kommer fra størrelse og at
-  dette er flatens eneste fylte knapp. Himmelblå skiller seg lite fra isblå
-  flate, så knappen bæres her av skiferkanten.
+  dette er flatens eneste fylte knapp.
 - Brukes for studentens «Anbefalt neste steg» og lærerens «N til oppfølging».
 
 ### `fold`
@@ -255,7 +259,7 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 
 ### `status`
 
-- Kort pill med 4 × 12 px padding.
+- Lite merke med `control`-radius. I en tabell er alle like brede.
 - Pågår: `primary-soft` / `on-primary-soft`.
 - Frist nærmer seg: `warning-soft` / `warning`.
 - Krever handling: `error-soft` / `error`.
@@ -265,7 +269,7 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 ### `progress`
 
 - 6 px høy, full avrunding.
-- Track: `primary-soft`; fill: `primary`.
+- Track: `primary-soft`; fill: `on-surface`.
 - Totalprogresjon vises i prosent. Enkeltmoduler vises som `7 av 11`, timer eller vurderingsstatus.
 
 ### AI
@@ -280,7 +284,7 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 
 - Prioriter én konkret neste handling over analyse og pynt.
 - Bruk de samme gridaksene på tvers av student, kurslærer og admin.
-- La hvite flater, tynne kanter og koksgrå typografi bære premiumfølelsen.
+- La hvit flate, tynne skillelinjer og god typografi bære uttrykket.
 - Vis status med ikon, tekst og farge; forklar hva brukeren kan gjøre videre.
 - Bruk Treningspuls kun som en kort, guidet onboardinglinje.
 
@@ -293,9 +297,9 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
   `*-soft` flate.
 - Ikke bruk sirkulære prosentdiagrammer, streaks eller konkurrerende gamification.
 - Ikke bruk golfbilder, flaggdekor eller andre idrettsklisjeer som systemgrafikk.
-- Ikke overbruk piller, himmelblått eller flere like sterke hovedknapper.
-- Ikke bruk himmelblå som tekst, lenke eller ikon på lys flate.
-- Ikke bruk marine, rød eller gull fra den fargede NGF-logoen.
+- Ikke sett ramme eller skygge rundt lister og tabeller.
+- Ikke ha flere grønne hovedknapper på samme side.
+- Ikke bruk gull som tekst eller ikon på lys flate.
 
 ## Anvendelse i Trenerutdanningsportalen
 

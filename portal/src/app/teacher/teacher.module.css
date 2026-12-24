@@ -27,11 +27,6 @@
 
 .queue {
   margin-top: var(--nivaa-space-section);
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
 }
 
 .queueHeading {
@@ -130,11 +125,7 @@
 .versions,
 .reviewHistory,
 .reviewPanel {
-  padding: clamp(1.5rem, 4vw, 2.5rem);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
 }
 
 .sectionHeading {
@@ -368,6 +359,7 @@
 .queueTitle {
   margin-bottom: var(--nivaa-space-default);
   font-size: var(--nivaa-font-size-h3);
+  padding-inline: 0;
 }
 
 .deadline {
@@ -427,8 +419,6 @@
 
 .queue {
   margin-top: var(--nivaa-space-default);
-  border-radius: var(--nivaa-radius-inner);
-  box-shadow: none;
 }
 
 .queueTitle {
@@ -501,7 +491,6 @@
 
 .beforeStart h2 {
   margin: 0;
-  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
 }
 
 .beforeStart > header span {
@@ -559,10 +548,7 @@
 /* Tavla på Hjem: tette rader, lenke til hele tavla i hodet. */
 .board {
   margin-top: var(--nivaa-space-section);
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
 }
 
 .board header {
@@ -574,7 +560,6 @@
 
 .board header h2 {
   margin: 0;
-  font-size: var(--nivaa-font-size-body);
 }
 
 .board ul {
@@ -633,19 +618,10 @@
   gap: var(--nivaa-space-default);
 }
 
-.module {
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-surface);
-}
-
 .module h2 {
   margin: 0;
   padding: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
   background: var(--nivaa-surface-subtle);
-  font-size: var(--nivaa-font-size-body);
-  font-weight: 700;
 }
 
 .module ol {
@@ -662,7 +638,7 @@
   display: flex;
   min-height: 3rem;
   align-items: center;
-  padding: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
+  padding: var(--nivaa-space-tight) var(--nivaa-space-tight);
   gap: var(--nivaa-space-compact);
   list-style: none;
 }
@@ -702,7 +678,7 @@ details[open] > summary.activityRow .arrow {
 }
 
 .activityBody {
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  padding: var(--nivaa-space-default) var(--nivaa-space-tight);
 }
 
 .board li svg {

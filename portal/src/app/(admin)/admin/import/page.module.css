@@ -13,11 +13,6 @@
   gap: var(--nivaa-space-tight);
 }
 
-.hero h1 {
-  letter-spacing: -0.01em;
-  line-height: 1.08;
-}
-
 .hero p {
   max-width: 44rem;
   color: var(--nivaa-text-muted);
@@ -26,11 +21,7 @@
 
 .card {
   display: grid;
-  padding: var(--nivaa-space-spacious) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
   gap: var(--nivaa-space-default);
 }
 
@@ -149,10 +140,6 @@
 .preview {
   display: grid;
   gap: var(--nivaa-space-default);
-}
-
-.preview h2 {
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .counts {

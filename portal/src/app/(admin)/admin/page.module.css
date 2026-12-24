@@ -115,8 +115,6 @@
 
 .card h2 {
   margin: 0 0 var(--nivaa-space-compact);
-  font-size: var(--nivaa-font-size-body);
-  font-weight: 700;
 }
 
 .taskList,

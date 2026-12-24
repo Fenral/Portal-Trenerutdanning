@@ -14,10 +14,10 @@ export default function GlobalError({
       <body
         style={{
           margin: 0,
-          background: "#e9f2f4",
-          color: "#242322",
+          background: "#ffffff",
+          color: "#133329",
           fontFamily:
-            '"Titillium Web", "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif',
+            '"Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif',
         }}
       >
         <title>Portalen er utilgjengelig · Trenerutdanning</title>
@@ -41,7 +41,7 @@ export default function GlobalError({
           >
             Portalen er utilgjengelig
           </h1>
-          <p style={{ margin: 0, color: "#5f6b65", lineHeight: 1.6 }}>
+          <p style={{ margin: 0, color: "#52635a", lineHeight: 1.6 }}>
             Noe gikk galt da siden skulle lastes. Prøv igjen — står feilen, vent
             noen minutter og last siden på nytt.
           </p>
@@ -53,7 +53,7 @@ export default function GlobalError({
               padding: "0.75rem 1.5rem",
               border: "none",
               borderRadius: "0.5rem",
-              background: "#39724e",
+              background: "#1f5c46",
               color: "#ffffff",
               cursor: "pointer",
               font: "inherit",
@@ -68,7 +68,7 @@ export default function GlobalError({
             <p
               style={{
                 margin: "1.5rem 0 0",
-                color: "#5f6b65",
+                color: "#52635a",
                 fontSize: "0.75rem",
               }}
             >

@@ -18,7 +18,11 @@ export async function recordExamResultAction(
   const enrollmentId = textValue(formData, "enrollmentId");
   const activityId = textValue(formData, "activityId");
   const passed = textValue(formData, "intent") === "pass";
-  const anchor = `#rad-${enrollmentId}`;
+  // Bare to faste mål; verdien fra skjemaet blir aldri en adresse.
+  const target = (notice: string) =>
+    textValue(formData, "returnTo") === "participants"
+      ? `/teacher/participants?notice=${notice}&deltaker=${encodeURIComponent(enrollmentId)}`
+      : `/teacher/eksamen?notice=${notice}#rad-${enrollmentId}`;
   const client = await createSupabaseServerClient();
   // Tilbake til samme kurs: siden uten ?kurs= ville vist standardkurset.
   const enrollment = await client
@@ -28,7 +32,7 @@ export async function recordExamResultAction(
     .maybeSingle();
   const back = (notice: string) =>
     withTeacherScope(
-      `/teacher/eksamen?notice=${notice}${anchor}`,
+      target(notice),
       (enrollment.data?.course_run_id as string | undefined) ?? null,
     );
 

@@ -26,10 +26,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: var(--nivaa-space-comfortable);
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
 }
 
 .counter {
@@ -91,12 +88,6 @@
 }
 
 /* Kravgruppene */
-.group {
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-}
 
 .groupHead {
   display: flex;
@@ -114,7 +105,6 @@
   align-items: center;
   gap: var(--nivaa-space-tight);
   margin: 0;
-  font-size: 1.25rem;
 }
 
 .groupHead p {
@@ -161,7 +151,7 @@
   display: flex;
   min-height: 3rem;
   align-items: center;
-  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
+  padding: var(--nivaa-space-tight) var(--nivaa-space-tight);
   gap: var(--nivaa-space-compact);
 }
 
@@ -367,16 +357,11 @@
 .sessions {
   display: grid;
   gap: var(--nivaa-space-tight);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  overflow: hidden;
   scroll-margin-top: 5rem;
 }
 
 .sessions h2 {
   margin: 0;
-  font-size: 1.25rem;
 }
 
 .sessions .empty {
@@ -439,10 +424,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--nivaa-space-default);
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border-strong);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
 }
 
 .final[data-ready="true"] {
@@ -451,7 +433,6 @@
 
 .final h2 {
   margin: 0;
-  font-size: 1.125rem;
 }
 
 .final p {

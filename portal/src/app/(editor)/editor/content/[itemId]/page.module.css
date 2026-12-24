@@ -92,11 +92,7 @@
 
 .panel {
   margin-top: var(--nivaa-space-comfortable);
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
 }
 
 .editorGrid .panel {

@@ -1,9 +1,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ParticipantList } from "@/app/teacher/participants/participant-list";
 import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
 import { followUpSignal } from "@/features/pace/follow-up";
+
+vi.mock("@/app/teacher/eksamen/actions", () => ({
+  recordExamResultAction: vi.fn(),
+}));
 
 afterEach(cleanup);
 
@@ -36,7 +40,7 @@ const base = {
 };
 
 describe("ParticipantList med oppfølgingssignal", () => {
-  it("viser grunnen ved merket, sorterer alvorligst først og filtrerer", () => {
+  it("viser status og grunn, sorterer alvorligst først og filtrerer", () => {
     render(
       <ParticipantList
         followUpByEnrollment={{
@@ -57,15 +61,72 @@ describe("ParticipantList med oppfølgingssignal", () => {
       />,
     );
 
-    const rows = screen.getAllByRole("link");
+    const rows = screen.getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent("Bo Berg");
     expect(rows[0]).toHaveTextContent("Må følges opp");
     expect(screen.getByTitle(/60 %/)).toBeVisible();
-    expect(rows[0]).toHaveAccessibleName(/kravet er 80 %/);
-    expect(rows[1]).toHaveAccessibleName(/i rute/);
+    expect(rows[0]).toHaveTextContent(/kravet er 80 %/);
+    expect(rows[1]).toHaveTextContent("I rute");
 
-    fireEvent.click(screen.getByLabelText("Må følges opp (1)"));
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Må følges opp (1)" }));
+    expect(screen.getAllByRole("row")).toHaveLength(2);
     expect(screen.queryByText("Ada Åsen")).toBeNull();
+    expect(screen.getByRole("button", { name: "Filter (1)" })).toBeVisible();
+  });
+
+  it("sorterer på kolonnen, åpner sidefeltet og lukker det med Escape", () => {
+    render(
+      <ParticipantList
+        figuresByEnrollment={{
+          a: {
+            pensumPercentage: 75,
+            practice: { loggedMinutes: 120, requiredMinutes: 5400 },
+            exams: [
+              {
+                activityId: "dat",
+                title: "Demonstration Ability Test (DAT)",
+                label: "Ikke registrert",
+                tone: "neutral",
+                registerHere: true,
+                passed: false,
+                reviewHref: null,
+                comment: null,
+              },
+            ],
+          },
+          b: { pensumPercentage: 25, practice: null, exams: [] },
+        }}
+        followUpByEnrollment={{}}
+        participants={[
+          participant("a", "Ada Åsen"),
+          participant("b", "Bo Berg"),
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Pensum" }));
+    expect(
+      screen.getByRole("columnheader", { name: "Pensum" }),
+    ).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent("Bo Berg");
+
+    fireEvent.click(screen.getByText("2 av 90 t"));
+    const panel = screen.getByRole("complementary", { name: "Valgt deltaker" });
+    expect(panel).toHaveTextContent("Ada Åsen");
+    expect(screen.getByRole("heading", { name: "Ada Åsen" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Profil" })).toHaveAttribute(
+      "href",
+      "/teacher/participants/a?kurs=run-1",
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.getByRole("button", { name: "Ada Åsen" })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole("button", { name: /^DAT for Ada Åsen/ }));
+    expect(
+      screen.getByLabelText(/^Begrunnelse for Demonstration/),
+    ).toBeInTheDocument();
   });
 });

@@ -72,15 +72,8 @@
 }
 
 .lesson,
-.resources {
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
-}
-
 .lesson {
-  padding: clamp(1.5rem, 5vw, 3.5rem);
+  padding: 0;
 }
 
 .blocks {
@@ -208,7 +201,7 @@
 .resources {
   position: sticky;
   top: 6rem;
-  padding: var(--nivaa-space-comfortable);
+  padding: 0;
 }
 
 .resources h2 {

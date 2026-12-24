@@ -5,7 +5,8 @@ test("teacher records absence in whole hours and sees live attendance", async ({
 }) => {
   await page.goto("/test-login?as=teacher-t3");
   await page.getByRole("link", { name: "Deltakere" }).click();
-  await page.getByRole("link", { name: /^Kari Ferdig,/ }).click();
+  await page.getByRole("button", { name: "Kari Ferdig", exact: true }).click();
+  await page.getByRole("link", { name: "Profil", exact: true }).click();
 
   await expect(
     page.getByText("100 %, krav oppfylt", { exact: true }),

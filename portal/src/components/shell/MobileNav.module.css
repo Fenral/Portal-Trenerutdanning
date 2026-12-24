@@ -1,5 +1,5 @@
 /* Mobilnavigasjonen (≤ 48 rem). Alt her er skjult på større skjermer, så
-   skrivebordsoppsettet er uendret. Fanelinjen er skifer som sidefeltet:
+   skrivebordsoppsettet er uendret. Fanelinjen er mørk grønn som sidefeltet:
    samme ramme, flyttet ned til tommelen. */
 
 .brand,
@@ -228,7 +228,7 @@
 }
 
 .sheet::backdrop {
-  background: rgb(27 36 45 / 0.55);
+  background: rgb(16 51 42 / 0.55);
 }
 
 @keyframes sheet-in {
