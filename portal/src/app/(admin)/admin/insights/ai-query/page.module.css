@@ -4,9 +4,6 @@
   padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
 }
 
-.hero {
-}
-
 .hero h1 {
   margin-bottom: var(--nivaa-space-default);
 }
@@ -17,19 +14,10 @@
   color: var(--nivaa-text-muted);
 }
 
-/* AI-panelet er den eneste flaten som bruker kobolt (--nivaa-ai). */
-.aiPanel {
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
-}
-
 .aiForm {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding: var(--nivaa-space-spacious);
+  padding: 0;
   gap: var(--nivaa-space-comfortable);
 }
 
@@ -84,10 +72,10 @@
 .questionButton {
   min-height: 2.75rem;
   padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-ai);
+  border: 1px solid var(--nivaa-border-strong);
   border-radius: var(--nivaa-radius-control);
   background: var(--nivaa-surface);
-  color: var(--nivaa-ai);
+  color: var(--nivaa-on-surface);
   cursor: pointer;
   font-size: var(--nivaa-font-size-body-sm);
   font-weight: 700;
@@ -95,8 +83,7 @@
 }
 
 .questionButton:hover:not(:disabled) {
-  background: var(--nivaa-ai-soft);
-  color: var(--nivaa-on-ai-soft);
+  background: var(--nivaa-surface-subtle);
 }
 
 .questionButton:disabled {

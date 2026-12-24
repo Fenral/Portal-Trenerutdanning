@@ -5,12 +5,16 @@
 }
 
 .header {
-  max-width: 46rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nivaa-space-compact);
   margin-bottom: var(--nivaa-space-comfortable);
 }
 
 .header h1 {
-  margin-bottom: var(--nivaa-space-tight);
+  margin: 0;
 }
 
 .header p {

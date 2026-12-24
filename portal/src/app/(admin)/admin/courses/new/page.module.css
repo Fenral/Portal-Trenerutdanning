@@ -38,16 +38,8 @@
 
 .form {
   display: grid;
-  padding-top: var(--nivaa-space-section);
+  padding-top: var(--nivaa-space-compact);
   gap: var(--nivaa-space-comfortable);
-}
-
-.section {
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
 }
 
 .sectionHeading {

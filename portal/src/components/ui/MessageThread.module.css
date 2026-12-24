@@ -3,11 +3,6 @@
 .threadList {
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
   list-style: none;
 }
 
@@ -126,11 +121,7 @@
 .composer {
   display: grid;
   margin-top: var(--nivaa-space-spacious);
-  padding: var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
   gap: var(--nivaa-space-compact);
 }
 

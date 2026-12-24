@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { Status } from "@/components/ui/Status";
 import { requireTeacherCourseScope } from "@/features/access/teacher-course";
+import { EXAM_NOTICES } from "@/features/exams/exam-notices";
+import { ExamResultForm } from "@/features/exams/ExamResultForm";
 import {
   loadExamOverview,
   type ExamCell,
@@ -10,7 +12,6 @@ import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import teacherStyles from "../teacher.module.css";
-import { recordExamResultAction } from "./actions";
 import styles from "./page.module.css";
 
 export const metadata = {
@@ -18,16 +19,6 @@ export const metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-const NOTICES: Readonly<Record<string, { text: string; error: boolean }>> = {
-  passed: { text: "Registrert som godkjent.", error: false },
-  failed: { text: "Registrert som ikke godkjent.", error: false },
-  comment: {
-    text: "Skriv en begrunnelse når eksamenen ikke er godkjent.",
-    error: true,
-  },
-  error: { text: "Resultatet ble ikke lagret. Prøv igjen.", error: true },
-};
 
 type PageProps = Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
@@ -47,39 +38,12 @@ function RegisterForm({
   return (
     <details className={styles.register}>
       <summary>{cell.passed ? "Endre" : "Registrer"}</summary>
-      <form action={recordExamResultAction} className={styles.form}>
-        <input name="enrollmentId" type="hidden" value={enrollmentId} />
-        <input name="activityId" type="hidden" value={cell.activityId} />
-        <label>
-          <span>
-            Begrunnelse <small>(ved ikke godkjent)</small>
-          </span>
-          <textarea
-            aria-label={`Begrunnelse for ${examTitle}, ${studentName}`}
-            maxLength={2000}
-            name="comment"
-            rows={2}
-          />
-        </label>
-        <div className={styles.buttons}>
-          <button
-            className="nivaa-button nivaa-button--primary"
-            name="intent"
-            type="submit"
-            value="pass"
-          >
-            Godkjent
-          </button>
-          <button
-            className="nivaa-button nivaa-button--secondary"
-            name="intent"
-            type="submit"
-            value="fail"
-          >
-            Ikke godkjent
-          </button>
-        </div>
-      </form>
+      <ExamResultForm
+        activityId={cell.activityId}
+        enrollmentId={enrollmentId}
+        examTitle={examTitle}
+        studentName={studentName}
+      />
     </details>
   );
 }
@@ -94,7 +58,7 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
     "/teacher/eksamen",
     query,
   );
-  const notice = query.notice ? NOTICES[query.notice] : undefined;
+  const notice = query.notice ? EXAM_NOTICES[query.notice] : undefined;
 
   if (!access.run) {
     return (

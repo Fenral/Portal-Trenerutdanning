@@ -86,11 +86,7 @@
 }
 
 .article {
-  padding: 0 var(--nivaa-space-spacious);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
 }
 
 .section {
@@ -106,9 +102,6 @@
 
 .section h2 {
   margin: 0 0 var(--nivaa-space-compact);
-  font-size: 1.375rem;
-  font-weight: 600;
-  line-height: 1.25;
   text-wrap: balance;
 }
 
@@ -136,6 +129,6 @@
 
 @media (max-width: 48rem) {
   .article {
-    padding: 0 var(--nivaa-space-default);
+    padding: 0;
   }
 }

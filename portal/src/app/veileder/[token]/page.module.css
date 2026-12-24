@@ -33,7 +33,6 @@
 
 .head h1 {
   margin: var(--nivaa-space-tight) 0;
-  font-size: clamp(1.75rem, 4vw, var(--nivaa-font-size-h1));
   text-wrap: balance;
 }
 
@@ -85,10 +84,6 @@
   align-items: baseline;
   gap: var(--nivaa-space-compact);
   margin: 0;
-}
-
-.card h2 {
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .card h2 span {

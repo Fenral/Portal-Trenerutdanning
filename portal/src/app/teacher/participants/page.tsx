@@ -1,5 +1,8 @@
+import { ConsumeNotice } from "@/components/ui/ConsumeNotice";
 import { requireTeacherCourseScope } from "@/features/access/teacher-course";
+import { loadParticipantFigures } from "@/features/attendance/participant-table-data";
 import { loadTeacherParticipants } from "@/features/attendance/teacher-data";
+import { EXAM_NOTICES } from "@/features/exams/exam-notices";
 import { loadFollowUpByEnrollment } from "@/features/pace/teacher-follow-up-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -24,19 +27,29 @@ export default async function TeacherParticipantsPage({
   const runId = access.run?.id ?? null;
   const krav = query.krav;
   const participants = await loadTeacherParticipants(client, runId);
-  const followUpByEnrollment = await loadFollowUpByEnrollment(
-    client,
-    participants,
-  );
+  const [followUpByEnrollment, figuresByEnrollment] = await Promise.all([
+    loadFollowUpByEnrollment(client, participants),
+    loadParticipantFigures(client, runId, participants),
+  ]);
+  const notice = query.notice ? EXAM_NOTICES[query.notice] : undefined;
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <header className={styles.hero}>
-        <h1>Deltakere</h1>
-      </header>
+      {notice ? (
+        <p
+          className={styles.notice}
+          data-error={notice.error}
+          role={notice.error ? "alert" : "status"}
+        >
+          {notice.text}
+          <ConsumeNotice />
+        </p>
+      ) : null}
 
       <ParticipantList
         courseRunId={runId}
+        figuresByEnrollment={figuresByEnrollment}
+        initialEnrollmentId={query.deltaker ?? null}
         kravId={krav ?? null}
         followUpByEnrollment={followUpByEnrollment}
         participants={participants}

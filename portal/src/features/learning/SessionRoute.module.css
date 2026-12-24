@@ -24,13 +24,6 @@
   gap: var(--nivaa-space-tight);
 }
 
-.group {
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-}
-
 .groupHead {
   display: flex;
   align-items: baseline;

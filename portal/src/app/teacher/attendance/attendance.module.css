@@ -39,8 +39,6 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .matrix thead small {
@@ -213,17 +211,12 @@
 
 .registration {
   margin-top: var(--nivaa-space-default);
-  padding: var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
 }
 
 .registration h2 {
   display: grid;
   margin: 0 0 var(--nivaa-space-default);
-  font-size: var(--nivaa-font-size-h3);
   gap: 0.125rem;
 }
 
@@ -239,7 +232,6 @@
 
 .overview > h2 {
   margin-bottom: var(--nivaa-space-tight);
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .overview > p:first-of-type {
@@ -249,6 +241,6 @@
 
 @media (max-width: 48rem) {
   .registration {
-    padding: var(--nivaa-space-default);
+    padding: 0;
   }
 }

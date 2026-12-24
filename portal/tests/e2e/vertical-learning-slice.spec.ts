@@ -213,7 +213,8 @@ test("editor, student and staff complete one learning journey through diploma", 
     }
 
     await page.getByRole("link", { name: "Deltakere" }).click();
-    await page.getByRole("link", { name: /^Selma Dahl,/ }).click();
+    await page.getByRole("button", { name: "Selma Dahl", exact: true }).click();
+    await page.getByRole("link", { name: "Profil", exact: true }).click();
     for (const session of [
       "Samling 1",
       "Samling 2",

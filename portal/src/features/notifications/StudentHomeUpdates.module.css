@@ -6,17 +6,12 @@
 
 .card {
   display: grid;
-  padding: var(--nivaa-space-comfortable) var(--nivaa-space-spacious);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
   gap: var(--nivaa-space-default);
 }
 
 .head h2 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .eyebrow {
@@ -76,8 +71,6 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 700;
-  letter-spacing: 0.065em;
-  text-transform: uppercase;
 }
 
 /* Tittelen brytes over flere linjer i stedet for å kappes: to varsler om
@@ -118,6 +111,6 @@
   }
 
   .card {
-    padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+    padding: 0;
   }
 }

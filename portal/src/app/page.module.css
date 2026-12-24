@@ -1,11 +1,9 @@
 /*
  * Landingssiden følger Nivå-systemet som alle andre flater: samme toppfelt som
- * skallene, samme tokens, samme Titillium Web. Ingen lokale farge- eller
+ * skallene, samme tokens, samme skrifter. Ingen lokale farge- eller
  * fonttokens — endres systemet, endres landingssiden med det.
  */
 .topbar {
-  /* Skjoldlinjen øverst, litt kraftigere på forsiden enn i skallet. */
-  border-top: 4px solid var(--nivaa-brand-red);
   display: flex;
   min-height: 4.5rem;
   align-items: center;
@@ -43,8 +41,6 @@
 
 .demoBadge {
   padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   border-radius: var(--nivaa-radius-pill);
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);

@@ -27,17 +27,13 @@
 .compose,
 .posted {
   display: grid;
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
   gap: var(--nivaa-space-default);
 }
 
 .compose h2,
 .posted h2 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .posted h2 span {
@@ -239,7 +235,6 @@
   display: flex;
   align-items: center;
   margin: 0;
-  font-size: var(--nivaa-font-size-h3);
   gap: var(--nivaa-space-micro);
 }
 

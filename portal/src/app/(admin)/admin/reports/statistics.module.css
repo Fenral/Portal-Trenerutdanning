@@ -9,6 +9,7 @@
   --level-faint: color-mix(in srgb, var(--level) 9%, var(--nivaa-surface));
 
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: min(calc(100% - 2rem), var(--nivaa-content-max));
   margin: 0 auto;
   padding: var(--nivaa-space-comfortable) 0 var(--nivaa-space-page);
@@ -49,8 +50,6 @@
 
 .titleRow h1 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h2);
-  line-height: 1.1;
 }
 
 .levelTabs {
@@ -210,8 +209,6 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-label);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .pickerPanel label {
@@ -260,8 +257,6 @@
   color: var(--nivaa-text-muted);
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .kpiValue {
@@ -301,26 +296,17 @@
 
 /* Kort */
 
-.card {
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
-}
-
 .cardHeader {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  padding: var(--nivaa-space-default) 0;
   gap: var(--nivaa-space-compact);
 }
 
 .cardHeader h2 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .cardHeader p {
@@ -414,7 +400,7 @@
   display: flex;
   align-items: center;
   margin: 0;
-  padding: var(--nivaa-space-compact) var(--nivaa-space-comfortable);
+  padding: var(--nivaa-space-compact) 0;
   border-top: 1px solid var(--nivaa-border);
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
@@ -437,7 +423,7 @@
 .summary {
   display: grid;
   margin: 0;
-  padding: 0 var(--nivaa-space-comfortable) var(--nivaa-space-compact);
+  padding: 0 0 var(--nivaa-space-compact);
 }
 
 .summary > div {
@@ -565,7 +551,8 @@
     display: none;
   }
 
-  .picker {
+  .picker,
+  .picker[open] {
     position: static;
   }
 
@@ -576,14 +563,6 @@
 
   .barValue small {
     display: none;
-  }
-
-  .cardHeader {
-    padding-inline: var(--nivaa-space-default);
-  }
-
-  .summary {
-    padding-inline: var(--nivaa-space-default);
   }
 
   .barsArea {

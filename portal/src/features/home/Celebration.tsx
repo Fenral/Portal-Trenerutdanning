@@ -7,7 +7,7 @@ import { DEMO_CELEBRATION_COOKIE } from "@/features/demo/phase";
 import styles from "./Celebration.module.css";
 
 /** Golfforbundets farger pluss hvitt, så konfettien synes på lys flate. */
-const COLORS = ["#c40044", "#b59e5c", "#333f48", "#8fd3e8", "#ffffff"];
+const COLORS = ["#1f5c46", "#e0a83e", "#10332a", "#a9cbb5", "#ffffff"];
 const PIECES = 160;
 const DURATION_MS = 4200;
 

@@ -18,14 +18,13 @@
 .hero {
   display: grid;
   align-items: end;
-  padding-bottom: var(--nivaa-space-section);
+  padding-bottom: var(--nivaa-space-comfortable);
   border-bottom: 1px solid var(--nivaa-border);
   gap: var(--nivaa-space-section);
   grid-template-columns: minmax(0, 1fr) minmax(14rem, 19rem);
 }
 
 .hero h1 {
-  max-width: 22ch;
   margin-bottom: var(--nivaa-space-compact);
 }
 
@@ -127,7 +126,7 @@
 .layout {
   display: grid;
   align-items: start;
-  padding-top: var(--nivaa-space-section);
+  padding-top: var(--nivaa-space-comfortable);
   gap: var(--nivaa-space-comfortable);
 }
 
@@ -140,16 +139,11 @@
 .feedback,
 .uploadForm,
 .history {
-  padding: clamp(1.5rem, 4vw, 2.5rem);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
 }
 
 .feedback {
   border-color: var(--nivaa-warning);
-  background: var(--nivaa-warning-soft);
 }
 
 .feedback blockquote {

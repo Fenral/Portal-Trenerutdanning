@@ -25,9 +25,7 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
   await teacherPage.goto("/test-login?as=teacher-t3");
   await teacherPage.goto("/teacher/participants");
   await teacherPage
-    .getByRole("link")
-    .filter({ hasText: "Emil Berg" })
-    .first()
+    .getByRole("button", { name: "Emil Berg", exact: true })
     .click();
   await teacherPage
     .getByRole("main")

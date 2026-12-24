@@ -12,12 +12,6 @@
   gap: var(--nivaa-space-tight);
 }
 
-.hero h1 {
-  font-size: var(--nivaa-font-size-h1);
-  letter-spacing: -0.01em;
-  line-height: 1.08;
-}
-
 .hero p {
   max-width: 48rem;
   color: var(--nivaa-text-muted);
@@ -25,12 +19,6 @@
 }
 
 /* Kortene følger samlingsruta: tynn ramme, lys topplinje, rader med skille. */
-.card {
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-}
 
 .cardHead {
   display: flex;
@@ -43,8 +31,6 @@
 
 .cardHead h2 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h3, 1.125rem);
-  font-weight: 700;
 }
 
 .count {
@@ -86,7 +72,7 @@
   display: grid;
   align-items: center;
   min-height: 3.5rem;
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-tight);
   color: var(--nivaa-on-surface);
   gap: var(--nivaa-space-compact) var(--nivaa-space-default);
   text-decoration: none;
@@ -95,6 +81,7 @@
 
 .gate {
   grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
+  padding-inline: var(--nivaa-space-tight);
 }
 
 .req {
@@ -174,16 +161,9 @@ a:hover .chevron {
 .reqGroups {
   display: grid;
   align-items: start;
-  padding: 0 var(--nivaa-space-default) var(--nivaa-space-tight);
+  padding: 0 var(--nivaa-space-tight) var(--nivaa-space-tight);
   gap: var(--nivaa-space-default);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.reqGroup {
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-
-  border-radius: var(--nivaa-radius-surface);
 }
 
 .reqGroup > header {

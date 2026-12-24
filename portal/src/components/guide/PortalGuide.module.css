@@ -74,7 +74,7 @@
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgb(27 36 45 / 0.55);
+  background: rgb(16 51 42 / 0.55);
 }
 
 .spotlight {
@@ -82,7 +82,7 @@
   border-radius: var(--nivaa-radius-control);
   box-shadow:
     0 0 0 3px var(--nivaa-accent),
-    0 0 0 100vmax rgb(27 36 45 / 0.55);
+    0 0 0 100vmax rgb(16 51 42 / 0.55);
   pointer-events: none;
   transition:
     top var(--nivaa-transition-medium),
@@ -99,7 +99,7 @@
   width: min(22.5rem, calc(100vw - 1.5rem));
   padding: var(--nivaa-space-comfortable);
   border: 1px solid var(--nivaa-border);
-  border-top: var(--nivaa-brand-line) solid var(--nivaa-accent);
+  border-top: 3px solid var(--nivaa-accent);
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-surface);
   box-shadow: var(--nivaa-shadow-menu);
