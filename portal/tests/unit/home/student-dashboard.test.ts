@@ -44,6 +44,7 @@ function track(flags: TrackFlag[]): StudyTrackView {
     nowIndex: 0,
     todayLabel: "",
     nextLabel: null,
+    nextHref: null,
   };
 }
 
@@ -234,6 +235,6 @@ describe("buildHomeFeed", () => {
     ]);
     expect(feed[0].detail).toBe("Ny");
     expect(feed[2].detail).toBeNull();
-    expect(feed[0].href).toBe("/student/tavle?kurs=run-1");
+    expect(feed[0].href).toBe("/student/tavle?kurs=run-1#b1");
   });
 });

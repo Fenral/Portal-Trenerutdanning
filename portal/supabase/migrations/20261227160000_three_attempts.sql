@@ -370,7 +370,10 @@ begin
   ) then
     perform private.enqueue_participant_email(
       new.enrollment_id, 'new_deadline', new.id::text,
-      jsonb_build_object('deadlineAt', new.deadline));
+      jsonb_build_object(
+        'deadlineAt', new.deadline,
+        'path', private.student_activity_path(
+          new.enrollment_id, new.activity_id)));
   end if;
   return new;
 end;

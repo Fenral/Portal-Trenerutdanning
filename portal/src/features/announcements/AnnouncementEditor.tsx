@@ -193,7 +193,7 @@ export function AnnouncementEditor({
             {announcements.map((item) => {
               const onHome = isOnHome(item, now);
               return (
-                <li key={item.id}>
+                <li id={item.id} key={item.id}>
                   <div className={styles.postedHead}>
                     <div className={styles.postedCopy}>
                       <strong>

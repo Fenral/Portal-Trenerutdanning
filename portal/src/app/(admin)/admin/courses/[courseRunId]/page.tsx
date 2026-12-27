@@ -310,6 +310,12 @@ export default async function AdminCourseDetailPage({
             Brukere
           </Link>
           <Link
+            className="nivaa-button nivaa-button--secondary"
+            href={`/admin/reports/kurs/${courseRunId}`}
+          >
+            Rapport
+          </Link>
+          <Link
             aria-label="Dupliser som neste sesong"
             className="nivaa-button nivaa-button--secondary"
             href={`/admin/courses/new?fra=${courseRunId}`}
@@ -403,10 +409,19 @@ export default async function AdminCourseDetailPage({
             <article
               className={styles.participant}
               data-status={participant.status}
+              id={`deltaker-${participant.id}`}
               key={participant.id}
             >
               <div className={styles.identity}>
-                <strong>{participant.name}</strong>
+                {participant.status === "active" ? (
+                  <Link
+                    href={`/admin/courses/${courseRunId}/frister?deltaker=${participant.id}`}
+                  >
+                    <strong>{participant.name}</strong>
+                  </Link>
+                ) : (
+                  <strong>{participant.name}</strong>
+                )}
                 <small>{participant.club}</small>
               </div>
               <dl>
@@ -563,7 +578,11 @@ export default async function AdminCourseDetailPage({
         <dl className={styles.about}>
           <div>
             <dt>Kurssted</dt>
-            <dd>{course.data.location_name ?? "Ikke satt"}</dd>
+            <dd>
+              <Link href={`/admin/kurssteder#${courseRunId}`}>
+                {course.data.location_name ?? "Ikke satt"}
+              </Link>
+            </dd>
           </div>
           <div>
             <dt>Arrangements-ID</dt>
@@ -571,7 +590,13 @@ export default async function AdminCourseDetailPage({
           </div>
           {(sessions.data ?? []).map((session) => (
             <div key={session.id}>
-              <dt>{session.title}</dt>
+              <dt>
+                <Link
+                  href={`/admin/courses/${courseRunId}/samlinger?samling=${session.id}#${session.id}`}
+                >
+                  {session.title}
+                </Link>
+              </dt>
               <dd>
                 {sessionDate.formatRange(
                   new Date(session.starts_at),

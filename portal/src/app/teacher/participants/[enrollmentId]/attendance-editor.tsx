@@ -104,11 +104,11 @@ function GroupHead({
 type ActivityItem =
   ParticipantAttendanceViewProps["participant"]["modules"][number]["activities"][number];
 
-/** Kravet, med lenke rett til der kurslæreren vurderer det når det finnes. */
+/** Kravet, med lenke rett til der kurslæreren vurderer eller leser det. */
 function ActivityRow({
   activity,
   href,
-}: Readonly<{ activity: ActivityItem; href: string | null }>) {
+}: Readonly<{ activity: ActivityItem; href: string }>) {
   const state = activity.completed
     ? "done"
     : activity.required
@@ -128,7 +128,7 @@ function ActivityRow({
   );
   return (
     <li data-state={state}>
-      {href ? <Link href={href}>{content}</Link> : content}
+      <Link href={href}>{content}</Link>
     </li>
   );
 }
@@ -247,7 +247,7 @@ export function ParticipantAttendanceView({
     </li>
   );
 
-  function activityHref(activity: ActivityItem): string | null {
+  function activityHref(activity: ActivityItem): string {
     if (activity.kind === "practice") {
       return withTeacherScope(
         `/teacher/practice/krav/${enrollmentId}/${activity.id}`,
@@ -257,7 +257,10 @@ export function ParticipantAttendanceView({
     if (activity.kind === "assignment") {
       return `${withTeacherScope("/teacher/eksamen", courseRunId)}#rad-${enrollmentId}`;
     }
-    return null;
+    return `${withTeacherScope(
+      `/teacher/course?aktivitet=${activity.id}`,
+      courseRunId,
+    )}#${activity.id}`;
   }
 
   function update(sessionId: string, draft: AttendanceDraft) {
@@ -376,7 +379,14 @@ export function ParticipantAttendanceView({
                     className={styles.sessionRow}
                   >
                     <span className={styles.sessionName}>
-                      <strong>{session.title}</strong>
+                      <Link
+                        href={withTeacherScope(
+                          `/teacher/sessions/${session.id}`,
+                          courseRunId,
+                        )}
+                      >
+                        <strong>{session.title}</strong>
+                      </Link>
                       <time dateTime={session.startsAt}>
                         {dateFormatter.format(new Date(session.startsAt))}
                       </time>

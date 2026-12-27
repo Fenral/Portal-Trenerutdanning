@@ -382,7 +382,7 @@ export function StudentDashboard({
         <Link
           aria-label={`Festet beskjed: ${board.pinned.title}`}
           className={`nivaa-row-button ${styles.row} ${styles.pinned}`}
-          href={`/student/tavle?${scope}`}
+          href={`/student/tavle?${scope}#${board.pinned.id}`}
         >
           <PinIcon />
           <span className={styles.rowCopy}>

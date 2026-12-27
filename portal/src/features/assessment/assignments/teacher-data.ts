@@ -50,6 +50,7 @@ export type TeacherAssignmentQueueItem = Readonly<{
 export type TeacherAssignmentView = Readonly<{
   submissionId: string;
   courseRunId: string;
+  enrollmentId: string;
   studentName: string;
   clubName: string;
   courseTitle: string;
@@ -315,6 +316,7 @@ export async function loadTeacherAssignment(
   return {
     submissionId: submission.id,
     courseRunId: submission.course_run_id,
+    enrollmentId: submission.enrollment_id,
     studentName: profileResult.data.display_name,
     clubName: profileResult.data.club_name,
     courseTitle: courseResult.data.title,

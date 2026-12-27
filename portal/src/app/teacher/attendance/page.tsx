@@ -222,8 +222,16 @@ export default async function TeacherAttendancePage({
                     <th scope="col">Deltaker</th>
                     {sessions.map((session) => (
                       <th key={session.id} scope="col">
-                        {session.title}
-                        <small>{session.dateLabel}</small>
+                        <Link
+                          className={matrixStyles.rowLink}
+                          href={withTeacherScope(
+                            `/teacher/sessions/${session.id}`,
+                            run?.id,
+                          )}
+                        >
+                          {session.title}
+                          <small>{session.dateLabel}</small>
+                        </Link>
                       </th>
                     ))}
                     <th scope="col">Totalt</th>

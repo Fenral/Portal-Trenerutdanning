@@ -232,5 +232,10 @@ export async function loadStudentStudyTrack(
     requirements,
     now,
     completed: enrollmentStatus === "completed",
+    // Før målet er nådd, er «Fullført kurs» lista over hva som gjenstår.
+    goalHref:
+      enrollmentStatus === "completed"
+        ? "/student/certificates"
+        : withCourseScope("/student/studieplan", learningPath.courseRunId),
   });
 }

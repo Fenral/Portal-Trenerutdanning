@@ -177,7 +177,13 @@ export function StudyTrack({
         {track.nextLabel ? (
           <>
             {" "}
-            <strong>Neste: {track.nextLabel}</strong>
+            {track.nextHref ? (
+              <Link href={track.nextHref}>
+                <strong>Neste: {track.nextLabel}</strong>
+              </Link>
+            ) : (
+              <strong>Neste: {track.nextLabel}</strong>
+            )}
           </>
         ) : null}
       </p>

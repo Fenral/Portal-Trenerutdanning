@@ -1,6 +1,6 @@
 begin;
 
-select plan(6);
+select plan(9);
 
 delete from public.outbox_events;
 create temp table submitted as
@@ -44,6 +44,16 @@ select is(
   0, 'comments and reasons never reach the e-mail queue'
 );
 
+select is(
+  (select payload ->> 'path' from public.outbox_events
+   where payload ->> 'template' = 'review_result'),
+  (select '/student/assignments/' || submitted.activity_id || '?kurs='
+     || enrollment.course_run_id
+   from submitted join public.enrollments as enrollment
+     on enrollment.id = submitted.enrollment_id),
+  'the e-mail links straight to the assignment'
+);
+
 set local role authenticated;
 select public.grant_assignment_deadline(
   (select enrollment_id from waiting), (select activity_id from waiting),
@@ -82,6 +92,31 @@ select is(
    where course_run_id = 'b1030000-0000-0000-0000-000000000001'
      and status = 'active'),
   'a cancelled session is e-mailed to every active participant'
+);
+
+select is(
+  (select distinct payload ->> 'path' from public.outbox_events
+   where payload ->> 'detail' = 'Avlyst: Ny samling'),
+  (select '/student/tavle?kurs=' || course_run_id || '#' || id
+   from public.course_announcements where title = 'Avlyst: Ny samling'),
+  'and links straight to the announcement'
+);
+
+-- Vurdert praksiskrav: rett til kravet på praksissiden.
+insert into public.practice_requirements (id, activity_id, kind, title, description)
+select '37000000-0000-0000-0000-000000000001', activity_id, 'mandatory',
+  'Testkrav', 'Test' from public.practice_definitions limit 1;
+insert into public.practice_requirement_events (
+  enrollment_id, requirement_id, status, actor_profile_id)
+select id, '37000000-0000-0000-0000-000000000001', 'approved', profile_id
+from public.enrollments where id = (select enrollment_id from waiting);
+select is(
+  (select payload ->> 'path' from public.outbox_events
+   where payload ->> 'path' like '%#krav-%'),
+  (select '/student/practice?kurs=' || course_run_id
+     || '#krav-37000000-0000-0000-0000-000000000001'
+   from public.enrollments where id = (select enrollment_id from waiting)),
+  'a reviewed practice requirement links straight to the requirement'
 );
 
 select * from finish();

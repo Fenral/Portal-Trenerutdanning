@@ -7,6 +7,7 @@ import type {
   CourseSessionInfo,
 } from "./course-timeline-data";
 import { ChevronIcon } from "./icons";
+import { sessionPageHref } from "./session-pages";
 import type {
   StudentLearningModule,
   StudentLearningPathView,
@@ -74,11 +75,19 @@ function Group({
 }
 
 function SessionBar({
+  courseRunId,
   number,
   session,
-}: Readonly<{ number: number; session: CourseSessionInfo }>) {
+}: Readonly<{
+  courseRunId: string;
+  number: number;
+  session: CourseSessionInfo;
+}>) {
   return (
-    <div className={styles.session}>
+    <Link
+      className={styles.session}
+      href={sessionPageHref(session.id, courseRunId)}
+    >
       <span className={styles.sessionNumber} aria-hidden="true">
         {number}
       </span>
@@ -90,7 +99,8 @@ function SessionBar({
             .join(" · ")}
         </span>
       </span>
-    </div>
+      <ChevronIcon className={styles.chevron} />
+    </Link>
   );
 }
 
@@ -153,7 +163,11 @@ export function SessionRoute({
                   />
                 ))}
               {session ? (
-                <SessionBar number={number} session={session} />
+                <SessionBar
+                  courseRunId={learningPath.courseRunId}
+                  number={number}
+                  session={session}
+                />
               ) : null}
             </div>
           );

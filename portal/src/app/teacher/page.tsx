@@ -209,11 +209,16 @@ function BoardPanel({
         <ul>
           {shown.map((item) => (
             <li key={item.id}>
-              <strong>
-                {item.pinned ? <PinIcon /> : null}
-                {item.title}
-              </strong>
-              <small>{dayFormatter.format(new Date(item.createdAt))}</small>
+              <Link
+                className="nivaa-row-button"
+                href={`${withTeacherScope("/teacher/tavle", runId)}#${item.id}`}
+              >
+                <strong>
+                  {item.pinned ? <PinIcon /> : null}
+                  {item.title}
+                </strong>
+                <small>{dayFormatter.format(new Date(item.createdAt))}</small>
+              </Link>
             </li>
           ))}
         </ul>

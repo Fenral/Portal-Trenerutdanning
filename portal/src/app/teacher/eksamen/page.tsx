@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Status } from "@/components/ui/Status";
 import { requireTeacherCourseScope } from "@/features/access/teacher-course";
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import {
   loadExamOverview,
   type ExamCell,
@@ -207,7 +208,16 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
             <tbody>
               {overview.rows.map((row) => (
                 <tr id={`rad-${row.enrollmentId}`} key={row.enrollmentId}>
-                  <th scope="row">{row.name}</th>
+                  <th scope="row">
+                    <Link
+                      href={withTeacherScope(
+                        `/teacher/participants/${row.enrollmentId}`,
+                        access.run?.id,
+                      )}
+                    >
+                      {row.name}
+                    </Link>
+                  </th>
                   {row.practice ? (
                     <td>
                       <div className={styles.cell}>

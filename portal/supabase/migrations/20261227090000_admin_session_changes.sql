@@ -80,7 +80,9 @@ begin
     jsonb_build_object(
       'template', 'session_change',
       'enrollmentId', enrollment.id,
-      'detail', left(btrim(announcement_title), 120)
+      'detail', left(btrim(announcement_title), 120),
+      'path', '/student/tavle?kurs=' || target_course_run_id::text
+        || '#' || announcement_id::text
     )
   from public.enrollments as enrollment
   where enrollment.course_run_id = target_course_run_id

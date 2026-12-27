@@ -30,6 +30,8 @@ export type HelpSection = Readonly<{
 export type HelpContent = Readonly<{
   title: string;
   lead: string;
+  /** Sidene teksten nevner. Navnet blir lenke der det står. */
+  pages: Readonly<Record<string, string>>;
   sections: readonly HelpSection[];
 }>;
 
@@ -96,6 +98,20 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
   student: {
     title: "Hjelp",
     lead: "Kort forklart: hva ordene i portalen betyr, og hva som skal til for å bli godkjent.",
+    pages: {
+      Hjem: "/student",
+      Studieplan: "/student/studieplan",
+      Studieplanen: "/student/studieplan",
+      Tidslinje: "/student/studielop",
+      Pensum: "/student/content",
+      Praksis: "/student/practice",
+      Eksamen: "/student/assignments",
+      Oppmøte: "/student/sessions",
+      "Mine diplomer": "/student/certificates",
+      Diplom: "/student/certificates",
+      Tavle: "/student/tavle",
+      Meldinger: "/student/messages",
+    },
     sections: [
       {
         id: "studieplan",
@@ -219,6 +235,17 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
   teacher: {
     title: "Hjelp for kurslærere",
     lead: "Kort forklart: arbeidet ditt i portalen, og ordene deltakerne møter.",
+    pages: {
+      Hjem: "/teacher",
+      Studieplan: "/teacher/studieplan",
+      Pensum: "/teacher/course",
+      Samlinger: "/teacher/sessions",
+      Oppmøte: "/teacher/attendance",
+      Oppmøtekrav: "/teacher/attendance",
+      Praksis: "/teacher/practice",
+      Tavle: "/teacher/tavle",
+      Meldinger: "/teacher/inbox",
+    },
     sections: [
       {
         id: "koen",
@@ -281,6 +308,14 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
   admin: {
     title: "Hjelp for administrasjon",
     lead: "Kort forklart: oppsett av kurs, tilgang og rapporter, og ordene deltakerne møter.",
+    pages: {
+      Kurs: "/admin/courses",
+      Import: "/admin/import",
+      Brukere: "/admin/brukere",
+      Tilganger: "/admin/access",
+      Deltakere: "/admin/deltakere",
+      Rapporter: "/admin/reports",
+    },
     sections: [
       {
         id: "kurs",

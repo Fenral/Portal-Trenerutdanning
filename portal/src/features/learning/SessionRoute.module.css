@@ -122,6 +122,16 @@
   background: var(--nivaa-sidebar);
   color: var(--nivaa-on-sidebar);
   gap: var(--nivaa-space-compact);
+  text-decoration: none;
+}
+
+.session:hover strong {
+  text-decoration: underline;
+}
+
+.session .chevron {
+  margin-left: auto;
+  color: inherit;
 }
 
 .sessionNumber {

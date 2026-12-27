@@ -28,6 +28,29 @@ $$;
 revoke all on function private.enqueue_participant_email(uuid, text, text, jsonb)
   from public, anon, authenticated;
 
+-- Lenken i e-posten går rett til oppgaven det gjelder.
+create function private.student_activity_path(
+  target_enrollment_id uuid,
+  target_activity_id uuid
+)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case activity.activity_type::text
+      when 'practice' then '/student/practice'
+      else '/student/assignments/' || activity.id::text
+    end || '?kurs=' || enrollment.course_run_id::text
+  from public.enrollments as enrollment, public.activities as activity
+  where enrollment.id = target_enrollment_id
+    and activity.id = target_activity_id;
+$$;
+
+revoke all on function private.student_activity_path(uuid, uuid)
+  from public, anon, authenticated;
+
 create function private.email_new_deadline()
 returns trigger
 language plpgsql
@@ -37,7 +60,10 @@ as $$
 begin
   perform private.enqueue_participant_email(
     new.enrollment_id, 'new_deadline', new.id::text,
-    jsonb_build_object('deadlineAt', new.deadline));
+    jsonb_build_object(
+      'deadlineAt', new.deadline,
+      'path', private.student_activity_path(
+        new.enrollment_id, new.activity_id)));
   return new;
 end;
 $$;
@@ -54,12 +80,14 @@ set search_path = ''
 as $$
 declare
   target_enrollment_id uuid;
+  target_activity_id uuid;
   new_deadline timestamptz;
 begin
   -- Gjenåpning er ingen vurdering; en eventuell ny frist har sin egen e-post.
   if new.action = 'reopen' then return new; end if;
 
-  select submission.enrollment_id into target_enrollment_id
+  select submission.enrollment_id, submission.activity_id
+  into target_enrollment_id, target_activity_id
   from public.assignment_submissions as submission
   where submission.id = new.submission_id;
 
@@ -75,7 +103,10 @@ begin
 
   perform private.enqueue_participant_email(
     target_enrollment_id, 'review_result', 'assignment:' || new.id::text,
-    jsonb_strip_nulls(jsonb_build_object('deadlineAt', new_deadline)));
+    jsonb_strip_nulls(jsonb_build_object(
+      'deadlineAt', new_deadline,
+      'path', private.student_activity_path(
+        target_enrollment_id, target_activity_id))));
   return new;
 end;
 $$;
@@ -92,7 +123,9 @@ set search_path = ''
 as $$
 begin
   perform private.enqueue_participant_email(
-    new.enrollment_id, 'review_result', 'exam:' || new.id::text);
+    new.enrollment_id, 'review_result', 'exam:' || new.id::text,
+    jsonb_build_object('path', private.student_activity_path(
+      new.enrollment_id, new.activity_id)));
   return new;
 end;
 $$;
@@ -109,12 +142,16 @@ set search_path = ''
 as $$
 declare
   target_enrollment_id uuid;
+  target_activity_id uuid;
 begin
-  select submission.enrollment_id into target_enrollment_id
+  select submission.enrollment_id, submission.activity_id
+  into target_enrollment_id, target_activity_id
   from public.practice_submissions as submission
   where submission.id = new.submission_id;
   perform private.enqueue_participant_email(
-    target_enrollment_id, 'review_result', 'practice:' || new.id::text);
+    target_enrollment_id, 'review_result', 'practice:' || new.id::text,
+    jsonb_build_object('path', private.student_activity_path(
+      target_enrollment_id, target_activity_id)));
   return new;
 end;
 $$;
@@ -136,7 +173,12 @@ begin
     new.enrollment_id, 'review_result',
     'practice_requirement:' || new.enrollment_id::text || ':'
       || new.status::text || ':'
-      || to_char(new.occurred_at at time zone 'Europe/Oslo', 'YYYY-MM-DD'));
+      || to_char(new.occurred_at at time zone 'Europe/Oslo', 'YYYY-MM-DD'),
+    (select jsonb_build_object('path',
+        private.student_activity_path(new.enrollment_id, requirement.activity_id)
+          || '#krav-' || requirement.id::text)
+     from public.practice_requirements as requirement
+     where requirement.id = new.requirement_id));
   return new;
 end;
 $$;
@@ -154,7 +196,8 @@ set search_path = ''
 as $$
 begin
   perform private.enqueue_participant_email(
-    new.enrollment_id, 'completion', new.id::text);
+    new.enrollment_id, 'completion', new.id::text,
+    jsonb_build_object('path', '/student/certificates'));
   return new;
 end;
 $$;

@@ -98,6 +98,8 @@ describe("loadAdminDashboard", () => {
     expect(dashboard.invoiceTasks).toEqual([
       {
         id: "task-1",
+        enrollmentId: "enr-1",
+        courseRunId: "b1010000-0000-0000-0000-000000000001",
         participantName: "Jakob Fjell",
         courseTitle: "Trener 1 · Kristiansund",
         createdAt: "2026-08-01T10:00:00+02:00",

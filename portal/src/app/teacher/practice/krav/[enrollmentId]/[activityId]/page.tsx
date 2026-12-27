@@ -93,6 +93,10 @@ export default async function TeacherPracticeReportPage({
       </Link>
       <PracticeReport
         attempt={attempts.find(plan.enrollmentId, plan.activityId)}
+        studentHref={withTeacherScope(
+          `/teacher/participants/${plan.enrollmentId}`,
+          plan.courseRunId,
+        )}
         courseLabel={(run?.title as string | undefined) ?? null}
         notice={
           notice ? (

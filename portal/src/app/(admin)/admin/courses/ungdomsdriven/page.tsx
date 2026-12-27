@@ -79,7 +79,11 @@ export default async function AdminYouthDrivePage({
                 {view.participants.map((person) => (
                   <li key={person.enrollmentId}>
                     <span>
-                      <strong>{person.name}</strong>
+                      <Link
+                        href={`/admin/courses/${person.courseRunId}#deltaker-${person.enrollmentId}`}
+                      >
+                        <strong>{person.name}</strong>
+                      </Link>
                       <small>{person.courseTitle}</small>
                     </span>
                   </li>

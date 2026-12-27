@@ -328,7 +328,7 @@ export function buildHomeFeed(
       title: item.title,
       detail: isRecent(item, input.now) ? "Ny" : null,
       at: item.createdAt,
-      href: input.boardHref,
+      href: `${input.boardHref}#${item.id}`,
     })),
     ...input.notifications.map((item) => ({
       id: `varsel-${item.id}`,

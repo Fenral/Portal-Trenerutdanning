@@ -63,7 +63,11 @@ export default async function StudentBoardPage({ searchParams }: PageProps) {
       ) : (
         <ol className={styles.board} role="list">
           {announcements.map((item) => (
-            <li data-pinned={item.pinned || undefined} key={item.id}>
+            <li
+              data-pinned={item.pinned || undefined}
+              id={item.id}
+              key={item.id}
+            >
               <h2>
                 {item.pinned ? <PinIcon /> : null}
                 {item.title}

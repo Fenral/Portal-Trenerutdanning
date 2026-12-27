@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { CertificateCelebration } from "@/features/completion/CertificateCelebration";
@@ -113,7 +114,10 @@ export default async function CertificatesPage() {
       ) : null}
 
       {diplomas.length === 0 ? (
-        <p className={styles.emptyState}>Ingen diplom ennå.</p>
+        <p className={styles.emptyState}>
+          Ingen diplom ennå.{" "}
+          <Link href="/student/studieplan">Se hva som gjenstår</Link>
+        </p>
       ) : (
         <section aria-label="Diplomveggen" className={styles.wall}>
           {diplomas.map(({ certificate, url }) => (

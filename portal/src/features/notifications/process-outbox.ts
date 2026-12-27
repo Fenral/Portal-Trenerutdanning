@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import { buildInvitationToken } from "@/features/access/invitations/token";
 
 import {
@@ -40,6 +41,17 @@ const OPTIONAL_TEMPLATES: ReadonlySet<NotificationTemplate> = new Set([
   "deadline_reminder",
   "session_reminder",
 ]);
+
+/** Meldingsvarsler går til begge parter, og hver har sin egen innboks. */
+function messagePath(
+  toStudent: boolean,
+  enrollmentId: string,
+  courseRunId: string,
+): string {
+  return toStudent
+    ? "/student/messages"
+    : withTeacherScope(`/teacher/inbox/${enrollmentId}`, courseRunId);
+}
 
 /** Lenken går rett til det e-posten gjelder når hendelsen sier hvor. */
 function actionUrlFrom(portalUrl: string, path: unknown): string {
@@ -134,7 +146,16 @@ async function sendNotificationEmail(
       typeof event.payload.detail === "string"
         ? event.payload.detail
         : undefined,
-    actionUrl: actionUrlFrom(options.portalUrl, event.payload.path),
+    actionUrl: actionUrlFrom(
+      options.portalUrl,
+      template === "message_received"
+        ? messagePath(
+            recipientProfileId === profile_id,
+            enrollmentId,
+            course_run_id,
+          )
+        : event.payload.path,
+    ),
     settingsUrl: OPTIONAL_TEMPLATES.has(template)
       ? new URL("/student/hjelp#varsler", options.portalUrl).toString()
       : undefined,

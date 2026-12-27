@@ -74,7 +74,16 @@ export default async function TeacherAssignmentPage({
 
       <header className={styles.detailHero}>
         <div>
-          <h1>{assignment.studentName}</h1>
+          <h1>
+            <Link
+              href={withTeacherScope(
+                `/teacher/participants/${assignment.enrollmentId}`,
+                assignment.courseRunId,
+              )}
+            >
+              {assignment.studentName}
+            </Link>
+          </h1>
           <p>{assignment.activityTitle}</p>
         </div>
         <span className={styles.detailStatus}>

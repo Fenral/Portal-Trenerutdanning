@@ -597,6 +597,14 @@
   gap: var(--nivaa-space-micro) var(--nivaa-space-default);
 }
 
+.board li > a {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nivaa-space-default);
+}
+
 .board li + li {
   border-top: 1px solid var(--nivaa-border);
 }

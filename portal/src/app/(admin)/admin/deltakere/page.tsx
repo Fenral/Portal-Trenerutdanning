@@ -381,7 +381,13 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
               <tbody>
                 {listed.map((entry) => (
                   <tr key={entry.enrollmentId}>
-                    <th scope="row">{entry.name}</th>
+                    <th scope="row">
+                      <Link
+                        href={`/admin/courses/${entry.courseRunId}#deltaker-${entry.enrollmentId}`}
+                      >
+                        {entry.name}
+                      </Link>
+                    </th>
                     <td>{entry.club || "–"}</td>
                     <td>{entry.county ?? UNKNOWN_AREA}</td>
                     <td>

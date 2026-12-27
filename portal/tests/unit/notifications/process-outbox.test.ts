@@ -91,6 +91,20 @@ describe("processOutboxOnce", () => {
     );
   });
 
+  it.each([
+    ["p1", "/student/messages"],
+    ["larer", "/teacher/inbox/en1?kurs=c1"],
+  ])("lenker meldingsvarselet til %s rett til samtalen", async (id, path) => {
+    const { run, sendEmail } = setup("2026-12-27T09:58:00Z", {
+      template: "message_received",
+      enrollmentId: "en1",
+      recipientProfileId: id,
+    });
+    await run();
+    const [message] = sendEmail.mock.calls[0] as unknown as [{ text: string }];
+    expect(message.text).toContain(`https://portal.example.invalid${path}`);
+  });
+
   it("følger aldri en lenke ut av portalen", async () => {
     const { run, sendEmail } = setup("2026-12-27T09:58:00Z", {
       template: "session_reminder",

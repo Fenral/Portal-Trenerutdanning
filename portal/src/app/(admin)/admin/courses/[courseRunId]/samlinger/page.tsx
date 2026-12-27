@@ -38,7 +38,7 @@ const dateRange = new Intl.DateTimeFormat("nb-NO", {
 
 type PageProps = Readonly<{
   params: Promise<{ courseRunId: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; samling?: string }>;
 }>;
 
 /** Utdanningsansvarlig endrer, legger til og avlyser samlinger på ett kurs. */
@@ -92,8 +92,11 @@ export default async function AdminCourseSessionsPage({
       {/* Nøklene følger innholdet, så skjemaene får nye verdier etter lagring. */}
       <ul className={styles.list}>
         {sessions.map((session) => (
-          <li key={JSON.stringify(session)}>
-            <details className={styles.row}>
+          <li id={session.id} key={JSON.stringify(session)}>
+            <details
+              className={styles.row}
+              open={query.samling === session.id || undefined}
+            >
               <summary>
                 <strong>{session.title}</strong>
                 <span>

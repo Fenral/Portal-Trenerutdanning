@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { safeSearchTerm } from "@/features/access/accounts/list-people";
@@ -327,7 +328,9 @@ export default async function AdminAccessPage({
           <ul className={styles.runList}>
             {staffedRuns.map(({ run, assignments: runAssignments }) => (
               <li key={run.id}>
-                <h3>{run.title}</h3>
+                <h3>
+                  <Link href={`/admin/courses/${run.id}`}>{run.title}</Link>
+                </h3>
                 <ul className={styles.personList}>
                   {runAssignments.map((assignment) => {
                     const profile = profiles.get(assignment.profile_id);

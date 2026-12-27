@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
@@ -119,6 +120,7 @@ export type ReviewFormRenderer = (
 export function PracticeReport({
   plan,
   courseLabel,
+  studentHref,
   attempt,
   notice,
   reviewForm,
@@ -129,6 +131,8 @@ export function PracticeReport({
   plan: PracticePlan;
   /** For eksempel «Trener 2 · 2026». */
   courseLabel?: string | null;
+  /** Deltakersiden navnet lenker til. */
+  studentHref?: string;
   /** Hvilket av de tre forsøkene deltakeren er på, med fristen. */
   attempt: ActivityAttempt | null;
   notice?: ReactNode;
@@ -222,7 +226,13 @@ export function PracticeReport({
     <article className={styles.report}>
       <header className={styles.head}>
         <div>
-          <h1>{plan.studentName ?? "Deltaker"}</h1>
+          <h1>
+            {studentHref ? (
+              <Link href={studentHref}>{plan.studentName ?? "Deltaker"}</Link>
+            ) : (
+              (plan.studentName ?? "Deltaker")
+            )}
+          </h1>
           <dl className={styles.meta}>
             {courseLabel ? (
               <div>

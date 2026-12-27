@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useActionState,
   useId,
@@ -584,11 +585,23 @@ export function UserAdministration({
                         {person.isAdministrator ? (
                           <li>Utdanningsansvarlig</li>
                         ) : null}
-                        {person.teaches.map((title) => (
-                          <li key={`t-${title}`}>Kurslærer: {title}</li>
+                        {person.teaches.map((course) => (
+                          <li key={`t-${course.id}`}>
+                            Kurslærer:{" "}
+                            <Link href={`/admin/courses/${course.id}`}>
+                              {course.title}
+                            </Link>
+                          </li>
                         ))}
-                        {person.attends.map((title) => (
-                          <li key={`a-${title}`}>Deltaker: {title}</li>
+                        {person.attends.map((course) => (
+                          <li key={`a-${course.id}`}>
+                            Deltaker:{" "}
+                            <Link
+                              href={`/admin/courses/${course.id}#${course.anchor}`}
+                            >
+                              {course.title}
+                            </Link>
+                          </li>
                         ))}
                         {!person.isAdministrator &&
                         person.teaches.length === 0 &&

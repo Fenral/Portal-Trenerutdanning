@@ -90,7 +90,16 @@ export default async function TeacherPracticePage({
 
       <header className={styles.detailHero}>
         <div>
-          <h1>{practice.studentName}</h1>
+          <h1>
+            <Link
+              href={withTeacherScope(
+                `/teacher/participants/${practice.enrollmentId}`,
+                practice.courseRunId,
+              )}
+            >
+              {practice.studentName}
+            </Link>
+          </h1>
         </div>
         <span className={styles.detailStatus}>
           <Status
