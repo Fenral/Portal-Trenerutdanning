@@ -30,6 +30,7 @@ function participant(
           id: activity.id,
           title: `Krav ${activity.id}`,
           completed: activity.completed,
+          kind: "content",
           required: true,
           sortOrder: index,
         })),

@@ -47,7 +47,7 @@ test("teacher filters compact participant rows and opens module profile", async 
     page.getByRole("heading", { name: "Kari Ferdig" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Progresjon" })).toBeVisible();
-  await page.getByText("Golfteknikk", { exact: true }).click();
+  await page.locator("main summary").filter({ hasText: "Pensum" }).click();
   await expect(page.getByText("Ballfluktslover og balltreff")).toBeVisible();
 
   await page.goto("/teacher/participants");
