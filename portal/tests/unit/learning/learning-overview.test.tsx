@@ -301,7 +301,7 @@ describe("LearningOverview – samlingsruta", () => {
       "/student/courses/run-1/temaer/mod-2#del-p2",
     );
     expect(within(row).getByText("Frist 12. des.")).toBeTruthy();
-    expect(screen.getByText("20. mars · Elverum")).toBeTruthy();
+    expect(screen.getByText("20. mars")).toBeTruthy();
   });
 
   it("viser temalisten når ingen temaer er knyttet til en samling", () => {

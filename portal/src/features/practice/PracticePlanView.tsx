@@ -32,7 +32,7 @@ import {
 } from "@/features/assessment/attempts";
 import { countLabel } from "@/lib/plural";
 
-import { OpenOnHash } from "./OpenOnHash";
+import { OpenOnHash } from "@/components/ui/OpenOnHash";
 import { ReflectionFields, SessionReflection } from "./SessionReflection";
 import { SendWholePractice } from "./SendWholePractice";
 import { SupervisorPanel } from "./SupervisorPanel";

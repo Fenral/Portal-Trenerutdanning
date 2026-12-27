@@ -239,12 +239,14 @@ a:hover .chevron {
 
 /* Detaljer ett klikk inn: hele raden er knappen, pila snur når den er åpen. */
 .more > summary,
+.fold > summary,
 .about > summary {
   cursor: pointer;
   list-style: none;
 }
 
 .more > summary::-webkit-details-marker,
+.fold > summary::-webkit-details-marker,
 .about > summary::-webkit-details-marker {
   display: none;
 }
@@ -254,11 +256,13 @@ a:hover .chevron {
 }
 
 .more .chevron,
+.fold > summary .chevron,
 .about .chevron {
   transform: rotate(90deg);
 }
 
 .more[open] .chevron,
+.fold[open] > summary .chevron,
 .about[open] .chevron {
   transform: rotate(-90deg);
 }

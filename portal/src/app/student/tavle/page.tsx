@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { OpenOnHash } from "@/components/ui/OpenOnHash";
 import { PinIcon } from "@/features/announcements/PinIcon";
 import { loadCourseAnnouncements } from "@/features/announcements/data";
 import styles from "@/features/announcements/Announcements.module.css";
@@ -9,7 +10,7 @@ import {
   MY_COURSES_PATH,
 } from "@/features/courses/my-courses";
 import { requireCourseScope } from "@/features/courses/course-scope";
-import { BackIcon } from "@/features/learning/icons";
+import { BackIcon, ChevronIcon } from "@/features/learning/icons";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -24,7 +25,7 @@ export const metadata = {
 
 const DATE = new Intl.DateTimeFormat("nb-NO", {
   day: "numeric",
-  month: "long",
+  month: "short",
   timeZone: "Europe/Oslo",
 });
 
@@ -32,7 +33,10 @@ type PageProps = Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
 }>;
 
-/** Hele tavla for kurset: festet beskjed først, så nyeste først. */
+/**
+ * Hele tavla for kurset: festet beskjed først, så nyeste først. Teksten ligger
+ * ett klikk inn; lenker rett til en beskjed (Hjem og e-post) åpner den.
+ */
 export default async function StudentBoardPage({ searchParams }: PageProps) {
   const [client, query] = await Promise.all([
     createSupabaseServerClient(),
@@ -57,37 +61,48 @@ export default async function StudentBoardPage({ searchParams }: PageProps) {
         <BackIcon /> Hjem
       </Link>
       <h1>Tavle</h1>
+      <OpenOnHash />
 
       {announcements.length === 0 ? (
         <p className={styles.empty}>Ingen beskjeder ennå.</p>
       ) : (
-        <ol className={styles.board} role="list">
+        <ol className={styles.board} data-collapsible role="list">
           {announcements.map((item) => (
             <li
               data-pinned={item.pinned || undefined}
               id={item.id}
               key={item.id}
             >
-              <h2>
-                {item.pinned ? <PinIcon /> : null}
-                {item.title}
-              </h2>
-              <span className={styles.meta}>
-                {item.authorName} · {DATE.format(new Date(item.createdAt))}
-                {item.pinned ? " · Festet" : ""}
-              </span>
-              {item.body ? <p>{item.body}</p> : null}
-              {item.linkUrl ? (
-                <a
-                  className={styles.linkOut}
-                  href={item.linkUrl}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  Åpne
-                  <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
-                </a>
-              ) : null}
+              <details>
+                <summary>
+                  <h2>
+                    {item.pinned ? (
+                      <>
+                        <PinIcon />
+                        <span className="nivaa-sr-only">Festet: </span>
+                      </>
+                    ) : null}
+                    {item.title}
+                  </h2>
+                  <span className={styles.meta}>
+                    {DATE.format(new Date(item.createdAt))}
+                  </span>
+                  <ChevronIcon className={styles.chevron} />
+                </summary>
+                <span className={styles.meta}>{item.authorName}</span>
+                {item.body ? <p>{item.body}</p> : null}
+                {item.linkUrl ? (
+                  <a
+                    className={styles.linkOut}
+                    href={item.linkUrl}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    Åpne
+                    <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
+                  </a>
+                ) : null}
+              </details>
             </li>
           ))}
         </ol>

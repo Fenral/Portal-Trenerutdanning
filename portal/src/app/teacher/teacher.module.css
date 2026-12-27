@@ -700,3 +700,34 @@ details[open] > summary.activityRow .arrow {
   margin-right: var(--nivaa-space-micro);
   vertical-align: -0.15em;
 }
+
+/* Det som venter på studenten, er ikke lærerens oppgave: lukket med antall. */
+.waiting > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: var(--nivaa-space-comfortable);
+  cursor: pointer;
+  list-style: none;
+}
+
+.waiting > summary::-webkit-details-marker {
+  display: none;
+}
+
+.waiting > summary:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
+}
+
+.waiting > summary .queueTitle {
+  padding-block: var(--nivaa-space-compact);
+}
+
+.waiting > summary .arrow {
+  transform: rotate(90deg);
+}
+
+.waiting[open] > summary .arrow {
+  transform: rotate(-90deg);
+}

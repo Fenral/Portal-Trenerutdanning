@@ -101,7 +101,10 @@ function Flag({ flag, now }: { flag: TrackFlag; now: Date }) {
       href={flag.href}
     >
       <Marker kind={flag.kind} />
-      <span className={styles.flagDate}>{flag.dateLabel}</span>
+      {/* «Uten frist» står alt i overskriften over disse. */}
+      {flag.dateIso ? (
+        <span className={styles.flagDate}>{flag.dateLabel}</span>
+      ) : null}
       <strong className={styles.flagTitle}>
         <span className="nivaa-sr-only">{flagKindLabels[flag.kind]}: </span>
         {flag.title}
@@ -165,26 +168,20 @@ export function StudyTrack({
   );
   const kinds = (
     ["deadline", "practice", "milestone", "completion"] as const
-  ).filter((kind) =>
-    [...track.flags, ...track.undated].some((flag) => flag.kind === kind),
-  );
+  ).filter((kind) => track.flags.some((flag) => flag.kind === kind));
 
   return (
     <div className={styles.track}>
       <p className={styles.today}>
-        <span className={styles.todayDot} aria-hidden="true" />I dag er det{" "}
-        {track.todayLabel}.
+        <span className="nivaa-sr-only">I dag er det {track.todayLabel}. </span>
         {track.nextLabel ? (
-          <>
-            {" "}
-            {track.nextHref ? (
-              <Link href={track.nextHref}>
-                <strong>Neste: {track.nextLabel}</strong>
-              </Link>
-            ) : (
+          track.nextHref ? (
+            <Link href={track.nextHref}>
               <strong>Neste: {track.nextLabel}</strong>
-            )}
-          </>
+            </Link>
+          ) : (
+            <strong>Neste: {track.nextLabel}</strong>
+          )
         ) : null}
       </p>
 
@@ -228,9 +225,19 @@ export function StudyTrack({
                   </span>
                   <span className={styles.nodeBody}>
                     <strong>{node.title}</strong>
-                    {node.subtitle ? <small>{node.subtitle}</small> : null}
+                    {/* Stedet står på samlingssiden, og haken i merket sier
+                        «Gjennomført». */}
+                    {node.subtitle ? (
+                      <span className="nivaa-sr-only"> {node.subtitle}. </span>
+                    ) : null}
                     {nodeStateLabel(node) ? (
-                      <small className={styles.nodeState}>
+                      <small
+                        className={
+                          node.state === "done"
+                            ? "nivaa-sr-only"
+                            : styles.nodeState
+                        }
+                      >
                         {node.state === "current" && node.ongoing ? (
                           <span className="nivaa-sr-only">Du er her. </span>
                         ) : null}

@@ -25,12 +25,48 @@
 }
 
 .groupHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  display: grid;
+  align-items: center;
+  min-height: 3rem;
+  cursor: pointer;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  list-style: none;
   padding: var(--nivaa-space-compact) var(--nivaa-space-default);
   background: var(--nivaa-surface-subtle);
   gap: var(--nivaa-space-default);
+}
+
+.groupHead::-webkit-details-marker {
+  display: none;
+}
+
+.groupHead:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
+}
+
+.groupHead .chevron {
+  grid-column: 4;
+  transform: rotate(90deg);
+}
+
+.groupHead .count {
+  grid-column: 3;
+}
+
+.group[open] > .groupHead .chevron {
+  transform: rotate(-90deg);
+}
+
+.headDeadline {
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Åpent tema viser fristen på raden den gjelder. */
+.group[open] > .groupHead .headDeadline {
+  display: none;
 }
 
 .groupHead h3 {

@@ -118,11 +118,11 @@ export async function loadStudentStudyTrack(
 
   const attemptFor = (activityId: string) =>
     attempts.find(learningPath.enrollmentId, activityId);
-  // Praksisen er et løpende krav uten egen dato i studieløpet.
+  // Eksamen og praksis har begge frist, også på tidslinja.
   const deadlineByActivity = new Map<string, string>();
   for (const activity of learningPath.activities) {
     const attempt = attemptFor(activity.id);
-    if (activity.activityType === "assignment" && attempt) {
+    if (attempt) {
       deadlineByActivity.set(activity.id, attempt.deadline);
     }
   }

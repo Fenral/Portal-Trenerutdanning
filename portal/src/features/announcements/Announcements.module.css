@@ -250,6 +250,64 @@
   white-space: pre-line;
 }
 
+/* Deltakerens tavle: tittel og dato i raden, resten ett klikk inn. */
+.board[data-collapsible] {
+  gap: var(--nivaa-space-tight);
+}
+
+.board[data-collapsible] > li {
+  padding: 0;
+}
+
+.board summary {
+  display: grid;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  cursor: pointer;
+  gap: var(--nivaa-space-default);
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  list-style: none;
+}
+
+.board summary::-webkit-details-marker {
+  display: none;
+}
+
+.board summary:focus-visible {
+  border-radius: var(--nivaa-radius-surface);
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
+}
+
+.board summary h2 {
+  font-size: var(--nivaa-font-size-body);
+}
+
+.board .chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--nivaa-text-muted);
+  transform: rotate(90deg);
+}
+
+.board details[open] .chevron {
+  transform: rotate(-90deg);
+}
+
+.board details > :not(summary) {
+  display: block;
+  margin-inline: var(--nivaa-space-default);
+}
+
+.board details > :last-child:not(summary) {
+  margin-bottom: var(--nivaa-space-default);
+}
+
+.board details > .linkOut {
+  display: inline-block;
+}
+
 @media (max-width: 52rem) {
   .editor {
     grid-template-columns: minmax(0, 1fr);

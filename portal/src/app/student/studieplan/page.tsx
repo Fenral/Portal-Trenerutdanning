@@ -200,16 +200,12 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
         </ol>
       </section>
 
-      <section aria-labelledby="praksis-title" className={styles.card}>
-        <header className={styles.cardHead}>
-          <h2 id="praksis-title">Praksis i klubb</h2>
-          <Link
-            className={`nivaa-row-button ${styles.headLink}`}
-            href={practiceHref(view.courseRunId)}
-          >
-            Åpne<span className="nivaa-sr-only"> praksis</span>
-          </Link>
-        </header>
+      {/* Kravene står øverst med lenke videre. Listene under er detaljene. */}
+      <details className={`${styles.card} ${styles.fold}`}>
+        <summary className={styles.cardHead}>
+          <h2>Praksis i klubb</h2>
+          <ChevronIcon className={styles.chevron} />
+        </summary>
 
         {practicePlan && practicePlan.requirements.length > 0 ? (
           <div className={styles.reqGroups}>
@@ -256,17 +252,14 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
         ) : (
           <p className={styles.muted}>Ingen arbeidskrav ennå.</p>
         )}
-      </section>
+      </details>
 
       {plan.exams.length > 0 ? (
-        <section aria-labelledby="eksamen-title" className={styles.card}>
-          <header className={styles.cardHead}>
-            <h2 id="eksamen-title">Eksamen</h2>
-            <span className={styles.count}>
-              {view.exams.filter((exam) => exam.done).length} av{" "}
-              {view.exams.length || plan.exams.length}
-            </span>
-          </header>
+        <details className={`${styles.card} ${styles.fold}`}>
+          <summary className={styles.cardHead}>
+            <h2>Eksamen</h2>
+            <ChevronIcon className={styles.chevron} />
+          </summary>
           {view.exams.length > 0 ? (
             <ul className={styles.reqList} role="list">
               {view.exams.map((exam) => (
@@ -293,7 +286,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
               ))}
             </ul>
           )}
-        </section>
+        </details>
       ) : null}
 
       <AboutEducation plan={plan} />

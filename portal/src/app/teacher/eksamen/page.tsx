@@ -40,6 +40,7 @@ function RegisterForm({
   return (
     <details className={styles.register}>
       <summary>{cell.passed ? "Endre" : "Registrer"}</summary>
+      {cell.attempt ? <small>{cell.attempt}</small> : null}
       <ExamResultForm
         activityId={cell.activityId}
         enrollmentId={enrollmentId}
@@ -57,14 +58,27 @@ const deadlineFormat = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
 });
 
+/** Fristen de fleste i kolonnen har. Den står i overskriften, én gang. */
+function sharedDeadline(cells: readonly (ExamCell | undefined)[]) {
+  const counts = new Map<string, number>();
+  for (const cell of cells) {
+    if (!cell?.deadline) continue;
+    counts.set(cell.deadline, (counts.get(cell.deadline) ?? 0) + 1);
+  }
+  return [...counts].sort((left, right) => right[1] - left[1])[0]?.[0] ?? null;
+}
+
 function DeadlineForm({
   cell,
+  common,
   deadline,
   enrollmentId,
   examTitle,
   studentName,
 }: Readonly<{
   cell: ExamCell;
+  /** Deltakeren har samme frist som kolonnen. */
+  common: boolean;
   deadline: string;
   enrollmentId: string;
   examTitle: string;
@@ -73,11 +87,14 @@ function DeadlineForm({
   return (
     <details className={styles.register}>
       <summary>
-        Frist {deadlineFormat.format(new Date(deadline))}
+        {common
+          ? "Ny frist"
+          : `Frist ${deadlineFormat.format(new Date(deadline))}`}
         <span className="nivaa-sr-only">
           , gi {studentName} ny frist på {examTitle}
         </span>
       </summary>
+      {cell.attempt ? <small>{cell.attempt}</small> : null}
       <form action={grantExamDeadlineAction} className={styles.form}>
         <input name="enrollmentId" type="hidden" value={enrollmentId} />
         <input name="activityId" type="hidden" value={cell.activityId} />
@@ -127,6 +144,9 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
   }
 
   const overview = await loadExamOverview(client, access.run.id);
+  const deadlines = overview.exams.map((_, index) =>
+    sharedDeadline(overview.rows.map((row) => row.exams[index])),
+  );
   const columns = overview.exams.length + (overview.hasPractice ? 1 : 0);
 
   return (
@@ -154,11 +174,19 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
               <tr>
                 <th scope="col">Deltaker</th>
                 {overview.hasPractice ? <th scope="col">Praksis</th> : null}
-                {overview.exams.map((exam) => (
-                  <th key={exam.id} scope="col">
-                    {exam.title}
-                  </th>
-                ))}
+                {overview.exams.map((exam, index) => {
+                  const deadline = deadlines[index];
+                  return (
+                    <th key={exam.id} scope="col">
+                      {exam.title}
+                      {deadline ? (
+                        <small className={styles.columnDeadline}>
+                          Frist {deadlineFormat.format(new Date(deadline))}
+                        </small>
+                      ) : null}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -216,7 +244,10 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
                                 : "Åpne"}
                             </Link>
                           ) : null}
-                          {cell.attempt ? (
+                          {/* Første forsøk er det vanlige og står ett klikk
+                              inn. */}
+                          {cell.attempt &&
+                          !cell.attempt.startsWith("Forsøk 1 ") ? (
                             <small className={styles.comment}>
                               {cell.attempt}
                             </small>
@@ -224,6 +255,7 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
                           {cell.deadline ? (
                             <DeadlineForm
                               cell={cell}
+                              common={cell.deadline === deadlines[index]}
                               deadline={cell.deadline}
                               enrollmentId={row.enrollmentId}
                               examTitle={exam?.title ?? "eksamen"}

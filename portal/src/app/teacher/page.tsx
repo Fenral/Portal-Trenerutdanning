@@ -191,7 +191,7 @@ function BoardPanel({
 }: Readonly<{ announcements: readonly Announcement[]; runId: string | null }>) {
   const shown = [...announcements]
     .sort((a, b) => Number(b.pinned) - Number(a.pinned))
-    .slice(0, 3);
+    .slice(0, 1);
   return (
     <section className={styles.board} aria-labelledby="board-title">
       <header>
@@ -329,16 +329,19 @@ export default async function TeacherPage({
 
       {/* LÆR-02: det som venter på studenten er ikke lærerens kø. */}
       {awaitingStudent.length > 0 ? (
-        <section className={styles.queue} aria-labelledby="waiting-title">
-          <h2 className={styles.queueTitle} id="waiting-title">
-            Venter på studenten <span>{awaitingStudent.length}</span>
-          </h2>
+        <details className={`${styles.queue} ${styles.waiting}`}>
+          <summary>
+            <h2 className={styles.queueTitle}>
+              Venter på studenten <span>{awaitingStudent.length}</span>
+            </h2>
+            <ChevronIcon className={styles.arrow} />
+          </summary>
           <ol>
             {awaitingStudent.map((item) => (
               <QueueRow item={item} key={item.submissionId} />
             ))}
           </ol>
-        </section>
+        </details>
       ) : null}
 
       <BoardPanel announcements={announcements} runId={runId} />

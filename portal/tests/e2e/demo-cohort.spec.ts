@@ -28,6 +28,8 @@ test("teacher sees a clearly marked 20-person demo cohort", async ({
   await expect(
     page.getByRole("heading", { name: /^Til vurdering/ }),
   ).toBeVisible();
+  // De som venter på studenten, ligger ett klikk inn.
+  await page.getByRole("heading", { name: /^Venter på studenten/ }).click();
   await expect(
     page.getByText("Jonas «henger etter»", { exact: true }),
   ).toBeVisible();
