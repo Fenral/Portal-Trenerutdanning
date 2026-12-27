@@ -11,6 +11,8 @@ import {
 const ALL_TEMPLATES: readonly NotificationTemplate[] = [
   "invitation",
   "due_reminder",
+  "deadline_reminder",
+  "session_reminder",
   "review_result",
   "new_deadline",
   "recommended_before_session",

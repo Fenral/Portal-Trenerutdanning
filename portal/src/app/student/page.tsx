@@ -20,6 +20,7 @@ import { buildStudentDashboard } from "@/features/home/student-dashboard";
 import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
+import { loadReminderPreference } from "@/features/notifications/reminder-preference";
 import { loadStudentNotifications } from "@/features/notifications/student-notifications";
 import { loadStudentPace } from "@/features/pace/student-pace";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -109,18 +110,26 @@ export default async function StudentPage({ searchParams }: PageProps) {
 
   if (learningPath) {
     const now = new Date();
-    const [diploma, track, sessions, pace, notifications, announcements] =
-      await Promise.all([
-        loadDiploma(client, learningPath.courseRunId),
-        loadStudentStudyTrack(client, learningPath, now),
-        loadCourseSessionInfos(client, learningPath.courseRunId, now),
-        loadStudentPace(learningPath),
-        loadStudentNotifications(client, {
-          learningPath,
-          viewerProfileId: identity.profileId,
-        }),
-        loadCourseAnnouncements(client, learningPath.courseRunId),
-      ]);
+    const [
+      diploma,
+      track,
+      sessions,
+      pace,
+      notifications,
+      announcements,
+      reminders,
+    ] = await Promise.all([
+      loadDiploma(client, learningPath.courseRunId),
+      loadStudentStudyTrack(client, learningPath, now),
+      loadCourseSessionInfos(client, learningPath.courseRunId, now),
+      loadStudentPace(learningPath),
+      loadStudentNotifications(client, {
+        learningPath,
+        viewerProfileId: identity.profileId,
+      }),
+      loadCourseAnnouncements(client, learningPath.courseRunId),
+      loadReminderPreference(client),
+    ]);
 
     const firstName =
       identity.displayName.trim().split(/\s+/)[0] || identity.displayName;
@@ -133,6 +142,7 @@ export default async function StudentPage({ searchParams }: PageProps) {
         learningPath={learningPath}
         notifications={notifications}
         pace={pace}
+        showReminderPrompt={reminders === null}
         userKey={identity.profileId}
         view={buildStudentDashboard({ learningPath, track, sessions, now })}
       />

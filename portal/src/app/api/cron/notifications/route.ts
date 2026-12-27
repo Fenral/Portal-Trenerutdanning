@@ -22,8 +22,15 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const portalUrl = getApplicationUrl();
+  const client = createSupabaseAdminClient();
+  // Feiler påminnelsene, skal resten av køen likevel gå ut.
+  const reminders = await client.rpc("enqueue_automatic_reminders");
+  if (reminders.error) {
+    console.error("Automatic reminders failed:", reminders.error.message);
+  }
+
   const result = await processOutboxOnce({
-    client: createSupabaseAdminClient(),
+    client,
     transport: createNotificationTransportFromEnvironment(),
     activationBaseUrl: `${portalUrl}/activate`,
     portalUrl,

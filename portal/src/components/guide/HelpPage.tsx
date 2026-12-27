@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { HELP_CONTENT } from "@/features/guide/help";
 import type { GuideRole } from "@/features/guide/steps";
 
@@ -5,7 +7,14 @@ import styles from "./HelpPage.module.css";
 import { StartTourButton } from "./StartTourButton";
 
 /** Hjelp og ordliste for én rolle. Innholdet står i features/guide/help.ts. */
-export function HelpPage({ role }: Readonly<{ role: GuideRole }>) {
+export function HelpPage({
+  role,
+  settings,
+}: Readonly<{
+  role: GuideRole;
+  /** Egne valg øverst på siden, som varsler på e-post. */
+  settings?: ReactNode;
+}>) {
   const content = HELP_CONTENT[role];
 
   return (
@@ -14,6 +23,8 @@ export function HelpPage({ role }: Readonly<{ role: GuideRole }>) {
         <h1>{content.title}</h1>
         <p className={styles.lead}>{content.lead}</p>
       </header>
+
+      {settings}
 
       <div className={styles.layout}>
         <nav aria-labelledby="help-toc" className={styles.toc}>

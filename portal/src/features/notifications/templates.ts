@@ -1,6 +1,8 @@
 export type NotificationTemplate =
   | "invitation"
   | "due_reminder"
+  | "deadline_reminder"
+  | "session_reminder"
   | "review_result"
   | "new_deadline"
   | "recommended_before_session"
@@ -17,6 +19,8 @@ export type EmailTemplateParams = Readonly<{
   /** Hva som er endret, for eksempel «Avlyst: Samling 2». */
   detail?: string;
   actionUrl?: string;
+  /** Hvor påminnelser skrus av; bare for dem studenten kan skru av. */
+  settingsUrl?: string;
 }>;
 
 export type RenderedEmail = Readonly<{ subject: string; text: string }>;
@@ -52,6 +56,16 @@ const COPY: Record<NotificationTemplate, TemplateCopy> = {
     subject: (course) => `Påminnelse fra ${course}`,
     body: (course, dueOn) =>
       `du har en handling som venter i ${course}.${dueOn ? ` Frist: ${dueOn}.` : ""} Logg inn i portalen for å se hva som gjenstår.`,
+  },
+  deadline_reminder: {
+    subject: (course) => `Fristen nærmer seg i ${course}`,
+    body: (course, dueOn, detail) =>
+      `du mangler å levere i ${course}.${detail ? ` Det gjelder: ${detail}.` : ""}${dueOn ? ` Frist: ${dueOn}.` : ""}`,
+  },
+  session_reminder: {
+    subject: (course) => `Snart samling i ${course}`,
+    body: (course, dueOn, detail) =>
+      `${detail ?? "neste samling"} i ${course} starter${dueOn ? ` ${dueOn}` : " snart"}. Se program, tid og sted i portalen.`,
   },
   review_result: {
     subject: (course) => `Vurderingen din i ${course} er klar`,
@@ -101,7 +115,8 @@ export function renderEmail(
   params: EmailTemplateParams,
 ): RenderedEmail {
   // PII-minimering: kun disse feltene kan nå e-posten, alt annet ignoreres.
-  const { firstName, courseTitle, dueOn, detail, actionUrl } = params;
+  const { firstName, courseTitle, dueOn, detail, actionUrl, settingsUrl } =
+    params;
   const copy = COPY[template];
   const lines = [
     `Hei ${firstName},`,
@@ -112,6 +127,9 @@ export function renderEmail(
     lines.push("", `Gå til portalen: ${actionUrl}`);
   }
   lines.push("", "Vennlig hilsen", "Trenerutdanning");
+  if (settingsUrl) {
+    lines.push("", `Vil du ikke ha påminnelser? Skru dem av: ${settingsUrl}`);
+  }
 
   return { subject: copy.subject(courseTitle), text: lines.join("\n") };
 }

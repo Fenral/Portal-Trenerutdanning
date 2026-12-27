@@ -18,6 +18,8 @@ import type { StudentLearningPathView } from "@/features/learning/student-learni
 import type { StudentNotificationList } from "@/features/notifications/student-notifications";
 import { describePace } from "@/features/pace/describe-pace";
 
+import { ReminderPrompt } from "@/features/notifications/ReminderPrompt";
+
 import { Celebration } from "./Celebration";
 import {
   HOME_LIMITS,
@@ -223,8 +225,11 @@ export function StudentDashboard({
   view,
   notifications,
   pace,
+  showReminderPrompt = false,
   userKey,
 }: Readonly<{
+  /** Studenten har ikke valgt om påminnelser på e-post ennå. */
+  showReminderPrompt?: boolean;
   /** Stabil id for brukeren; feiringen huskes per bruker og kurs. */
   userKey: string;
   board: Readonly<{
@@ -286,6 +291,8 @@ export function StudentDashboard({
           <Status tone={quietTone(plan.tone)}>{plan.label}</Status>
         ) : null}
       </header>
+
+      {showReminderPrompt && !completed ? <ReminderPrompt /> : null}
 
       {diploma ? (
         <>

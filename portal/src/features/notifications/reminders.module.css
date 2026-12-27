@@ -1,0 +1,36 @@
+.prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--nivaa-space-default);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-compact);
+}
+
+.prompt h2,
+.prompt p {
+  margin: 0;
+  font-size: var(--nivaa-font-size-body);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--nivaa-space-tight);
+}
+
+.settings {
+  display: grid;
+  justify-items: start;
+  margin-bottom: var(--nivaa-space-comfortable);
+  gap: var(--nivaa-space-tight);
+  scroll-margin-top: var(--nivaa-space-page);
+}
+
+.settings h2,
+.settings p {
+  margin: 0;
+}

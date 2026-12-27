@@ -28,7 +28,24 @@ function dueOnFrom(payload: Record<string, unknown>): string | undefined {
   if (typeof payload.deadlineAt === "string") {
     return deadlineFormat.format(new Date(payload.deadlineAt));
   }
+  // Ren dato (YYYY-MM-DD): midt på dagen, så tidssonen ikke flytter den.
+  if (typeof payload.dueDate === "string") {
+    return deadlineFormat.format(new Date(`${payload.dueDate}T12:00:00Z`));
+  }
   return typeof payload.dueOn === "string" ? payload.dueOn : undefined;
+}
+
+/** Påminnelsene studenten kan skru av; valget står på Hjelp-siden. */
+const OPTIONAL_TEMPLATES: ReadonlySet<NotificationTemplate> = new Set([
+  "deadline_reminder",
+  "session_reminder",
+]);
+
+/** Lenken går rett til det e-posten gjelder når hendelsen sier hvor. */
+function actionUrlFrom(portalUrl: string, path: unknown): string {
+  return typeof path === "string" && /^\/[a-z]/.test(path)
+    ? new URL(path, portalUrl).toString()
+    : portalUrl;
 }
 
 const HANDLED_EVENT_TYPES = ["notification.email", "invitation.email"];
@@ -117,7 +134,10 @@ async function sendNotificationEmail(
       typeof event.payload.detail === "string"
         ? event.payload.detail
         : undefined,
-    actionUrl: options.portalUrl,
+    actionUrl: actionUrlFrom(options.portalUrl, event.payload.path),
+    settingsUrl: OPTIONAL_TEMPLATES.has(template)
+      ? new URL("/student/hjelp#varsler", options.portalUrl).toString()
+      : undefined,
   });
 
   const result = await options.transport.sendEmail({

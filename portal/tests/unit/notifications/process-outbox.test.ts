@@ -72,6 +72,35 @@ describe("processOutboxOnce", () => {
     );
   });
 
+  it("lenker påminnelsen rett til kravet og sier hvor den skrus av", async () => {
+    const { run, sendEmail } = setup("2026-12-27T09:58:00Z", {
+      template: "deadline_reminder",
+      detail: "Periodeplan",
+      dueDate: "2027-05-20",
+      path: "/student/assignments?kurs=c1",
+    });
+    await run();
+    const [message] = sendEmail.mock.calls[0] as unknown as [{ text: string }];
+    expect(message.text).toContain("Det gjelder: Periodeplan.");
+    expect(message.text).toContain("Frist: 20. mai 2027.");
+    expect(message.text).toContain(
+      "https://portal.example.invalid/student/assignments?kurs=c1",
+    );
+    expect(message.text).toContain(
+      "https://portal.example.invalid/student/hjelp#varsler",
+    );
+  });
+
+  it("følger aldri en lenke ut av portalen", async () => {
+    const { run, sendEmail } = setup("2026-12-27T09:58:00Z", {
+      template: "session_reminder",
+      path: "//annet.example.invalid",
+    });
+    await run();
+    const [message] = sendEmail.mock.calls[0] as unknown as [{ text: string }];
+    expect(message.text).not.toContain("annet.example.invalid");
+  });
+
   it("sender ikke varsler som har ligget i mer enn tre dager", async () => {
     const { rpc, run, sendEmail } = setup("2026-12-20T09:58:00Z", {
       template: "review_result",
