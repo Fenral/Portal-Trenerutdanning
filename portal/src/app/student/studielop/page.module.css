@@ -12,12 +12,6 @@
   gap: var(--nivaa-space-tight);
 }
 
-.hero h1 {
-  font-size: var(--nivaa-font-size-h1);
-  letter-spacing: -0.01em;
-  line-height: 1.08;
-}
-
 .hero p {
   max-width: 44rem;
   color: var(--nivaa-text-muted);
@@ -25,9 +19,5 @@
 }
 
 .card {
-  padding: var(--nivaa-space-spacious) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
 }

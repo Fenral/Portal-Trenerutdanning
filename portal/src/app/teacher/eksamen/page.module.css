@@ -25,9 +25,6 @@
 .tableWrap {
   position: relative;
   overflow-x: auto;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
 }
 
 .table {
@@ -129,8 +126,7 @@
   color: var(--nivaa-text-muted);
 }
 
-.form input,
-.form textarea {
+.form input {
   width: 100%;
   padding: 0.5rem;
   border: 1px solid var(--nivaa-border-control);
@@ -146,6 +142,4 @@
 
 .title {
   margin: 0;
-  font-size: var(--nivaa-font-size-h1);
-  line-height: 1.1;
 }

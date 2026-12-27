@@ -20,6 +20,7 @@ function textValue(formData: FormData, name: string): string {
 async function backTo(
   client: Awaited<ReturnType<typeof createSupabaseServerClient>>,
   enrollmentId: string,
+  toParticipants = false,
 ): Promise<(notice: string) => string> {
   const enrollment = await client
     .from("enrollments")
@@ -28,7 +29,9 @@ async function backTo(
     .maybeSingle();
   return (notice) =>
     withTeacherScope(
-      `/teacher/eksamen?notice=${notice}#rad-${enrollmentId}`,
+      toParticipants
+        ? `/teacher/participants?notice=${notice}&deltaker=${encodeURIComponent(enrollmentId)}`
+        : `/teacher/eksamen?notice=${notice}#rad-${enrollmentId}`,
       (enrollment.data?.course_run_id as string | undefined) ?? null,
     );
 }
@@ -73,7 +76,12 @@ export async function recordExamResultAction(
   const activityId = textValue(formData, "activityId");
   const passed = textValue(formData, "intent") === "pass";
   const client = await createSupabaseServerClient();
-  const back = await backTo(client, enrollmentId);
+  const back = await backTo(
+    client,
+    enrollmentId,
+    // Bare to faste mål; verdien fra skjemaet blir aldri en adresse.
+    textValue(formData, "returnTo") === "participants",
+  );
 
   try {
     await recordExamResult(client, {

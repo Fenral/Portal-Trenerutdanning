@@ -4,10 +4,7 @@
   display: flex;
   align-items: center;
   margin-bottom: var(--nivaa-space-default);
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
   gap: var(--nivaa-space-default);
   flex-wrap: wrap;
 }
@@ -32,13 +29,8 @@
 
 /* Samlingene som knapper: én rad per samling inn til samlingens egen side. */
 .list {
-  overflow: hidden;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
   list-style: none;
 }
 
@@ -96,7 +88,6 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 600;
-  text-transform: uppercase;
 }
 
 .rowNext .tile {
@@ -272,10 +263,7 @@
 }
 
 .panel {
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
 }
 
 .panelTitle {
@@ -419,8 +407,6 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .programList {
@@ -510,8 +496,6 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* Felles filer har mappe i stedet for dato. */

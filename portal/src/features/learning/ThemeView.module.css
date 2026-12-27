@@ -47,7 +47,6 @@
 
 .header h1 {
   margin: 0;
-  font-size: clamp(1.75rem, 3vw, var(--nivaa-font-size-h1));
   text-wrap: balance;
 }
 
@@ -74,19 +73,15 @@
 
 /* ---- Delene ---- */
 .items {
-  overflow: hidden;
   margin: var(--nivaa-space-comfortable) 0 0;
   padding: 0;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
   list-style: none;
 }
 
 .item {
   display: grid;
-  align-items: start;
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  align-items: center;
+  padding: var(--nivaa-space-default) var(--nivaa-space-tight);
   gap: var(--nivaa-space-default);
   grid-template-columns: auto minmax(0, 1fr) auto;
   scroll-margin-top: var(--nivaa-space-page);
@@ -107,10 +102,8 @@
 
 .copy h2 {
   margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.35;
+  font-family: var(--nivaa-font-ui);
+  font-size: var(--nivaa-font-size-body);
 }
 
 .copy > p {
@@ -206,7 +199,6 @@
 
 @media (max-width: 40rem) {
   .item {
-    padding-inline: var(--nivaa-space-default);
     gap: var(--nivaa-space-compact);
     grid-template-columns: auto minmax(0, 1fr);
   }

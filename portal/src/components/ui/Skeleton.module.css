@@ -14,10 +14,7 @@
 
 .card {
   display: grid;
-  padding: var(--nivaa-space-spacious);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
   gap: var(--nivaa-space-compact);
 }
 

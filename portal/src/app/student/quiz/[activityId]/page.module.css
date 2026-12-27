@@ -18,14 +18,13 @@
 .hero {
   display: grid;
   align-items: end;
-  padding-bottom: var(--nivaa-space-section);
+  padding-bottom: var(--nivaa-space-comfortable);
   border-bottom: 1px solid var(--nivaa-border);
   gap: var(--nivaa-space-section);
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .hero h1 {
-  max-width: 17ch;
   margin-bottom: var(--nivaa-space-compact);
 }
 
@@ -69,7 +68,7 @@
 .layout {
   display: grid;
   align-items: start;
-  padding-top: var(--nivaa-space-section);
+  padding-top: var(--nivaa-space-comfortable);
   gap: var(--nivaa-space-comfortable);
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
 }
@@ -89,11 +88,7 @@
 .question {
   min-width: 0;
   margin: 0;
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
 }
 
 .question legend {
@@ -203,7 +198,6 @@
 
 .aside h2 {
   margin-bottom: var(--nivaa-space-comfortable);
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .aside dl {
@@ -230,6 +224,8 @@
 }
 
 .attemptStatus {
+  padding: var(--nivaa-space-compact);
+  border-radius: var(--nivaa-radius-control);
   border-color: var(--nivaa-primary) !important;
   background: var(--nivaa-primary-soft) !important;
 }

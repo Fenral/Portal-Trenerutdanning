@@ -1,66 +1,63 @@
 :root {
   color-scheme: light;
 
-  --nivaa-canvas: #e9f2f4;
+  --nivaa-canvas: #ffffff;
   --nivaa-surface: #ffffff;
-  --nivaa-surface-subtle: #dceaef;
-  --nivaa-on-surface: #242322;
-  --nivaa-text-muted: #4a5761;
-  --nivaa-text-subtle: #333f48;
-  --nivaa-primary: #333f48;
+  --nivaa-surface-subtle: #f2f5ed;
+  --nivaa-on-surface: #133329;
+  --nivaa-text-muted: #52635a;
+  --nivaa-text-subtle: #2c473d;
+  --nivaa-primary: #1f5c46;
   --nivaa-on-primary: #ffffff;
-  --nivaa-primary-hover: #25303b;
-  --nivaa-primary-active: #1b242d;
-  --nivaa-primary-soft: #c9dee4;
-  --nivaa-on-primary-soft: #242322;
-  /* Himmelblå (Pantone 630) fra golfforbundet.no. Kun som flate med mørk
-     tekst: 1.71:1 mot hvit og 1.23:1 mot --nivaa-primary-soft, så den kan
-     aldri være tekst, lenke eller ikon på lys flate. */
-  --nivaa-accent: #8cd0e5;
-  --nivaa-on-accent: #242322;
-  --nivaa-accent-hover: #74c2da;
-  --nivaa-accent-active: #5fb3cd;
-  /* Hovedhandling (button--primary). Peker på accent med skiferkant. Skal
-     knappen heller være skifer, byttes disse fem linjene og ingenting annet. */
-  --nivaa-action: var(--nivaa-accent);
-  --nivaa-on-action: var(--nivaa-on-accent);
-  --nivaa-action-hover: var(--nivaa-accent-hover);
-  --nivaa-action-active: var(--nivaa-accent-active);
+  --nivaa-primary-hover: #174a38;
+  --nivaa-primary-active: #10332a;
+  --nivaa-primary-soft: #e4ebe1;
+  --nivaa-on-primary-soft: #133329;
+  /* Gull. Kun som flate med mørk tekst eller som ikon på mørk meny:
+     2,1:1 mot hvit, så den kan aldri være tekst eller ikon på lys flate. */
+  --nivaa-accent: #e0a83e;
+  --nivaa-on-accent: #133329;
+  --nivaa-accent-hover: #d59a2b;
+  --nivaa-accent-active: #c78c1f;
+  /* Hovedhandling (button--primary). Den eneste fylte grønne flaten på en
+     side. Skal knappen bytte farge, byttes disse fem linjene. */
+  --nivaa-action: var(--nivaa-primary);
+  --nivaa-on-action: var(--nivaa-on-primary);
+  --nivaa-action-hover: var(--nivaa-primary-hover);
+  --nivaa-action-active: var(--nivaa-primary-active);
   --nivaa-action-border: var(--nivaa-primary);
-  --nivaa-border: #acbfc6;
-  --nivaa-border-strong: #9aaab3;
+  --nivaa-border: #d8e1d6;
+  --nivaa-border-strong: #b4c3b2;
   /* UU-04 / WCAG 1.4.11: kanten på et skjemafelt er det som forteller hvor
-     feltet er. --nivaa-border-strong gir bare 2.39:1 mot hvit flate. Denne er
-     målt til 3.95:1 mot --nivaa-surface, 3.48:1 mot --nivaa-canvas og 3.21:1
-     mot --nivaa-surface-subtle. Gjelder kun kontrollkanter; dekorative kanter
-     beholder --nivaa-border/-strong. */
-  --nivaa-border-control: #74828c;
-  --nivaa-focus: #315bce;
-  --nivaa-disabled: #e4ebee;
-  --nivaa-on-disabled: #76838c;
-  --nivaa-success: #1d6a3e;
-  --nivaa-success-soft: #e5f1e9;
-  --nivaa-warning: #8a5a13;
-  --nivaa-warning-soft: #f8efd9;
-  --nivaa-error: #a43e35;
-  --nivaa-error-soft: #f7e8e5;
+     feltet er. Denne har minst 3:1 mot alle flatene (control-contrast.test).
+     Dekorative kanter bruker --nivaa-border/-strong. */
+  --nivaa-border-control: #75867b;
+  --nivaa-focus: #1f5c46;
+  --nivaa-disabled: #eaf0e7;
+  --nivaa-on-disabled: #75867b;
+  --nivaa-success: #1b513d;
+  --nivaa-success-soft: #dfeee3;
+  --nivaa-warning: #6d4a05;
+  --nivaa-warning-soft: #fbefd2;
+  --nivaa-error: #8c2f1d;
+  --nivaa-error-soft: #f9e4de;
   /* Alias: enkelte flater brukte «danger» uten at tokenet fantes. */
   --nivaa-danger: var(--nivaa-error);
   --nivaa-danger-soft: var(--nivaa-error-soft);
-  --nivaa-info: #2f6973;
-  --nivaa-info-soft: #e3eff1;
+  --nivaa-info: #26576b;
+  --nivaa-info-soft: #e1edf1;
   --nivaa-ai: #405cf5;
   --nivaa-on-ai: #ffffff;
   --nivaa-ai-soft: #e9ecff;
   --nivaa-on-ai-soft: #2f43bd;
 
-  /* Sidemeny: skifer fra golfforbundet.no rammer inn arbeidsområdet. */
-  --nivaa-sidebar: #333f48;
-  --nivaa-sidebar-raised: #414e59;
-  --nivaa-sidebar-border: #5b6873;
+  /* Sidemeny: dyp skoggrønn rammer inn det hvite arbeidsområdet. */
+  --nivaa-sidebar: #10332a;
+  --nivaa-sidebar-raised: #28473e;
+  --nivaa-sidebar-border: #3d5b51;
   --nivaa-on-sidebar: #ffffff;
-  --nivaa-on-sidebar-muted: #c9dee4;
-  --nivaa-on-sidebar-subtle: #e9f2f4;
+  --nivaa-on-sidebar-muted: #c3d3c8;
+  --nivaa-on-sidebar-subtle: #e4ebe1;
   /* Nivåmerker (samme farger som pensumsiden). Brukes alltid sammen med tekst. */
   --nivaa-level-1: #30b566;
   --nivaa-level-2: #1d9bd7;
@@ -73,20 +70,20 @@
   --nivaa-flag-milestone: #c4512a;
   --nivaa-flag-completion: #6b4fa3;
 
-  /* Titillium Web 400/600/700, samme skrift som golfforbundet.no. Tallene er
-     like brede i alle tre vekter, så tabeller trenger ikke "tnum". */
+  /* Source Sans 3 i 400/600/700 til alt. Fraunces 600 bare i sidetittel og
+     seksjonstittel (h1 og h2). */
   --nivaa-font-ui:
-    var(--font-titillium), "Avenir Next", "Segoe UI", Helvetica, Arial,
-    sans-serif;
-  --nivaa-font-size-display: 3rem;
-  --nivaa-font-size-h1: 2.25rem;
-  --nivaa-font-size-h2: 1.75rem;
+    var(--font-source-sans), "Segoe UI", Helvetica, Arial, sans-serif;
+  --nivaa-font-display: var(--font-fraunces), Georgia, serif;
+  --nivaa-font-size-display: 2.5rem;
+  --nivaa-font-size-h1: 1.875rem;
+  --nivaa-font-size-h2: 1.25rem;
   --nivaa-font-size-h3: 1.125rem;
   --nivaa-font-size-body-lg: 1.125rem;
   --nivaa-font-size-body: 1rem;
-  --nivaa-font-size-body-sm: 0.875rem;
-  --nivaa-font-size-label: 0.8125rem;
-  --nivaa-font-size-caption: 0.8125rem;
+  --nivaa-font-size-body-sm: 0.9375rem;
+  --nivaa-font-size-label: 0.875rem;
+  --nivaa-font-size-caption: 0.875rem;
 
   --nivaa-space-micro: 0.25rem;
   --nivaa-space-tight: 0.5rem;
@@ -104,22 +101,17 @@
   --nivaa-radius-surface: 0.75rem;
   --nivaa-radius-pill: 999px;
 
-  --nivaa-shadow-card: 0 1px 2px rgba(36, 35, 34, 0.08);
-  --nivaa-shadow-lift:
-    0 2px 4px rgba(36, 35, 34, 0.05), 0 12px 32px rgba(36, 35, 34, 0.08);
-  --nivaa-shadow-menu: 0 16px 40px rgba(36, 35, 34, 0.08);
+  /* Flatt: kort og tabeller bæres av kanten. Bare det som ligger over siden
+     (menyer, åpne felt) har skygge. */
+  --nivaa-shadow-card: none;
+  --nivaa-shadow-lift: 0 2px 8px rgba(16, 51, 42, 0.1);
+  --nivaa-shadow-menu: 0 16px 40px rgba(16, 51, 42, 0.16);
   --nivaa-content-max: 80rem;
   --nivaa-sidebar-width: 15rem;
-  /* Skjoldfargene fra NGF-logoen (målt i public/ngf-skjold.png). Bare i
-     rammen rundt arbeidet, aldri som knapp, lenke, status eller flate:
-     - brand-red: skjoldlinjen øverst i skallet.
-       1.03:1 mot --nivaa-error, så de to skal aldri stå i samme flate.
-     - brand-gold: gullrammen. 4.05:1 mot skifer, men bare 2.67:1 mot hvit,
-       så gull står alltid på skifer (streken under logoen i sidemenyen).
-     Diplomet er NGF sin egen mal (public/diplomas) og bruker ingen tokens. */
+  /* Skjoldfargene fra NGF-logoen. Brukes bare på kartet over kurssteder,
+     aldri som knapp, lenke, status eller flate. */
   --nivaa-brand-red: #c40044;
   --nivaa-brand-gold: #b59e5c;
-  --nivaa-brand-line: 3px;
 
   --nivaa-transition-fast: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --nivaa-transition-medium: 180ms cubic-bezier(0.23, 1, 0.32, 1);

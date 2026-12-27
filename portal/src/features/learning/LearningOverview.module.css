@@ -19,7 +19,6 @@
 
 .header h1 {
   margin: 0;
-  font-size: clamp(1.75rem, 3vw, var(--nivaa-font-size-h1));
   text-wrap: balance;
 }
 
@@ -59,8 +58,6 @@
 .nextCopy h2 {
   margin: 0;
   color: var(--nivaa-on-surface);
-  font-size: 1.25rem;
-  letter-spacing: -0.01em;
 }
 
 .nextCopy > p {
@@ -125,16 +122,11 @@
 
 .themes h2 {
   margin: 0 0 var(--nivaa-space-compact);
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .themeList {
-  overflow: hidden;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
   list-style: none;
 }
 
@@ -229,10 +221,7 @@
 /* ---- Studieløpet (bare på hjem-siden) ---- */
 .trackCard {
   margin-top: var(--nivaa-space-comfortable);
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
 }
 
 .trackHead {
@@ -241,10 +230,6 @@
   justify-content: space-between;
   margin-bottom: var(--nivaa-space-default);
   gap: var(--nivaa-space-default);
-}
-
-.trackHead h2 {
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .trackHead a {

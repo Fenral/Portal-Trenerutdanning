@@ -112,16 +112,11 @@
 }
 
 .attendancePanel {
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
 }
 
 .attendancePanel h2 {
   margin: 0 0 var(--nivaa-space-tight);
-  font-size: var(--nivaa-font-size-body);
-  font-weight: 700;
 }
 
 .attendancePanel > p {

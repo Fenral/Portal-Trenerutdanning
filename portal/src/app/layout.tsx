@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Titillium_Web } from "next/font/google";
+import { Fraunces, Source_Sans_3 } from "next/font/google";
 import type { ReactNode } from "react";
 
 import "@/components/ui/tokens.css";
@@ -7,11 +7,17 @@ import "./globals.css";
 import "@/components/ui/ui.css";
 import { BRAND_NAME } from "@/lib/brand";
 
-const titillium = Titillium_Web({
+const sourceSans = Source_Sans_3({
   display: "swap",
   subsets: ["latin"],
   weight: ["400", "600", "700"],
-  variable: "--font-titillium",
+  variable: "--font-source-sans",
+});
+
+const fraunces = Fraunces({
+  display: "swap",
+  subsets: ["latin"],
+  variable: "--font-fraunces",
 });
 
 export const metadata: Metadata = {
@@ -39,7 +45,7 @@ export default function RootLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html
-      className={titillium.variable}
+      className={`${sourceSans.variable} ${fraunces.variable}`}
       data-scroll-behavior="smooth"
       lang="nb"
     >

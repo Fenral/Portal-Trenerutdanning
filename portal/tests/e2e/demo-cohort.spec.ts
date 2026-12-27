@@ -10,17 +10,17 @@ test("teacher sees a clearly marked 20-person demo cohort", async ({
 
   await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
 
-  // Deltakerlista ble kompakte lenkerader (SIV-02); article-markupen finnes
-  // ikke lenger.
   const rows = page
     .getByRole("region", { name: "Deltakerliste" })
-    .getByRole("link");
+    .locator("tbody tr");
   await expect(rows).toHaveCount(20);
   // Standardrekkefølgen er «Mest alvorlig først»: Jonas må følges opp.
   await expect(rows.nth(0)).toContainText("Jonas «henger etter»");
   await expect(rows.nth(0)).toContainText("Må følges opp");
 
-  await page.getByLabel("Sorter deltakere").selectOption("progress-desc");
+  // Andre klikk snur kolonnen: mest gjennomført øverst.
+  await page.getByRole("button", { name: "Pensum", exact: true }).click();
+  await page.getByRole("button", { name: "Pensum", exact: true }).click();
   await expect(rows.nth(0)).toContainText("Kari Ferdig");
   await expect(rows.nth(0)).toContainText("100 %");
 

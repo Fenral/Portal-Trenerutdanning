@@ -18,8 +18,6 @@
 
 .head h1 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h1);
-  line-height: 1.1;
 }
 
 .meta {
@@ -86,7 +84,6 @@
 
 .statusText h2 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .statusText p {
@@ -162,7 +159,6 @@
   align-items: baseline;
   gap: var(--nivaa-space-compact);
   margin: var(--nivaa-space-tight) 0 0;
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .count {
@@ -174,11 +170,7 @@
 /* Tabeller */
 .table {
   width: 100%;
-  border: 1px solid var(--nivaa-border-strong);
-  border-collapse: separate;
-  border-spacing: 0;
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-surface);
+  border-collapse: collapse;
   font-size: var(--nivaa-font-size-body-sm);
   overflow: hidden;
 }
@@ -207,7 +199,7 @@
 }
 
 .table tbody th a {
-  color: var(--nivaa-info);
+  color: var(--nivaa-on-surface);
 }
 
 .groupRow th {

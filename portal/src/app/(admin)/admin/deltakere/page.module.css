@@ -1,7 +1,7 @@
 .filters {
   display: grid;
   align-items: end;
-  padding: var(--nivaa-space-comfortable);
+  padding: 0;
   gap: var(--nivaa-space-default);
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 }

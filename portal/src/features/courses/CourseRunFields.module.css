@@ -7,10 +7,7 @@
   display: grid;
   min-width: 0;
   margin: 0;
-  padding: var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
   gap: var(--nivaa-space-default);
 }
 
