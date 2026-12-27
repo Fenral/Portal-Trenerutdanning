@@ -283,6 +283,12 @@ export default async function AdminCourseDetailPage({
         <nav aria-label="Kurset" className={styles.actions}>
           <Link
             className="nivaa-button nivaa-button--secondary"
+            href={`/admin/courses/${courseRunId}/samlinger`}
+          >
+            Samlinger
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
             href={`/admin/courses/${courseRunId}/tavle`}
           >
             Tavle
