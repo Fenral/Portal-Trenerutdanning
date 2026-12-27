@@ -64,7 +64,9 @@ export async function loadMyCourses(
     .from("enrollments")
     .select("id,course_run_id,status,status_reason")
     .eq("profile_id", profileId)
-    .in("status", ["active", "completed", "invited", "withdrawn"]);
+    .in("status", ["active", "completed", "invited", "withdrawn"])
+    // Den gamle plassen til en flyttet deltaker er bare til for kursstaben.
+    .is("moved_to_course_run_id", null);
   assertNoQueryError(enrollmentResult.error);
 
   const allRows = (enrollmentResult.data ?? []) as EnrollmentRow[];

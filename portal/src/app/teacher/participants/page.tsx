@@ -1,5 +1,8 @@
 import { requireTeacherCourseScope } from "@/features/access/teacher-course";
-import { loadTeacherParticipants } from "@/features/attendance/teacher-data";
+import {
+  loadMovedParticipants,
+  loadTeacherParticipants,
+} from "@/features/attendance/teacher-data";
 import { loadFollowUpByEnrollment } from "@/features/pace/teacher-follow-up-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -23,7 +26,10 @@ export default async function TeacherParticipantsPage({
   );
   const runId = access.run?.id ?? null;
   const krav = query.krav;
-  const participants = await loadTeacherParticipants(client, runId);
+  const [participants, moved] = await Promise.all([
+    loadTeacherParticipants(client, runId),
+    loadMovedParticipants(client, runId),
+  ]);
   const followUpByEnrollment = await loadFollowUpByEnrollment(
     client,
     participants,
@@ -41,6 +47,22 @@ export default async function TeacherParticipantsPage({
         followUpByEnrollment={followUpByEnrollment}
         participants={participants}
       />
+
+      {moved.length > 0 ? (
+        <details className="nivaa-fold">
+          <summary>
+            <h2>Flyttet ({moved.length})</h2>
+          </summary>
+          <ul className={styles.movedList}>
+            {moved.map((participant) => (
+              <li key={participant.enrollmentId}>
+                <strong>{participant.studentName}</strong>
+                <span>{participant.note}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </main>
   );
 }

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/Button";
+import { FORGOT_PASSWORD_PATH } from "@/features/access/accounts/forgot-password";
 import {
   inspectLoginLink,
   type LoginLinkState,
@@ -35,8 +36,7 @@ type LoginLinkPageProps = Readonly<{
 
 const problems: Readonly<Record<Exclude<LoginLinkState, "valid">, string>> = {
   used: "Denne lenken er allerede brukt. Har du laget passord, logger du inn med e-posten og passordet ditt.",
-  expired:
-    "Lenken har gått ut på dato. Be utdanningsansvarlig eller kurslæreren din om en ny.",
+  expired: "Lenken har gått ut på dato. Be om en ny under.",
   invalid:
     "Lenken er ikke gyldig. Sjekk at du har åpnet hele lenken, eller be om en ny.",
 };
@@ -89,6 +89,8 @@ export default async function LoginLinkPage({
             </p>
             <p className={styles.help}>
               <Link href={LOGIN_PATH}>Logg inn</Link>
+              {" · "}
+              <Link href={FORGOT_PASSWORD_PATH}>Få ny lenke</Link>
             </p>
           </>
         )}

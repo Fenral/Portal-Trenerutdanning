@@ -278,6 +278,44 @@ export async function loadTeacherParticipants(
   );
 }
 
+export type MovedParticipant = Readonly<{
+  enrollmentId: string;
+  studentName: string;
+  /** «Flyttet til …» på det gamle kurset, «Flyttet fra …» på det nye. */
+  note: string;
+}>;
+
+/** Deltakere som er flyttet til eller fra kurset, for begge kurslærerne. */
+export async function loadMovedParticipants(
+  client: SupabaseClient,
+  courseRunId: string | null,
+): Promise<MovedParticipant[]> {
+  let query = client
+    .from("enrollments")
+    .select("id,status_reason,profiles(display_name)")
+    .or(
+      "moved_to_course_run_id.not.is.null,and(status.neq.withdrawn,status_reason.like.Flyttet fra *)",
+    );
+  if (courseRunId) query = query.eq("course_run_id", courseRunId);
+  const result = await query;
+  assertNoQueryError(result.error);
+
+  const rows = (result.data ?? []) as unknown as ReadonlyArray<{
+    id: string;
+    status_reason: string | null;
+    profiles: { display_name: string } | null;
+  }>;
+  return rows
+    .map((row) => ({
+      enrollmentId: row.id,
+      studentName: row.profiles?.display_name ?? "Ukjent deltaker",
+      note: row.status_reason ?? "Flyttet",
+    }))
+    .sort((left, right) =>
+      left.studentName.localeCompare(right.studentName, "nb-NO"),
+    );
+}
+
 export async function loadTeacherParticipant(
   client: SupabaseClient,
   enrollmentId: string,

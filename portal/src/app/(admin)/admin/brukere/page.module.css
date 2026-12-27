@@ -323,8 +323,74 @@
   text-decoration: underline;
 }
 
+.more {
+  display: inline-block;
+  margin-left: var(--nivaa-space-tight);
+}
+
 .more > div {
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  width: min(18rem, 75vw);
+  text-align: left;
+  white-space: normal;
+  gap: var(--nivaa-space-default);
+}
+
+.rowActions .personForm {
+  display: grid;
+  margin-left: 0;
   gap: var(--nivaa-space-tight);
+}
+
+.formError {
+  margin: 0;
+  color: var(--nivaa-error);
+  font-weight: 600;
+}
+
+.loginActions {
+  display: flex;
+  padding-top: var(--nivaa-space-tight);
+  border-top: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-tight);
+}
+
+.loginActions form:first-child {
+  margin-left: 0;
+}
+
+/* På mobil blir hver person et felt, så skjemaet under «Endre» får plass. */
+@media (max-width: 40rem) {
+  .people thead {
+    display: none;
+  }
+
+  .people,
+  .people tbody,
+  .people tr,
+  .people th,
+  .people td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .people tr {
+    padding: var(--nivaa-space-tight) 0;
+    border-bottom: 1px solid var(--nivaa-border);
+  }
+
+  .people th,
+  .people td {
+    padding: var(--nivaa-space-micro) 0;
+    border: 0;
+  }
+
+  .people td.rowActions {
+    text-align: left;
+  }
+
+  .people .more {
+    margin-left: 0;
+  }
 }

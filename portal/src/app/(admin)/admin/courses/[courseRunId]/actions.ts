@@ -42,6 +42,35 @@ async function runEnrollmentLifecycleAction(
   redirect(`${detailPath}?notice=${successNotice}`);
 }
 
+const moveNotices: Readonly<Record<string, string>> = {
+  ENROLLMENT_MOVE_ALREADY_THERE: "move-already-there",
+  ENROLLMENT_MOVE_PATH_MISMATCH: "move-path-mismatch",
+};
+
+export async function moveEnrollmentAction(formData: FormData): Promise<never> {
+  const courseRunId = textValue(formData, "courseRunId");
+  const targetCourseRunId = textValue(formData, "targetCourseRunId");
+  const detailPath = `/admin/courses/${courseRunId}`;
+  // Databasefunksjonen avviser alle andre enn utdanningsansvarlig.
+  const client = await createSupabaseServerClient();
+  const result = await client.rpc("move_enrollment", {
+    target_enrollment_id: textValue(formData, "enrollmentId"),
+    target_course_run_id: targetCourseRunId,
+  });
+
+  if (result.error) {
+    redirect(
+      `${detailPath}?notice=${moveNotices[result.error.message] ?? "move-error"}`,
+    );
+  }
+
+  revalidatePath(detailPath);
+  revalidatePath(`/admin/courses/${targetCourseRunId}`);
+  revalidatePath("/teacher", "layout");
+  revalidatePath("/student", "layout");
+  redirect(`${detailPath}?notice=moved`);
+}
+
 export async function withdrawEnrollmentAction(
   formData: FormData,
 ): Promise<never> {

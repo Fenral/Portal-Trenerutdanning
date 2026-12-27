@@ -23,6 +23,7 @@ import {
   issueCourseLoginsAction,
   issueLoginAction,
   setLoginActiveAction,
+  updatePersonAction,
   type AccountActionState,
 } from "./actions";
 import styles from "./page.module.css";
@@ -189,13 +190,11 @@ function CredentialPanel({
   );
 }
 
-/** «Endre» samler handlingene på en person som allerede har innlogging. */
+/** «Endre» samler skjemaet og innloggingen til én person. */
 function PersonActions({
   children,
-  collapsed,
   name,
-}: Readonly<{ children: ReactNode; collapsed: boolean; name: string }>) {
-  if (!collapsed) return children;
+}: Readonly<{ children: ReactNode; name: string }>) {
   return (
     <details className={styles.more}>
       <summary>
@@ -203,6 +202,76 @@ function PersonActions({
       </summary>
       <div>{children}</div>
     </details>
+  );
+}
+
+function PersonForm({
+  action,
+  busy,
+  failed,
+  person,
+}: Readonly<{
+  action: (formData: FormData) => void;
+  busy: boolean;
+  /** Satt når lagringen av denne personen feilet. */
+  failed: AccountActionState | null;
+  person: PersonRow;
+}>) {
+  const id = useId();
+  const kept = failed?.values;
+  return (
+    // React tømmer skjemaet etter en handling. Ny nøkkel fyller det inn igjen.
+    <form
+      action={action}
+      className={styles.personForm}
+      key={kept ? JSON.stringify(kept) : "person"}
+    >
+      {failed ? (
+        <p className={styles.formError} role="alert">
+          {failed.message}
+        </p>
+      ) : null}
+      <input name="profileId" type="hidden" value={person.profileId} />
+      <div className={styles.field}>
+        <label htmlFor={`${id}-name`}>Navn</label>
+        <input
+          autoComplete="off"
+          defaultValue={kept?.displayName ?? person.displayName}
+          id={`${id}-name`}
+          maxLength={120}
+          minLength={2}
+          name="displayName"
+          required
+        />
+      </div>
+      <div className={styles.field}>
+        <label htmlFor={`${id}-email`}>
+          {person.login === "none" ? "E-post" : "E-post (brukernavn)"}
+        </label>
+        <input
+          autoComplete="off"
+          defaultValue={kept?.email ?? person.email}
+          id={`${id}-email`}
+          maxLength={254}
+          name="email"
+          required
+          type="email"
+        />
+      </div>
+      <div className={styles.field}>
+        <label htmlFor={`${id}-club`}>Klubb</label>
+        <input
+          autoComplete="off"
+          defaultValue={kept?.clubName ?? person.clubName ?? ""}
+          id={`${id}-club`}
+          maxLength={120}
+          name="clubName"
+        />
+      </div>
+      <Button disabled={busy} type="submit">
+        Lagre
+      </Button>
+    </form>
   );
 }
 
@@ -229,6 +298,10 @@ export function UserAdministration({
     setLoginActiveAction,
     idle,
   );
+  const [editState, editAction, editing] = useActionState(
+    updatePersonAction,
+    idle,
+  );
   const [role, setRole] = useState("student");
   const formId = useId();
   // React tømmer skjemaet etter en handling. Ved feil fylles det inn igjen
@@ -244,7 +317,7 @@ export function UserAdministration({
     () => (typeof window === "undefined" ? "" : window.location.origin),
     [],
   );
-  const busy = adding || issuing || bulking || toggling;
+  const busy = editing || adding || issuing || bulking || toggling;
 
   return (
     <>
@@ -471,6 +544,9 @@ export function UserAdministration({
           </p>
         ) : null}
 
+        {editState.status === "ok" ? (
+          <CredentialPanel origin={origin} state={editState} />
+        ) : null}
         <CredentialPanel origin={origin} state={issueState} />
         <CredentialPanel origin={origin} state={activeState} />
 
@@ -482,7 +558,7 @@ export function UserAdministration({
           </p>
         ) : (
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={`${styles.table} ${styles.people}`}>
               <thead>
                 <tr>
                   <th scope="col">Navn</th>
@@ -536,58 +612,81 @@ export function UserAdministration({
                       )}
                     </td>
                     <td className={styles.rowActions}>
-                      <PersonActions
-                        collapsed={person.login !== "none"}
-                        name={person.displayName}
-                      >
-                        <form
-                          action={issueAction}
-                          onSubmit={(event) => {
-                            if (
-                              person.login !== "none" &&
-                              !window.confirm(
-                                `Lage ny lenke til ${person.displayName}? Passordet og eldre lenker slutter å virke.`,
-                              )
-                            ) {
-                              event.preventDefault();
-                            }
-                          }}
-                        >
+                      {person.login === "none" ? (
+                        <form action={issueAction}>
                           <input
                             name="profileId"
                             type="hidden"
                             value={person.profileId}
                           />
                           <Button disabled={busy} type="submit">
-                            {person.login === "none"
-                              ? "Lag innlogging"
-                              : "Ny lenke"}
+                            Lag innlogging
                           </Button>
                         </form>
+                      ) : null}
+                      <PersonActions
+                        // Ny nøkkel lukker feltet når endringen er lagret.
+                        key={`${person.displayName}|${person.email}|${person.clubName}`}
+                        name={person.displayName}
+                      >
+                        <PersonForm
+                          action={editAction}
+                          busy={busy}
+                          failed={
+                            editState.status === "error" &&
+                            editState.values?.profileId === person.profileId
+                              ? editState
+                              : null
+                          }
+                          person={person}
+                        />
                         {person.login === "none" ? null : (
-                          <form action={activeAction}>
-                            <input
-                              name="profileId"
-                              type="hidden"
-                              value={person.profileId}
-                            />
-                            <input
-                              name="active"
-                              type="hidden"
-                              value={
-                                person.login === "blocked" ? "true" : "false"
-                              }
-                            />
-                            <Button
-                              disabled={busy}
-                              priority="quiet"
-                              type="submit"
+                          <div className={styles.loginActions}>
+                            <form
+                              action={issueAction}
+                              onSubmit={(event) => {
+                                if (
+                                  !window.confirm(
+                                    `Lage ny lenke til ${person.displayName}? Passordet og eldre lenker slutter å virke.`,
+                                  )
+                                ) {
+                                  event.preventDefault();
+                                }
+                              }}
                             >
-                              {person.login === "blocked"
-                                ? "Åpne igjen"
-                                : "Sperr"}
-                            </Button>
-                          </form>
+                              <input
+                                name="profileId"
+                                type="hidden"
+                                value={person.profileId}
+                              />
+                              <Button disabled={busy} type="submit">
+                                Ny lenke
+                              </Button>
+                            </form>
+                            <form action={activeAction}>
+                              <input
+                                name="profileId"
+                                type="hidden"
+                                value={person.profileId}
+                              />
+                              <input
+                                name="active"
+                                type="hidden"
+                                value={
+                                  person.login === "blocked" ? "true" : "false"
+                                }
+                              />
+                              <Button
+                                disabled={busy}
+                                priority="quiet"
+                                type="submit"
+                              >
+                                {person.login === "blocked"
+                                  ? "Åpne igjen"
+                                  : "Sperr"}
+                              </Button>
+                            </form>
+                          </div>
                         )}
                       </PersonActions>
                     </td>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
+import { FORGOT_PASSWORD_PATH } from "@/features/access/accounts/forgot-password";
 import {
   CHANGE_PASSWORD_PATH,
   homePathForUser,
@@ -29,9 +30,9 @@ type LoginPageProps = Readonly<{
 const messages: Readonly<Record<string, string>> = {
   mangler: "Skriv inn både e-post og passord.",
   "for-mange":
-    "For mange forsøk på kort tid. Vent et kvarter og prøv igjen, eller be utdanningsansvarlig om en ny lenke.",
+    "For mange forsøk på kort tid. Vent et kvarter og prøv igjen, eller lag nytt passord med «Glemt passord?».",
   ugyldig:
-    "E-post eller passord er feil. Prøv igjen, eller be utdanningsansvarlig om en ny lenke.",
+    "E-post eller passord er feil. Prøv igjen, eller lag nytt passord med «Glemt passord?».",
 };
 
 function firstValue(value: string | string[] | undefined): string | undefined {
@@ -106,6 +107,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </Button>
         </form>
 
+        <p className={styles.help}>
+          <Link href={FORGOT_PASSWORD_PATH}>Glemt passord?</Link>
+        </p>
         <details className={styles.help}>
           <summary>Får du ikke logget inn?</summary>
           <p>

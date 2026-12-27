@@ -152,7 +152,9 @@ async function loadParticipantBase(
     adminClient
       .from("enrollments")
       .select("id,profile_id,status")
-      .eq("course_run_id", courseRunId),
+      .eq("course_run_id", courseRunId)
+      // En flyttet deltaker telles bare på kurset hen er flyttet til.
+      .is("moved_to_course_run_id", null),
   ]);
   assertNoQueryError(templateResult.error);
   assertNoQueryError(enrollmentsResult.error);

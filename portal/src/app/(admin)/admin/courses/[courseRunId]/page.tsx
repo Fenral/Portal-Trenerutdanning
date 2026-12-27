@@ -14,6 +14,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import {
+  moveEnrollmentAction,
   reopenEnrollmentAction,
   setUniversityCompletionAction,
   withdrawEnrollmentAction,
@@ -49,6 +50,8 @@ const statusSignals: Readonly<
   withdrawn: { symbol: "⊘", label: "Trukket", tone: "attention" },
 };
 
+const movedSignal = { symbol: "→", label: "Flyttet", tone: "neutral" };
+
 const notices: Readonly<
   Record<string, Readonly<{ text: string; ok: boolean }>>
 > = {
@@ -69,6 +72,19 @@ const notices: Readonly<
     text: "Skriv en begrunnelse før deltakeren trekkes.",
     ok: false,
   },
+  moved: {
+    text: "Deltakeren er flyttet, og alt arbeidet følger med.",
+    ok: true,
+  },
+  "move-already-there": {
+    text: "Deltakeren står allerede på det kurset. Ingenting er endret.",
+    ok: false,
+  },
+  "move-path-mismatch": {
+    text: "Læringsløpet på det nye kurset mangler noe deltakeren har gjort. Ingenting er flyttet, så ikke noe arbeid går tapt.",
+    ok: false,
+  },
+  "move-error": { text: "Deltakeren kunne ikke flyttes.", ok: false },
   "lifecycle-error": { text: "Statusendringen kunne ikke lagres.", ok: false },
   created: { text: "Kurset er opprettet.", ok: true },
   "created-with-path": {
@@ -149,9 +165,18 @@ export default async function AdminCourseDetailPage({
         courseRunId,
       );
 
+  // Flytting krever samme nivå. Avsluttede kurs er med, så en feil kan angres.
+  const moveTargets = await admin
+    .from("course_runs")
+    .select("id,title,start_year")
+    .eq("template_id", course.data.template_id)
+    .neq("id", courseRunId)
+    .order("starts_on", { ascending: false });
+  if (moveTargets.error) throw new Error(moveTargets.error.message);
+
   const enrollments = await admin
     .from("enrollments")
-    .select("id,profile_id,status,status_reason")
+    .select("id,profile_id,status,status_reason,moved_to_course_run_id")
     .eq("course_run_id", courseRunId);
   if (enrollments.error) throw new Error(enrollments.error.message);
   const enrollmentRows = enrollments.data ?? [];
@@ -225,6 +250,7 @@ export default async function AdminCourseDetailPage({
       return {
         ...enrollment,
         statusReason: enrollment.status_reason,
+        moved: enrollment.moved_to_course_run_id !== null,
         name: profile?.display_name ?? "Ukjent deltaker",
         club: profile?.club_name ?? "Ukjent klubb",
         email: profile?.normalized_email ?? "",
@@ -387,8 +413,9 @@ export default async function AdminCourseDetailPage({
           <span />
         </div>
         {participants.map((participant) => {
-          const signal =
-            statusSignals[participant.status] ?? statusSignals.active;
+          const signal = participant.moved
+            ? movedSignal
+            : (statusSignals[participant.status] ?? statusSignals.active);
           return (
             <article
               className={styles.participant}
@@ -402,11 +429,15 @@ export default async function AdminCourseDetailPage({
               <dl>
                 <div>
                   <dt>Progresjon</dt>
-                  <dd>{participant.progress} %</dd>
+                  <dd>
+                    {participant.moved ? "–" : `${participant.progress} %`}
+                  </dd>
                 </div>
                 <div>
                   <dt>Oppmøte</dt>
-                  <dd>{participant.attendance} %</dd>
+                  <dd>
+                    {participant.moved ? "–" : `${participant.attendance} %`}
+                  </dd>
                 </div>
                 <div>
                   <dt>Status</dt>
@@ -461,6 +492,56 @@ export default async function AdminCourseDetailPage({
               </div>
 
               <div className={styles.lifecycle}>
+                {participant.status === "active" &&
+                moveTargets.data.length > 0 ? (
+                  <details className={styles.withdraw}>
+                    <summary className={styles.inlineButton}>
+                      Flytt
+                      <span className="nivaa-sr-only"> {participant.name}</span>
+                    </summary>
+                    <form action={moveEnrollmentAction}>
+                      <input
+                        name="courseRunId"
+                        type="hidden"
+                        value={courseRunId}
+                      />
+                      <input
+                        name="enrollmentId"
+                        type="hidden"
+                        value={participant.id}
+                      />
+                      <label htmlFor={`move-target-${participant.id}`}>
+                        Nytt kurs
+                        <span className="nivaa-sr-only">
+                          {" "}
+                          for {participant.name}
+                        </span>
+                      </label>
+                      <select
+                        className={styles.reasonInput}
+                        defaultValue=""
+                        id={`move-target-${participant.id}`}
+                        name="targetCourseRunId"
+                        required
+                      >
+                        <option value="">Velg kurs</option>
+                        {moveTargets.data.map((target) => (
+                          <option key={target.id} value={target.id}>
+                            {target.title.includes(String(target.start_year))
+                              ? target.title
+                              : `${target.title} ${target.start_year}`}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className="nivaa-button nivaa-button--secondary"
+                        type="submit"
+                      >
+                        Flytt deltaker
+                      </button>
+                    </form>
+                  </details>
+                ) : null}
                 {participant.status === "active" ? (
                   <details className={styles.withdraw}>
                     <summary className={styles.inlineButton}>
@@ -501,7 +582,10 @@ export default async function AdminCourseDetailPage({
                     </form>
                   </details>
                 ) : null}
-                {participant.status === "withdrawn" ? (
+                {participant.moved ? (
+                  <small>{participant.statusReason}</small>
+                ) : null}
+                {participant.status === "withdrawn" && !participant.moved ? (
                   <form action={reopenEnrollmentAction}>
                     <input
                       name="courseRunId"

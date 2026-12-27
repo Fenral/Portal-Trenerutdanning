@@ -85,6 +85,13 @@ export async function redeemLoginLink(
   // Sperret eller frakoblet etter at lenken ble laget: lenken gir ingenting.
   if (!account.data?.is_active) return { state: "invalid" };
 
+  // Lenken gir bare adgang til å lage nytt passord, også når den kommer fra
+  // «Glemt passord». Det gamle passordet virker til det nye er lagret.
+  const flagged = await adminClient.auth.admin.updateUserById(link.user_id, {
+    app_metadata: { must_change_password: true },
+  });
+  if (flagged.error) throw new Error("LOGIN_LINK_SESSION_FAILED");
+
   const generated = await adminClient.auth.admin.generateLink({
     type: "magiclink",
     email: account.data.normalized_email,
