@@ -106,6 +106,8 @@ export type StudentDashboardView = Readonly<{
   /** Satt når første samling ikke har vært ennå. */
   beforeStart: BeforeStart | null;
   urgent: readonly UrgentItem[];
+  /** Den første fristen som kommer, også når den ikke haster. */
+  nextDeadline: UrgentItem | null;
   /** Levert og venter på kurslæreren; vises som en rolig linje under Haster. */
   awaitingReview: number;
   nextSession: NextSession | null;
@@ -355,6 +357,7 @@ export function buildStudentDashboard(
   return {
     beforeStart: buildBeforeStart(input.sessions, input.now),
     urgent: buildUrgent(input.track, input.now),
+    nextDeadline: buildUrgent(input.track, input.now, Infinity)[0] ?? null,
     awaitingReview: input.track.flags
       .concat(input.track.undated)
       .filter((flag) => flag.state === "pending_review").length,

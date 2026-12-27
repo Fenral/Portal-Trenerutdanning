@@ -28,16 +28,16 @@ const flagKindLabels: Readonly<Record<TrackFlag["kind"], string>> = {
   completion: "Læringsløp",
 };
 
-/** Vimpelen. Fargen sier hva slags krav det er; tilstanden står i tekst. */
-function Pennant({ kind }: { kind: TrackFlag["kind"] }) {
+/** Merket. Fargen sier hva slags krav det er; tilstanden står i tekst. */
+function Marker({ kind }: { kind: TrackFlag["kind"] }) {
   return (
     <svg
       aria-hidden="true"
-      className={styles.pennant}
+      className={styles.marker}
       data-kind={kind}
-      viewBox="0 0 14 10"
+      viewBox="0 0 10 10"
     >
-      <path d="M0 0h14l-3.5 5L14 10H0z" />
+      <rect height="10" rx="2" width="10" />
     </svg>
   );
 }
@@ -52,10 +52,10 @@ function NodeIcon({ node }: { node: TrackNode }) {
   }
 
   if (node.kind === "goal") {
-    // Målstrek, ikke en pokal: løpet ender i en linje du krysser.
+    // Et diplomark, som er det løpet ender med.
     return (
       <svg aria-hidden="true" viewBox="0 0 20 20">
-        <path d="M6 3v14M6 4.5h9l-2 3 2 3H6" />
+        <path d="M5 3h10v14H5zM8 7h4M8 10h4" />
       </svg>
     );
   }
@@ -100,7 +100,7 @@ function Flag({ flag, now }: { flag: TrackFlag; now: Date }) {
       data-state={flag.state}
       href={flag.href}
     >
-      <Pennant kind={flag.kind} />
+      <Marker kind={flag.kind} />
       <span className={styles.flagDate}>{flag.dateLabel}</span>
       <strong className={styles.flagTitle}>
         <span className="nivaa-sr-only">{flagKindLabels[flag.kind]}: </span>
@@ -257,7 +257,7 @@ export function StudyTrack({
         <ul aria-label="Fargene på flaggene" className={styles.legend}>
           {kinds.map((kind) => (
             <li key={kind}>
-              <Pennant kind={kind} />
+              <Marker kind={kind} />
               {flagKindLabels[kind]}
             </li>
           ))}

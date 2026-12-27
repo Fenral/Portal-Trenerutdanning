@@ -320,7 +320,9 @@ export function StudentDashboard({
           data-overdue={overdueCount > 0 || undefined}
         >
           <header className={styles.urgentHead}>
-            <h2 id="urgent-title">Haster</h2>
+            <h2 id="urgent-title">
+              {lead || !view.nextDeadline ? "Haster" : "Neste frist"}
+            </h2>
           </header>
           {lead ? (
             <>
@@ -373,7 +375,15 @@ export function StudentDashboard({
               ) : null}
             </>
           ) : (
-            <p className={styles.empty}>Ingen frister nå</p>
+            <p className={styles.empty}>
+              {view.nextDeadline ? (
+                <Link href={view.nextDeadline.href}>
+                  {view.nextDeadline.title} {view.nextDeadline.dateLabel}
+                </Link>
+              ) : (
+                "Ingen frister"
+              )}
+            </p>
           )}
         </section>
       )}
