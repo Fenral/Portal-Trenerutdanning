@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { requireTeacherRunScope } from "@/features/access/teacher-course";
 import { withTeacherScope } from "@/features/access/teacher-scope";
 
+import { loadEnrollmentAttempts } from "@/features/assessment/attempts";
 import { loadPracticePlanForStaff } from "@/features/practice/plan-data";
 import type { PracticePlan } from "@/features/practice/plan-model";
 import { PracticeReport } from "@/features/practice/PracticeReport";
@@ -46,12 +47,6 @@ const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
   error: { text: "Vedtaket ble ikke lagret. Prøv igjen.", ok: false },
 };
 
-function todayInOslo(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(
-    new Date(),
-  );
-}
-
 export default async function TeacherPracticeReportPage({
   params,
   searchParams,
@@ -75,7 +70,7 @@ export default async function TeacherPracticeReportPage({
     query,
     plan.courseRunId,
   );
-  const [{ data: run }, supervisorStatus] = await Promise.all([
+  const [{ data: run }, supervisorStatus, attempts] = await Promise.all([
     client
       .from("course_runs")
       .select("title")
@@ -85,6 +80,7 @@ export default async function TeacherPracticeReportPage({
       enrollmentId: plan.enrollmentId,
       activityId: plan.activityId,
     }),
+    loadEnrollmentAttempts(client, [plan.enrollmentId]),
   ]);
   const confirmation = supervisorStatus?.confirmation ?? null;
   const notice = query.notice ? notices[query.notice] : undefined;
@@ -96,6 +92,7 @@ export default async function TeacherPracticeReportPage({
         Praksis
       </Link>
       <PracticeReport
+        attempt={attempts.find(plan.enrollmentId, plan.activityId)}
         courseLabel={(run?.title as string | undefined) ?? null}
         notice={
           notice ? (
@@ -178,7 +175,6 @@ export default async function TeacherPracticeReportPage({
             </div>
           </form>
         )}
-        today={todayInOslo()}
       />
     </main>
   );

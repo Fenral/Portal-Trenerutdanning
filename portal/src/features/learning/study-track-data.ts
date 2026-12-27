@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { loadEnrollmentAttempts } from "@/features/assessment/attempts";
 import { withCourseScope } from "@/features/courses/my-courses";
 
 import { buildRequirementInputs } from "./course-requirements";
@@ -19,39 +21,23 @@ type SessionRow = Readonly<{
   location_text: string | null;
 }>;
 
-type DefinitionRow = Readonly<{
-  activity_id: string;
-  default_deadline: string;
-}>;
-
-type OverrideRow = Readonly<{
-  activity_id: string;
-  deadline: string;
-}>;
-
 /**
  * Læringsløpet skal være fullført innen 1. november, samme frist som
  * praksisen. Går kurset over to sesonger (Trener 3), er det 1. november etter
  * siste samling: fristen kan ikke gå ut mens kurset fortsatt pågår.
- * Etter fristen gjelder 1. februar året etter, studieplanens neste mulighet.
+ * Brukes bare når løpet ikke har praksis med egen frist.
  */
 export function learningPathDeadline(
   startYear: number,
   lastSessionEndsAt: Date | null,
-  now: Date,
-): Readonly<{ date: Date; extended: boolean }> {
-  // Slutten av dagen i norsk tid (CET i november og februar), så fristen ikke
-  // står som forfalt allerede om morgenen.
+): Date {
+  // Slutten av dagen i norsk tid (CET i november), så fristen ikke står som
+  // forfalt allerede om morgenen 1. november.
   const november = (year: number) =>
     new Date(Date.UTC(year, 10, 1, 22, 59, 59));
   let year = startYear;
   while (lastSessionEndsAt && november(year) < lastSessionEndsAt) year += 1;
-  const first = november(year);
-  if (now <= first) return { date: first, extended: false };
-  return {
-    date: new Date(Date.UTC(year + 1, 1, 1, 22, 59, 59)),
-    extended: true,
-  };
+  return november(year);
 }
 
 /** Praksis er et løpende krav; quiz og prøver er milepæler før en samling. */
@@ -86,16 +72,13 @@ export async function loadStudentStudyTrack(
   learningPath: StudentLearningPathView,
   now: Date = new Date(),
 ): Promise<StudyTrackView> {
-  const activityIds = learningPath.activities.map((activity) => activity.id);
-
   const practiceIds = learningPath.activities
     .filter((activity) => activity.activityType === "practice")
     .map((activity) => activity.id);
 
   const [
     sessionsResult,
-    definitionsResult,
-    overridesResult,
+    attempts,
     practiceDefinitionsResult,
     enrollmentResult,
   ] = await Promise.all([
@@ -104,20 +87,7 @@ export async function loadStudentStudyTrack(
       .select("id,title,starts_at,ends_at,location_text")
       .eq("course_run_id", learningPath.courseRunId)
       .order("starts_at"),
-    activityIds.length > 0
-      ? client
-          .from("assignment_definitions")
-          .select("activity_id,default_deadline")
-          .in("activity_id", activityIds)
-      : Promise.resolve({ data: [], error: null }),
-    activityIds.length > 0
-      ? client
-          .from("assignment_deadline_overrides")
-          .select("activity_id,deadline")
-          .eq("enrollment_id", learningPath.enrollmentId)
-          .in("activity_id", activityIds)
-          .order("created_at", { ascending: false })
-      : Promise.resolve({ data: [], error: null }),
+    loadEnrollmentAttempts(client, [learningPath.enrollmentId]),
     // Praksisens faktiske timekrav — briefen ber om omfanget, ikke bare navnet.
     practiceIds.length > 0
       ? client
@@ -138,8 +108,6 @@ export async function loadStudentStudyTrack(
 
   for (const result of [
     sessionsResult,
-    definitionsResult,
-    overridesResult,
     practiceDefinitionsResult,
     enrollmentResult,
   ]) {
@@ -148,19 +116,15 @@ export async function loadStudentStudyTrack(
     }
   }
 
-  const overrideByActivity = new Map<string, string>();
-  for (const row of (overridesResult.data ?? []) as OverrideRow[]) {
-    if (!overrideByActivity.has(row.activity_id)) {
-      overrideByActivity.set(row.activity_id, row.deadline);
-    }
-  }
-
+  const attemptFor = (activityId: string) =>
+    attempts.find(learningPath.enrollmentId, activityId);
+  // Praksisen er et løpende krav uten egen dato i studieløpet.
   const deadlineByActivity = new Map<string, string>();
-  for (const row of (definitionsResult.data ?? []) as DefinitionRow[]) {
-    deadlineByActivity.set(
-      row.activity_id,
-      overrideByActivity.get(row.activity_id) ?? row.default_deadline,
-    );
+  for (const activity of learningPath.activities) {
+    const attempt = attemptFor(activity.id);
+    if (activity.activityType === "assignment" && attempt) {
+      deadlineByActivity.set(activity.id, attempt.deadline);
+    }
   }
 
   const submissionStateByActivity = new Map<string, string>(
@@ -230,18 +194,18 @@ export async function loadStudentStudyTrack(
   if (learningPath.totalRequiredCount > 0) {
     const pathDone =
       learningPath.completedRequiredCount >= learningPath.totalRequiredCount;
+    // Praksisen avslutter læringsløpet, så fristen er den samme.
+    const practiceAttempt = practiceIds.map(attemptFor).find(Boolean) ?? null;
     const lastSession = ((sessionsResult.data ?? []) as SessionRow[]).at(-1);
-    const { date: deadline, extended } = learningPathDeadline(
-      learningPath.startYear,
-      lastSession ? new Date(lastSession.ends_at) : null,
-      now,
-    );
+    const deadline = practiceAttempt
+      ? new Date(practiceAttempt.deadline)
+      : learningPathDeadline(
+          learningPath.startYear,
+          lastSession ? new Date(lastSession.ends_at) : null,
+        );
     requirements.push({
       id: `learning-path-${learningPath.id}`,
-      title:
-        extended && !pathDone
-          ? "Fullført læringsløp, ny frist"
-          : "Fullført læringsløp",
+      title: "Fullført læringsløp",
       kind: "completion",
       detail: `${learningPath.completedRequiredCount} av ${learningPath.totalRequiredCount} steg`,
       date: deadline,

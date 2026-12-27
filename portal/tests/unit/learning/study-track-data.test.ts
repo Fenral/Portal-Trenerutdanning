@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
 
+import { attemptsRpc } from "../support/attempts";
+
 type Row = Record<string, unknown>;
 
 /** Minimal Supabase-stub med ærlige eq/in-filtre og maybeSingle. */
@@ -23,6 +25,7 @@ function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
   });
   return {
     from: (table: string) => builder(tables[table] ?? []),
+    rpc: attemptsRpc(tables),
   } as unknown as SupabaseClient;
 }
 

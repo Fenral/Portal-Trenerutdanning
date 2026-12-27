@@ -9,6 +9,7 @@ import {
   osloIsoDate,
   withCourseScope,
 } from "@/features/courses/my-courses";
+import { loadEnrollmentAttempts } from "@/features/assessment/attempts";
 import { loadPracticePlan } from "@/features/practice/plan-data";
 import type { PracticePlan } from "@/features/practice/plan-model";
 import { PracticePlanView } from "@/features/practice/PracticePlanView";
@@ -121,12 +122,16 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
     plan = null;
   }
   if (plan && plan.requirements.length > 0) {
-    const supervisorStatus = await loadSupervisorStatus(client, {
-      enrollmentId: plan.enrollmentId,
-      activityId: plan.activityId,
-    });
+    const [supervisorStatus, attempts] = await Promise.all([
+      loadSupervisorStatus(client, {
+        enrollmentId: plan.enrollmentId,
+        activityId: plan.activityId,
+      }),
+      loadEnrollmentAttempts(client, [plan.enrollmentId]),
+    ]);
     return (
       <PracticePlanView
+        attempt={attempts.find(plan.enrollmentId, plan.activityId)}
         notice={query.notice}
         plan={plan}
         preselectRequirementId={query.krav}

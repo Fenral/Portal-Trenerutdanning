@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { loadCourseSchedule } from "@/features/learning/course-timeline-data";
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
 
+import { attemptsRpc } from "../support/attempts";
+
 type Row = Record<string, unknown>;
 
 function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
@@ -22,6 +24,7 @@ function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
   });
   return {
     from: (table: string) => builder(tables[table] ?? []),
+    rpc: attemptsRpc(tables),
   } as unknown as SupabaseClient;
 }
 

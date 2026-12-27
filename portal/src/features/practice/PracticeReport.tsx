@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
+import {
+  attemptLabel,
+  type ActivityAttempt,
+} from "@/features/assessment/attempts";
 
 import {
   countedMinutes,
-  deadlineState,
   formatHours,
   formatMinutes,
   requirementState,
@@ -116,7 +119,7 @@ export type ReviewFormRenderer = (
 export function PracticeReport({
   plan,
   courseLabel,
-  today,
+  attempt,
   notice,
   reviewForm,
   supervisorSection,
@@ -126,8 +129,8 @@ export function PracticeReport({
   plan: PracticePlan;
   /** For eksempel «Trener 2 · 2026». */
   courseLabel?: string | null;
-  /** YYYY-MM-DD, for fristen. */
-  today: string;
+  /** Hvilket av de tre forsøkene deltakeren er på, med fristen. */
+  attempt: ActivityAttempt | null;
   notice?: ReactNode;
   /** Skjemaet for å godkjenne eller sende tilbake et innsendt krav. */
   reviewForm?: ReviewFormRenderer;
@@ -139,7 +142,6 @@ export function PracticeReport({
   observedEntryId?: string | null;
 }>) {
   const summary = summarizePlan(plan);
-  const deadline = deadlineState(plan, today);
   const requirementById = new Map(plan.requirements.map((r) => [r.id, r]));
   const mandatory = plan.requirements.filter((r) => r.kind === "mandatory");
   const chosen = plan.requirements.filter(
@@ -242,14 +244,10 @@ export function PracticeReport({
                 </dd>
               </div>
             ) : null}
-            {deadline ? (
-              <div data-state={deadline.state}>
-                <dt>
-                  {deadline.state === "open"
-                    ? "Frist"
-                    : "Fristen er passert, neste godkjenning"}
-                </dt>
-                <dd>{longDate.format(asDate(deadline.date))}</dd>
+            {attempt ? (
+              <div data-state={attempt.exhausted ? "passed" : "open"}>
+                <dt>{attemptLabel(attempt)}</dt>
+                <dd>{longDate.format(new Date(attempt.deadline))}</dd>
               </div>
             ) : null}
           </dl>

@@ -7,6 +7,8 @@ import {
   loadFollowUpByEnrollment,
 } from "@/features/pace/teacher-follow-up-data";
 
+import { attemptsRpc } from "../support/attempts";
+
 type Row = Record<string, unknown>;
 
 function fakeClient(
@@ -38,6 +40,7 @@ function fakeClient(
   });
   return {
     from: (table: string) => builder(table, tables[table] ?? []),
+    rpc: attemptsRpc(tables),
   } as unknown as SupabaseClient;
 }
 

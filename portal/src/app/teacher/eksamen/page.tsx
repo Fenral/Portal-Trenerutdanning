@@ -250,6 +250,11 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
                                 : "Åpne"}
                             </Link>
                           ) : null}
+                          {cell.attempt ? (
+                            <small className={styles.comment}>
+                              {cell.attempt}
+                            </small>
+                          ) : null}
                           {cell.deadline ? (
                             <DeadlineForm
                               cell={cell}

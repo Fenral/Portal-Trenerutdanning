@@ -1,6 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { loadEffectiveDeadlines } from "@/features/assessment/assignments/effective-deadlines";
+import {
+  loadEnrollmentAttempts,
+  missedDeadline,
+} from "@/features/assessment/attempts";
 
 import { classifyPace, type Pace } from "./classify-pace";
 import {
@@ -74,7 +77,7 @@ export async function loadPaceContext(
     }
   }
 
-  const [milestonesResult, deadlines, submittedResult] = await Promise.all([
+  const [milestonesResult, attempts, submittedResult] = await Promise.all([
     planByCourseRun.size === 0
       ? Promise.resolve({ data: [], error: null })
       : client
@@ -84,7 +87,7 @@ export async function loadPaceContext(
             "plan_id",
             [...planByCourseRun.values()].map((plan) => plan.id),
           ),
-    loadEffectiveDeadlines(
+    loadEnrollmentAttempts(
       client,
       participants.map((participant) => participant.enrollmentId),
     ),
@@ -146,14 +149,10 @@ export async function loadPaceContext(
           ) {
             continue;
           }
-          const deadline = deadlines.effectiveDeadline(
-            participant.enrollmentId,
-            activity.id,
-          );
-          if (
-            deadline !== null &&
-            new Date(deadline).getTime() < now.getTime()
-          ) {
+          // Praksisfrister vurderes for seg, sammen med timene.
+          const attempt = attempts.find(participant.enrollmentId, activity.id);
+          const deadline = missedDeadline(attempt, now);
+          if (deadline && attempt?.kind === "assignment") {
             overdue.push({ activityId: activity.id, deadline });
           }
         }

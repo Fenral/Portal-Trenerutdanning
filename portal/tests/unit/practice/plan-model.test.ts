@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   canSubmitRequirement,
   countedMinutes,
-  deadlineState,
   formatHours,
   sessionRows,
   summarizePlan,
@@ -121,19 +120,6 @@ describe("praksis i klubb", () => {
       ),
     );
     expect(summary.readyToSubmit).toBe(true);
-  });
-
-  it("viser neste godkjenning 1. februar når fristen 1. november er passert", () => {
-    const base = { deadlineOn: "2026-11-01", nextReviewOn: "2027-02-01" };
-    expect(deadlineState(base, "2026-10-01")).toEqual({
-      state: "open",
-      date: "2026-11-01",
-      daysLeft: 31,
-    });
-    expect(deadlineState(base, "2026-12-16")).toMatchObject({
-      state: "passed",
-      date: "2027-02-01",
-    });
   });
 
   it("skriver timer med komma", () => {

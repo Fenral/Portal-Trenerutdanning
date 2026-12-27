@@ -100,7 +100,8 @@ select is(
   1, 'the session is announced a week ahead with a link to it'
 );
 
-update public.practice_definitions set deadline_on = '2030-11-01'
+update public.practice_definitions set deadline_on = '2030-11-01',
+  next_review_on = '2031-02-01', third_deadline_on = '2031-05-01'
 where activity_id in (
   select activity.id from public.activities as activity
   join public.learning_paths as path on path.id = activity.learning_path_id

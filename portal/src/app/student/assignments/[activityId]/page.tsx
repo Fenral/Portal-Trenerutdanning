@@ -14,7 +14,10 @@ import {
   COURSE_SCOPE_PARAM,
   withCourseScope,
 } from "@/features/courses/my-courses";
-import { retakeDeadlines } from "@/features/exams/retake-deadlines";
+import {
+  attemptLabel,
+  loadEnrollmentAttempts,
+} from "@/features/assessment/attempts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { maxUploadBytes } from "@/features/assessment/assignments/upload";
@@ -76,25 +79,11 @@ function assignmentStatusDisplay(
   return { title: "Vurdert", tone: "info" };
 }
 
-function isPast(timestamp: string): boolean {
-  return new Date(timestamp).getTime() < Date.now();
-}
-
 function noticeCopy(notice: string | undefined): ReactNode | null {
   if (notice === "file-required") return "Velg et dokument før du sender inn.";
   if (notice === "file-type")
     return "Filtypen samsvarer ikke med innholdet i filen.";
-  // STU-03: «be kurslæreren» må være en vei, ikke bare en oppfordring.
-  if (notice === "deadline")
-    return (
-      <>
-        Fristen er utløpt.{" "}
-        <Link className={styles.noticeLink} href="/student/messages#ny-samtale">
-          Be kurslæreren om en ny frist
-        </Link>
-        .
-      </>
-    );
+  if (notice === "attempts") return "Du har brukt alle tre forsøkene.";
   if (notice === "file-size")
     return "Fila er for stor. Se grensen under filvalget.";
   if (notice === "upload-failed")
@@ -134,8 +123,10 @@ export default async function StudentAssignmentPage({
     assignment.status === null ||
     assignment.status === "draft" ||
     assignment.status === "revision_required";
-  // Uten denne sjekken lastes hele fila opp før databasen avviser den.
-  const deadlinePassed = isPast(assignment.effectiveDeadline);
+  const attempts = await loadEnrollmentAttempts(client, [
+    assignment.enrollmentId,
+  ]);
+  const attempt = attempts.find(assignment.enrollmentId, activityId);
   const notice = noticeCopy(query.notice);
   const latestReview = assignment.reviews[0];
   const status = assignmentStatusDisplay(assignment.status, latestReview);
@@ -155,7 +146,7 @@ export default async function StudentAssignmentPage({
         </div>
         <div className={styles.deadline}>
           <span>
-            Frist ·{" "}
+            {attempt ? attemptLabel(attempt) : "Frist"} ·{" "}
             {assignment.assessmentScale === "pass_fail"
               ? "Godkjent / ikke godkjent"
               : "Karakter A–F"}
@@ -165,18 +156,16 @@ export default async function StudentAssignmentPage({
           </strong>
           {status?.tone === "success" ? null : (
             <details className={styles.more}>
-              <summary>Ny frist ved stryk</summary>
+              <summary>Alle tre fristene</summary>
               <ol className={styles.retakes}>
-                {retakeDeadlines(assignment.effectiveDeadline).map(
-                  (date, index) => (
-                    <li key={date.toISOString()}>
-                      <span>Forsøk {index + 2}</span>
-                      <time dateTime={date.toISOString()}>
-                        {dateFormatter.format(date)}
-                      </time>
-                    </li>
-                  ),
-                )}
+                {attempt?.deadlines.map((date, index) => (
+                  <li key={date}>
+                    <span>Forsøk {index + 1}</span>
+                    <time dateTime={date}>
+                      {dateFormatter.format(new Date(date))}
+                    </time>
+                  </li>
+                ))}
               </ol>
             </details>
           )}
@@ -220,9 +209,10 @@ export default async function StudentAssignmentPage({
             </section>
           ) : null}
 
-          {canSubmit && deadlinePassed ? (
+          {/* Uten denne sjekken lastes hele fila opp før databasen sier nei. */}
+          {canSubmit && attempt?.exhausted ? (
             <p className={styles.notice} role="status">
-              {noticeCopy("deadline")}
+              {noticeCopy("attempts")}
             </p>
           ) : canSubmit ? (
             <AssignmentUploadForm

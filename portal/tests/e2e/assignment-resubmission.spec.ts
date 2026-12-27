@@ -44,6 +44,7 @@ test("student improves an assignment after teacher feedback", async ({
   await page
     .getByLabel("Tilbakemelding")
     .fill("Beskriv tydeligere hvordan økten tilpasses utøverne.");
+  await page.getByText(/^Neste forsøk/).click();
   await page.getByLabel("Ny frist", { exact: true }).fill("2027-03-01T23:59");
   await page
     .getByLabel("Begrunnelse")

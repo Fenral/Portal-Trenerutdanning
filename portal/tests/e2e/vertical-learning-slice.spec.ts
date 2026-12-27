@@ -107,6 +107,7 @@ test("editor, student and staff complete one learning journey through diploma", 
       await page
         .getByLabel("Tilbakemelding")
         .fill("Beskriv tilpasningen til utøverne tydeligere.");
+      await page.getByText(/^Neste forsøk/).click();
       await page
         .getByLabel("Ny frist", { exact: true })
         .fill("2027-03-01T23:59");

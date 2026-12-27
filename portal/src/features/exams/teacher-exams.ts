@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { StatusTone } from "@/components/ui/Status";
-import { loadEffectiveDeadlines } from "@/features/assessment/assignments/effective-deadlines";
+import {
+  attemptLabel,
+  loadEnrollmentAttempts,
+  type ActivityAttempt,
+} from "@/features/assessment/attempts";
 import { studyPlanExam, studyPlanFor } from "@/features/studieplan/study-plans";
 
 /**
@@ -43,8 +47,10 @@ export type ExamCell = Readonly<{
   /** Lenke til innleveringen som skal vurderes, når den finnes. */
   reviewHref: string | null;
   comment: string | null;
-  /** Gjeldende frist, når noe skal leveres og det ikke er levert. */
+  /** Fristen for forsøket som er i gang, når noe skal leveres. */
   deadline: string | null;
+  /** «Forsøk 2 av 3», til eksamenen er godkjent. */
+  attempt: string | null;
 }>;
 
 export type ExamOverviewRow = Readonly<{
@@ -80,20 +86,23 @@ function practiceCell(
 function examCell(
   exam: RawOverview["students"][number]["exams"][number],
   registerHere: boolean,
-  deadline: string | null,
+  attempt: ActivityAttempt | null,
 ): ExamCell {
   const base = {
     activityId: exam.activityId,
     registerHere,
     passed: exam.completed,
     comment: exam.result?.comment ?? null,
+    attempt: attempt && !exam.completed ? attemptLabel(attempt) : null,
     deadline:
+      attempt &&
+      !attempt.exhausted &&
       !exam.completed &&
       !registerHere &&
       (exam.submissionStatus === null ||
         exam.submissionStatus === "draft" ||
         exam.submissionStatus === "revision_required")
-        ? deadline
+        ? attempt.deadline
         : null,
     reviewHref: exam.submissionId
       ? `/teacher/assignments/${exam.submissionId}`
@@ -148,7 +157,7 @@ export async function loadExamOverview(
     } | null
   )?.course_templates;
   const level = Array.isArray(template) ? template[0]?.level : template?.level;
-  const deadlines = await loadEffectiveDeadlines(
+  const attempts = await loadEnrollmentAttempts(
     client,
     raw.students.map((student) => student.enrollmentId),
   );
@@ -177,7 +186,7 @@ export async function loadExamOverview(
         examCell(
           exam,
           registerHere.get(exam.activityId) ?? false,
-          deadlines.effectiveDeadline(student.enrollmentId, exam.activityId),
+          attempts.find(student.enrollmentId, exam.activityId),
         ),
       ),
     })),

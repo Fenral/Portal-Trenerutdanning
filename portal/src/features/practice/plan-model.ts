@@ -262,37 +262,6 @@ export function summarizePlan(plan: PracticePlan): PlanSummary {
   };
 }
 
-export type DeadlineState = Readonly<{
-  state: "open" | "passed";
-  /** Dato som gjelder nå: fristen, eller neste mulighet når fristen er passert. */
-  date: string;
-  daysLeft: number | null;
-}>;
-
-/** Fristen 1. november, med 1. februar som neste mulighet. */
-export function deadlineState(
-  plan: Pick<PracticePlan, "deadlineOn" | "nextReviewOn">,
-  today: string,
-): DeadlineState | null {
-  if (!plan.deadlineOn) return null;
-  const day = 24 * 60 * 60 * 1000;
-  const toTime = (value: string) => Date.parse(`${value}T12:00:00Z`);
-  if (toTime(today) <= toTime(plan.deadlineOn)) {
-    return {
-      state: "open",
-      date: plan.deadlineOn,
-      daysLeft: Math.round((toTime(plan.deadlineOn) - toTime(today)) / day),
-    };
-  }
-  return {
-    state: "passed",
-    date: plan.nextReviewOn ?? plan.deadlineOn,
-    daysLeft: plan.nextReviewOn
-      ? Math.round((toTime(plan.nextReviewOn) - toTime(today)) / day)
-      : null,
-  };
-}
-
 /**
  * Økter med planlegging og evaluering samlet på økta.
  *

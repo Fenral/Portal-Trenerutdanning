@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { loadEnrollmentAttempts } from "@/features/assessment/attempts";
+
 import { submissionOutcome } from "@/features/learning/submission-state";
 
 import { buildMyCourses, type MyCourseCard } from "./my-courses";
@@ -87,7 +89,7 @@ export async function loadMyCourses(
     progressResult,
     sessionsResult,
     pathsResult,
-    overridesResult,
+    attempts,
     completionsResult,
     certificatesResult,
   ] = await Promise.all([
@@ -112,11 +114,7 @@ export async function loadMyCourses(
       .select("id,course_run_id")
       .in("course_run_id", runIds)
       .eq("status", "published"),
-    client
-      .from("assignment_deadline_overrides")
-      .select("activity_id,deadline,created_at")
-      .in("enrollment_id", enrollmentIds)
-      .order("created_at", { ascending: false }),
+    loadEnrollmentAttempts(client, enrollmentIds),
     client
       .from("activity_completions")
       .select("activity_id")
@@ -132,7 +130,6 @@ export async function loadMyCourses(
     progressResult,
     sessionsResult,
     pathsResult,
-    overridesResult,
     completionsResult,
     certificatesResult,
   ]) {
@@ -180,30 +177,17 @@ export async function loadMyCourses(
     title: string;
   }>[];
 
-  const [definitionsResult, submissionsResult] =
+  const submissionsResult =
     activityRows.length > 0
-      ? await Promise.all([
-          client
-            .from("assignment_definitions")
-            .select("activity_id,default_deadline")
-            .in(
-              "activity_id",
-              activityRows.map((activity) => activity.id),
-            ),
-          client
-            .from("assignment_submissions")
-            .select("activity_id,status")
-            .in("enrollment_id", enrollmentIds)
-            .in(
-              "activity_id",
-              activityRows.map((activity) => activity.id),
-            ),
-        ])
-      : [
-          { data: [], error: null },
-          { data: [], error: null },
-        ];
-  assertNoQueryError(definitionsResult.error);
+      ? await client
+          .from("assignment_submissions")
+          .select("activity_id,status")
+          .in("enrollment_id", enrollmentIds)
+          .in(
+            "activity_id",
+            activityRows.map((activity) => activity.id),
+          )
+      : { data: [], error: null };
   assertNoQueryError(submissionsResult.error);
 
   const submissionStateByActivity = new Map(
@@ -214,17 +198,6 @@ export async function loadMyCourses(
       }>[]
     ).map((row) => [row.activity_id, row.status]),
   );
-
-  // Nyeste overstyring per aktivitet vinner — samme regel som tidslinja.
-  const overrideByActivity = new Map<string, string>();
-  for (const override of (overridesResult.data ?? []) as Readonly<{
-    activity_id: string;
-    deadline: string;
-  }>[]) {
-    if (!overrideByActivity.has(override.activity_id)) {
-      overrideByActivity.set(override.activity_id, override.deadline);
-    }
-  }
 
   const completedActivityIds = new Set(
     ((completionsResult.data ?? []) as Readonly<{ activity_id: string }>[]).map(
@@ -238,22 +211,17 @@ export async function loadMyCourses(
     activityRows.map((activity) => [activity.id, activity]),
   );
 
-  const deadlines = (
-    (definitionsResult.data ?? []) as Readonly<{
-      activity_id: string;
-      default_deadline: string;
-    }>[]
-  ).flatMap((definition) => {
+  const deadlines = attempts.all.flatMap((attempt) => {
     // Samme rangstige som læringsoversikten og studieløpet: innsendt arbeid
     // ligger hos læreren, og en F kan ikke leveres på nytt før den gjenåpnes.
     // Uten dette meldte kurskortet «Frist forfalt» på arbeid studenten
     // allerede hadde levert — samtidig som startsiden sa «Til vurdering».
     const outcome = submissionOutcome(
-      completedActivityIds.has(definition.activity_id),
-      submissionStateByActivity.get(definition.activity_id),
+      completedActivityIds.has(attempt.activityId),
+      submissionStateByActivity.get(attempt.activityId),
     );
     if (outcome !== null && outcome !== "revision_required") return [];
-    const activity = activityById.get(definition.activity_id);
+    const activity = activityById.get(attempt.activityId);
     const courseRunId = activity
       ? courseRunByPath.get(activity.learning_path_id)
       : undefined;
@@ -263,9 +231,7 @@ export async function loadMyCourses(
       {
         courseRunId,
         title: activity.title,
-        deadline:
-          overrideByActivity.get(definition.activity_id) ??
-          definition.default_deadline,
+        deadline: attempt.deadline,
       },
     ];
   });

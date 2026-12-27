@@ -1,6 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import {
+  loadEnrollmentAttempts,
+  missedDeadline,
+} from "@/features/assessment/attempts";
 import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
+import { osloIsoDate } from "@/features/courses/my-courses";
 import { recommendedProgress } from "@/features/courses/pace";
 import { loadPaceContext } from "@/features/courses/pace/teacher-pace-data";
 
@@ -14,7 +19,6 @@ import {
 type PracticeDefinitionRow = Readonly<{
   activity_id: string;
   required_minutes: number;
-  deadline_on: string | null;
 }>;
 
 type PracticeEntryRow = Readonly<{
@@ -53,7 +57,7 @@ async function loadPractice(
 
   const definitionsResult = await client
     .from("practice_definitions")
-    .select("activity_id,required_minutes,deadline_on")
+    .select("activity_id,required_minutes")
     .in("activity_id", activityIds);
   if (definitionsResult.error) return empty;
   const definitions = new Map(
@@ -89,9 +93,13 @@ export async function loadFollowUpByEnrollment(
   now: Date = new Date(),
 ): Promise<Readonly<Record<string, FollowUpSignal>>> {
   if (participants.length === 0) return {};
-  const [context, practice] = await Promise.all([
+  const [context, practice, attempts] = await Promise.all([
     loadPaceContext(client, participants, now),
     loadPractice(client, participants),
+    loadEnrollmentAttempts(
+      client,
+      participants.map((participant) => participant.enrollmentId),
+    ),
   ]);
 
   const medianByRun = cohortMedians(participants);
@@ -104,6 +112,8 @@ export async function loadFollowUpByEnrollment(
         titleById.set(activity.id, activity.title);
         const definition = practice.definitions.get(activity.id);
         if (!definition || !activity.required || activity.completed) continue;
+        const attempt = attempts.find(participant.enrollmentId, activity.id);
+        const deadline = missedDeadline(attempt, now) ?? attempt?.deadline;
         openPractice.push({
           title: activity.title,
           requiredMinutes: definition.required_minutes,
@@ -111,7 +121,7 @@ export async function loadFollowUpByEnrollment(
             practice.minutesByKey.get(
               `${participant.enrollmentId}:${activity.id}`,
             ) ?? 0,
-          deadlineOn: definition.deadline_on,
+          deadlineOn: deadline ? osloIsoDate(new Date(deadline)) : null,
         });
       }
     }

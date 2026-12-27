@@ -11,7 +11,6 @@ import {
 import {
   canSubmitRequirement,
   countedMinutes,
-  deadlineState,
   electiveRequirements,
   formatHours,
   formatMinutes,
@@ -27,6 +26,10 @@ import {
 
 import { Tick } from "@/features/learning/Tick";
 import { ChevronIcon } from "@/features/learning/icons";
+import {
+  attemptLabel,
+  type ActivityAttempt,
+} from "@/features/assessment/attempts";
 import { countLabel } from "@/lib/plural";
 
 import { OpenOnHash } from "./OpenOnHash";
@@ -313,8 +316,11 @@ export function PracticePlanView({
   preselectRequirementId,
   supervisorStatus = null,
   today,
+  attempt,
 }: Readonly<{
   plan: PracticePlan;
+  /** Hvilket av de tre forsøkene deltakeren er på, med fristene. */
+  attempt: ActivityAttempt | null;
   notice?: string;
   preselectRequirementId?: string;
   /** Null når veilederbekreftelse ikke er tilgjengelig (migrasjonen mangler). */
@@ -322,7 +328,6 @@ export function PracticePlanView({
   today: string;
 }>) {
   const summary = summarizePlan(plan);
-  const deadline = deadlineState(plan, today);
   const mandatory = mandatoryRequirements(plan);
   const electives = electiveRequirements(plan);
   const chosen = electives.filter((requirement) => requirement.chosen);
@@ -495,18 +500,21 @@ export function PracticePlanView({
         </div>
 
         <dl className={styles.facts}>
-          {deadline ? (
-            <div data-state={deadline.state}>
-              <dt>
-                {deadline.state === "open" ? "Frist" : "Neste godkjenning"}
-              </dt>
+          {attempt ? (
+            <div data-state={attempt.exhausted ? "passed" : "open"}>
+              <dt>{attemptLabel(attempt)}</dt>
               <dd>
-                <strong>{longDate.format(asDate(deadline.date))}</strong>
-                <span>
-                  {deadline.state === "open"
-                    ? `${countLabel(deadline.daysLeft ?? 0, "dag", "dager")} igjen`
-                    : `Fristen ${longDate.format(asDate(plan.deadlineOn ?? deadline.date))} er passert`}
-                </span>
+                <strong>{longDate.format(new Date(attempt.deadline))}</strong>
+                <details>
+                  <summary>Alle tre fristene</summary>
+                  <ol>
+                    {attempt.deadlines.map((deadline) => (
+                      <li key={deadline}>
+                        {longDate.format(new Date(deadline))}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
               </dd>
             </div>
           ) : null}
@@ -732,6 +740,13 @@ export function PracticePlanView({
               {finished ? "Godkjent" : "Til godkjenning"}
             </h2>
             {finished ? null : <p>Loggen er låst så lenge.</p>}
+          </div>
+        </section>
+      ) : attempt?.exhausted ? (
+        <section className={styles.final} data-ready="false">
+          <div>
+            <h2>Ingen forsøk igjen</h2>
+            <p>Du har brukt alle tre forsøkene på praksisen.</p>
           </div>
         </section>
       ) : (

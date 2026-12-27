@@ -17,7 +17,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const databaseIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export type UploadNotice =
-  "file-required" | "file-type" | "file-size" | "deadline" | "error";
+  "file-required" | "file-type" | "file-size" | "attempts" | "error";
 
 export type BeginUploadResult =
   | Readonly<{ ok: false; notice: UploadNotice }>
@@ -73,7 +73,10 @@ function noticeFor(error: unknown): UploadNotice {
     return "error";
   }
   const message = error instanceof Error ? error.message : "";
-  return message.includes("assignment_deadline_passed") ? "deadline" : "error";
+  return message.includes("assignment_deadline_passed") ||
+    message.includes("ATTEMPTS_EXHAUSTED")
+    ? "attempts"
+    : "error";
 }
 
 export async function beginAssignmentUploadAction(input: {

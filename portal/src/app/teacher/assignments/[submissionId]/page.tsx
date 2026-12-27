@@ -7,6 +7,7 @@ import { AttachmentPreview } from "@/features/assessment/assignments/AttachmentP
 import { requireTeacherRunScope } from "@/features/access/teacher-course";
 import { withTeacherScope } from "@/features/access/teacher-scope";
 
+import { attemptLabel } from "@/features/assessment/attempts";
 import { describeReviewDecision } from "@/features/assessment/assignments/review-decision";
 import { loadTeacherAssignment } from "@/features/assessment/assignments/teacher-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -58,6 +59,8 @@ export default async function TeacherAssignmentPage({
     assignment.courseRunId,
   );
   const canReview = assignment.status === "submitted";
+  const { attempt } = assignment;
+  const nextDeadline = attempt.deadlines[attempt.attempt] ?? null;
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
@@ -171,8 +174,8 @@ export default async function TeacherAssignmentPage({
         <aside className={styles.reviewPanel}>
           <h2>Vurdering</h2>
           <p className={styles.deadlineText}>
-            Frist:{" "}
-            {dateFormatter.format(new Date(assignment.effectiveDeadline))}
+            {attemptLabel(attempt)} · frist{" "}
+            {dateFormatter.format(new Date(attempt.deadline))}
           </p>
 
           {canReview ? (
@@ -186,16 +189,23 @@ export default async function TeacherAssignmentPage({
                 <span>Tilbakemelding</span>
                 <textarea maxLength={4000} name="comment" required rows={6} />
               </label>
-              <div className={styles.deadlineFields}>
-                <label>
-                  <span>Ny frist</span>
-                  <input name="newDeadline" type="datetime-local" />
-                </label>
-                <label>
-                  <span>Begrunnelse</span>
-                  <input maxLength={1000} name="deadlineReason" type="text" />
-                </label>
-              </div>
+              {nextDeadline ? (
+                <details className={styles.deadlineFields}>
+                  <summary>
+                    Neste forsøk {dateFormatter.format(new Date(nextDeadline))}
+                  </summary>
+                  <label>
+                    <span>Ny frist</span>
+                    <input name="newDeadline" type="datetime-local" />
+                  </label>
+                  <label>
+                    <span>Begrunnelse</span>
+                    <input maxLength={1000} name="deadlineReason" type="text" />
+                  </label>
+                </details>
+              ) : (
+                <p className={styles.deadlineText}>Dette er siste forsøk.</p>
+              )}
               {assignment.assessmentScale === "letter" ? (
                 <label>
                   <span>Karakter</span>
@@ -243,7 +253,9 @@ export default async function TeacherAssignmentPage({
           ) : (
             <p className={styles.closedReview}>
               {assignment.status === "revision_required"
-                ? "Venter på ny versjon."
+                ? attempt.exhausted
+                  ? "Alle forsøkene er brukt."
+                  : "Venter på ny versjon."
                 : "Ferdig vurdert."}
             </p>
           )}

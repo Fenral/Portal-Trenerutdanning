@@ -240,6 +240,11 @@
   gap: var(--nivaa-space-default);
 }
 
+.deadlineFields summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
 .reviewActions {
   display: grid;
   gap: var(--nivaa-space-tight);
