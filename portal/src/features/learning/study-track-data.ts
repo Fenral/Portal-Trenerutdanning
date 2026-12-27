@@ -30,13 +30,28 @@ type OverrideRow = Readonly<{
 }>;
 
 /**
- * Læringsløpet skal være fullført innen 1. november i kursåret, samme frist
- * som praksisen. Etter fristen er neste godkjenning 1. februar året etter.
+ * Læringsløpet skal være fullført innen 1. november, samme frist som
+ * praksisen. Går kurset over to sesonger (Trener 3), er det 1. november etter
+ * siste samling: fristen kan ikke gå ut mens kurset fortsatt pågår.
+ * Etter fristen gjelder 1. februar året etter, studieplanens neste mulighet.
  */
-export function learningPathDeadline(startYear: number): Date {
-  // Slutten av dagen i norsk tid (CET i november), så fristen ikke står som
-  // forfalt allerede om morgenen 1. november.
-  return new Date(Date.UTC(startYear, 10, 1, 22, 59, 59));
+export function learningPathDeadline(
+  startYear: number,
+  lastSessionEndsAt: Date | null,
+  now: Date,
+): Readonly<{ date: Date; extended: boolean }> {
+  // Slutten av dagen i norsk tid (CET i november og februar), så fristen ikke
+  // står som forfalt allerede om morgenen.
+  const november = (year: number) =>
+    new Date(Date.UTC(year, 10, 1, 22, 59, 59));
+  let year = startYear;
+  while (lastSessionEndsAt && november(year) < lastSessionEndsAt) year += 1;
+  const first = november(year);
+  if (now <= first) return { date: first, extended: false };
+  return {
+    date: new Date(Date.UTC(year + 1, 1, 1, 22, 59, 59)),
+    extended: true,
+  };
 }
 
 /** Praksis er et løpende krav; quiz og prøver er milepæler før en samling. */
@@ -213,12 +228,20 @@ export async function loadStudentStudyTrack(
   // Sivert 17.12.2026: «Fullført læringsløp» som egen frist i studieløpet.
   // Hake når alle obligatoriske steg i læringsløpet er fullført.
   if (learningPath.totalRequiredCount > 0) {
-    const deadline = learningPathDeadline(learningPath.startYear);
     const pathDone =
       learningPath.completedRequiredCount >= learningPath.totalRequiredCount;
+    const lastSession = ((sessionsResult.data ?? []) as SessionRow[]).at(-1);
+    const { date: deadline, extended } = learningPathDeadline(
+      learningPath.startYear,
+      lastSession ? new Date(lastSession.ends_at) : null,
+      now,
+    );
     requirements.push({
       id: `learning-path-${learningPath.id}`,
-      title: "Fullført læringsløp",
+      title:
+        extended && !pathDone
+          ? "Fullført læringsløp, ny frist"
+          : "Fullført læringsløp",
       kind: "completion",
       detail: `${learningPath.completedRequiredCount} av ${learningPath.totalRequiredCount} steg`,
       date: deadline,
