@@ -241,57 +241,122 @@
   box-shadow: var(--nivaa-shadow-card);
 }
 
-.moduleGrid {
+/* Kravene i den rekkefølgen deltakeren møter dem: krav, modul, aktivitet. */
+.requirementTree {
   display: grid;
-  gap: var(--nivaa-space-compact);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-}
-
-.moduleCard {
-  overflow: hidden;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-surface-subtle);
-}
-
-/* Én kolonne: tittelen over den delte Progress-komponenten, som selv legger
-   etiketten og prosenten på hver sin side av samme linje. */
-.moduleCard summary {
-  display: grid;
-  padding: var(--nivaa-space-default);
-  cursor: pointer;
-  gap: var(--nivaa-space-compact);
+  margin: 0;
+  padding: 0;
+  gap: 0.375rem;
   list-style: none;
 }
 
-.moduleCard summary::-webkit-details-marker {
+.requirementGroupHead {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 7rem minmax(4rem, 12rem) minmax(0, 1fr);
+  gap: var(--nivaa-space-compact);
+}
+
+.requirementGroup summary,
+.requirementGroup > a {
+  display: block;
+  list-style: none;
+}
+
+.requirementGroup summary::-webkit-details-marker {
   display: none;
 }
 
-.activityList {
+.requirementBar {
+  display: block;
+  overflow: hidden;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--nivaa-border);
+}
+
+.requirementBar > span {
+  display: block;
+  height: 100%;
+  background: var(--nivaa-success);
+}
+
+.requirementGroupHead[data-tone="danger"] .requirementBar > span {
+  background: var(--nivaa-error);
+}
+
+.requirementCount {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.requirementModules {
   display: grid;
-  padding: 0 var(--nivaa-space-default) var(--nivaa-space-default);
-  margin: 0;
-  gap: var(--nivaa-space-micro);
+  margin: var(--nivaa-space-compact) 0 var(--nivaa-space-compact) 0.25rem;
+  padding: 0 0 0 var(--nivaa-space-default);
+  border-left: 2px solid var(--nivaa-border);
+  gap: var(--nivaa-space-compact);
   list-style: none;
 }
 
-.activityList li {
+.requirementModuleHead {
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.requirementItems {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  column-gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  list-style: none;
+}
+
+.requirementItems li {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding-top: var(--nivaa-space-compact);
-  border-top: 1px solid var(--nivaa-border);
+  padding: 0.125rem 0;
+  border-bottom: 1px solid var(--nivaa-border);
+  font-size: var(--nivaa-font-size-body-sm);
   gap: var(--nivaa-space-compact);
 }
 
-.activityList li > strong {
+.requirementItems li > a {
+  display: flex;
+  min-height: 2.75rem;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  color: inherit;
+  gap: var(--nivaa-space-compact);
+}
+
+.requirementItems li > span,
+.requirementItems li > a > span {
+  overflow-wrap: anywhere;
+}
+
+.requirementItems small {
+  flex: none;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
 }
 
-.activityList li > strong[data-completed] {
+.requirementItems li[data-state="done"] small {
   color: var(--nivaa-success);
+  font-weight: 600;
+}
+
+.requirementItems li[data-state="open"] small {
+  color: var(--nivaa-text-subtle);
+  font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+  .requirementGroupHead {
+    grid-template-columns: 5.5rem minmax(3rem, 1fr) auto;
+  }
 }
 
 .sessionSection {

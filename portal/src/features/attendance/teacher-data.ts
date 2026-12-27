@@ -23,6 +23,7 @@ type ActivityProgressRow = Readonly<{
   id: string;
   learning_path_id: string;
   module_id: string;
+  activity_type: string;
   title: string;
   required: boolean;
   sort_order: number;
@@ -52,6 +53,7 @@ export type TeacherParticipantListItem = Readonly<{
 export type TeacherParticipantActivityProgress = Readonly<{
   id: string;
   title: string;
+  kind: string;
   completed: boolean;
   required: boolean;
   sortOrder: number;
@@ -149,7 +151,9 @@ async function loadParticipantsForEnrollments(
             .order("sort_order"),
           client
             .from("activities")
-            .select("id,learning_path_id,module_id,title,required,sort_order")
+            .select(
+              "id,learning_path_id,module_id,title,activity_type,required,sort_order",
+            )
             .in("learning_path_id", pathIds),
           client
             .from("activity_completions")
@@ -212,6 +216,7 @@ async function loadParticipantsForEnrollments(
             .map<TeacherParticipantActivityProgress>((activity) => ({
               id: activity.id,
               title: activity.title,
+              kind: activity.activity_type,
               completed: completedIds.has(activity.id),
               required: activity.required,
               sortOrder: activity.sort_order,

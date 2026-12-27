@@ -81,6 +81,7 @@ export default async function TeacherParticipantPage({
             </form>
           </>
         }
+        courseRunId={runId}
         enrollmentId={enrollmentId}
         notice={reminderNotice ? undefined : query.notice}
         participant={participant}

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import {
   initialAttendanceDraft,
   isAttendanceDraftDirty,
@@ -15,11 +17,11 @@ import {
   meetsAttendanceRequirement,
   ATTENDANCE_REQUIREMENT_RATIO,
 } from "@/features/attendance/percentage";
-import { Progress } from "@/components/ui/Progress";
 
 import { AttendanceChoice } from "../../attendance/attendance-choice";
 import { recordAttendanceBatchAction } from "../actions";
 import styles from "../participants.module.css";
+import { groupModulesByRequirement } from "./requirement-groups";
 
 type AttendanceSession = Readonly<{
   id: string;
@@ -49,6 +51,7 @@ type ParticipantAttendanceViewProps = Readonly<{
       activities: readonly Readonly<{
         id: string;
         title: string;
+        kind?: string;
         completed: boolean;
         required: boolean;
       }>[];
@@ -58,6 +61,8 @@ type ParticipantAttendanceViewProps = Readonly<{
   actions?: ReactNode;
   /** Hvor lagringen sender læreren tilbake (profilen, med ?kurs=). */
   returnPath?: string;
+  /** Kurset i lenkene til praksis og eksamen (?kurs=). */
+  courseRunId?: string | null;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -67,6 +72,65 @@ const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
 
 function remainingAbsenceText(hours: number): string {
   return `${hours} t`;
+}
+
+function GroupHead({
+  title,
+  done,
+  total,
+  summary,
+  tone,
+}: Readonly<{
+  title: string;
+  done: number;
+  total: number;
+  /** Erstatter «x av y» der kravet ikke telles i aktiviteter. */
+  summary?: string;
+  tone?: "success" | "danger";
+}>) {
+  const percentage = total === 0 ? 0 : Math.round((done / total) * 100);
+  const text = summary ?? `${done} av ${total}`;
+  return (
+    <span className={styles.requirementGroupHead} data-tone={tone}>
+      <strong>{title}</strong>
+      <span aria-hidden="true" className={styles.requirementBar}>
+        <span style={{ width: `${percentage}%` }} />
+      </span>
+      <span className={styles.requirementCount}>{text}</span>
+    </span>
+  );
+}
+
+type ActivityItem =
+  ParticipantAttendanceViewProps["participant"]["modules"][number]["activities"][number];
+
+/** Kravet, med lenke rett til der kurslæreren vurderer det når det finnes. */
+function ActivityRow({
+  activity,
+  href,
+}: Readonly<{ activity: ActivityItem; href: string | null }>) {
+  const state = activity.completed
+    ? "done"
+    : activity.required
+      ? "open"
+      : "optional";
+  const content = (
+    <>
+      <span>{activity.title}</span>
+      <small>
+        {state === "done"
+          ? "Fullført"
+          : state === "open"
+            ? "Gjenstår"
+            : "Valgfri"}
+      </small>
+    </>
+  );
+  return (
+    <li data-state={state}>
+      {href ? <Link href={href}>{content}</Link> : content}
+    </li>
+  );
 }
 
 function SaveButton({ changes }: Readonly<{ changes: number }>) {
@@ -94,6 +158,7 @@ export function ParticipantAttendanceView({
   notice,
   actions,
   returnPath,
+  courseRunId,
 }: ParticipantAttendanceViewProps) {
   const [drafts, setDrafts] = useState<Record<string, AttendanceDraft>>(() =>
     Object.fromEntries(
@@ -162,6 +227,39 @@ export function ParticipantAttendanceView({
     };
   }, [drafts, participant.sessions]);
 
+  const groups = useMemo(
+    () => groupModulesByRequirement(participant.modules),
+    [participant.modules],
+  );
+
+  // Oppmøtet løper fra første samling, rett etter oppstarten.
+  const attendanceGroup = (
+    <li className={styles.requirementGroup}>
+      <a className="nivaa-row-button" href="#oppmote">
+        <GroupHead
+          done={attendance.percentage}
+          summary={`${attendance.percentage} %`}
+          title="Oppmøte"
+          tone={attendance.meetsRequirement ? "success" : "danger"}
+          total={100}
+        />
+      </a>
+    </li>
+  );
+
+  function activityHref(activity: ActivityItem): string | null {
+    if (activity.kind === "practice") {
+      return withTeacherScope(
+        `/teacher/practice/krav/${enrollmentId}/${activity.id}`,
+        courseRunId,
+      );
+    }
+    if (activity.kind === "assignment") {
+      return `${withTeacherScope("/teacher/eksamen", courseRunId)}#rad-${enrollmentId}`;
+    }
+    return null;
+  }
+
   function update(sessionId: string, draft: AttendanceDraft) {
     setDrafts((current) => ({ ...current, [sessionId]: draft }));
   }
@@ -212,41 +310,47 @@ export function ParticipantAttendanceView({
 
       <section className={styles.moduleSection}>
         <h2>Progresjon</h2>
-        <div className={styles.moduleGrid}>
-          {participant.modules.map((module) => (
-            <details className={styles.moduleCard} key={module.id}>
-              <summary>
-                <strong>{module.title}</strong>
-                {/* Den delte komponenten eier klamring, aria og markup — en
-                    kopi her ville før eller siden drevet fra sporet den
-                    etterligner. */}
-                <Progress
-                  ariaLabel={`${module.title}: ${module.completedCount} av ${module.totalCount} gjennomført`}
-                  label={`${module.completedCount} av ${module.totalCount}`}
-                  value={module.percentage}
-                />
-              </summary>
-              <ul className={styles.activityList}>
-                {module.activities.map((activity) => (
-                  <li key={activity.id}>
-                    <span>{activity.title}</span>
-                    <strong data-completed={activity.completed || undefined}>
-                      {activity.completed
-                        ? "Fullført"
-                        : activity.required
-                          ? "Gjenstår"
-                          : "Valgfri"}
-                    </strong>
-                  </li>
-                ))}
-              </ul>
-            </details>
+        <ol className={styles.requirementTree}>
+          {groups[0]?.key === "oppstart" ? null : attendanceGroup}
+          {groups.map((group) => (
+            <Fragment key={group.key}>
+              <li className={styles.requirementGroup}>
+                <details>
+                  <summary className="nivaa-row-button">
+                    <GroupHead
+                      done={group.completedCount}
+                      title={group.title}
+                      total={group.totalCount}
+                    />
+                  </summary>
+                  <ul className={styles.requirementModules}>
+                    {group.modules.map((module) => (
+                      <li key={module.id}>
+                        <strong className={styles.requirementModuleHead}>
+                          {module.title}
+                        </strong>
+                        <ul className={styles.requirementItems}>
+                          {module.activities.map((activity) => (
+                            <ActivityRow
+                              activity={activity}
+                              href={activityHref(activity)}
+                              key={activity.id}
+                            />
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+              {group.key === "oppstart" ? attendanceGroup : null}
+            </Fragment>
           ))}
-        </div>
+        </ol>
       </section>
 
       <section className={styles.sessionSection}>
-        <h2>Oppmøte</h2>
+        <h2 id="oppmote">Oppmøte</h2>
         <form action={recordAttendanceBatchAction}>
           <input
             name="returnPath"
