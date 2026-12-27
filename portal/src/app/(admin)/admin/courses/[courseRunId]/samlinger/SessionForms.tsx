@@ -135,7 +135,7 @@ export function SessionForm({
             }}
             value={draft.type}
           >
-            <option value="regular">Ordinær</option>
+            <option value="regular">Samling eller webinar</option>
             <option value="youth_drive">Ungdomsdriven</option>
           </select>
         </label>

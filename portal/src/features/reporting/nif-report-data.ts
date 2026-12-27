@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { defaultPlannedMinutes } from "@/features/attendance/hours";
+
 import {
   expandNifCourseDays,
   type NifAttendance,
@@ -79,7 +81,9 @@ function plannedMinutesForSession(
       plannedMinutes: 420,
     },
   ]);
-  return days.length * 420;
+  return days.length === 1
+    ? defaultPlannedMinutes(session.starts_at, session.ends_at)
+    : days.length * 420;
 }
 
 export function buildNifReportInput(rows: NifReportRows): NifReportInput {

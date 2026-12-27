@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  defaultPlannedMinutes,
   absenceHoursFromMinutes,
   numericHours,
   wholeHours,
@@ -25,5 +26,23 @@ describe("attendance hours", () => {
     expect(numericHours("-2", 7)).toBe(0);
     expect(numericHours("2.5", 7)).toBe(0);
     expect(numericHours("abc", 7)).toBe(0);
+  });
+});
+
+describe("defaultPlannedMinutes", () => {
+  it("lar et webinar telle sin egen varighet i hele timer", () => {
+    expect(
+      defaultPlannedMinutes("2027-01-12T18:00:00Z", "2027-01-12T19:30:00Z"),
+    ).toBe(120);
+    expect(
+      defaultPlannedMinutes("2027-01-12T18:00:00Z", "2027-01-12T18:20:00Z"),
+    ).toBe(60);
+  });
+
+  it("holder på 7 timer for vanlige samlinger og ukjent tid", () => {
+    expect(
+      defaultPlannedMinutes("2027-03-05T08:00:00Z", "2027-03-07T14:00:00Z"),
+    ).toBe(420);
+    expect(defaultPlannedMinutes(null, null)).toBe(420);
   });
 });

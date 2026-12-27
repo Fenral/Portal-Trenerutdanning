@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sortDemoParticipants } from "@/features/demo/participants";
 
-import { DEFAULT_PLANNED_MINUTES } from "./hours";
+import { defaultPlannedMinutes } from "./hours";
 import { loadAttendanceGate } from "./gate-data";
 
 type EnrollmentRow = Readonly<{
@@ -336,7 +336,7 @@ export async function loadTeacherParticipant(
   const [sessions, attendance, university] = await Promise.all([
     client
       .from("course_sessions")
-      .select("id,title,starts_at")
+      .select("id,title,starts_at,ends_at")
       .eq("course_run_id", enrollment.course_run_id)
       .eq("session_type", "regular")
       .eq("is_required", true)
@@ -363,12 +363,13 @@ export async function loadTeacherParticipant(
     universityCompleted: university.data?.completed ?? null,
     sessions: (sessions.data ?? []).map((session) => {
       const record = attendanceBySession.get(session.id);
+      const planned = defaultPlannedMinutes(session.starts_at, session.ends_at);
       return {
         id: session.id,
         title: session.title,
         startsAt: session.starts_at,
-        plannedMinutes: record?.planned_minutes ?? DEFAULT_PLANNED_MINUTES,
-        presentMinutes: record?.present_minutes ?? DEFAULT_PLANNED_MINUTES,
+        plannedMinutes: record?.planned_minutes ?? planned,
+        presentMinutes: record?.present_minutes ?? planned,
         recorded: Boolean(record),
         absenceNote: record?.absence_note ?? null,
       };

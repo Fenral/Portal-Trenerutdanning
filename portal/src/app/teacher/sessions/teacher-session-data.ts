@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { DEFAULT_PLANNED_MINUTES } from "@/features/attendance/hours";
+import { defaultPlannedMinutes } from "@/features/attendance/hours";
 import { sortDemoParticipants } from "@/features/demo/participants";
 
 import type { SessionAttendanceParticipant } from "./session-attendance";
@@ -11,22 +11,33 @@ export async function loadTeacherAttendance(
   courseRunId: string,
   sessionIds: readonly string[],
 ) {
-  const [enrollmentsResult, attendanceResult] = await Promise.all([
-    client
-      .from("enrollments")
-      .select("id,profile_id")
-      .eq("course_run_id", courseRunId)
-      .neq("status", "withdrawn"),
-    sessionIds.length
-      ? client
-          .from("attendance_records")
-          .select(
-            "enrollment_id,session_id,planned_minutes,present_minutes,absence_note",
-          )
-          .in("session_id", sessionIds as string[])
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  if (enrollmentsResult.error || attendanceResult.error) {
+  const [enrollmentsResult, attendanceResult, sessionsResult] =
+    await Promise.all([
+      client
+        .from("enrollments")
+        .select("id,profile_id")
+        .eq("course_run_id", courseRunId)
+        .neq("status", "withdrawn"),
+      sessionIds.length
+        ? client
+            .from("attendance_records")
+            .select(
+              "enrollment_id,session_id,planned_minutes,present_minutes,absence_note",
+            )
+            .in("session_id", sessionIds as string[])
+        : Promise.resolve({ data: [], error: null }),
+      sessionIds.length
+        ? client
+            .from("course_sessions")
+            .select("id,starts_at,ends_at")
+            .in("id", sessionIds as string[])
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+  if (
+    enrollmentsResult.error ||
+    attendanceResult.error ||
+    sessionsResult.error
+  ) {
     throw new Error("TEACHER_SESSIONS_QUERY_FAILED");
   }
 
@@ -77,15 +88,30 @@ export async function loadTeacherAttendance(
     ]),
   );
 
+  const plannedBySession = new Map(
+    (
+      (sessionsResult.data ?? []) as {
+        id: string;
+        starts_at: string;
+        ends_at: string;
+      }[]
+    ).map((session) => [
+      session.id,
+      defaultPlannedMinutes(session.starts_at, session.ends_at),
+    ]),
+  );
+
   function participantsFor(sessionId: string): SessionAttendanceParticipant[] {
+    const planned =
+      plannedBySession.get(sessionId) ?? defaultPlannedMinutes(null, null);
     return participants.map((participant) => {
       const record = recordByKey.get(
         `${participant.enrollmentId}:${sessionId}`,
       );
       return {
         ...participant,
-        plannedMinutes: record?.planned_minutes ?? DEFAULT_PLANNED_MINUTES,
-        presentMinutes: record?.present_minutes ?? DEFAULT_PLANNED_MINUTES,
+        plannedMinutes: record?.planned_minutes ?? planned,
+        presentMinutes: record?.present_minutes ?? planned,
         recorded: Boolean(record),
         absenceNote: record?.absence_note ?? null,
       };
