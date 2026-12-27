@@ -7,12 +7,15 @@ export type NotificationTemplate =
   | "access_withdrawn"
   | "access_reopened"
   | "completion"
-  | "message_received";
+  | "message_received"
+  | "session_change";
 
 export type EmailTemplateParams = Readonly<{
   firstName: string;
   courseTitle: string;
   dueOn?: string;
+  /** Hva som er endret, for eksempel «Avlyst: Samling 2». */
+  detail?: string;
   actionUrl?: string;
 }>;
 
@@ -36,7 +39,7 @@ export function firstNameOf(displayName: string): string {
 
 type TemplateCopy = Readonly<{
   subject: (courseTitle: string) => string;
-  body: (courseTitle: string, dueOn?: string) => string;
+  body: (courseTitle: string, dueOn?: string, detail?: string) => string;
 }>;
 
 const COPY: Record<NotificationTemplate, TemplateCopy> = {
@@ -52,8 +55,8 @@ const COPY: Record<NotificationTemplate, TemplateCopy> = {
   },
   review_result: {
     subject: (course) => `Vurderingen din i ${course} er klar`,
-    body: (course) =>
-      `en vurdering i ${course} er ferdig, og resultatet er tilgjengelig i portalen.`,
+    body: (course, dueOn) =>
+      `en vurdering i ${course} er ferdig, og resultatet er tilgjengelig i portalen.${dueOn ? ` Ny frist: ${dueOn}.` : ""}`,
   },
   new_deadline: {
     subject: (course) => `Ny frist i ${course}`,
@@ -86,16 +89,25 @@ const COPY: Record<NotificationTemplate, TemplateCopy> = {
     body: (course) =>
       `du har fått en ny melding i ${course}. Logg inn i portalen for å lese og svare.`,
   },
+  session_change: {
+    subject: (course) => `Endring i samlingene i ${course}`,
+    body: (course, _dueOn, detail) =>
+      `det er en endring i samlingene i ${course}.${detail ? ` ${detail}.` : ""} Se tavla i portalen for tid og sted.`,
+  },
 };
 
 export function renderEmail(
   template: NotificationTemplate,
   params: EmailTemplateParams,
 ): RenderedEmail {
-  // PII-minimering: kun disse fire feltene kan nå e-posten, alt annet ignoreres.
-  const { firstName, courseTitle, dueOn, actionUrl } = params;
+  // PII-minimering: kun disse feltene kan nå e-posten, alt annet ignoreres.
+  const { firstName, courseTitle, dueOn, detail, actionUrl } = params;
   const copy = COPY[template];
-  const lines = [`Hei ${firstName},`, "", copy.body(courseTitle, dueOn)];
+  const lines = [
+    `Hei ${firstName},`,
+    "",
+    copy.body(courseTitle, dueOn, detail),
+  ];
   if (actionUrl) {
     lines.push("", `Gå til portalen: ${actionUrl}`);
   }

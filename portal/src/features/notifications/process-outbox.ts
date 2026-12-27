@@ -15,6 +15,22 @@ export const RETRY_DELAYS_MS = [
   60_000, 300_000, 1_800_000, 7_200_000, 43_200_000,
 ] as const;
 
+// Varsler som har ligget lenger enn dette, sendes ikke. Ellers ville alle
+// varsler fra før e-posten ble satt opp, gått ut samtidig den dagen den virker.
+export const MAX_NOTIFICATION_AGE_MS = 3 * 24 * 60 * 60 * 1000;
+
+const deadlineFormat = new Intl.DateTimeFormat("nb-NO", {
+  dateStyle: "long",
+  timeZone: "Europe/Oslo",
+});
+
+function dueOnFrom(payload: Record<string, unknown>): string | undefined {
+  if (typeof payload.deadlineAt === "string") {
+    return deadlineFormat.format(new Date(payload.deadlineAt));
+  }
+  return typeof payload.dueOn === "string" ? payload.dueOn : undefined;
+}
+
 const HANDLED_EVENT_TYPES = ["notification.email", "invitation.email"];
 
 type OutboxEventRow = Readonly<{
@@ -22,6 +38,7 @@ type OutboxEventRow = Readonly<{
   event_type: string;
   payload: Record<string, unknown>;
   attempts: number;
+  created_at: string;
 }>;
 
 export type ProcessOutboxResult = Readonly<{
@@ -48,7 +65,12 @@ function throwSupabaseError(error: { message: string; code?: string }): never {
 async function sendNotificationEmail(
   event: OutboxEventRow,
   options: WorkerOptions,
+  now: Date,
 ): Promise<string> {
+  if (now.getTime() - Date.parse(event.created_at) > MAX_NOTIFICATION_AGE_MS) {
+    return "not-sent:expired";
+  }
+
   const enrollmentId = String(event.payload.enrollmentId ?? "");
   const enrollment = await options.client
     .from("enrollments")
@@ -90,8 +112,11 @@ async function sendNotificationEmail(
       (profile.data as { display_name: string }).display_name,
     ),
     courseTitle: (courseRun.data as { title: string }).title,
-    dueOn:
-      typeof event.payload.dueOn === "string" ? event.payload.dueOn : undefined,
+    dueOn: dueOnFrom(event.payload),
+    detail:
+      typeof event.payload.detail === "string"
+        ? event.payload.detail
+        : undefined,
     actionUrl: options.portalUrl,
   });
 
@@ -172,7 +197,7 @@ export async function processOutboxOnce(
       const providerMessageId =
         event.event_type === "invitation.email"
           ? await sendInvitationEmail(event, options)
-          : await sendNotificationEmail(event, options);
+          : await sendNotificationEmail(event, options, now());
 
       const completion = await options.client.rpc(
         "complete_notification_event",

@@ -10,7 +10,7 @@ import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import teacherStyles from "../teacher.module.css";
-import { recordExamResultAction } from "./actions";
+import { grantExamDeadlineAction, recordExamResultAction } from "./actions";
 import styles from "./page.module.css";
 
 export const metadata = {
@@ -24,6 +24,15 @@ const NOTICES: Readonly<Record<string, { text: string; error: boolean }>> = {
   failed: { text: "Registrert som ikke godkjent.", error: false },
   comment: {
     text: "Skriv en begrunnelse når eksamenen ikke er godkjent.",
+    error: true,
+  },
+  deadline: { text: "Ny frist er lagret.", error: false },
+  "deadline-invalid": {
+    text: "Velg en dato fram i tid, og skriv en kort begrunnelse.",
+    error: true,
+  },
+  "deadline-error": {
+    text: "Fristen ble ikke lagret. Last siden på nytt og prøv igjen.",
     error: true,
   },
   error: { text: "Resultatet ble ikke lagret. Prøv igjen.", error: true },
@@ -77,6 +86,61 @@ function RegisterForm({
             value="fail"
           >
             Ikke godkjent
+          </button>
+        </div>
+      </form>
+    </details>
+  );
+}
+
+const deadlineFormat = new Intl.DateTimeFormat("nb-NO", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Europe/Oslo",
+});
+
+function DeadlineForm({
+  cell,
+  deadline,
+  enrollmentId,
+  examTitle,
+  studentName,
+}: Readonly<{
+  cell: ExamCell;
+  deadline: string;
+  enrollmentId: string;
+  examTitle: string;
+  studentName: string;
+}>) {
+  return (
+    <details className={styles.register}>
+      <summary>
+        Frist {deadlineFormat.format(new Date(deadline))}
+        <span className="nivaa-sr-only">
+          , gi {studentName} ny frist på {examTitle}
+        </span>
+      </summary>
+      <form action={grantExamDeadlineAction} className={styles.form}>
+        <input name="enrollmentId" type="hidden" value={enrollmentId} />
+        <input name="activityId" type="hidden" value={cell.activityId} />
+        <label>
+          <span>Ny frist</span>
+          <input name="deadline" required type="date" />
+        </label>
+        <label>
+          <span>Begrunnelse</span>
+          <input
+            maxLength={1000}
+            minLength={3}
+            name="reason"
+            required
+            type="text"
+          />
+        </label>
+        <div className={styles.buttons}>
+          <button className="nivaa-button nivaa-button--primary" type="submit">
+            Lagre
           </button>
         </div>
       </form>
@@ -185,6 +249,15 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
                                 ? "Vurder"
                                 : "Åpne"}
                             </Link>
+                          ) : null}
+                          {cell.deadline ? (
+                            <DeadlineForm
+                              cell={cell}
+                              deadline={cell.deadline}
+                              enrollmentId={row.enrollmentId}
+                              examTitle={exam?.title ?? "eksamen"}
+                              studentName={row.name}
+                            />
                           ) : null}
                           {cell.comment && cell.tone === "error" ? (
                             <small className={styles.comment}>

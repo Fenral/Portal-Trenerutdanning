@@ -18,6 +18,7 @@ const ALL_TEMPLATES: readonly NotificationTemplate[] = [
   "access_reopened",
   "completion",
   "message_received",
+  "session_change",
 ];
 
 const FORBIDDEN_VALUES = {

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { StatusTone } from "@/components/ui/Status";
+import { loadEffectiveDeadlines } from "@/features/assessment/assignments/effective-deadlines";
 import { studyPlanExam, studyPlanFor } from "@/features/studieplan/study-plans";
 
 /**
@@ -42,6 +43,8 @@ export type ExamCell = Readonly<{
   /** Lenke til innleveringen som skal vurderes, når den finnes. */
   reviewHref: string | null;
   comment: string | null;
+  /** Gjeldende frist, når noe skal leveres og det ikke er levert. */
+  deadline: string | null;
 }>;
 
 export type ExamOverviewRow = Readonly<{
@@ -77,12 +80,21 @@ function practiceCell(
 function examCell(
   exam: RawOverview["students"][number]["exams"][number],
   registerHere: boolean,
+  deadline: string | null,
 ): ExamCell {
   const base = {
     activityId: exam.activityId,
     registerHere,
     passed: exam.completed,
     comment: exam.result?.comment ?? null,
+    deadline:
+      !exam.completed &&
+      !registerHere &&
+      (exam.submissionStatus === null ||
+        exam.submissionStatus === "draft" ||
+        exam.submissionStatus === "revision_required")
+        ? deadline
+        : null,
     reviewHref: exam.submissionId
       ? `/teacher/assignments/${exam.submissionId}`
       : null,
@@ -136,6 +148,10 @@ export async function loadExamOverview(
     } | null
   )?.course_templates;
   const level = Array.isArray(template) ? template[0]?.level : template?.level;
+  const deadlines = await loadEffectiveDeadlines(
+    client,
+    raw.students.map((student) => student.enrollmentId),
+  );
   const plan = studyPlanFor(level);
   const exams = raw.exams.map((exam) => ({
     ...exam,
@@ -158,7 +174,11 @@ export async function loadExamOverview(
           }
         : null,
       exams: student.exams.map((exam) =>
-        examCell(exam, registerHere.get(exam.activityId) ?? false),
+        examCell(
+          exam,
+          registerHere.get(exam.activityId) ?? false,
+          deadlines.effectiveDeadline(student.enrollmentId, exam.activityId),
+        ),
       ),
     })),
   };
@@ -180,4 +200,22 @@ export async function recordExamResult(
     target_comment: input.comment || null,
   });
   if (error) throw new Error(`EXAM_RESULT_FAILED:${error.message}`);
+}
+
+export async function grantExamDeadline(
+  client: SupabaseClient,
+  input: Readonly<{
+    enrollmentId: string;
+    activityId: string;
+    deadline: string;
+    reason: string;
+  }>,
+): Promise<void> {
+  const { error } = await client.rpc("grant_assignment_deadline", {
+    target_enrollment_id: input.enrollmentId,
+    target_activity_id: input.activityId,
+    target_deadline: input.deadline,
+    target_reason: input.reason,
+  });
+  if (error) throw new Error(`EXAM_DEADLINE_FAILED:${error.message}`);
 }

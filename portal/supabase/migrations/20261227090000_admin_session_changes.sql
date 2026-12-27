@@ -50,13 +50,17 @@ create function private.announce_session_change(
   actor_profile_id uuid,
   announcement_title text,
   announcement_body text,
-  announcement_visible_until date
+  announcement_visible_until date,
+  -- Ny tid, nytt sted og avlysning sendes også på e-post. Nye samlinger gjør ikke.
+  send_email boolean
 )
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  announcement_id uuid;
 begin
   if nullif(btrim(announcement_title), '') is null then return; end if;
   insert into public.course_announcements (
@@ -66,7 +70,21 @@ begin
     target_course_run_id, actor_profile_id, 'Trenerutdanningen',
     left(btrim(announcement_title), 120), coalesce(announcement_body, ''),
     announcement_visible_until
-  );
+  )
+  returning id into announcement_id;
+
+  if not send_email then return; end if;
+  insert into public.outbox_events (event_type, idempotency_key, payload)
+  select 'notification.email',
+    'session_change:' || announcement_id::text || ':' || enrollment.id::text,
+    jsonb_build_object(
+      'template', 'session_change',
+      'enrollmentId', enrollment.id,
+      'detail', left(btrim(announcement_title), 120)
+    )
+  from public.enrollments as enrollment
+  where enrollment.course_run_id = target_course_run_id
+    and enrollment.status = 'active';
 end;
 $$;
 
@@ -166,7 +184,8 @@ begin
 
   perform private.announce_session_change(
     target_course_run_id, actor_profile_id, announcement_title,
-    announcement_body, (target_ends_at at time zone 'Europe/Oslo')::date
+    announcement_body, (target_ends_at at time zone 'Europe/Oslo')::date,
+    target_session_id is not null
   );
 
   insert into public.audit_events (
@@ -245,7 +264,8 @@ begin
   perform private.announce_session_change(
     session_record.course_run_id, actor_profile_id, announcement_title,
     announcement_body,
-    (session_record.ends_at at time zone 'Europe/Oslo')::date
+    (session_record.ends_at at time zone 'Europe/Oslo')::date,
+    true
   );
 
   insert into public.audit_events (
@@ -272,7 +292,7 @@ revoke all on function private.require_session_administrator()
   from public, anon, authenticated;
 revoke all on function private.resequence_course_sessions(uuid)
   from public, anon, authenticated;
-revoke all on function private.announce_session_change(uuid, uuid, text, text, date)
+revoke all on function private.announce_session_change(uuid, uuid, text, text, date, boolean)
   from public, anon, authenticated;
 revoke all on function public.save_course_session(
   uuid, uuid, text, timestamptz, timestamptz, text, text, boolean, text, text
