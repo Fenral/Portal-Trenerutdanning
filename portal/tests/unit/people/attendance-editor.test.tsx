@@ -26,6 +26,7 @@ function participantWith(presentMinutes: number) {
         presentMinutes,
         recorded: true,
         absenceNote: null,
+        caughtUpAt: null,
       },
     ],
     modules: [],
@@ -71,6 +72,7 @@ describe("one save for all sessions", () => {
         presentMinutes: 420,
         recorded: false,
         absenceNote: null,
+        caughtUpAt: null,
       },
       {
         id: "22222222-2222-4222-8222-222222222222",
@@ -80,6 +82,7 @@ describe("one save for all sessions", () => {
         presentMinutes: 420,
         recorded: false,
         absenceNote: null,
+        caughtUpAt: null,
       },
     ],
     modules: [],

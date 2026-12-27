@@ -22,7 +22,7 @@ export async function loadTeacherAttendance(
         ? client
             .from("attendance_records")
             .select(
-              "enrollment_id,session_id,planned_minutes,present_minutes,absence_note",
+              "enrollment_id,session_id,planned_minutes,present_minutes,absence_note,caught_up_at",
             )
             .in("session_id", sessionIds as string[])
         : Promise.resolve({ data: [], error: null }),
@@ -80,6 +80,7 @@ export async function loadTeacherAttendance(
     planned_minutes: number;
     present_minutes: number;
     absence_note: string | null;
+    caught_up_at: string | null;
   }[];
   const recordByKey = new Map(
     records.map((record) => [
@@ -114,6 +115,7 @@ export async function loadTeacherAttendance(
         presentMinutes: record?.present_minutes ?? planned,
         recorded: Boolean(record),
         absenceNote: record?.absence_note ?? null,
+        caughtUpAt: record?.caught_up_at ?? null,
       };
     });
   }

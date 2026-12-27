@@ -24,6 +24,7 @@ export type SessionAttendanceParticipant = Readonly<{
   presentMinutes: number;
   recorded: boolean;
   absenceNote: string | null;
+  caughtUpAt: string | null;
 }>;
 
 type SessionAttendanceProps = Readonly<{
@@ -177,6 +178,7 @@ export function SessionAttendance({
                     presentMinutes: participant.presentMinutes,
                     recorded: participant.recorded,
                     absenceNote: participant.absenceNote,
+                    caughtUpAt: participant.caughtUpAt,
                     startsAt: sessionStartsAt ?? null,
                   }}
                 />

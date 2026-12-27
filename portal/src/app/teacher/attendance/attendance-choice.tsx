@@ -7,6 +7,7 @@ import {
   chooseAttendanceStatus,
   isAttendanceDraftDirty,
   setAbsenceHours,
+  setCaughtUp,
   type AttendanceDraft,
 } from "@/features/attendance/batch";
 
@@ -23,6 +24,8 @@ export type AttendanceChoiceRow = Readonly<{
   presentMinutes: number;
   recorded: boolean;
   absenceNote: string | null;
+  /** Hvor samlingen er tatt igjen, når den er det. */
+  caughtUpAt: string | null;
   /** Samlingens start (ISO); gir timeplanen i «Legg til når». */
   startsAt: string | null;
 }>;
@@ -94,6 +97,37 @@ export function AttendanceChoice({
       </div>
 
       {draft.status === "absent" && !disabled ? (
+        <label className={`nivaa-check ${styles.caughtUp}`}>
+          <input
+            checked={draft.caughtUp ?? false}
+            className="nivaa-checkbox"
+            onChange={(event) =>
+              onChange(setCaughtUp(draft, event.target.checked, plannedHours))
+            }
+            type="checkbox"
+          />
+          Tatt igjen
+          <span className="nivaa-sr-only"> på et annet kurs, {label}</span>
+        </label>
+      ) : null}
+
+      {draft.status === "absent" && draft.caughtUp && !disabled ? (
+        <label className={styles.caughtUpAt}>
+          Hvor
+          <input
+            defaultValue={row.caughtUpAt ?? ""}
+            maxLength={200}
+            name={dirty ? batchField("caughtUpAt", key) : `ubrukt.sted.${key}`}
+            onChange={() => {
+              if (!draft.touched) onChange({ ...draft, touched: true });
+            }}
+            required
+            type="text"
+          />
+        </label>
+      ) : null}
+
+      {draft.status === "absent" && !draft.caughtUp && !disabled ? (
         <div className={styles.hours}>
           <button
             aria-label={`Én time mindre fravær for ${label}`}
@@ -170,6 +204,13 @@ export function AttendanceChoice({
             type="hidden"
             value={draft.status === "absent" ? draft.absenceHours : 0}
           />
+          {draft.caughtUp ? (
+            <input
+              name={batchField("caughtUp", key)}
+              type="hidden"
+              value="true"
+            />
+          ) : null}
           {row.recorded && !draft.hoursTouched ? (
             // Timene er urørt (f.eks. bare notatet er endret): behold
             // eksakte minutter i stedet for avrundede timer.
@@ -182,7 +223,7 @@ export function AttendanceChoice({
         </>
       ) : null}
 
-      {draft.status === "absent" && !disabled ? (
+      {draft.status === "absent" && !draft.caughtUp && !disabled ? (
         <div className={styles.note}>
           <AbsenceNoteField
             name={dirty ? batchField("absenceNote", key) : `ubrukt.${key}`}

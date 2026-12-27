@@ -54,6 +54,7 @@ describe("parseAttendanceBatch", () => {
           plannedMinutes: 420,
           presentMinutes: 300,
           absenceNote: "09–10, 10–11",
+          caughtUpAt: null,
         },
         // Notat uten fravær lagres ikke.
         {
@@ -62,6 +63,7 @@ describe("parseAttendanceBatch", () => {
           plannedMinutes: 420,
           presentMinutes: 420,
           absenceNote: null,
+          caughtUpAt: null,
         },
       ],
     });
@@ -75,6 +77,27 @@ describe("parseAttendanceBatch", () => {
       ),
     );
     expect(exact.ok && exact.entries[0].presentMinutes).toBe(210);
+  });
+
+  it("teller en samling tatt igjen på et annet kurs som fullt oppmøte", () => {
+    const parsed = parseAttendanceBatch(
+      form(
+        row("a", enrollmentA, [
+          ["absenceHours", "0"],
+          ["caughtUp", "true"],
+          ["caughtUpAt", "Trener 1 · Oslo GK"],
+        ]),
+      ),
+    );
+    expect(parsed.ok && parsed.entries[0]).toMatchObject({
+      presentMinutes: 420,
+      absenceNote: null,
+      caughtUpAt: "Trener 1 · Oslo GK",
+    });
+    expect(
+      parseAttendanceBatch(form(row("a", enrollmentA, [["caughtUp", "true"]])))
+        .ok,
+    ).toBe(false);
   });
 
   it("avviser tomme skjema, ugyldige timer, dubletter og fremmede id-er", () => {

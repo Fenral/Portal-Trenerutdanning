@@ -78,6 +78,7 @@ export type TeacherParticipantView = TeacherParticipantListItem &
       presentMinutes: number;
       recorded: boolean;
       absenceNote: string | null;
+      caughtUpAt: string | null;
     }>[];
   }>;
 
@@ -343,7 +344,9 @@ export async function loadTeacherParticipant(
       .order("sort_order"),
     client
       .from("attendance_records")
-      .select("session_id,planned_minutes,present_minutes,absence_note")
+      .select(
+        "session_id,planned_minutes,present_minutes,absence_note,caught_up_at",
+      )
       .eq("enrollment_id", enrollment.id),
     client
       .from("university_requirements")
@@ -372,6 +375,7 @@ export async function loadTeacherParticipant(
         presentMinutes: record?.present_minutes ?? planned,
         recorded: Boolean(record),
         absenceNote: record?.absence_note ?? null,
+        caughtUpAt: record?.caught_up_at ?? null,
       };
     }),
   };

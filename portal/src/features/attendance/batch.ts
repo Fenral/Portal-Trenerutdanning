@@ -16,6 +16,8 @@ export type AttendanceBatchEntry = Readonly<{
   plannedMinutes: number;
   presentMinutes: number;
   absenceNote: string | null;
+  /** Hvor samlingen er tatt igjen. Da teller den som fullt oppmøte. */
+  caughtUpAt: string | null;
 }>;
 
 export type AttendanceBatchParse =
@@ -60,8 +62,11 @@ export function parseAttendanceBatch(form: FormLike): AttendanceBatchParse {
     const absenceHours = Number(text(form, batchField("absenceHours", key)));
     const exactPresent = text(form, batchField("presentMinutes", key));
     const absenceNote = text(form, batchField("absenceNote", key));
-    const presentMinutes =
-      exactPresent === ""
+    const caughtUp = text(form, batchField("caughtUp", key)) === "true";
+    const caughtUpAt = text(form, batchField("caughtUpAt", key));
+    const presentMinutes = caughtUp
+      ? plannedMinutes
+      : exactPresent === ""
         ? plannedMinutes - absenceHours * 60
         : Number(exactPresent);
     const pair = `${enrollmentId}:${sessionId}`;
@@ -78,7 +83,9 @@ export function parseAttendanceBatch(form: FormLike): AttendanceBatchParse {
       !Number.isInteger(presentMinutes) ||
       presentMinutes < 0 ||
       presentMinutes > plannedMinutes ||
-      absenceNote.length > ATTENDANCE_NOTE_MAX
+      absenceNote.length > ATTENDANCE_NOTE_MAX ||
+      (caughtUp && !caughtUpAt) ||
+      caughtUpAt.length > ATTENDANCE_NOTE_MAX
     ) {
       return { ok: false };
     }
@@ -91,6 +98,7 @@ export function parseAttendanceBatch(form: FormLike): AttendanceBatchParse {
       // Notat gir bare mening ved fravær.
       absenceNote:
         presentMinutes < plannedMinutes && absenceNote ? absenceNote : null,
+      caughtUpAt: caughtUp ? caughtUpAt : null,
     });
   }
   return { ok: true, entries };
@@ -166,6 +174,8 @@ export type AttendanceDraft = Readonly<{
   touched: boolean;
   /** Timene er endret; ellers sendes eksakte minutter videre. */
   hoursTouched: boolean;
+  /** Borte fra samlingen, men tatt igjen på et annet kurs. */
+  caughtUp?: boolean;
 }>;
 
 export function initialAttendanceDraft(
@@ -173,8 +183,18 @@ export function initialAttendanceDraft(
     recorded: boolean;
     plannedMinutes: number;
     presentMinutes: number;
+    caughtUpAt?: string | null;
   }>,
 ): AttendanceDraft {
+  if (row.recorded && row.caughtUpAt) {
+    return {
+      status: "absent",
+      absenceHours: 0,
+      touched: false,
+      hoursTouched: false,
+      caughtUp: true,
+    };
+  }
   const hours = Math.max(
     0,
     Math.round((row.plannedMinutes - row.presentMinutes) / 60),
@@ -226,6 +246,20 @@ export function setAbsenceHours(
     absenceHours: clamped,
     touched: true,
     hoursTouched: true,
+  };
+}
+
+export function setCaughtUp(
+  draft: AttendanceDraft,
+  caughtUp: boolean,
+  plannedHours: number,
+): AttendanceDraft {
+  return {
+    status: "absent",
+    absenceHours: caughtUp ? 0 : plannedHours,
+    touched: true,
+    hoursTouched: true,
+    caughtUp,
   };
 }
 
