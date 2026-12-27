@@ -266,10 +266,6 @@ async function resetCompletionFixture(
       .delete()
       .eq("enrollment_id", enrollmentId),
     adminClient
-      .from("university_requirements")
-      .delete()
-      .eq("enrollment_id", enrollmentId),
-    adminClient
       .from("completion_overrides")
       .delete()
       .eq("enrollment_id", enrollmentId),
@@ -365,19 +361,7 @@ describe.sequential("course completion and diploma", () => {
       complete: false,
       attendanceDisplayPercentage: 80,
     });
-    expect(beforeOverride.data.missing).toEqual(["attendance", "university"]);
-
-    const teacherCannotSetUniversity = await teacherClient.rpc(
-      "set_university_completion",
-      {
-        target_enrollment_id: enrollmentId,
-        target_completed: true,
-        target_note: "Forsøkt registrert av kurslærer",
-      },
-    );
-    expect(teacherCannotSetUniversity.error?.message).toBe(
-      "UNIVERSITY_REQUIREMENT_ADMIN_ONLY",
-    );
+    expect(beforeOverride.data.missing).toEqual(["attendance"]);
 
     const override = await administratorClient.rpc(
       "set_attendance_completion_override",
@@ -388,16 +372,7 @@ describe.sequential("course completion and diploma", () => {
     );
     assertNoError(override.error);
 
-    const university = await administratorClient.rpc(
-      "set_university_completion",
-      {
-        target_enrollment_id: enrollmentId,
-        target_completed: true,
-        target_note: "Universitetets emne er kontrollert manuelt",
-      },
-    );
-    assertNoError(university.error);
-    expect(university.data).toMatchObject({ complete: true, missing: [] });
+    expect(override.data).toMatchObject({ complete: true, missing: [] });
 
     const secondEvaluation = await administratorClient.rpc(
       "evaluate_course_completion",
@@ -405,7 +380,7 @@ describe.sequential("course completion and diploma", () => {
     );
     assertNoError(secondEvaluation.error);
     expect(secondEvaluation.data.certificateId).toBe(
-      university.data.certificateId,
+      override.data.certificateId,
     );
 
     const [enrollment, certificates, outbox] = await Promise.all([
@@ -440,14 +415,14 @@ describe.sequential("course completion and diploma", () => {
     const ownCertificate = await studentClient
       .from("certificates")
       .select("id")
-      .eq("id", university.data.certificateId);
+      .eq("id", override.data.certificateId);
     assertNoError(ownCertificate.error);
     expect(ownCertificate.data).toHaveLength(1);
 
     const hiddenCertificate = await otherStudentClient
       .from("certificates")
       .select("id")
-      .eq("id", university.data.certificateId);
+      .eq("id", override.data.certificateId);
     assertNoError(hiddenCertificate.error);
     expect(hiddenCertificate.data).toEqual([]);
 

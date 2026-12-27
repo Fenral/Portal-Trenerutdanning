@@ -748,40 +748,23 @@ export async function loadCompletionFacts(
 > {
   const base = await loadParticipantBase(adminClient, courseRunId);
   const enrollmentIds = base.enrollments.map((enrollment) => enrollment.id);
-  const [
-    progressResult,
-    universityResult,
-    attendanceByEnrollment,
-    practiceMet,
-  ] = await Promise.all([
-    enrollmentIds.length
-      ? adminClient
-          .from("enrollment_progress")
-          .select("enrollment_id,percentage")
-          .in("enrollment_id", enrollmentIds)
-      : Promise.resolve({ data: [], error: null }),
-    enrollmentIds.length
-      ? adminClient
-          .from("university_requirements")
-          .select("enrollment_id,completed")
-          .in("enrollment_id", enrollmentIds)
-      : Promise.resolve({ data: [], error: null }),
-    attendanceByEnrollmentFor(adminClient, base),
-    practiceMetByEnrollment(adminClient, courseRunId, enrollmentIds),
-  ]);
+  const [progressResult, attendanceByEnrollment, practiceMet] =
+    await Promise.all([
+      enrollmentIds.length
+        ? adminClient
+            .from("enrollment_progress")
+            .select("enrollment_id,percentage")
+            .in("enrollment_id", enrollmentIds)
+        : Promise.resolve({ data: [], error: null }),
+      attendanceByEnrollmentFor(adminClient, base),
+      practiceMetByEnrollment(adminClient, courseRunId, enrollmentIds),
+    ]);
   assertNoQueryError(progressResult.error);
-  assertNoQueryError(universityResult.error);
 
   const progressByEnrollment = new Map(
     (progressResult.data ?? []).map((row) => [
       row.enrollment_id,
       row.percentage,
-    ]),
-  );
-  const universityByEnrollment = new Map(
-    (universityResult.data ?? []).map((row) => [
-      row.enrollment_id,
-      row.completed,
     ]),
   );
 
@@ -791,11 +774,9 @@ export async function loadCompletionFacts(
       attendanceByEnrollment.get(enrollment.id) ?? emptyAttendance();
     const practiceApproved = practiceMet.get(enrollment.id) ?? false;
     const evaluation = evaluateCompletion({
-      level: base.template.level as 1 | 2 | 3,
       progress,
       attendance,
       practiceApproved,
-      universityCompleted: universityByEnrollment.get(enrollment.id) ?? null,
     });
     return {
       enrollmentId: enrollment.id,
@@ -822,7 +803,6 @@ async function buildCompletionReport(
     progress: "progresjon",
     attendance: "oppmøte",
     practice: "praksis",
-    university: "universitetsemne",
   };
 
   let completedCount = 0;

@@ -71,7 +71,6 @@ export type TeacherParticipantModuleProgress = Readonly<{
 
 export type TeacherParticipantView = TeacherParticipantListItem &
   Readonly<{
-    universityCompleted: boolean | null;
     sessions: readonly Readonly<{
       id: string;
       title: string;
@@ -339,7 +338,7 @@ export async function loadTeacherParticipant(
   ]);
   if (!participant) return null;
 
-  const [sessions, attendance, university] = await Promise.all([
+  const [sessions, attendance] = await Promise.all([
     client
       .from("course_sessions")
       .select("id,title,starts_at,ends_at")
@@ -353,13 +352,8 @@ export async function loadTeacherParticipant(
         "session_id,planned_minutes,present_minutes,absence_note,caught_up_at",
       )
       .eq("enrollment_id", enrollment.id),
-    client
-      .from("university_requirements")
-      .select("completed")
-      .eq("enrollment_id", enrollment.id)
-      .maybeSingle(),
   ]);
-  for (const result of [sessions, attendance, university]) {
+  for (const result of [sessions, attendance]) {
     assertNoQueryError(result.error);
   }
   const attendanceBySession = new Map(
@@ -368,7 +362,6 @@ export async function loadTeacherParticipant(
 
   return {
     ...participant,
-    universityCompleted: university.data?.completed ?? null,
     sessions: (sessions.data ?? []).map((session) => {
       const record = attendanceBySession.get(session.id);
       const planned = defaultPlannedMinutes(session.starts_at, session.ends_at);

@@ -159,7 +159,6 @@ const fixtures: Readonly<Record<string, unknown[]>> = {
   learning_paths: [],
   activities: [],
   assignment_definitions: [],
-  university_requirements: [],
 };
 
 function intentInput(intent: (typeof ADMIN_QUERY_INTENTS)[number]) {

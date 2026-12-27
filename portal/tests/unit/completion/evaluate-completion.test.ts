@@ -14,47 +14,29 @@ function attendanceRatio(rawRatio: number) {
 }
 
 describe("course completion", () => {
-  it("requires 100 percent, 80 percent attendance, practice and university for T3", () => {
+  it("requires 100 percent, 80 percent attendance, and practice", () => {
     expect(
       evaluateCompletion({
-        level: 3,
         progress: 100,
         attendance: attendanceRatio(0.799),
         practiceApproved: true,
-        universityCompleted: true,
       }),
     ).toEqual({ complete: false, missing: ["attendance"], adminTasks: [] });
     expect(
       evaluateCompletion({
-        level: 3,
         progress: 100,
         attendance: attendanceRatio(0.8),
         practiceApproved: true,
-        universityCompleted: true,
       }),
     ).toEqual({ complete: true, missing: [], adminTasks: [] });
-  });
-
-  it("never infers university completion for T2 or T3", () => {
-    expect(
-      evaluateCompletion({
-        level: 2,
-        progress: 100,
-        attendance: attendanceRatio(1),
-        practiceApproved: true,
-        universityCompleted: null,
-      }),
-    ).toEqual({ complete: false, missing: ["university"], adminTasks: [] });
   });
 
   it("does not block T1 completion on absent Youth Drive", () => {
     expect(
       evaluateCompletion({
-        level: 1,
         progress: 100,
         attendance: attendanceRatio(0.8),
         practiceApproved: true,
-        universityCompleted: null,
         youthDriveSelected: true,
         youthDriveAttended: false,
       }),
@@ -88,7 +70,6 @@ describe("course completion", () => {
     ).toBe(false);
     expect(
       evaluateCompletion({
-        level: 1,
         progress: 100,
         attendance: {
           rawRatio: 1,
@@ -96,7 +77,6 @@ describe("course completion", () => {
           requiredSessionCount: 6,
         },
         practiceApproved: true,
-        universityCompleted: null,
       }),
     ).toEqual({ complete: false, missing: ["attendance"], adminTasks: [] });
   });

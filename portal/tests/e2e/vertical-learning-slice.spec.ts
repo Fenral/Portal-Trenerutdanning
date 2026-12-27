@@ -241,23 +241,7 @@ test("editor, student and staff complete one learning journey through diploma", 
     ).toBeVisible();
   });
 
-  await test.step("administrator verifies university and triggers one diploma", async () => {
-    await page.goto("/test-login?as=admin");
-    await page.goto(`/admin/courses/${courseRunId}`);
-    await page.getByLabel("Universitet fullført for Selma Dahl").check();
-    await page
-      .getByRole("button", {
-        name: "Lagre universitetsstatus for Selma Dahl",
-      })
-      .click();
-    // Vent på at lagringen er ferdig; teksten under finnes også før den.
-    await expect(
-      page.getByText("Universitetsstatusen er lagret."),
-    ).toBeVisible();
-    await expect(
-      page.getByLabel("Universitet fullført for Selma Dahl"),
-    ).toBeChecked();
-
+  await test.step("one diploma is issued when everything is approved", async () => {
     loadLocalEnvironment();
     const admin = createClient(
       requiredEnvironment("NEXT_PUBLIC_SUPABASE_URL"),

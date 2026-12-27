@@ -164,7 +164,6 @@ Administrator kan kreve at én aktivitet, modul eller gruppe er fullført før n
 - Oppmøte registreres etter hver samling og kan føres i enkelttimer som fravær.
 - Standardkravet i Trenerløypa er minst 80 prosent oppmøte.
 - Administrator kan gjøre en begrunnet manuell overstyring.
-- For Trener 2 og Trener 3 registrerer administrator manuelt at universitetsdelen er fullført.
 - Trener 1-deltakere som har valgt Ungdomsdriven i Checkin skal normalt være registrert møtt. Fravær blokkerer ikke automatisk kursfullføring, men oppretter en administratoroppgave om å fakturere klubb for mellomlegget. Beløp lagres ikke i portalen.
 
 Når alle krav er oppfylt, godkjennes kurset automatisk. Studenten får en gratulasjonsvisning med redusert-bevegelse-alternativ, haptikk der enheten støtter det og diplom med navn basert på NGFs mal. Diplomet ligger på studentens «vegg» og kan lastes ned på nytt.

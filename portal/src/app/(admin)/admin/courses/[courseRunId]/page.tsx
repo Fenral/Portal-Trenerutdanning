@@ -16,7 +16,6 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   moveEnrollmentAction,
   reopenEnrollmentAction,
-  setUniversityCompletionAction,
   withdrawEnrollmentAction,
   copyLearningPathAction,
 } from "./actions";
@@ -55,11 +54,6 @@ const movedSignal = { symbol: "→", label: "Flyttet", tone: "neutral" };
 const notices: Readonly<
   Record<string, Readonly<{ text: string; ok: boolean }>>
 > = {
-  "university-saved": { text: "Universitetsstatusen er lagret.", ok: true },
-  "university-error": {
-    text: "Universitetsstatusen kunne ikke lagres.",
-    ok: false,
-  },
   "lifecycle-withdrawn": {
     text: "Deltakeren er trukket fra kurset. Handlingen kan angres med «Gjenåpne».",
     ok: true,
@@ -182,55 +176,43 @@ export default async function AdminCourseDetailPage({
   const enrollmentRows = enrollments.data ?? [];
   const enrollmentIds = enrollmentRows.map((enrollment) => enrollment.id);
   const profileIds = enrollmentRows.map((enrollment) => enrollment.profile_id);
-  const [
-    profiles,
-    progress,
-    attendanceByEnrollment,
-    university,
-    teachers,
-    accounts,
-  ] = await Promise.all([
-    profileIds.length
-      ? admin
-          .from("profiles")
-          .select("id,display_name,club_name,normalized_email")
-          .in("id", profileIds)
-      : Promise.resolve({ data: [], error: null }),
-    enrollmentIds.length
-      ? admin
-          .from("enrollment_progress")
-          .select("enrollment_id,percentage")
-          .in("enrollment_id", enrollmentIds)
-      : Promise.resolve({ data: [], error: null }),
-    // Samme samlingsutvalg som DB-porten og studentens egen flate.
-    loadAttendanceGate(
-      admin,
-      enrollmentRows.map((enrollment) => ({
-        id: enrollment.id,
-        courseRunId,
-      })),
-    ),
-    enrollmentIds.length
-      ? admin
-          .from("university_requirements")
-          .select("enrollment_id,completed")
-          .in("enrollment_id", enrollmentIds)
-      : Promise.resolve({ data: [], error: null }),
-    admin
-      .from("role_assignments")
-      .select("id")
-      .eq("course_run_id", courseRunId)
-      .in("role", ["course_lead", "course_teacher"])
-      .is("revoked_at", null)
-      .limit(1),
-    profileIds.length
-      ? admin
-          .from("user_accounts")
-          .select("profile_id")
-          .in("profile_id", profileIds)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  for (const result of [profiles, progress, university, teachers, accounts]) {
+  const [profiles, progress, attendanceByEnrollment, teachers, accounts] =
+    await Promise.all([
+      profileIds.length
+        ? admin
+            .from("profiles")
+            .select("id,display_name,club_name,normalized_email")
+            .in("id", profileIds)
+        : Promise.resolve({ data: [], error: null }),
+      enrollmentIds.length
+        ? admin
+            .from("enrollment_progress")
+            .select("enrollment_id,percentage")
+            .in("enrollment_id", enrollmentIds)
+        : Promise.resolve({ data: [], error: null }),
+      // Samme samlingsutvalg som DB-porten og studentens egen flate.
+      loadAttendanceGate(
+        admin,
+        enrollmentRows.map((enrollment) => ({
+          id: enrollment.id,
+          courseRunId,
+        })),
+      ),
+      admin
+        .from("role_assignments")
+        .select("id")
+        .eq("course_run_id", courseRunId)
+        .in("role", ["course_lead", "course_teacher"])
+        .is("revoked_at", null)
+        .limit(1),
+      profileIds.length
+        ? admin
+            .from("user_accounts")
+            .select("profile_id")
+            .in("profile_id", profileIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+  for (const result of [profiles, progress, teachers, accounts]) {
     if (result.error) throw new Error(result.error.message);
   }
 
@@ -239,9 +221,6 @@ export default async function AdminCourseDetailPage({
   );
   const progressByEnrollment = new Map(
     (progress.data ?? []).map((row) => [row.enrollment_id, row.percentage]),
-  );
-  const universityByEnrollment = new Map(
-    (university.data ?? []).map((row) => [row.enrollment_id, row.completed]),
   );
   const participants = sortDemoParticipants(
     enrollmentRows.map((enrollment) => {
@@ -256,7 +235,6 @@ export default async function AdminCourseDetailPage({
         email: profile?.normalized_email ?? "",
         progress: progressByEnrollment.get(enrollment.id) ?? 0,
         attendance: attendanceSummary?.displayPercentage ?? 0,
-        universityCompleted: universityByEnrollment.get(enrollment.id) ?? false,
       };
     }),
     (participant) => participant.name,
@@ -409,7 +387,6 @@ export default async function AdminCourseDetailPage({
           <span>Progresjon</span>
           <span>Oppmøte</span>
           <span>Status</span>
-          <span>{template.data.level >= 2 ? "Universitet" : ""}</span>
           <span />
         </div>
         {participants.map((participant) => {
@@ -452,44 +429,6 @@ export default async function AdminCourseDetailPage({
                   </dd>
                 </div>
               </dl>
-
-              <div className={styles.university}>
-                {participant.status !== "withdrawn" &&
-                template.data.level >= 2 ? (
-                  <form action={setUniversityCompletionAction}>
-                    <input
-                      name="courseRunId"
-                      type="hidden"
-                      value={courseRunId}
-                    />
-                    <input
-                      name="enrollmentId"
-                      type="hidden"
-                      value={participant.id}
-                    />
-                    <label>
-                      <input
-                        defaultChecked={participant.universityCompleted}
-                        name="completed"
-                        type="checkbox"
-                      />
-                      <span className="nivaa-sr-only">
-                        Universitet fullført for {participant.name}
-                      </span>
-                    </label>
-                    <small>
-                      {participant.universityCompleted ? "Fullført" : "Mangler"}
-                    </small>
-                    <button className={styles.inlineButton} type="submit">
-                      Lagre
-                      <span className="nivaa-sr-only">
-                        {" "}
-                        universitetsstatus for {participant.name}
-                      </span>
-                    </button>
-                  </form>
-                ) : null}
-              </div>
 
               <div className={styles.lifecycle}>
                 {participant.status === "active" &&

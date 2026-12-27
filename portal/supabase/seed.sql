@@ -1227,27 +1227,6 @@ join (
   and demo.sort_order = session.sort_order
 where enrollment.course_run_id = 'b1030000-0000-0000-0000-000000000001';
 
-insert into public.university_requirements (
-  enrollment_id,
-  course_run_id,
-  completed,
-  note,
-  verified_by,
-  verified_at,
-  updated_at
-)
-select
-  enrollment.id,
-  enrollment.course_run_id,
-  true,
-  'Fiktivt universitetskrav kontrollert for demonstrasjon',
-  'c0000000-0000-0000-0000-000000000001',
-  '2026-08-25T12:10:00+02:00',
-  '2026-08-25T12:10:00+02:00'
-from public.enrollments as enrollment
-where enrollment.profile_id = 'c0000000-0000-0000-0000-000000000016'
-  and enrollment.course_run_id = 'b1030000-0000-0000-0000-000000000001';
-
 select private.try_complete_enrollment(enrollment.id)
 from public.enrollments as enrollment
 where enrollment.profile_id = 'c0000000-0000-0000-0000-000000000016'

@@ -112,14 +112,13 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
       label: "Fullføring",
       description: "Fullføringsstatus per deltaker med manglende krav.",
       formula:
-        "Fullført = progresjon 100 prosent, oppmøte minst 80 prosent, godkjent praksis og registrert universitetsemne der nivået krever det.",
+        "Fullført = progresjon 100 prosent, oppmøte minst 80 prosent og godkjent praksis.",
       sourceTables: [
         "enrollments",
         "profiles",
         "enrollment_progress",
         "attendance_records",
         "practice_submissions",
-        "university_requirements",
       ],
     }),
     t1_location_distribution: definition({
@@ -149,7 +148,6 @@ export const trainerOneStatisticsDefinition: ReportDefinition = definition({
     "enrollment_progress",
     "attendance_records",
     "activity_completions",
-    "university_requirements",
   ],
 });
 

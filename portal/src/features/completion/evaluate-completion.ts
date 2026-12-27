@@ -3,13 +3,11 @@ import {
   type AttendanceGateInput,
 } from "@/features/attendance/percentage";
 
-export type CompletionGate =
-  "progress" | "attendance" | "practice" | "university";
+export type CompletionGate = "progress" | "attendance" | "practice";
 
 export type CompletionAdminTask = "invoice_youth_drive_difference";
 
 export type CompletionInput = Readonly<{
-  level: 1 | 2 | 3;
   progress: number;
   /**
    * Oppmøtet som PORT, ikke som prosenttall. Et rått tall her var nettopp
@@ -19,7 +17,6 @@ export type CompletionInput = Readonly<{
    */
   attendance: AttendanceGateInput;
   practiceApproved: boolean;
-  universityCompleted: boolean | null;
   youthDriveSelected?: boolean;
   youthDriveAttended?: boolean;
 }>;
@@ -44,9 +41,6 @@ export function evaluateCompletion(
   if (input.progress < 100) missing.push("progress");
   if (!meetsAttendanceRequirement(input.attendance)) missing.push("attendance");
   if (!input.practiceApproved) missing.push("practice");
-  if (input.level >= 2 && input.universityCompleted !== true) {
-    missing.push("university");
-  }
 
   if (input.youthDriveSelected && input.youthDriveAttended === false) {
     adminTasks.push("invoice_youth_drive_difference");
