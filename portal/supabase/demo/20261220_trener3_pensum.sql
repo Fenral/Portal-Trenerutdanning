@@ -274,6 +274,11 @@ begin
     set status = 'draft', published_by = null, published_at = null
     where id = target.path_id;
 
+    -- seed.sql har et ekstra tema på plass 6, som demodatabasen ikke har.
+    update public.modules set sort_order = 9
+    where learning_path_id = target.path_id
+      and sort_order = 6 and title = 'Fordypning';
+
     module_ids := '{}'::jsonb;
     for module_def in select * from jsonb_array_elements(module_defs) loop
       current_module := case when is_main

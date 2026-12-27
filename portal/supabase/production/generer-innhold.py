@@ -38,23 +38,52 @@ MALKURS = {
     "b1030000-0000-0000-0000-000000000001": {"title": "Trener 3 · mal"},
 }
 
+# Eksempelinnhold på Trener 3 som bare hører til demoen: leksjoner,
+# kunnskapsprøve og innleveringer som ikke står i studieplanen, og temaene som
+# bare har slikt innhold. Filene og ressursene deres (demo/…) følger med ut.
+EKSEMPLER = [f"a3200000-0000-0000-0000-{n:012d}" for n in (1, 2, 3, 4, 6, 7, 8)]
+EKSEMPELTEMAER = [f"a3100000-0000-0000-0000-{n:012d}" for n in (1, 2, 4, 5, 6)]
+
+
+def idliste(ider):
+    return "(" + ",".join(f"'{i}'::uuid" for i in ider) + ")"
+
+
 KURS = "(" + ",".join(f"'{k}'::uuid" for k in MALKURS) + ")"
 LOP = f"(select id from public.learning_paths where course_run_id in {KURS} and status = 'published')"
-AKTIVITETER = f"(select id from public.activities where learning_path_id in {LOP})"
+AKTIVITETER = f"(select id from public.activities where learning_path_id in {LOP} and id not in {idliste(EKSEMPLER)})"
+# Innhold som bare eksemplene bruker.
+EKSEMPELINNHOLD = f"""(
+  select content_item_id from public.activities
+  where id in {idliste(EKSEMPLER)} and content_item_id is not null
+)"""
+# Ressurser med plassholderfil (demo/…) eller eksempelinnhold.
+EKSEMPELRESSURSER = f"""(
+  select id from public.resource_items where content_item_id in {EKSEMPELINNHOLD}
+  union
+  select revisjon.resource_item_id
+  from public.resource_revisions as revisjon
+  join public.media_assets as medie on medie.id = revisjon.media_asset_id
+  where medie.storage_path like 'demo/%'
+)"""
 SAMLINGER = f"(select id from public.course_sessions where course_run_id in {KURS})"
 INNHOLD = f"""(
-  select content_item_id from public.course_content_bindings where course_run_id in {KURS}
+  select content_item_id from public.course_content_bindings
+  where course_run_id in {KURS} and content_item_id not in {EKSEMPELINNHOLD}
   union
   select content_item_id from public.activities
-  where learning_path_id in {LOP} and content_item_id is not null
+  where id in {AKTIVITETER} and content_item_id is not null
 )"""
 RESSURSER = f"""(
   select id from public.resource_items
-  where content_item_id in {INNHOLD}
-     or course_run_id in {KURS}
-     or course_session_id in {SAMLINGER}
-  union
-  select resource_item_id from public.course_resource_bindings where course_run_id in {KURS}
+  where id not in {EKSEMPELRESSURSER} and (
+    content_item_id in {INNHOLD}
+    or course_run_id in {KURS}
+    or course_session_id in {SAMLINGER}
+    or id in (
+      select resource_item_id from public.course_resource_bindings where course_run_id in {KURS}
+    )
+  )
 )"""
 QUIZER = f"(select id from public.quiz_definitions where activity_id in {AKTIVITETER})"
 # Mediefiler: de ressursene peker på, og de leksjonene viser (video/teksting).
@@ -82,17 +111,17 @@ TABELLER = [
     ("resource_items", f"id in {RESSURSER}", "id", False),
     ("resource_revisions", f"resource_item_id in {RESSURSER}", "resource_item_id, revision_number", False),
     ("learning_paths", f"id in {LOP}", "course_run_id", False),
-    ("modules", f"learning_path_id in {LOP}", "learning_path_id, sort_order", True),
-    ("activities", f"learning_path_id in {LOP}", "learning_path_id, module_id, sort_order", True),
-    ("activity_prerequisites", f"learning_path_id in {LOP}", "learning_path_id, activity_id, prerequisite_activity_id", True),
+    ("modules", f"learning_path_id in {LOP} and id not in {idliste(EKSEMPELTEMAER)}", "learning_path_id, sort_order", True),
+    ("activities", f"id in {AKTIVITETER}", "learning_path_id, module_id, sort_order", True),
+    ("activity_prerequisites", f"activity_id in {AKTIVITETER} and prerequisite_activity_id in {AKTIVITETER}", "learning_path_id, activity_id, prerequisite_activity_id", True),
     ("question_versions", f"id in (select question_version_id from public.quiz_question_links where quiz_definition_id in {QUIZER})", "id", False),
     ("quiz_definitions", f"id in {QUIZER}", "id", False),
     ("quiz_question_links", f"quiz_definition_id in {QUIZER}", "quiz_definition_id, sort_order", False),
     ("assignment_definitions", f"activity_id in {AKTIVITETER}", "activity_id", False),
     ("practice_definitions", f"activity_id in {AKTIVITETER}", "activity_id", False),
     ("practice_requirements", f"activity_id in {AKTIVITETER}", "activity_id, sort_order, id", False),
-    ("course_content_bindings", f"course_run_id in {KURS}", "course_run_id, content_item_id", False),
-    ("course_resource_bindings", f"course_run_id in {KURS}", "course_run_id, resource_item_id", False),
+    ("course_content_bindings", f"course_run_id in {KURS} and content_item_id in {INNHOLD}", "course_run_id, content_item_id", False),
+    ("course_resource_bindings", f"course_run_id in {KURS} and resource_item_id in {RESSURSER}", "course_run_id, resource_item_id", False),
     ("pace_plans", f"course_run_id in {KURS}", "id", False),
     ("pace_milestones", f"plan_id in (select id from public.pace_plans where course_run_id in {KURS})", "plan_id, at", False),
     ("session_program_items", f"course_session_id in {SAMLINGER}", "course_session_id, day, start_time, id", False),
