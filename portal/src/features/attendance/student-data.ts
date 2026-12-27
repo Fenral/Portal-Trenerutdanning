@@ -65,9 +65,10 @@ export async function loadStudentAttendanceOverview(
       plannedMinutes: row.planned_minutes as number,
       presentMinutes: row.present_minutes as number,
       // Studenten ser hvor samlingen er tatt igjen, på samme linje som fravær.
-      absenceNote: row.caught_up_at
-        ? `Tatt igjen: ${row.caught_up_at as string}`
-        : ((row.absence_note as string | null) ?? null),
+      absenceNote:
+        row.caught_up_at && (row.present_minutes as number) > 0
+          ? `Tatt igjen: ${row.caught_up_at as string}`
+          : ((row.absence_note as string | null) ?? null),
     })),
     now,
   );

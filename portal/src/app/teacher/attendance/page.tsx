@@ -15,8 +15,8 @@ import { CATCH_UP_NOTICES } from "../sessions/catch-up-notices";
 import { SessionAttendance } from "../sessions/session-attendance";
 import { SessionCatchUps } from "../sessions/session-catch-ups";
 import {
-  loadSessionCatchUps,
   loadTeacherAttendance,
+  withCatchUps,
 } from "../sessions/teacher-session-data";
 import styles from "../teacher.module.css";
 
@@ -111,9 +111,13 @@ export default async function TeacherAttendancePage({
       now,
     );
   const selected = sessions.find((session) => session.id === selectedId);
-  const catchUps = selected
-    ? await loadSessionCatchUps(client, selected.id)
-    : [];
+  const sheet = selected
+    ? await withCatchUps(
+        client,
+        selected.id,
+        attendance?.participantsFor(selected.id) ?? [],
+      )
+    : null;
   const notice = query.notice ? NOTICES[query.notice] : undefined;
 
   const rows = participants.map((participant) => {
@@ -179,7 +183,7 @@ export default async function TeacherAttendancePage({
             </ul>
           </nav>
 
-          {selected ? (
+          {selected && sheet ? (
             <section
               aria-labelledby="registration-title"
               className={matrixStyles.registration}
@@ -190,14 +194,24 @@ export default async function TeacherAttendancePage({
               </h2>
               <SessionAttendance
                 key={selected.id}
-                participants={attendance?.participantsFor(selected.id) ?? []}
+                participants={sheet.participants}
                 returnPath={sessionHref(selected.id)}
                 sessionId={selected.id}
                 sessionStartsAt={selected.startsAt}
                 sessionTitle={selected.title}
               />
               <SessionCatchUps
-                catchUps={catchUps}
+                hosts={sheet.hosts}
+                missing={sheet.participants
+                  .filter(
+                    (participant) =>
+                      !participant.hostSessionId &&
+                      !(
+                        participant.recorded &&
+                        participant.presentMinutes >= participant.plannedMinutes
+                      ),
+                  )
+                  .map(({ enrollmentId, name }) => ({ enrollmentId, name }))}
                 key={`catch-up-${selected.id}`}
                 returnPath={sessionHref(selected.id)}
                 sessionId={selected.id}

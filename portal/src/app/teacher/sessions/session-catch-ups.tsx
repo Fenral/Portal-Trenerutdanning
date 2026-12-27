@@ -4,24 +4,21 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
 import {
-  recordCatchUpAction,
-  removeCatchUpAction,
+  planCatchUpAction,
   searchCatchUpAction,
   type CatchUpSearchState,
 } from "./catch-up-actions";
 import styles from "./session-catch-ups.module.css";
 
-export type SessionCatchUp = Readonly<{
-  enrollmentId: string;
-  name: string;
-  courseTitle: string;
-  sessionTitle: string;
-}>;
+/** Samling på et annet kurs der denne samlingen kan tas igjen. */
+export type CatchUpHost = Readonly<{ id: string; label: string }>;
 
 type SessionCatchUpsProps = Readonly<{
   sessionId: string;
   returnPath: string;
-  catchUps: readonly SessionCatchUp[];
+  /** Kursets egne deltakere som mangler samlingen og ikke har avtale. */
+  missing: readonly Readonly<{ enrollmentId: string; name: string }>[];
+  hosts: readonly CatchUpHost[];
 }>;
 
 const EMPTY_SEARCH: CatchUpSearchState = {
@@ -49,13 +46,15 @@ function SubmitButton({
 }
 
 /**
- * Deltakere fra andre kurs som tar igjen en samling her. Kurslæreren på
- * denne samlingen fører dem, og oppmøtet teller på deres eget kurs.
+ * Å ta igjen en samling på et annet kurs. Avtalen legges inn av kurslæreren
+ * på det ene eller det andre kurset, og deltakeren står da i oppmøtelista på
+ * begge.
  */
 export function SessionCatchUps({
   sessionId,
   returnPath,
-  catchUps,
+  missing,
+  hosts,
 }: SessionCatchUpsProps) {
   const [search, searchAction] = useActionState(
     searchCatchUpAction,
@@ -64,36 +63,11 @@ export function SessionCatchUps({
 
   return (
     <section aria-labelledby="catch-up-title" className={styles.catchUps}>
-      <h3 id="catch-up-title">Fra andre kurs</h3>
-      {catchUps.length > 0 ? (
-        <ul className={styles.rows}>
-          {catchUps.map((entry) => (
-            <li key={entry.enrollmentId}>
-              <p>
-                <strong>{entry.name}</strong>
-                <small>
-                  Tar igjen {entry.sessionTitle}, {entry.courseTitle}
-                </small>
-              </p>
-              <form action={removeCatchUpAction}>
-                <input name="hostSessionId" type="hidden" value={sessionId} />
-                <input name="returnPath" type="hidden" value={returnPath} />
-                <input
-                  name="enrollmentId"
-                  type="hidden"
-                  value={entry.enrollmentId}
-                />
-                <SubmitButton label="Fjern" srLabel={entry.name} />
-              </form>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <h3 id="catch-up-title">Tar igjen samling</h3>
 
       <details className={styles.add}>
         <summary className="nivaa-button nivaa-button--secondary">
-          Legg til
-          <span className="nivaa-sr-only"> deltaker fra et annet kurs</span>
+          Hit fra et annet kurs
         </summary>
         <form action={searchAction} className={styles.search} role="search">
           <input name="hostSessionId" type="hidden" value={sessionId} />
@@ -138,7 +112,7 @@ export function SessionCatchUps({
                 {candidate.sessions.length === 0 ? (
                   <p className={styles.message}>Mangler ingen samling</p>
                 ) : (
-                  <form action={recordCatchUpAction}>
+                  <form action={planCatchUpAction}>
                     <input
                       name="hostSessionId"
                       type="hidden"
@@ -161,7 +135,7 @@ export function SessionCatchUps({
                       </select>
                     </label>
                     <SubmitButton
-                      label="Før"
+                      label="Legg til"
                       srLabel={candidate.name}
                       tone="primary"
                     />
@@ -172,6 +146,42 @@ export function SessionCatchUps({
           </ul>
         ) : null}
       </details>
+
+      {missing.length > 0 && hosts.length > 0 ? (
+        <details className={styles.add}>
+          <summary className="nivaa-button nivaa-button--secondary">
+            Herfra til et annet kurs
+          </summary>
+          <form action={planCatchUpAction}>
+            <input name="sessionId" type="hidden" value={sessionId} />
+            <input name="returnPath" type="hidden" value={returnPath} />
+            <label>
+              Deltaker
+              <select name="enrollmentId">
+                {missing.map((participant) => (
+                  <option
+                    key={participant.enrollmentId}
+                    value={participant.enrollmentId}
+                  >
+                    {participant.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Tar igjen på
+              <select name="hostSessionId">
+                {hosts.map((host) => (
+                  <option key={host.id} value={host.id}>
+                    {host.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <SubmitButton label="Legg til" tone="primary" />
+          </form>
+        </details>
+      ) : null}
     </section>
   );
 }

@@ -1,14 +1,16 @@
 export const CATCH_UP_NOTICES: Readonly<
   Record<string, { text: string; error?: boolean }>
 > = {
-  "catch-up-saved": { text: "✓ Deltakeren er ført på samlingen." },
-  "catch-up-removed": { text: "✓ Føringen er fjernet." },
+  "catch-up-saved": {
+    text: "✓ Deltakeren står nå i oppmøtelista på begge kursene.",
+  },
+  "catch-up-removed": { text: "✓ Avtalen er fjernet på begge kursene." },
   "catch-up-error": {
-    text: "✕ Deltakeren kunne ikke føres. Samlingen kan være ført fra før.",
+    text: "✕ Deltakeren kunne ikke legges til. Samlingen kan være ført eller avtalt fra før.",
     error: true,
   },
   "catch-up-remove-error": {
-    text: "✕ Føringen kunne ikke fjernes. Er kurset fullført, må utdanningsansvarlig rette det.",
+    text: "✕ Avtalen kunne ikke fjernes. Er kurset fullført, må utdanningsansvarlig rette det.",
     error: true,
   },
 };

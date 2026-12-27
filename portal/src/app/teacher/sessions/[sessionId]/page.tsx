@@ -38,10 +38,7 @@ import editorStyles from "../editors.module.css";
 import { CATCH_UP_NOTICES } from "../catch-up-notices";
 import { SessionAttendance } from "../session-attendance";
 import { SessionCatchUps } from "../session-catch-ups";
-import {
-  loadSessionCatchUps,
-  loadTeacherAttendance,
-} from "../teacher-session-data";
+import { loadTeacherAttendance, withCatchUps } from "../teacher-session-data";
 
 export const dynamic = "force-dynamic";
 
@@ -175,16 +172,22 @@ export default async function TeacherSessionPage({
   const session = sessions[index];
   const isTracked = tracked.some((entry) => entry.id === session.id);
 
-  const [program, attendance, catchUps, template] = await Promise.all([
+  const [program, attendance, template] = await Promise.all([
     loadSessionProgram(client, session.id),
     isTracked ? loadTeacherAttendance(client, run.id, [session.id]) : null,
-    isTracked ? loadSessionCatchUps(client, session.id) : [],
     client
       .from("course_templates")
       .select("code")
       .eq("id", run.templateId)
       .maybeSingle(),
   ]);
+  const sheet = attendance
+    ? await withCatchUps(
+        client,
+        session.id,
+        attendance.participantsFor(session.id),
+      )
+    : null;
   const files =
     grouped.sessions.find((entry) => entry.session.id === session.id)
       ?.resources ?? [];
@@ -270,37 +273,49 @@ export default async function TeacherSessionPage({
           programAdd: days.length ? (
             <ProgramAddForm days={days} files={files} sessionId={session.id} />
           ) : null,
-          attendance: attendance ? (
-            <section
-              aria-labelledby="attendance-title"
-              className={editorStyles.attendancePanel}
-            >
-              <h2 id="attendance-title">Oppmøte</h2>
-              <p>
-                {summary?.registered ?? 0} av {attendance.participants.length}
-                <span className="nivaa-sr-only"> ført</span>
-              </p>
-              <SessionAttendance
-                collapsible
-                participants={attendance.participantsFor(session.id)}
-                returnPath={withTeacherScope(
-                  `/teacher/sessions/${session.id}`,
-                  run.id,
-                )}
-                sessionId={session.id}
-                sessionStartsAt={session.startsAt}
-                sessionTitle={session.title}
-              />
-              <SessionCatchUps
-                catchUps={catchUps}
-                returnPath={withTeacherScope(
-                  `/teacher/sessions/${session.id}`,
-                  run.id,
-                )}
-                sessionId={session.id}
-              />
-            </section>
-          ) : null,
+          attendance:
+            attendance && sheet ? (
+              <section
+                aria-labelledby="attendance-title"
+                className={editorStyles.attendancePanel}
+              >
+                <h2 id="attendance-title">Oppmøte</h2>
+                <p>
+                  {summary?.registered ?? 0} av {attendance.participants.length}
+                  <span className="nivaa-sr-only"> ført</span>
+                </p>
+                <SessionAttendance
+                  collapsible
+                  participants={sheet.participants}
+                  returnPath={withTeacherScope(
+                    `/teacher/sessions/${session.id}`,
+                    run.id,
+                  )}
+                  sessionId={session.id}
+                  sessionStartsAt={session.startsAt}
+                  sessionTitle={session.title}
+                />
+                <SessionCatchUps
+                  hosts={sheet.hosts}
+                  missing={sheet.participants
+                    .filter(
+                      (participant) =>
+                        !participant.hostSessionId &&
+                        !(
+                          participant.recorded &&
+                          participant.presentMinutes >=
+                            participant.plannedMinutes
+                        ),
+                    )
+                    .map(({ enrollmentId, name }) => ({ enrollmentId, name }))}
+                  returnPath={withTeacherScope(
+                    `/teacher/sessions/${session.id}`,
+                    run.id,
+                  )}
+                  sessionId={session.id}
+                />
+              </section>
+            ) : null,
         }}
         view={view}
       />

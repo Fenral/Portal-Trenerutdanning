@@ -63,35 +63,42 @@ export async function searchCatchUpAction(
 }
 
 /** Oppmøtet teller på deltakerens eget kurs, så alle visninger må friskes opp. */
-function finish(formData: FormData, notice: string): never {
+function finish(returnPath: string, notice: string): never {
   revalidatePath("/teacher", "layout");
   revalidatePath("/student", "layout");
   redirect(
-    withNotice(
-      attendanceReturnPath(
-        textValue(formData, "returnPath"),
-        "/teacher/attendance",
-      ),
-      notice,
-    ),
+    withNotice(attendanceReturnPath(returnPath, "/teacher/attendance"), notice),
   );
 }
 
-export async function recordCatchUpAction(formData: FormData): Promise<never> {
+/** Avtalen gjør at deltakeren står i oppmøtelista på begge kursene. */
+export async function planCatchUpAction(formData: FormData): Promise<never> {
   const client = await createSupabaseServerClient();
-  const result = await client.rpc("record_catch_up", {
+  const result = await client.rpc("plan_catch_up", {
     target_host_session_id: textValue(formData, "hostSessionId"),
     target_enrollment_id: textValue(formData, "enrollmentId"),
     target_session_id: textValue(formData, "sessionId"),
   });
-  finish(formData, result.error ? "catch-up-error" : "catch-up-saved");
+  finish(
+    textValue(formData, "returnPath"),
+    result.error ? "catch-up-error" : "catch-up-saved",
+  );
 }
 
-export async function removeCatchUpAction(formData: FormData): Promise<never> {
+export async function removeCatchUpAction(
+  target: Readonly<{
+    hostSessionId: string;
+    enrollmentId: string;
+    returnPath: string;
+  }>,
+): Promise<never> {
   const client = await createSupabaseServerClient();
   const result = await client.rpc("remove_catch_up", {
-    target_host_session_id: textValue(formData, "hostSessionId"),
-    target_enrollment_id: textValue(formData, "enrollmentId"),
+    target_host_session_id: target.hostSessionId,
+    target_enrollment_id: target.enrollmentId,
   });
-  finish(formData, result.error ? "catch-up-remove-error" : "catch-up-removed");
+  finish(
+    target.returnPath,
+    result.error ? "catch-up-remove-error" : "catch-up-removed",
+  );
 }

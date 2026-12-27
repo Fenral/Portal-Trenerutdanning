@@ -4,7 +4,14 @@ import { defaultPlannedMinutes } from "@/features/attendance/hours";
 import { sortDemoParticipants } from "@/features/demo/participants";
 
 import type { SessionAttendanceParticipant } from "./session-attendance";
-import type { SessionCatchUp } from "./session-catch-ups";
+import type { CatchUpHost } from "./session-catch-ups";
+
+const HOST_DATE = new Intl.DateTimeFormat("nb-NO", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Europe/Oslo",
+});
 
 /** Deltakerne på kurset med oppmøte per samling, til føringen. */
 export async function loadTeacherAttendance(
@@ -124,26 +131,94 @@ export async function loadTeacherAttendance(
   return { participants, records, participantsFor };
 }
 
-/** Deltakere fra andre kurs som tar igjen samlingen her. */
-export async function loadSessionCatchUps(
+type CatchUpRow = Readonly<{
+  host_session_id: string;
+  enrollment_id: string;
+  display_name: string;
+  course_title: string;
+  session_title: string;
+  session_id: string;
+  session_starts_at: string;
+  session_ends_at: string;
+  host_title: string;
+  is_host: boolean;
+  recorded: boolean;
+  planned_minutes: number | null;
+  present_minutes: number | null;
+  absence_note: string | null;
+}>;
+
+/**
+ * Oppmøtelista for én samling: kursets egne deltakere, og de fra andre kurs
+ * som tar igjen samlingen her. Begge kurslærerne ser og fører den samme
+ * raden. `hosts` er samlingene på andre kurs der denne kan tas igjen.
+ */
+export async function withCatchUps(
   client: SupabaseClient,
   sessionId: string,
-): Promise<SessionCatchUp[]> {
-  const result = await client.rpc("list_session_catch_ups", {
-    target_session_ids: [sessionId],
-  });
-  if (result.error) throw new Error("TEACHER_SESSIONS_QUERY_FAILED");
-  return (
-    (result.data ?? []) as {
-      enrollment_id: string;
-      display_name: string;
-      course_title: string;
-      session_title: string;
-    }[]
-  ).map((row) => ({
-    enrollmentId: row.enrollment_id,
-    name: row.display_name,
-    courseTitle: row.course_title,
-    sessionTitle: row.session_title,
-  }));
+  own: readonly SessionAttendanceParticipant[],
+): Promise<{
+  participants: SessionAttendanceParticipant[];
+  hosts: CatchUpHost[];
+}> {
+  const [plansResult, hostsResult] = await Promise.all([
+    client.rpc("list_session_catch_ups", { target_session_ids: [sessionId] }),
+    client.rpc("list_catch_up_hosts", { target_session_id: sessionId }),
+  ]);
+  if (plansResult.error || hostsResult.error) {
+    throw new Error("TEACHER_SESSIONS_QUERY_FAILED");
+  }
+  const plans = (plansResult.data ?? []) as CatchUpRow[];
+  const away = new Map(
+    plans
+      .filter((plan) => !plan.is_host)
+      .map((row) => [row.enrollment_id, row]),
+  );
+  const guests = plans
+    .filter((plan) => plan.is_host)
+    .map((plan) => {
+      const planned =
+        plan.planned_minutes ??
+        defaultPlannedMinutes(plan.session_starts_at, plan.session_ends_at);
+      return {
+        enrollmentId: plan.enrollment_id,
+        name: plan.display_name,
+        plannedMinutes: planned,
+        presentMinutes: plan.present_minutes ?? planned,
+        recorded: plan.recorded,
+        absenceNote: plan.absence_note,
+        caughtUpAt: null,
+        guest: {
+          sessionId: plan.session_id,
+          label: `${plan.course_title}, ${plan.session_title}`,
+        },
+        hostSessionId: plan.host_session_id,
+      };
+    });
+
+  return {
+    participants: [
+      ...guests,
+      ...own.map((participant) => {
+        const plan = away.get(participant.enrollmentId);
+        return plan
+          ? {
+              ...participant,
+              caughtUpAt: plan.host_title,
+              hostSessionId: plan.host_session_id,
+            }
+          : participant;
+      }),
+    ],
+    hosts: (
+      (hostsResult.data ?? []) as {
+        session_id: string;
+        title: string;
+        starts_at: string;
+      }[]
+    ).map((row) => ({
+      id: row.session_id,
+      label: `${row.title}, ${HOST_DATE.format(new Date(row.starts_at))}`,
+    })),
+  };
 }

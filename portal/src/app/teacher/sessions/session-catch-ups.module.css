@@ -63,6 +63,7 @@
 }
 
 .add > summary {
+  justify-self: start;
   list-style: none;
 }
 

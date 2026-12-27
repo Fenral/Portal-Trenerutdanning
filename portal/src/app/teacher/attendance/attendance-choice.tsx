@@ -23,7 +23,7 @@ export type AttendanceChoiceRow = Readonly<{
   presentMinutes: number;
   recorded: boolean;
   absenceNote: string | null;
-  /** Hvor samlingen er tatt igjen. Da rettes den bare der. */
+  /** Kurset og samlingen der samlingen tas igjen. */
   caughtUpAt: string | null;
   /** Samlingens start (ISO); gir timeplanen som vises ved «Fravær». */
   startsAt: string | null;
@@ -52,11 +52,8 @@ export function AttendanceChoice({
   onChange,
   label,
   disabled: disabledProp = false,
-  disabledReason: disabledReasonProp = null,
+  disabledReason = null,
 }: AttendanceChoiceProps) {
-  const disabledReason = row.caughtUpAt
-    ? `Tatt igjen: ${row.caughtUpAt}`
-    : disabledReasonProp;
   const groupName = useId();
   const plannedHours = Math.max(1, Math.round(row.plannedMinutes / 60));
   const disabled = disabledProp || Boolean(disabledReason);
@@ -148,6 +145,9 @@ export function AttendanceChoice({
         </div>
       ) : null}
 
+      {row.caughtUpAt ? (
+        <p className={styles.disabledReason}>Tar igjen på {row.caughtUpAt}</p>
+      ) : null}
       {disabledReason ? (
         <p className={styles.disabledReason}>{disabledReason}</p>
       ) : null}

@@ -78,6 +78,19 @@
   font-size: var(--nivaa-font-size-caption);
 }
 
+.remove {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nivaa-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--nivaa-font-size-body-sm);
+  justify-self: start;
+  text-decoration: underline;
+}
+
 .state {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);

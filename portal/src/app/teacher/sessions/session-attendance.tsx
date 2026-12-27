@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 
 import {
@@ -13,6 +13,7 @@ import { countLabel } from "@/lib/plural";
 
 import { AttendanceChoice } from "../attendance/attendance-choice";
 import { recordAttendanceBatchAction } from "../participants/actions";
+import { removeCatchUpAction } from "./catch-up-actions";
 
 import styles from "./session-attendance.module.css";
 
@@ -24,7 +25,12 @@ export type SessionAttendanceParticipant = Readonly<{
   presentMinutes: number;
   recorded: boolean;
   absenceNote: string | null;
+  /** Kurset og samlingen der samlingen tas igjen, når det er avtalt. */
   caughtUpAt: string | null;
+  /** Deltaker fra et annet kurs: oppmøtet føres på samlingen der. */
+  guest?: Readonly<{ sessionId: string; label: string }>;
+  /** Avtalen om å ta igjen samlingen, når den kan fjernes. */
+  hostSessionId?: string;
 }>;
 
 type SessionAttendanceProps = Readonly<{
@@ -65,18 +71,15 @@ export function SessionAttendance({
   returnPath,
   collapsible = false,
 }: SessionAttendanceProps) {
-  const [drafts, setDrafts] = useState<Record<string, AttendanceDraft>>(() =>
-    Object.fromEntries(
-      participants.map((participant) => [
-        participant.enrollmentId,
-        initialAttendanceDraft(participant),
-      ]),
-    ),
-  );
+  const [removing, startRemoving] = useTransition();
+  // Bare rader læreren har rørt; lista kan få nye deltakere fra andre kurs.
+  const [drafts, setDrafts] = useState<Record<string, AttendanceDraft>>({});
+  const draftFor = (participant: SessionAttendanceParticipant) =>
+    drafts[participant.enrollmentId] ?? initialAttendanceDraft(participant);
 
   const changes = Object.values(drafts).filter(isAttendanceDraftDirty).length;
   const recordedOrChosen = participants.filter(
-    (participant) => drafts[participant.enrollmentId]?.status !== "unset",
+    (participant) => draftFor(participant).status !== "unset",
   ).length;
   const unset = participants.length - recordedOrChosen;
 
@@ -96,7 +99,9 @@ export function SessionAttendance({
     setDrafts((current) =>
       Object.fromEntries(
         participants.map((participant) => {
-          const draft = current[participant.enrollmentId];
+          const draft =
+            current[participant.enrollmentId] ??
+            initialAttendanceDraft(participant);
           const plannedHours = Math.max(
             1,
             Math.round(participant.plannedMinutes / 60),
@@ -142,7 +147,7 @@ export function SessionAttendance({
           className={styles.rows}
         >
           {participants.map((participant) => {
-            const draft = drafts[participant.enrollmentId];
+            const draft = draftFor(participant);
             const dirty = isAttendanceDraftDirty(draft);
             return (
               <li
@@ -151,6 +156,31 @@ export function SessionAttendance({
               >
                 <p className={styles.person}>
                   <strong>{participant.name}</strong>
+                  {participant.guest ? (
+                    <small>Fra {participant.guest.label}</small>
+                  ) : null}
+                  {participant.hostSessionId ? (
+                    <button
+                      className={styles.remove}
+                      disabled={removing}
+                      onClick={() =>
+                        startRemoving(() =>
+                          removeCatchUpAction({
+                            hostSessionId: participant.hostSessionId ?? "",
+                            enrollmentId: participant.enrollmentId,
+                            returnPath,
+                          }),
+                        )
+                      }
+                      type="button"
+                    >
+                      Fjern
+                      <span className="nivaa-sr-only">
+                        {" "}
+                        avtalen for {participant.name}
+                      </span>
+                    </button>
+                  ) : null}
                 </p>
                 <span
                   className={styles.state}
@@ -173,7 +203,7 @@ export function SessionAttendance({
                   row={{
                     rowKey: participant.enrollmentId,
                     enrollmentId: participant.enrollmentId,
-                    sessionId,
+                    sessionId: participant.guest?.sessionId ?? sessionId,
                     plannedMinutes: participant.plannedMinutes,
                     presentMinutes: participant.presentMinutes,
                     recorded: participant.recorded,
