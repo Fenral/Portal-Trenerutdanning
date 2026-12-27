@@ -54,7 +54,7 @@ export type CheckinPlan = Readonly<{
  * avviser hele filen. Å importere en fil vi delvis forstår er farligere enn å
  * be administratoren om en fil vi forstår helt.
  */
-const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
+export const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
   firstName: ["fornavn"],
   lastName: ["etternavn"],
   fullName: ["navn", "deltaker"],
@@ -87,9 +87,9 @@ const IGNORED_COLUMNS: readonly string[] = [
   "venteliste",
 ];
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-function normalizeHeader(value: string): string {
+export function normalizeHeader(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 

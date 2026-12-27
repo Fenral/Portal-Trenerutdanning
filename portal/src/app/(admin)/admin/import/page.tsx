@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
@@ -78,6 +79,11 @@ export default async function AdminImportPage({
             address: place.address,
           }))}
         />
+        <p>
+          <Link href="/admin/courses/ungdomsdriven">
+            Påmelding til Ungdomsdriven
+          </Link>
+        </p>
       </section>
     </main>
   );

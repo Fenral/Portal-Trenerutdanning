@@ -47,11 +47,3 @@
   stroke-linejoin: round;
   stroke-width: 1.75;
 }
-
-.shared {
-  display: flex;
-  justify-content: space-between;
-  padding: var(--nivaa-space-tight) 0.875rem;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}

@@ -1,0 +1,78 @@
+.form {
+  display: grid;
+  margin-bottom: var(--nivaa-space-default);
+  justify-items: start;
+  gap: var(--nivaa-space-default);
+}
+
+.people {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: 38rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: var(--nivaa-space-tight);
+}
+
+.people legend {
+  padding: 0 0 var(--nivaa-space-tight);
+  font-weight: 700;
+}
+
+.people small,
+.preview small {
+  display: block;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.preview {
+  display: grid;
+  width: 100%;
+  max-width: 38rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--nivaa-space-tight) 0;
+  border-bottom: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-default);
+}
+
+.preview li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.file {
+  display: grid;
+  max-width: 100%;
+  gap: var(--nivaa-space-micro);
+}
+
+.file input {
+  max-width: 100%;
+  min-height: 2.75rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--nivaa-error);
+  font-weight: 600;
+}
+
+.about {
+  max-width: 38rem;
+}
+
+.years {
+  display: flex;
+  gap: var(--nivaa-space-default);
+}
