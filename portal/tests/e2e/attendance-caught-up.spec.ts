@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("teacher records a session the participant caught up on another course", async ({
+test("teacher records a participant from another course who catches up here", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -8,17 +8,26 @@ test("teacher records a session the participant caught up on another course", as
   await page.goto(
     "/teacher/attendance?kurs=b1020000-0000-0000-0000-000000000001",
   );
-  const thea = page.getByRole("listitem").filter({ hasText: "Thea Bakke" });
-  await thea.getByLabel("Fravær", { exact: true }).check();
-  await thea.getByLabel(/^Tatt igjen/).check();
-  await expect(thea.getByLabel("Timer fravær")).toHaveCount(0);
-  await thea.getByLabel("Hvor").fill("Trener 2 · Losby GK");
+  const section = page.getByRole("region", { name: "Fra andre kurs" });
+  await section.getByText("Legg til").click();
+  await section.getByLabel("Navn").fill("Marius");
+  await section.getByRole("button", { name: "Søk" }).click();
+
+  const hit = section
+    .getByRole("list", { name: "Treff" })
+    .getByRole("listitem")
+    .filter({ hasText: "Marius Kvale" });
+  await expect(hit).toContainText("Trener 2 · 2027");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
-  await page.getByRole("button", { name: "Lagre" }).click();
+  await hit.getByRole("button", { name: /^Før/ }).click();
 
-  await expect(thea.getByText("Registrert", { exact: true })).toBeAttached();
-  await expect(thea.getByLabel(/^Tatt igjen/)).toBeChecked();
-  await expect(thea.getByLabel("Hvor")).toHaveValue("Trener 2 · Losby GK");
+  await expect(page.getByRole("status")).toContainText("er ført");
+  const row = section.getByRole("listitem").filter({ hasText: "Tar igjen" });
+  await expect(row).toContainText("Marius Kvale");
+
+  await row.getByRole("button", { name: /^Fjern/ }).click();
+  await expect(page.getByRole("status")).toContainText("fjernet");
+  await expect(row).toHaveCount(0);
 });

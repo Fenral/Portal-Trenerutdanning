@@ -1,0 +1,92 @@
+.catchUps {
+  display: grid;
+  margin-top: var(--nivaa-space-comfortable);
+  gap: var(--nivaa-space-compact);
+}
+
+.catchUps h3 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-body);
+  font-weight: 700;
+}
+
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--nivaa-border);
+  list-style: none;
+}
+
+.rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--nivaa-space-compact) 0;
+  border-bottom: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-tight) var(--nivaa-space-default);
+}
+
+.rows p {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 14rem;
+  margin: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rows small,
+.message {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.catchUps form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--nivaa-space-compact);
+}
+
+.catchUps label {
+  display: grid;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  gap: var(--nivaa-space-micro);
+}
+
+.search label {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+
+.add > summary {
+  list-style: none;
+}
+
+.add > summary::-webkit-details-marker {
+  display: none;
+}
+
+.add[open] {
+  display: grid;
+  gap: var(--nivaa-space-compact);
+}
+
+.message {
+  margin: 0;
+}
+
+.catchUps input[type="search"],
+.catchUps select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+}

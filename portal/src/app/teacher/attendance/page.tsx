@@ -11,8 +11,13 @@ import { TeacherSessionTabs } from "@/features/teacher-dashboard/SectionTabs";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { CATCH_UP_NOTICES } from "../sessions/catch-up-notices";
 import { SessionAttendance } from "../sessions/session-attendance";
-import { loadTeacherAttendance } from "../sessions/teacher-session-data";
+import { SessionCatchUps } from "../sessions/session-catch-ups";
+import {
+  loadSessionCatchUps,
+  loadTeacherAttendance,
+} from "../sessions/teacher-session-data";
 import styles from "../teacher.module.css";
 
 import matrixStyles from "./attendance.module.css";
@@ -24,6 +29,7 @@ export const metadata = {
 };
 
 const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
+  ...CATCH_UP_NOTICES,
   "attendance-saved": { text: "✓ Oppmøtet er lagret." },
   "attendance-partial": {
     text: "✕ Noe av oppmøtet ble ikke lagret. Kontroller radene og lagre på nytt.",
@@ -105,6 +111,9 @@ export default async function TeacherAttendancePage({
       now,
     );
   const selected = sessions.find((session) => session.id === selectedId);
+  const catchUps = selected
+    ? await loadSessionCatchUps(client, selected.id)
+    : [];
   const notice = query.notice ? NOTICES[query.notice] : undefined;
 
   const rows = participants.map((participant) => {
@@ -186,6 +195,12 @@ export default async function TeacherAttendancePage({
                 sessionId={selected.id}
                 sessionStartsAt={selected.startsAt}
                 sessionTitle={selected.title}
+              />
+              <SessionCatchUps
+                catchUps={catchUps}
+                key={`catch-up-${selected.id}`}
+                returnPath={sessionHref(selected.id)}
+                sessionId={selected.id}
               />
             </section>
           ) : null}

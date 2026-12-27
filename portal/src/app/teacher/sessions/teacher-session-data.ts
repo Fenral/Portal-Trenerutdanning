@@ -4,6 +4,7 @@ import { defaultPlannedMinutes } from "@/features/attendance/hours";
 import { sortDemoParticipants } from "@/features/demo/participants";
 
 import type { SessionAttendanceParticipant } from "./session-attendance";
+import type { SessionCatchUp } from "./session-catch-ups";
 
 /** Deltakerne på kurset med oppmøte per samling, til føringen. */
 export async function loadTeacherAttendance(
@@ -121,4 +122,28 @@ export async function loadTeacherAttendance(
   }
 
   return { participants, records, participantsFor };
+}
+
+/** Deltakere fra andre kurs som tar igjen samlingen her. */
+export async function loadSessionCatchUps(
+  client: SupabaseClient,
+  sessionId: string,
+): Promise<SessionCatchUp[]> {
+  const result = await client.rpc("list_session_catch_ups", {
+    target_session_ids: [sessionId],
+  });
+  if (result.error) throw new Error("TEACHER_SESSIONS_QUERY_FAILED");
+  return (
+    (result.data ?? []) as {
+      enrollment_id: string;
+      display_name: string;
+      course_title: string;
+      session_title: string;
+    }[]
+  ).map((row) => ({
+    enrollmentId: row.enrollment_id,
+    name: row.display_name,
+    courseTitle: row.course_title,
+    sessionTitle: row.session_title,
+  }));
 }

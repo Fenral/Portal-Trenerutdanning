@@ -35,8 +35,13 @@ import pageStyles from "@/app/student/sessions/page.module.css";
 
 import { NoteEditor, ProgramAddForm, ProgramItemEditor } from "../editors";
 import editorStyles from "../editors.module.css";
+import { CATCH_UP_NOTICES } from "../catch-up-notices";
 import { SessionAttendance } from "../session-attendance";
-import { loadTeacherAttendance } from "../teacher-session-data";
+import { SessionCatchUps } from "../session-catch-ups";
+import {
+  loadSessionCatchUps,
+  loadTeacherAttendance,
+} from "../teacher-session-data";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +55,7 @@ type PageProps = Readonly<{
 }>;
 
 const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
+  ...CATCH_UP_NOTICES,
   "note-saved": { text: "✓ Teksten er lagret." },
   "note-error": { text: "✕ Teksten kunne ikke lagres.", error: true },
   "program-saved": { text: "✓ Programmet er lagret." },
@@ -169,9 +175,10 @@ export default async function TeacherSessionPage({
   const session = sessions[index];
   const isTracked = tracked.some((entry) => entry.id === session.id);
 
-  const [program, attendance, template] = await Promise.all([
+  const [program, attendance, catchUps, template] = await Promise.all([
     loadSessionProgram(client, session.id),
     isTracked ? loadTeacherAttendance(client, run.id, [session.id]) : null,
+    isTracked ? loadSessionCatchUps(client, session.id) : [],
     client
       .from("course_templates")
       .select("code")
@@ -283,6 +290,14 @@ export default async function TeacherSessionPage({
                 sessionId={session.id}
                 sessionStartsAt={session.startsAt}
                 sessionTitle={session.title}
+              />
+              <SessionCatchUps
+                catchUps={catchUps}
+                returnPath={withTeacherScope(
+                  `/teacher/sessions/${session.id}`,
+                  run.id,
+                )}
+                sessionId={session.id}
               />
             </section>
           ) : null,

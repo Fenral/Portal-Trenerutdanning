@@ -51,7 +51,7 @@ select ok(
 -- signatur er fjernet slik at revoke/grant-flatene forblir entydige.
 select ok(
   to_regprocedure(
-    'public.record_attendance(uuid,uuid,integer,integer,text,text,text)'
+    'public.record_attendance(uuid,uuid,integer,integer,text,text)'
   ) is not null,
   'record_attendance accepts an optional absence note'
 );
@@ -64,7 +64,7 @@ select ok(
 select ok(
   not has_function_privilege(
     'anon',
-    'public.record_attendance(uuid,uuid,integer,integer,text,text,text)',
+    'public.record_attendance(uuid,uuid,integer,integer,text,text)',
     'EXECUTE'
   ),
   'anonymous caller cannot record attendance'
@@ -72,7 +72,7 @@ select ok(
 select ok(
   has_function_privilege(
     'authenticated',
-    'public.record_attendance(uuid,uuid,integer,integer,text,text,text)',
+    'public.record_attendance(uuid,uuid,integer,integer,text,text)',
     'EXECUTE'
   ),
   'authenticated caller can record attendance'

@@ -66,7 +66,6 @@ export async function recordAttendanceBatchAction(
       target_present_minutes: entry.presentMinutes,
       target_reason: "Registrert etter samling",
       target_absence_note: entry.absenceNote,
-      target_caught_up_at: entry.caughtUpAt,
     });
     if (result.error) {
       if (saved > 0) revalidateAttendance();
