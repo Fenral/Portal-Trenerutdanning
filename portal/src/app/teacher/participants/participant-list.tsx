@@ -554,9 +554,7 @@ export function ParticipantList({
                                 onClick={() => setOpenId(enrollmentId)}
                                 type="button"
                               >
-                                {cell.tone === "neutral"
-                                  ? "Registrer"
-                                  : cell.label}
+                                {cell.label}
                               </button>
                             ) : null}
                           </td>
