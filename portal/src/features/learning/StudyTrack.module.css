@@ -3,26 +3,6 @@
   gap: var(--nivaa-space-default);
 }
 
-.today {
-  display: flex;
-  align-items: center;
-  gap: var(--nivaa-space-tight);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.today strong {
-  color: var(--nivaa-on-surface);
-}
-
-.todayDot {
-  width: 0.5rem;
-  height: 0.5rem;
-  flex: none;
-  border-radius: 50%;
-  background: var(--nivaa-primary);
-}
-
 .scroller {
   /* Hele løpet skal ses på én gang: tidslinjen skaleres til bredden av
      kortet i stedet for å scrolle (Sivert 17.12.2026). */
@@ -30,11 +10,12 @@
 }
 
 .rail {
-  /* Midten av linjen, målt fra toppen av en kolonne: dato + halve punktet. */
-  --rail-center: 3.05rem;
+  /* Midten av linjen, målt fra toppen av en kolonne: dato + halve raden der
+     punktene står. Raden er like høy som den store sirkelen for neste samling. */
+  --rail-center: 4.4rem;
   /* Avstand fra linja ned til den øverste raden med flagg. Holder
      teksten under samlingene fri (tittel + to linjer sted + «Neste»). */
-  --flag-drop: 7.5rem;
+  --flag-drop: 8rem;
   --flag-row: 6rem;
   /* Én bevegelseskurve for hele tidslinja: rask start, myk landing. */
   --track-ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -84,7 +65,9 @@
   position: relative;
   z-index: 2;
   display: grid;
+  align-items: center;
   justify-items: center;
+  grid-template-rows: 1.4rem 5.5rem auto;
   padding: 0 var(--nivaa-space-micro) var(--nivaa-space-tight);
   border-radius: var(--nivaa-radius-field);
   gap: var(--nivaa-space-micro);
@@ -170,13 +153,16 @@
   background: var(--nivaa-primary);
 }
 
-/* «Du er her»: fremhevet ring, aldri farge alene — teksten sier «Nå».
-   Ringen tegnes som pseudoelement, ikke outline: outline tilhører
-   fokusmarkøren, og to ringer i samme egenskap ville skjult hverandre for
-   den som tabber seg fram til nettopp denne noden. */
+/* Neste samling (Sivert 29.12.2026): stor, fylt sirkel med antall dager igjen,
+   og «Neste samling» i tekst under. Ringen er et pseudoelement, ikke outline:
+   outline tilhører fokusmarkøren. */
 .node[data-state="current"] .nodeMark {
   position: relative;
+  width: 5.5rem;
+  height: 5.5rem;
   border-color: var(--nivaa-primary);
+  background: var(--nivaa-primary);
+  color: var(--nivaa-on-primary);
 }
 
 .node[data-state="current"] .nodeMark::before {
@@ -187,8 +173,28 @@
   inset: -7px;
 }
 
-.node[data-state="current"] .nodeMark svg {
-  stroke: var(--nivaa-primary);
+.countdown {
+  display: grid;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  justify-items: center;
+  line-height: 1;
+}
+
+.countdown small {
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+}
+
+/* «Nå», «I dag» og «I morgen» er ord, ikke tall. */
+.countdown[data-word] {
+  font-size: var(--nivaa-font-size-body);
+}
+
+.node[data-state="current"] .nodeDate {
+  color: var(--nivaa-on-surface);
+  font-weight: 700;
 }
 
 .node[data-state="current"] .nodeState {
@@ -265,10 +271,6 @@
 
 .placed[data-kind="milestone"] {
   --flag-color: var(--nivaa-flag-milestone);
-}
-
-.placed[data-kind="completion"] {
-  --flag-color: var(--nivaa-flag-completion);
 }
 
 .flag {
@@ -376,10 +378,6 @@
 
 .marker[data-kind="milestone"] {
   --flag-color: var(--nivaa-flag-milestone);
-}
-
-.marker[data-kind="completion"] {
-  --flag-color: var(--nivaa-flag-completion);
 }
 
 .flagDate {
@@ -528,6 +526,7 @@
       "mark date"
       "mark body";
     grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto;
     gap: 0 var(--nivaa-space-compact);
     text-align: left;
   }
@@ -535,6 +534,17 @@
   .nodeMark {
     margin-left: -2.75rem;
     grid-area: mark;
+  }
+
+  /* Samme midtpunkt som de små punktene, så linja går gjennom sirkelen. */
+  .node[data-state="current"] .nodeMark {
+    width: 4.5rem;
+    height: 4.5rem;
+    margin-left: -3.75rem;
+  }
+
+  .countdown {
+    font-size: 1.5rem;
   }
 
   .nodeDate {

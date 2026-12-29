@@ -189,34 +189,25 @@ export async function loadStudentStudyTrack(
     },
   );
 
-  // Sivert 17.12.2026: «Fullført læringsløp» som egen frist i studieløpet.
-  // Hake når alle obligatoriske steg i læringsløpet er fullført.
-  if (learningPath.totalRequiredCount > 0) {
-    const pathDone =
-      learningPath.completedRequiredCount >= learningPath.totalRequiredCount;
-    // Praksisen avslutter læringsløpet, så fristen er den samme.
-    const practiceAttempt = practiceIds.map(attemptFor).find(Boolean) ?? null;
-    const lastSession = ((sessionsResult.data ?? []) as SessionRow[]).at(-1);
-    const deadline = practiceAttempt
-      ? new Date(practiceAttempt.deadline)
-      : learningPathDeadline(
-          learningPath.startYear,
-          lastSession ? new Date(lastSession.ends_at) : null,
-        );
-    requirements.push({
-      id: `learning-path-${learningPath.id}`,
-      title: "Fullført læringsløp",
-      kind: "completion",
-      detail: `${learningPath.completedRequiredCount} av ${learningPath.totalRequiredCount} steg`,
-      date: deadline,
-      href: withCourseScope("/student/studieplan", learningPath.courseRunId),
-      state: pathDone
-        ? "done"
-        : deadline.getTime() < now.getTime()
-          ? "overdue"
-          : "upcoming",
-    });
-  }
+  // Sivert 29.12.2026: fullført læringsløp er fullført kurs. Datoen står over
+  // målstreken, ikke som eget flagg. Praksisen avslutter læringsløpet, men et
+  // krav med senere frist flytter målet.
+  const practiceAttempt = practiceIds.map(attemptFor).find(Boolean) ?? null;
+  const lastSession = ((sessionsResult.data ?? []) as SessionRow[]).at(-1);
+  const goalDate = new Date(
+    Math.max(
+      (practiceAttempt
+        ? new Date(practiceAttempt.deadline)
+        : learningPathDeadline(
+            learningPath.startYear,
+            lastSession ? new Date(lastSession.ends_at) : null,
+          )
+      ).getTime(),
+      ...requirements.flatMap((requirement) =>
+        requirement.date ? [requirement.date.getTime()] : [],
+      ),
+    ),
+  );
 
   const enrollmentStatus =
     (enrollmentResult.data as { status?: string } | null)?.status ?? null;
@@ -232,6 +223,7 @@ export async function loadStudentStudyTrack(
     requirements,
     now,
     completed: enrollmentStatus === "completed",
+    goalDate: learningPath.totalRequiredCount > 0 ? goalDate : null,
     // Før målet er nådd, er «Fullført kurs» lista over hva som gjenstår.
     goalHref:
       enrollmentStatus === "completed"

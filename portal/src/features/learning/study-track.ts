@@ -30,11 +30,13 @@ export type TrackNode = Readonly<{
   state: TrackState;
   /** Samlingen pågår akkurat nå (startet, ikke avsluttet). Bare da står «Nå». */
   ongoing?: boolean;
+  /** Hele dager til samlingen starter; bare for den neste. */
+  daysUntil?: number;
 }>;
 
 export type TrackFlag = Readonly<{
   id: string;
-  kind: "deadline" | "practice" | "milestone" | "completion";
+  kind: "deadline" | "practice" | "milestone";
   title: string;
   /** F.eks. «45 timer» — kravets omfang, når det finnes i databasen. */
   detail: string | null;
@@ -63,8 +65,6 @@ export type StudyTrackView = Readonly<{
   nowIndex: number;
   todayLabel: string;
   nextLabel: string | null;
-  /** Rett til samlingen eller kravet «Neste» gjelder. */
-  nextHref: string | null;
 }>;
 
 export type TrackSessionInput = Readonly<{
@@ -117,6 +117,16 @@ function dateLabel(date: Date, reference: Date): string {
     : DAY_MONTH_YEAR.format(date);
 }
 
+const ISO_DAY = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Oslo",
+});
+
+/** Hele kalenderdager i norsk tid: i morgen kl. 09 er alltid én dag. */
+function calendarDaysBetween(from: Date, to: Date): number {
+  const day = (date: Date) => Date.parse(`${ISO_DAY.format(date)}T00:00:00Z`);
+  return Math.round((day(to) - day(from)) / 86_400_000);
+}
+
 /** Flagg holdes så langt fra samlingene at stilken går klar av teksten der. */
 const FLAG_MIN = 0.36;
 const FLAG_MAX = 0.64;
@@ -139,6 +149,8 @@ export function buildStudyTrack(
     completed?: boolean;
     sessionHref?: (sessionId: string) => string;
     goalHref?: string;
+    /** Datoen alt skal være fullført; står over «Fullført kurs». */
+    goalDate?: Date | null;
   }>,
 ): StudyTrackView {
   const { sessions, requirements, now, completed = false } = input;
@@ -167,7 +179,11 @@ export function buildStudyTrack(
     id: "goal",
     kind: "goal",
     title: "Fullført kurs",
-    dateLabel: completed ? "Oppnådd" : "Målet",
+    dateLabel: completed
+      ? "Oppnådd"
+      : input.goalDate
+        ? dateLabel(input.goalDate, now)
+        : "Målet",
     // `completed` speiler fullføringsporten i databasen (oppmøte + sluttkrav),
     // så «Oppnådd» her betyr at kurset faktisk er fullført.
     subtitle: completed
@@ -188,7 +204,11 @@ export function buildStudyTrack(
   // Bare en samling som pågår eller kommer kan være «current»: målstreken
   // har ingen dato, og etter siste samling skal den ikke stå som «Nå».
   if (nowIndex < nodes.length && nodes[nowIndex].kind === "session") {
-    nodes[nowIndex] = { ...nodes[nowIndex], state: "current" };
+    nodes[nowIndex] = {
+      ...nodes[nowIndex],
+      state: "current",
+      daysUntil: calendarDaysBetween(now, ordered[nowIndex].startsAt),
+    };
   }
 
   const dated = requirements
@@ -326,6 +346,5 @@ export function buildStudyTrack(
     nowIndex,
     todayLabel: FULL_DATE.format(now),
     nextLabel: upcomingDated[0]?.label ?? null,
-    nextHref: upcomingDated[0]?.href ?? null,
   };
 }

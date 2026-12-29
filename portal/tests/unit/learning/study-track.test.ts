@@ -333,6 +333,25 @@ describe("buildStudyTrack", () => {
     expect(goalAfter.dateLabel).toBe("Oppnådd");
   });
 
+  it("viser datoen for målet og dagene til neste samling", () => {
+    const track = buildStudyTrack({
+      sessions: [
+        {
+          id: "neste",
+          title: "Samling 1",
+          startsAt: new Date("2027-02-05T08:00:00Z"),
+          endsAt: new Date("2027-02-07T15:00:00Z"),
+          locationText: null,
+        },
+      ],
+      requirements: [],
+      now: new Date("2026-12-29T20:00:00Z"),
+      goalDate: new Date("2027-11-15T22:00:00Z"),
+    });
+    expect(track.nodes[0]).toMatchObject({ state: "current", daysUntil: 38 });
+    expect(track.nodes.at(-1)?.dateLabel).toBe("15. nov. 2027");
+  });
+
   it("beholder hakemerket på sluttmålet når kurset fullføres før siste samling", () => {
     // Oppmøteterskelen kan være nådd etter samling 1 av 2: målet er done,
     // men en samling ligger fortsatt fram i tid. «Nå» skal peke på den

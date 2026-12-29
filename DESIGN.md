@@ -83,7 +83,6 @@ Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappen
 | `flag-deadline`     | `#1D6FB8` | `oklch(53.2% 0.137 250)` |
 | `flag-practice`     | `#176B3A` | `oklch(46.7% 0.111 153)` |
 | `flag-milestone`    | `#C4512A` | `oklch(57.9% 0.157 38)`  |
-| `flag-completion`   | `#6B4FA3` | `oklch(49.7% 0.131 297)` |
 | `brand-red`         | `#C40044` | `oklch(52.2% 0.209 14)`  |
 | `brand-gold`        | `#B59E5C` | `oklch(70.5% 0.090 91)`  |
 
@@ -206,9 +205,10 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
   dagens posisjon; skjermlesere får dagens dato som tekst og
   `aria-current="step"` på neste kommende hendelse.
 - Krav vises som flagg med én farge per type: `flag-deadline` (innlevering),
-  `flag-practice` (praksis), `flag-milestone` (prøve) og `flag-completion`
-  (pensum). Fargen står alltid sammen med tekst. Etiketten «Forfalt» vises
+  `flag-practice` (praksis) og `flag-milestone` (prøve). Fargen står alltid sammen med tekst. Etiketten «Forfalt» vises
   ikke på flagg (vedtatt 16.12.2026).
+- Neste samling er en stor, fylt `primary`-sirkel med antall dager igjen.
+  Løpet ender i «Fullført kurs» med datoen over, uten eget flagg.
 - Hvert punkt er en lenke: frist går til aktiviteten, samling til
   samlingsraden lenger ned på siden. Overflyt ruller horisontalt med
   bevart fokusring.

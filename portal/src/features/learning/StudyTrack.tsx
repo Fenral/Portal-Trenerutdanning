@@ -25,7 +25,6 @@ const flagKindLabels: Readonly<Record<TrackFlag["kind"], string>> = {
   deadline: "Innlevering",
   practice: "Praksis",
   milestone: "Prøve",
-  completion: "Læringsløp",
 };
 
 /** Merket. Fargen sier hva slags krav det er; tilstanden står i tekst. */
@@ -84,11 +83,32 @@ function flagStateLabel(flag: TrackFlag, now: Date): string | null {
   return stateLabels[flag.state];
 }
 
-/** «Nå»/«Neste» for samlingen du er ved; «Kommende» er normalen og vises ikke. */
+/** Bare neste samling har egen tekst; «Kommende» er normalen og vises ikke. */
 function nodeStateLabel(node: TrackNode): string | null {
-  if (node.state === "current") return node.ongoing ? "Nå" : "Neste";
+  if (node.state === "current") return node.ongoing ? null : "Neste samling";
   if (node.state === "upcoming") return null;
   return stateLabels[node.state];
+}
+
+/** Inne i sirkelen for neste samling: «38 dager», «I morgen», «Nå». */
+function Countdown({ node }: { node: TrackNode }) {
+  const days = node.daysUntil ?? 0;
+  const word = node.ongoing
+    ? "Nå"
+    : days <= 0
+      ? "I dag"
+      : days === 1
+        ? "I morgen"
+        : null;
+  return word ? (
+    <span className={styles.countdown} data-word>
+      {word}
+    </span>
+  ) : (
+    <span className={styles.countdown}>
+      {days} <small>dager</small>
+    </span>
+  );
 }
 
 function Flag({ flag, now }: { flag: TrackFlag; now: Date }) {
@@ -166,23 +186,15 @@ export function StudyTrack({
     (most, flag) => Math.max(most, flag.lane + 1),
     0,
   );
-  const kinds = (
-    ["deadline", "practice", "milestone", "completion"] as const
-  ).filter((kind) => track.flags.some((flag) => flag.kind === kind));
+  const kinds = (["deadline", "practice", "milestone"] as const).filter(
+    (kind) => track.flags.some((flag) => flag.kind === kind),
+  );
 
   return (
     <div className={styles.track}>
-      <p className={styles.today}>
-        <span className="nivaa-sr-only">I dag er det {track.todayLabel}. </span>
-        {track.nextLabel ? (
-          track.nextHref ? (
-            <Link href={track.nextHref}>
-              <strong>Neste: {track.nextLabel}</strong>
-            </Link>
-          ) : (
-            <strong>Neste: {track.nextLabel}</strong>
-          )
-        ) : null}
+      <p className="nivaa-sr-only">
+        I dag er det {track.todayLabel}.
+        {track.nextLabel ? ` Neste: ${track.nextLabel}.` : null}
       </p>
 
       {/* Tidslinjen skaleres til bredden av kortet, så hele løpet ses uten
@@ -221,7 +233,11 @@ export function StudyTrack({
                 >
                   <span className={styles.nodeDate}>{node.dateLabel}</span>
                   <span className={styles.nodeMark}>
-                    <NodeIcon node={node} />
+                    {node.state === "current" ? (
+                      <Countdown node={node} />
+                    ) : (
+                      <NodeIcon node={node} />
+                    )}
                   </span>
                   <span className={styles.nodeBody}>
                     <strong>{node.title}</strong>
@@ -238,9 +254,6 @@ export function StudyTrack({
                             : styles.nodeState
                         }
                       >
-                        {node.state === "current" && node.ongoing ? (
-                          <span className="nivaa-sr-only">Du er her. </span>
-                        ) : null}
                         {nodeStateLabel(node)}
                       </small>
                     ) : null}
