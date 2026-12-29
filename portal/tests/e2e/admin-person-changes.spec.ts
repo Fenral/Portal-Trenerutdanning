@@ -76,11 +76,11 @@ test("admin moves a participant, and both courses show it", async ({
   await page.goto(`/admin/courses/${source}`);
   const card = page.locator("article", { hasText: "Mina Eide" });
   await card.locator("summary", { hasText: "Flytt" }).click();
-  const target = card.getByLabel("Nytt kurs for Mina Eide");
   const targetId = "b1020000-0000-0000-0000-000000000002";
   const targetTitle = "Trener 2 · 2027";
-  await target.selectOption(targetId);
-  await card.getByRole("button", { name: "Flytt deltaker" }).click();
+  await card
+    .getByRole("button", { name: `Flytt Mina Eide til ${targetTitle}` })
+    .click();
   await expect(page.getByText("Deltakeren er flyttet")).toBeVisible();
   await expect(card.getByText("Flyttet", { exact: true })).toBeVisible();
   await expect(card.getByText(`Flyttet til ${targetTitle}`)).toBeVisible();
@@ -88,9 +88,13 @@ test("admin moves a participant, and both courses show it", async ({
 
   // Tilbake igjen, så de andre testene møter samme kurs.
   await page.goto(`/admin/courses/${targetId}`);
+  await expect(card.getByText(/Flyttet fra Trener 2/)).toBeVisible();
   await card.locator("summary", { hasText: "Flytt" }).click();
-  await card.getByLabel("Nytt kurs for Mina Eide").selectOption(source);
-  await card.getByRole("button", { name: "Flytt deltaker" }).click();
+  const back = card.locator(`button[value="${source}"]`);
+  if (!(await back.isVisible())) {
+    await card.locator("summary", { hasText: "Avsluttede kurs" }).click();
+  }
+  await back.click();
   await expect(page.getByText("Deltakeren er flyttet")).toBeVisible();
   await page.goto(`/admin/courses/${source}`);
   await expect(card.getByText("Aktiv", { exact: true })).toBeAttached();

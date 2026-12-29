@@ -35,7 +35,11 @@ export function PrivacyPolicy() {
         </li>
         <li>Vurderinger og tilbakemeldinger fra kurslærerne dine.</li>
         <li>Meldinger du sender og mottar i portalen.</li>
-        <li>Diplomer du har fått.</li>
+        <li>Diplomer du har fått, og hvilke kurs du har fullført.</li>
+        <li>
+          Navn og e-post til mentoren din, og til den i klubben som meldte deg
+          på.
+        </li>
         <li>
           Tidspunkt for innlogging og en logg over endringer, for sikkerhet og
           feilsøking.
@@ -70,10 +74,14 @@ export function PrivacyPolicy() {
 
       <h2>Hvor lenge</h2>
       <p>
-        Opplysningene lagres så lenge du er under utdanning, og deretter så
-        lenge NGF trenger å kunne dokumentere at utdanningen er fullført. Når du
-        ber om det, sletter eller anonymiserer vi det som ikke må beholdes som
-        dokumentasjon.
+        Når du er ferdig, beholder vi et arkiv over hvem som har fullført hvilke
+        kurs, med navn, klubb, e-post og telefon. Vi trenger det for å kunne
+        dokumentere utdanningen din, også mange år senere.
+      </p>
+      <p>
+        Ber du om det, sletter vi e-posten og telefonnummeret ditt, og
+        kontaktinfoen til mentoren din og klubben. Da kan du ikke lenger logge
+        inn. At du har fullført kurset, blir stående.
       </p>
 
       <h2>Rettighetene dine</h2>

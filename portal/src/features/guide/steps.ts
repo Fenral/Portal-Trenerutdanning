@@ -78,7 +78,7 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
       {
         target: "Hjem",
         title: "Det som venter på deg",
-        body: "Hjem samler praksis til vurdering, uleste meldinger og samlinger der oppmøtet mangler. Menyen er den samme som deltakerne har.",
+        body: "Hjem samler uleste meldinger og samlinger der oppmøtet mangler. Menyen er den samme som deltakerne har.",
       },
       {
         target: "Samlinger",

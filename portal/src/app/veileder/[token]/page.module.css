@@ -36,12 +36,6 @@
   text-wrap: balance;
 }
 
-.lead {
-  max-width: 65ch;
-  margin: 0 0 var(--nivaa-space-default);
-  color: var(--nivaa-text-muted);
-}
-
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
@@ -141,54 +135,6 @@
   max-width: 36rem;
 }
 
-.form fieldset {
-  display: grid;
-  gap: var(--nivaa-space-tight);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.form legend {
-  margin-bottom: var(--nivaa-space-tight);
-  font-weight: 600;
-}
-
-.check {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--nivaa-space-compact);
-  min-height: 2.75rem;
-  padding: var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-field);
-  cursor: pointer;
-}
-
-.check:has(input:checked) {
-  border-color: var(--nivaa-primary);
-  background: var(--nivaa-primary-soft);
-}
-
-.check input {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: 0.125rem 0 0;
-  accent-color: var(--nivaa-primary);
-}
-
-.check span {
-  display: grid;
-  gap: 0.125rem;
-  font-weight: 600;
-}
-
-.check small {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 400;
-}
-
 .field {
   display: grid;
   gap: var(--nivaa-space-micro);
@@ -229,35 +175,40 @@
   color: var(--nivaa-success);
 }
 
-.confirmed {
-  display: grid;
-  gap: var(--nivaa-space-micro);
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-success);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-success-soft);
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-compact);
 }
 
-.confirmed p {
+.notes {
+  display: grid;
+  gap: var(--nivaa-space-compact);
   margin: 0;
 }
 
-.badge {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--nivaa-space-tight);
-  color: var(--nivaa-success);
-  font-weight: 700;
+.notes dt {
+  font-weight: 600;
 }
 
-.badge svg {
-  flex: none;
-  width: 1.125rem;
-  height: 1.125rem;
-  margin-top: 0.125rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.notes dd {
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* På mobil flyttes målgruppe og arbeidskrav inn under temaet, så tida synes. */
+.narrow {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: block;
+    color: var(--nivaa-text-muted);
+    font-size: var(--nivaa-font-size-label);
+  }
 }

@@ -1,0 +1,99 @@
+.move {
+  position: relative;
+}
+
+.move > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--nivaa-primary);
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+  text-decoration: underline;
+}
+
+.move > summary::-webkit-details-marker {
+  display: none;
+}
+
+.move form {
+  display: block;
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 0.375rem);
+  right: 0;
+  width: min(22rem, 80vw);
+  max-height: 20rem;
+  overflow-y: auto;
+  border: 1px solid var(--nivaa-border-strong);
+  border-radius: var(--nivaa-radius-surface);
+  box-shadow: var(--nivaa-shadow-menu);
+  background: var(--nivaa-surface);
+}
+
+.move[data-from="start"] form {
+  right: auto;
+  left: 0;
+}
+
+.move form details > summary {
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  color: var(--nivaa-text-muted);
+  cursor: pointer;
+}
+
+.move ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move li + li,
+.move ul + details {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.move li button {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.move li button:hover {
+  background: var(--nivaa-primary-soft);
+}
+
+.move li button:focus-visible {
+  outline: 2px solid var(--nivaa-primary);
+  outline-offset: -2px;
+}
+
+/* På mobil åpner lista seg i siden, i full bredde. */
+@media (max-width: 44rem) {
+  .move[open] {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .move[open] > summary {
+    justify-content: end;
+    width: 100%;
+  }
+
+  .move[data-from="start"][open] > summary {
+    justify-content: start;
+  }
+
+  .move form {
+    position: static;
+    width: 100%;
+    max-height: none;
+  }
+}

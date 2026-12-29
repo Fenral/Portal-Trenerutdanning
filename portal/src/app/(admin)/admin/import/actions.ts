@@ -54,6 +54,7 @@ export type ImportPreviewState =
         name: string;
         email: string;
         club: string;
+        mentor: string;
         detail: string;
         flagged: boolean;
       }[];
@@ -189,6 +190,8 @@ export async function previewCheckinImportAction(
             clubName: row.person!.clubName,
             birthYear: row.person!.birthYear,
             gender: row.person!.gender ?? null,
+            mentorName: row.person!.mentorName ?? null,
+            mentorEmail: row.person!.mentorEmail ?? null,
           })),
       ),
       contacts: JSON.stringify(contacts),
@@ -204,6 +207,11 @@ export async function previewCheckinImportAction(
         name: row.name || "—",
         email: row.person?.email ?? "—",
         club: row.person?.clubName ?? "—",
+        mentor: row.person?.mentorName
+          ? [row.person.mentorName, row.person.mentorEmail]
+              .filter(Boolean)
+              .join(", ")
+          : "—",
         detail:
           row.reason ??
           (row.changes.length > 0 ? `Endres: ${row.changes.join(", ")}` : ""),

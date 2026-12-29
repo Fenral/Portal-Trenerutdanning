@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { CourseRunView } from "@/features/courses/portfolio";
+import { ATTENDANCE_REQUIREMENT_RATIO } from "@/features/attendance/percentage";
 import { isPensumType } from "@/features/learning/pensum";
 
 import { completionMatrixDefinition } from "./definitions";
@@ -135,6 +136,13 @@ function groupOf(column: MatrixColumn): number {
   return GROUP_ORDER.indexOf(column.key.split(":")[0]);
 }
 
+/** Nok oppmøte, men en samling er ikke ført ennå, gir ikke fullført. */
+export function attendanceNote(percentage: number): string {
+  return percentage >= ATTENDANCE_REQUIREMENT_RATIO * 100
+    ? `${percentage} %, ikke ferdig ført`
+    : `${percentage} %`;
+}
+
 export function buildCompletionMatrix(
   courses: readonly MatrixCourse[],
   labels: ReadonlyMap<string, string>,
@@ -157,7 +165,7 @@ export function buildCompletionMatrix(
             done: participant.attendanceMet,
             progress: participant.attendanceMet
               ? null
-              : `${participant.attendancePercentage} %`,
+              : attendanceNote(participant.attendancePercentage),
           });
           continue;
         }

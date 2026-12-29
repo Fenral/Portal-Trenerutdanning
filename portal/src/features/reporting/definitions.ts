@@ -16,7 +16,8 @@ export const REPORT_TYPES = [
 export type ReportType = (typeof REPORT_TYPES)[number];
 
 export type ReportDefinition = Readonly<{
-  id: ReportType | "t1_statistics" | "completion_matrix";
+  id:
+    ReportType | "t1_statistics" | "completion_matrix" | "participant_archive";
   label: string;
   description: string;
   formula: string;
@@ -170,3 +171,13 @@ export const completionMatrixDefinition: ReportDefinition = definition({
 export function isReportType(value: string): value is ReportType {
   return (REPORT_TYPES as readonly string[]).includes(value);
 }
+
+/** Arkivet: alle påmeldinger på alle kurs og år, med kontaktinfo. */
+export const participantArchiveDefinition: ReportDefinition = definition({
+  id: "participant_archive",
+  label: "Deltakerarkiv",
+  description: "Hvem som har fullført hva, også tidligere år.",
+  formula:
+    "Fullført betyr at deltakeren har diplom, eller at alle krav på kurset er oppfylt. Fullført dato er datoen på diplomet.",
+  sourceTables: ["enrollments", "profiles", "course_runs", "certificates"],
+});

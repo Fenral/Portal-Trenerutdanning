@@ -199,7 +199,8 @@ begin
           'attendanceMet',
             not coalesce(evaluation.result -> 'missing' ? 'attendance', true),
           'attendancePercentage',
-            coalesce((evaluation.result ->> 'attendanceDisplayPercentage')::integer, 0),
+            -- Rundet ned, som i portalen ellers: 79,9 % er ikke 80 %.
+            coalesce(floor((evaluation.result ->> 'attendanceRawRatio')::numeric * 100)::integer, 0),
           'completed', coalesce((
             select jsonb_agg(completion.activity_id)
             from public.activity_completions as completion

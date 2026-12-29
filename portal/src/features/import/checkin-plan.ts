@@ -33,6 +33,9 @@ export type CheckinPerson = Readonly<{
    * og forhåndsvisningen må love nettopp det. Default: true (kursdeltaker).
    */
   onCourse?: boolean;
+  /** Mentoren i klubben, som godkjenner praksisen. E-posten kan mangle. */
+  mentorName?: string | null;
+  mentorEmail?: string | null;
 }>;
 
 export type CheckinPlanRow = Readonly<{
@@ -94,6 +97,27 @@ export const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "påmeldt av e-post",
   ],
   eventId: ["arrangement", "arrangements-id", "arrangementsid"],
+  mentorName: [
+    "mentor",
+    "navn på mentor",
+    "navn mentor",
+    "mentor navn",
+    "mentors navn",
+    "mentorens navn",
+    "veileder",
+    "navn på veileder",
+  ],
+  mentorEmail: [
+    "e-post mentor",
+    "epost mentor",
+    "mentor e-post",
+    "mentor epost",
+    "e-post til mentor",
+    "mentors e-post",
+    "mentorens e-post",
+    "e-post veileder",
+    "veileder e-post",
+  ],
 };
 
 /**
@@ -254,6 +278,51 @@ function personFromRow(
   };
 }
 
+/**
+ * Mentoren på raden. En feil her stopper aldri påmeldinga: mentoren kan føres
+ * opp etterpå. Det som mangler, skal synes i forhåndsvisningen.
+ */
+function mentorFromRow(
+  row: readonly string[],
+  columns: Map<string, number>,
+  studentEmail: string,
+): Readonly<{
+  name: string | null;
+  email: string | null;
+  note: string | null;
+}> {
+  const name = cell(row, columns.get("mentorName")).replace(/\s+/g, " ");
+  const email = cell(row, columns.get("mentorEmail")).toLowerCase();
+  const none = { name: null, email: null };
+
+  if (name === "" && email === "") {
+    return {
+      ...none,
+      note:
+        columns.has("mentorName") || columns.has("mentorEmail")
+          ? "Mentor mangler."
+          : null,
+    };
+  }
+  if (name.length < 2 || name.length > 120) {
+    return { ...none, note: "Mentoren mangler navn og ignoreres." };
+  }
+  if (email === "") {
+    return { name, email: null, note: "Mentoren mangler e-post." };
+  }
+  if (!EMAIL_PATTERN.test(email) || email.length > 254) {
+    return { name, email: null, note: `Ugyldig e-post til mentor: ${email}.` };
+  }
+  if (email === studentEmail) {
+    return {
+      name,
+      email: null,
+      note: "Mentoren har samme e-post som deltakeren. E-posten ignoreres.",
+    };
+  }
+  return { name, email, note: null };
+}
+
 function comparableName(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
@@ -292,7 +361,16 @@ export function planCheckinImport(
     if (row.every((value) => value.trim() === "")) return;
 
     const sheetRow = index + 2;
-    const person = personFromRow(row, columns);
+    const mentor = mentorFromRow(
+      row,
+      columns,
+      cell(row, columns.get("email")).toLowerCase(),
+    );
+    const person: CheckinPerson = {
+      ...personFromRow(row, columns),
+      mentorName: mentor.name,
+      mentorEmail: mentor.email,
+    };
 
     // Grensene under speiler databasens check-constraints på profiles.
     // Uten dem passerer raden forhåndsvisningen og velter i stedet HELE
@@ -352,7 +430,7 @@ export function planCheckinImport(
     const suggestion = suggestedEmail(person.email);
     const sameNameRow = nameRowInFile.get(comparableName(person.displayName));
     // Ting å se på. De stopper ikke raden.
-    const note =
+    const warning =
       [
         suggestion ? `Sjekk e-posten: mente de ${suggestion}?` : null,
         sameNameRow !== undefined
@@ -365,6 +443,17 @@ export function planCheckinImport(
       ]
         .filter(Boolean)
         .join(" ") || null;
+    // Er mentoren alt registrert på kurset, mangler hen ikke.
+    const registered = byEmail.get(person.email);
+    const mentorNote =
+      registered?.mentorEmail &&
+      (!mentor.name ||
+        comparableName(mentor.name) ===
+          comparableName(registered.mentorName ?? ""))
+        ? null
+        : mentor.note;
+    const note = [warning, mentorNote].filter(Boolean).join(" ") || null;
+    const flagged = warning !== null;
 
     const duplicateOfRow = emailRowInFile.get(person.email);
     if (duplicateOfRow !== undefined) {
@@ -425,7 +514,7 @@ export function planCheckinImport(
         person,
         changes: [],
         reason: note,
-        flagged: note !== null,
+        flagged,
       });
       return;
     }
@@ -444,6 +533,14 @@ export function planCheckinImport(
       comparableName(match.gender ?? "") !== comparableName(person.gender)
     )
       changes.push("kjønn");
+    // Uten e-post i fila beholdes den som er registrert på samme mentor.
+    if (
+      person.mentorName &&
+      (comparableName(match.mentorName ?? "") !==
+        comparableName(person.mentorName) ||
+        (person.mentorEmail && person.mentorEmail !== match.mentorEmail))
+    )
+      changes.push("mentor");
 
     // Profilen finnes globalt, men er ikke på dette kurset: lagringen vil
     // oppdatere profilen og opprette påmeldingen. Det skal forhåndsvisningen
@@ -460,7 +557,7 @@ export function planCheckinImport(
         reason: ["Finnes i registeret fra før og meldes på kurset.", note]
           .filter(Boolean)
           .join(" "),
-        flagged: note !== null,
+        flagged,
       });
       return;
     }
@@ -483,7 +580,7 @@ export function planCheckinImport(
         ]
           .filter(Boolean)
           .join(" ") || null,
-      flagged: note !== null,
+      flagged,
     });
   });
 

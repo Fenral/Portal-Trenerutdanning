@@ -472,3 +472,16 @@
   outline: 3px solid var(--nivaa-focus);
   outline-offset: -3px;
 }
+
+.rosterWrap {
+  overflow-x: auto;
+}
+
+.adminDecision > summary {
+  width: fit-content;
+  min-height: 2.75rem;
+  align-content: center;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

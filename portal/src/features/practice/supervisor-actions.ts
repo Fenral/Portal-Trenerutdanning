@@ -1,30 +1,29 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-
-import { withCourseScope } from "@/features/courses/my-courses";
 
 import { allowAttempt } from "@/features/access/attempt-limit";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getApplicationUrl } from "@/lib/supabase/environment";
+import { getApplicationUrl, isDemoMode } from "@/lib/supabase/environment";
 
 import {
-  createSupervisorLink,
+  activateSupervisorLink,
   mailSupervisorLink,
+  newSupervisorToken,
+  requestPracticeSignoff,
   revokeSupervisorLink,
   saveSupervisor,
 } from "./supervisor-data";
-import { submitPractice } from "./data";
 import { parseSupervisorInput, supervisorLinkUrl } from "./supervisor-link";
 
 /**
- * Handlingene for veileder i klubben, delt av deltakerens praksisside og
- * kurslærerens praksisrapport. Databasen avgjør hvem som får gjøre hva; her
- * valideres bare skjemaet.
+ * Handlingene for mentoren i klubben, delt av deltakerens praksisside og
+ * praksisrapporten til kurslærer og administrator. Databasen avgjør hvem som
+ * får gjøre hva; her valideres bare skjemaet.
  *
  * Navn og e-post ligger i tilstanden, aldri i URL-en: de tilhører en
- * tredjeperson. Det samme gjelder lenken, som gir lesetilgang til loggen.
+ * tredjeperson.
  */
 
 function textValue(formData: FormData, name: string): string {
@@ -42,6 +41,7 @@ function practiceRef(formData: FormData) {
 function refresh(): void {
   revalidatePath("/student", "layout");
   revalidatePath("/teacher", "layout");
+  revalidatePath("/admin", "layout");
 }
 
 export type SupervisorFormState = Readonly<{
@@ -73,140 +73,116 @@ export async function saveSupervisorAction(
   try {
     const client = await createSupabaseServerClient();
     await saveSupervisor(client, { ...practiceRef(formData), ...parsed.value });
-  } catch {
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
     return {
       ok: false,
-      message: "Vi fikk ikke lagret veilederen. Prøv igjen.",
+      ...(message.includes("IS_STUDENT") ? { field: "email" as const } : {}),
+      message: message.includes("IS_STUDENT")
+        ? "Mentoren kan ikke være deltakeren selv."
+        : message.includes("LOCKED")
+          ? "Mentoren er alt registrert. Kurslæreren kan bytte."
+          : "Vi fikk ikke lagret mentoren. Prøv igjen.",
       values,
     };
   }
 
   refresh();
-  return { ok: true, message: "Veilederen er lagret." };
+  return { ok: true, message: "Mentoren er lagret." };
 }
 
 export type SupervisorLinkState = Readonly<
   | { kind: "error"; message: string }
   | { kind: "revoked"; at: number }
   | {
-      kind: "issued";
+      kind: "sent";
       at: number;
-      emailed: boolean;
       supervisorName: string;
-      supervisorEmail: string;
-      expiresAt: string;
-      /** Bare når e-posten ikke ble sendt: deltakeren deler lenken selv. */
-      url: string | null;
-      /** Lenken kom fra «Send hele praksisen». */
-      submitsPractice: boolean;
+      /** Bare i demoen, der det ikke sendes e-post. Ellers alltid null. */
+      demoUrl: string | null;
     }
 > | null;
 
-/** Lager lenken med 5 forsøk i kvarteret per praksis, så e-posten ikke kan brukes til å spamme. */
+/** 5 forsøk i kvarteret per praksis, så e-posten ikke kan brukes til å spamme. */
 const LINK_LIMITS = { perAccount: 5, perIp: 30 } as const;
 
 /** Feilkoder fra databasen, i klartekst for deltakeren. */
 function linkErrorMessage(message: string): string {
   if (message.includes("PRACTICE_SUPERVISOR_MISSING"))
-    return "Før veilederens navn og e-post først.";
+    return "Legg til mentor først.";
   if (message.includes("PRACTICE_MINUTES_MISSING"))
     return "Totalen er ikke nådd ennå.";
   if (message.includes("PRACTICE_REQUIREMENTS_MISSING"))
-    return "Alle krav må være godkjent før du sender hele praksisen.";
+    return "Alle krav må være ferdige før du sender praksisen.";
   if (message.includes("PRACTICE_PLANNING_LIMIT_EXCEEDED"))
     return "Du har ført mer planlegging enn det som kan telle.";
   if (message.includes("PRACTICE_SUBMISSION_STATE_INVALID"))
-    return "Praksisen ligger allerede hos kurslæreren.";
-  return "Vi fikk ikke laget lenken. Prøv igjen.";
+    return "Praksisen er alt sendt.";
+  if (message.includes("ATTEMPTS_EXHAUSTED"))
+    return "Du har brukt alle tre forsøkene.";
+  return "Praksisen ble ikke sendt. Prøv igjen.";
 }
 
-/** Databasen mangler request_practice_signoff (migrasjonen er ikke kjørt). */
-function signoffUnavailable(message: string): boolean {
-  return (
-    message.includes("request_practice_signoff") &&
-    message.includes("Could not find the function")
-  );
-}
+const NOT_SENT =
+  "E-posten til mentoren ble ikke sendt. Sjekk adressen og prøv igjen.";
 
 /**
- * Lager lenken og sender den til veilederen. Med purpose=signoff er det
- * «Send hele praksisen»: når veilederen bekrefter loggen, går praksisen til
- * kurslæreren.
+ * «Send»: praksisen går til mentoren på e-post, og loggen låses til hen har
+ * svart. Ligger den der alt, sendes en ny e-post. Lenken vises aldri for
+ * deltakeren, for den som har den, kan godkjenne.
  */
-export async function requestSupervisorConfirmationAction(
+export async function sendPracticeToMentorAction(
   _previous: SupervisorLinkState,
   formData: FormData,
 ): Promise<SupervisorLinkState> {
   const ref = practiceRef(formData);
-  const submitsPractice = textValue(formData, "purpose") === "signoff";
 
   if (!(await allowAttempt("veileder-lenke", ref.enrollmentId, LINK_LIMITS))) {
     return {
       kind: "error",
-      message: "Du har laget mange lenker på kort tid. Vent et kvarter.",
+      message: "Du har sendt mange ganger på kort tid. Vent et kvarter.",
     };
   }
 
   const client = await createSupabaseServerClient();
-  let issued;
+  let signoff;
   try {
-    issued = await createSupervisorLink(client, ref, { submitsPractice });
+    signoff = await requestPracticeSignoff(client, ref);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (submitsPractice && signoffUnavailable(message)) {
-      // Uten migrasjonen: send inn til kurslæreren som før.
-      return submitDirectly(formData);
-    }
-    return { kind: "error", message: linkErrorMessage(message) };
+    return {
+      kind: "error",
+      message: linkErrorMessage(error instanceof Error ? error.message : ""),
+    };
   }
 
-  const url = supervisorLinkUrl(getApplicationUrl(), issued.rawToken);
-  const emailed = await mailSupervisorLink({
-    supervisorName: issued.supervisorName,
-    supervisorEmail: issued.supervisorEmail,
-    studentName: issued.studentName,
-    url,
-    expiresAt: issued.expiresAt,
-    submitsPractice,
-  });
+  const token = newSupervisorToken();
+  const url = supervisorLinkUrl(getApplicationUrl(), token.rawToken);
+  const emailed = await mailSupervisorLink({ ...signoff, url });
+  const showLink = !emailed && isDemoMode();
+  try {
+    if (!emailed && !showLink) throw new Error("NOT_SENT");
+    await activateSupervisorLink(
+      createSupabaseAdminClient(),
+      signoff.linkId,
+      token.tokenHash,
+    );
+  } catch {
+    // Mentoren fikk ingenting: loggen skal ikke stå låst. En lenke hen har
+    // fra før, virker fortsatt.
+    if (!signoff.resent) {
+      await revokeSupervisorLink(client, ref).catch(() => undefined);
+    }
+    refresh();
+    return { kind: "error", message: NOT_SENT };
+  }
 
   refresh();
   return {
-    kind: "issued",
+    kind: "sent",
     at: Date.now(),
-    emailed,
-    supervisorName: issued.supervisorName,
-    supervisorEmail: issued.supervisorEmail,
-    expiresAt: issued.expiresAt,
-    url: emailed ? null : url,
-    submitsPractice,
+    supervisorName: signoff.supervisorName,
+    demoUrl: showLink ? url : null,
   };
-}
-
-function practicePath(formData: FormData): string {
-  return withCourseScope(
-    "/student/practice",
-    textValue(formData, "courseRunId") || null,
-  );
-}
-
-async function submitDirectly(formData: FormData): Promise<never> {
-  const path = practicePath(formData);
-  const separator = path.includes("?") ? "&" : "?";
-  try {
-    const client = await createSupabaseServerClient();
-    await submitPractice(client, practiceRef(formData));
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    const notice = message.includes("PRACTICE_MINUTES_MISSING")
-      ? "incomplete"
-      : message.includes("PRACTICE_REQUIREMENTS_MISSING")
-        ? "requirements-missing"
-        : "submit-error";
-    redirect(`${path}${separator}notice=${notice}`);
-  }
-  refresh();
-  redirect(`${path}${separator}notice=submitted`);
 }
 
 export async function revokeSupervisorLinkAction(
@@ -219,7 +195,7 @@ export async function revokeSupervisorLinkAction(
   } catch {
     return {
       kind: "error",
-      message: "Vi fikk ikke trukket tilbake lenken. Prøv igjen.",
+      message: "Vi fikk ikke tatt praksisen tilbake. Prøv igjen.",
     };
   }
   refresh();

@@ -141,6 +141,8 @@
 
 .lifecycle {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   justify-content: end;
   min-width: 0;
   gap: var(--nivaa-space-tight);

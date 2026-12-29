@@ -123,4 +123,15 @@ describe("firstNameOf", () => {
     expect(firstNameOf("Nora K Vik")).toBe("Nora");
     expect(firstNameOf("  ")).toBe("deltaker");
   });
+
+  it("tells a participant the new time and place of a moved session", () => {
+    const mail = renderEmail("session_change", {
+      firstName: "Eva",
+      courseTitle: "Trener 1",
+      detail: "Endret: Samling 2",
+      info: "Ny tid: 3. juni kl. 10. Nytt sted: Oslo GK.",
+      settingsUrl: "https://example.no",
+    });
+    expect(mail.text).toContain("Nytt sted: Oslo GK.");
+  });
 });

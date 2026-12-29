@@ -10,7 +10,11 @@ import {
   type County,
   type Region,
 } from "@/features/locations/club-regions";
-import { loadCompletionFacts } from "@/features/reporting/report-builders";
+import { participantArchiveDefinition } from "@/features/reporting/definitions";
+import {
+  loadCompletionFacts,
+  type ReportTable,
+} from "@/features/reporting/report-builders";
 
 /**
  * Deltakeroversikten for admin: én rad per påmelding, med nivå, år, klubb,
@@ -26,6 +30,9 @@ export type ParticipantEntry = Readonly<{
   enrollmentId: string;
   profileId: string;
   name: string;
+  /** Null når kontaktinfoen er slettet på forespørsel. */
+  email: string | null;
+  phone: string | null;
   club: string;
   county: County | null;
   region: Region | null;
@@ -35,9 +42,14 @@ export type ParticipantEntry = Readonly<{
   courseLabel: string;
   state: ParticipantState;
   progress: number;
+  /** Datoen på diplomet. */
+  completedOn: string | null;
 }>;
 
 export const NO_CLUB = "Uten klubb";
+
+/** Adressen databasen setter når kontaktinfo eller hele personen slettes. */
+export const DELETED_EMAIL_DOMAIN = "@anonymisert.invalid";
 
 export type StatusFilter = "" | "fullfort" | "ikke-fullfort" | "trukket";
 export type GroupBy = "omrade" | "fylke" | "klubb" | "niva" | "ar";
@@ -49,6 +61,8 @@ export type ParticipantFilters = Readonly<{
   club: string;
   status: StatusFilter;
   year: number | null;
+  /** Fritt søk i navn, e-post og telefon. */
+  search: string;
   groupBy: GroupBy;
 }>;
 
@@ -78,6 +92,13 @@ export const STATE_LABEL: Readonly<Record<ParticipantState, string>> = {
   withdrawn: "Trukket",
 };
 
+export const STATUS_LABEL: Readonly<Record<StatusFilter, string>> = {
+  "": "Alle unntatt trukket",
+  fullfort: "Fullført",
+  "ikke-fullfort": "Ikke fullført",
+  trukket: "Trukket",
+};
+
 export const GROUP_LABEL: Readonly<Record<GroupBy, string>> = {
   omrade: "Landsdel",
   fylke: "Fylke",
@@ -105,6 +126,7 @@ export function parseParticipantFilters(
       ? (status as StatusFilter)
       : "",
     year: Number.isInteger(year) && year > 1900 && year < 3000 ? year : null,
+    search: (params.get("sok") ?? "").trim().slice(0, 80),
     groupBy: (GROUPINGS as readonly string[]).includes(groupBy)
       ? (groupBy as GroupBy)
       : "omrade",
@@ -117,6 +139,7 @@ export function participantFilterQuery(
 ): string {
   const merged = { ...filters, ...override };
   const search = new URLSearchParams();
+  if (merged.search) search.set("sok", merged.search);
   if (merged.level) search.set("niva", merged.level);
   if (merged.area) search.set("omrade", merged.area);
   if (merged.club) search.set("klubb", merged.club);
@@ -146,12 +169,25 @@ function matchesStatus(entry: ParticipantEntry, status: StatusFilter): boolean {
   }
 }
 
+function matchesSearch(entry: ParticipantEntry, search: string): boolean {
+  if (!search) return true;
+  const needle = search.toLocaleLowerCase("nb-NO");
+  const digits = search.replace(/\D/g, "");
+  return (
+    entry.name.toLocaleLowerCase("nb-NO").includes(needle) ||
+    (entry.email?.includes(needle) ?? false) ||
+    (digits.length >= 4 &&
+      (entry.phone?.replace(/\D/g, "").includes(digits) ?? false))
+  );
+}
+
 export function filterParticipants(
   entries: readonly ParticipantEntry[],
   filters: ParticipantFilters,
 ): ParticipantEntry[] {
   return entries.filter(
     (entry) =>
+      matchesSearch(entry, filters.search) &&
       (!filters.level || entry.level === filters.level) &&
       matchesArea(entry, filters.area) &&
       (!filters.club || (entry.club || NO_CLUB) === filters.club) &&
@@ -283,6 +319,53 @@ export function participantFilterOptions(
   };
 }
 
+/** Arkivet som Excel: hvem som har fullført hva, med kontaktinfo. */
+export function participantArchiveTable(
+  entries: readonly ParticipantEntry[],
+  filters: ParticipantFilters,
+  generatedAt: Date,
+): ReportTable {
+  const chosen = [
+    filters.level ? LEVEL_LABEL[filters.level] : null,
+    filters.year ? String(filters.year) : null,
+    filters.area || null,
+    filters.club || null,
+    filters.status ? STATUS_LABEL[filters.status] : null,
+    filters.search ? `«${filters.search}»` : null,
+  ].filter((value) => value !== null);
+  return {
+    definition: participantArchiveDefinition,
+    courseTitle: chosen.join(", ") || "Alle kurs og år",
+    generatedAt: generatedAt.toISOString(),
+    filters: chosen,
+    summary: [`Antall påmeldinger: ${entries.length}`],
+    columns: [
+      "Navn",
+      "E-post",
+      "Telefon",
+      "Klubb",
+      "Område",
+      "Nivå",
+      "Kurs",
+      "År",
+      "Status",
+      "Fullført dato",
+    ],
+    rows: entries.map((entry) => [
+      entry.name,
+      entry.email ?? "",
+      entry.phone ?? "",
+      entry.club,
+      entry.county ?? UNKNOWN_AREA,
+      LEVEL_LABEL[entry.level],
+      entry.courseLabel,
+      entry.year,
+      STATE_LABEL[entry.state],
+      entry.completedOn ?? "",
+    ]),
+  };
+}
+
 /** Alle påmeldinger på alle kurs, med samme fullføringsregel som rapportene. */
 export async function loadParticipantEntries(
   adminClient: SupabaseClient,
@@ -290,7 +373,20 @@ export async function loadParticipantEntries(
   const courses = await loadCoursePortfolio(adminClient);
   const perCourse = await Promise.all(
     courses.map(async (course) => {
-      const { base, facts } = await loadCompletionFacts(adminClient, course.id);
+      const [{ base, facts }, certificates] = await Promise.all([
+        loadCompletionFacts(adminClient, course.id),
+        adminClient
+          .from("certificates")
+          .select("enrollment_id,completed_on")
+          .eq("course_run_id", course.id),
+      ]);
+      if (certificates.error) throw new Error("PARTICIPANT_ARCHIVE_FAILED");
+      const completedOn = new Map(
+        certificates.data.map((row) => [
+          row.enrollment_id as string,
+          row.completed_on as string,
+        ]),
+      );
       return facts.map((fact): ParticipantEntry => {
         const profile = base.profileById.get(fact.profileId);
         const area = areaForClub(profile?.club_name);
@@ -298,6 +394,11 @@ export async function loadParticipantEntries(
           enrollmentId: fact.enrollmentId,
           profileId: fact.profileId,
           name: profile?.display_name ?? "Ukjent deltaker",
+          email:
+            profile && !profile.normalized_email.endsWith(DELETED_EMAIL_DOMAIN)
+              ? profile.normalized_email
+              : null,
+          phone: profile?.phone ?? null,
           club: area.club,
           county: area.county,
           region: area.region,
@@ -308,10 +409,14 @@ export async function loadParticipantEntries(
           state:
             fact.status === "withdrawn"
               ? "withdrawn"
-              : fact.status === "completed" || fact.complete
+              : fact.status === "completed" ||
+                  fact.complete ||
+                  // Diplomet står, også om kravene på kurset endres senere.
+                  completedOn.has(fact.enrollmentId)
                 ? "completed"
                 : "not_completed",
           progress: fact.progress,
+          completedOn: completedOn.get(fact.enrollmentId) ?? null,
         };
       });
     }),

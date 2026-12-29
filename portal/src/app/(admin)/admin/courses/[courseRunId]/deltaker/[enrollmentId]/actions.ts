@@ -14,6 +14,12 @@ function text(formData: FormData, name: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+const ERROR_NOTICE: Readonly<Record<string, string>> = {
+  REASON: "begrunnelse",
+  CONTACT_COURSE_NOT_ENDED: "pagar",
+  CONTACT_HAS_ROLE: "rolle",
+};
+
 type Result = Readonly<{ error: { message: string } | null }>;
 
 async function run(
@@ -84,4 +90,22 @@ export async function sendWelcomeAction(formData: FormData): Promise<never> {
   return run(formData, "epost", (client, enrollmentId) =>
     client.rpc("send_welcome_email", { target_enrollment_id: enrollmentId }),
   );
+}
+
+/** Personen har bedt om sletting: kontaktinfoen går, fullføringen står. */
+export async function deleteContactAction(formData: FormData): Promise<never> {
+  return run(formData, "slettet", async (client, enrollmentId) => {
+    if (text(formData, "confirm") !== "on") {
+      return { error: { message: "UNCONFIRMED" } };
+    }
+    const enrollment = await client
+      .from("enrollments")
+      .select("profile_id")
+      .eq("id", enrollmentId)
+      .single();
+    if (enrollment.error) return enrollment;
+    return client.rpc("delete_contact_info", {
+      target_profile_id: enrollment.data.profile_id,
+    });
+  });
 }

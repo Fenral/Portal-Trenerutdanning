@@ -4,6 +4,7 @@ import {
   filterParticipants,
   groupParticipants,
   parseParticipantFilters,
+  participantArchiveTable,
   participantFilterOptions,
   participantFilterQuery,
   summarizeParticipants,
@@ -26,6 +27,9 @@ function entry(overrides: Partial<ParticipantEntry>): ParticipantEntry {
     courseLabel: "Fana",
     state: "not_completed",
     progress: 40,
+    email: null,
+    phone: null,
+    completedOn: null,
     ...overrides,
   };
 }
@@ -125,5 +129,41 @@ describe("participant-overview", () => {
     ]);
     expect(options.hasUnknownArea).toBe(true);
     expect(options.clubs).toContain("Uten klubb");
+  });
+
+  it("søker i navn, e-post og telefon, og lager arkivet", () => {
+    const people = [
+      entry({
+        name: "Kari Nord",
+        email: "kari@example.no",
+        phone: "900 11 222",
+        state: "completed",
+        completedOn: "2024-10-01",
+        year: 2024,
+      }),
+      entry({ name: "Ola Sør" }),
+    ];
+    for (const sok of ["kari", "KARI@example", "90011222"]) {
+      expect(
+        filterParticipants(people, parse(`sok=${encodeURIComponent(sok)}`)),
+      ).toEqual([people[0]]);
+    }
+    const table = participantArchiveTable(
+      people,
+      parse(""),
+      new Date("2026-12-29T10:00:00Z"),
+    );
+    expect(table.rows[0]).toEqual([
+      "Kari Nord",
+      "kari@example.no",
+      "900 11 222",
+      "Fana GK",
+      "Vestland",
+      "Trener 1",
+      "Fana",
+      2024,
+      "Fullført",
+      "2024-10-01",
+    ]);
   });
 });

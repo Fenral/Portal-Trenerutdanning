@@ -220,16 +220,8 @@ export default async function TeacherPage({
     loadTeacherAfterEnd(client, access.run),
     runId ? loadCourseAnnouncements(client, runId) : Promise.resolve([]),
   ]);
-  const { practiceWaiting, unreadMessages, sessionMissingAttendance } =
-    dashboard;
+  const { unreadMessages, sessionMissingAttendance } = dashboard;
   const signals = [
-    {
-      label: "Praksis til godkjenning",
-      count: practiceWaiting,
-      href: "/teacher/practice",
-      warning: false,
-      show: practiceWaiting > 0,
-    },
     {
       label: "Uleste meldinger",
       count: unreadMessages,
@@ -257,7 +249,8 @@ export default async function TeacherPage({
       ) : null}
 
       {/* LÆR-01: bare signalene som krever noe; nuller sier ingenting.
-          Eksamen vurderes av administrator og står ikke her. */}
+          Eksamen vurderes av administrator og praksis av mentor; de står
+          ikke her. */}
       {signals.length > 0 ? (
         <ul aria-label="Venter på deg" className={styles.signals}>
           {signals.map((signal) => (

@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Veilederens lenke uten innlogging. En ugyldig lenke skal ikke vise noe om
+ * Mentorens lenke uten innlogging. En ugyldig lenke skal ikke vise noe om
  * noen, og siden skal verken lagres eller indekseres.
  */
-test("en ugyldig veilederlenke viser ingenting og lagres ikke", async ({
+test("en ugyldig mentorlenke viser ingenting og lagres ikke", async ({
   page,
 }) => {
   const response = await page.goto("/veileder/ikke-en-gyldig-kode");

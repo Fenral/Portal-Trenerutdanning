@@ -64,6 +64,8 @@
 }
 
 .scroll {
+  /* Skjult tekst i cellene skal rulle med tabellen. */
+  position: relative;
   max-height: 80vh;
   overflow: auto;
   border: 1px solid var(--nivaa-border);

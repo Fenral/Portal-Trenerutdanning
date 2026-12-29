@@ -195,3 +195,14 @@
     display: none;
   }
 }
+
+.deleteContact {
+  display: grid;
+  max-width: 40rem;
+  gap: var(--nivaa-space-compact);
+  justify-items: start;
+}
+
+.deleteContact p {
+  margin: 0;
+}

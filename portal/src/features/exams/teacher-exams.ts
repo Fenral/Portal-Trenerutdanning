@@ -1,5 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { loadCoursePracticeStatus } from "@/features/practice/supervisor-status";
+import {
+  practiceStage,
+  practiceStageLabels,
+} from "@/features/practice/supervisor-link";
 import type { StatusTone } from "@/components/ui/Status";
 import {
   attemptLabel,
@@ -60,7 +65,7 @@ export type ExamOverviewRow = Readonly<{
   practice: Readonly<{
     label: string;
     tone: StatusTone;
-    href: string;
+    activityId: string;
   }> | null;
   exams: readonly ExamCell[];
 }>;
@@ -73,15 +78,19 @@ export type ExamOverview = Readonly<{
 
 function practiceCell(
   practice: { completed: boolean; status: string | null } | null,
+  signoffPending: boolean,
 ): { label: string; tone: StatusTone } {
   if (practice?.completed) return { label: "Godkjent", tone: "success" };
-  if (practice?.status === "submitted") {
-    return { label: "Til vurdering", tone: "info" };
-  }
-  if (practice?.status === "revision_required") {
-    return { label: "Ikke godkjent", tone: "error" };
-  }
-  return { label: "Ikke sendt inn", tone: "neutral" };
+  const stage = practiceStage({
+    submissionStatus: practice?.status ?? null,
+    signoffPending,
+    ready: false,
+  });
+  return {
+    label: practiceStageLabels[stage],
+    tone:
+      stage === "declined" ? "error" : stage === "open" ? "neutral" : "info",
+  };
 }
 
 function examCell(
@@ -156,10 +165,13 @@ export async function loadExamOverview(
     } | null
   )?.course_templates;
   const level = Array.isArray(template) ? template[0]?.level : template?.level;
-  const attempts = await loadEnrollmentAttempts(
-    client,
-    raw.students.map((student) => student.enrollmentId),
-  );
+  const [attempts, practiceStatus] = await Promise.all([
+    loadEnrollmentAttempts(
+      client,
+      raw.students.map((student) => student.enrollmentId),
+    ),
+    raw.practice ? loadCoursePracticeStatus(client, courseRunId) : null,
+  ]);
   const plan = studyPlanFor(level);
   const exams = raw.exams.map((exam) => ({
     ...exam,
@@ -177,8 +189,12 @@ export async function loadExamOverview(
       name: student.name,
       practice: raw.practice
         ? {
-            ...practiceCell(student.practice),
-            href: `/teacher/practice/krav/${student.enrollmentId}/${raw.practice.id}`,
+            ...practiceCell(
+              student.practice,
+              practiceStatus?.get(student.enrollmentId)?.signoffPending ??
+                false,
+            ),
+            activityId: raw.practice.id,
           }
         : null,
       exams: student.exams.map((exam) =>

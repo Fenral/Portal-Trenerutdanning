@@ -2,6 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import type { PracticePlan } from "./plan-model";
+import {
+  loadCoursePracticeStatus,
+  loadSupervisorStatus,
+} from "./supervisor-status";
+import type { SupervisorStatus } from "./supervisor-link";
 
 const DatabaseId = z
   .string()
@@ -106,30 +111,6 @@ export async function loadPracticePlanForStaff(
   });
   if (error) throw new Error(`PRACTICE_PLAN_LOAD_FAILED:${error.message}`);
   return parsePlan(data);
-}
-
-const QueueSchema = z.array(
-  z.object({
-    enrollmentId: DatabaseId,
-    activityId: DatabaseId,
-    requirementId: DatabaseId,
-    requirementTitle: z.string(),
-    studentName: z.string(),
-    courseTitle: z.string(),
-    submittedAt: z.string(),
-  }),
-);
-
-export type PracticeRequirementQueueItem = z.infer<typeof QueueSchema>[number];
-
-export async function loadPracticeRequirementQueue(
-  client: SupabaseClient,
-): Promise<readonly PracticeRequirementQueueItem[]> {
-  const { data, error } = await client.rpc("list_practice_requirement_queue");
-  if (error) throw new Error(`PRACTICE_QUEUE_LOAD_FAILED:${error.message}`);
-  const parsed = QueueSchema.safeParse(data);
-  if (!parsed.success) throw new Error("PRACTICE_QUEUE_PAYLOAD_INVALID");
-  return parsed.data;
 }
 
 const SessionInputSchema = z.object({
@@ -241,27 +222,75 @@ export async function submitPracticeRequirement(
     throw new Error(`PRACTICE_REQUIREMENT_SUBMIT_FAILED:${error.message}`);
 }
 
-export async function reviewPracticeRequirement(
-  client: SupabaseClient,
-  input: z.infer<typeof RequirementRef> &
-    Readonly<{ action: "approve" | "request_revision"; comment: string }>,
-): Promise<void> {
-  const ref = RequirementRef.parse(input);
-  const { error } = await client.rpc("review_practice_requirement", {
-    target_enrollment_id: ref.enrollmentId,
-    target_activity_id: ref.activityId,
-    target_requirement_id: ref.requirementId,
-    target_action: input.action,
-    target_comment: input.comment.slice(0, 4000),
-  });
-  if (error) throw new Error(`PRACTICE_REVIEW_FAILED:${error.message}`);
-}
-
 export type PracticeRosterItem = Readonly<{
   enrollmentId: string;
   activityId: string;
   plan: PracticePlan;
+  status: SupervisorStatus;
 }>;
+
+/** Praksisen på kurset, eller null når kurset ikke har noen. */
+async function coursePracticeActivity(
+  client: SupabaseClient,
+  runId: string,
+): Promise<string | null> {
+  const paths = await client
+    .from("learning_paths")
+    .select("id")
+    .eq("course_run_id", runId);
+  if (paths.error)
+    throw new Error(`PRACTICE_ROSTER_FAILED:${paths.error.message}`);
+  const pathIds = (paths.data ?? []).map((row) => row.id as string);
+  if (pathIds.length === 0) return null;
+
+  const activities = await client
+    .from("activities")
+    .select("id")
+    .in("learning_path_id", pathIds);
+  if (activities.error) {
+    throw new Error(`PRACTICE_ROSTER_FAILED:${activities.error.message}`);
+  }
+  const activityIds = (activities.data ?? []).map((row) => row.id as string);
+  if (activityIds.length === 0) return null;
+
+  const definitions = await client
+    .from("practice_definitions")
+    .select("activity_id")
+    .in("activity_id", activityIds)
+    .limit(1);
+  if (definitions.error) {
+    throw new Error(`PRACTICE_ROSTER_FAILED:${definitions.error.message}`);
+  }
+  return (definitions.data?.[0]?.activity_id as string | undefined) ?? null;
+}
+
+/** Én deltaker på kurset, eller null når hen ikke går der. */
+export async function loadPracticeRosterItem(
+  client: SupabaseClient,
+  courseRunId: string,
+  enrollmentId: string,
+): Promise<PracticeRosterItem | null> {
+  const run = DatabaseId.safeParse(courseRunId);
+  const enrollment = DatabaseId.safeParse(enrollmentId);
+  if (!run.success || !enrollment.success) return null;
+  const activityId = await coursePracticeActivity(client, run.data);
+  if (!activityId) return null;
+  try {
+    const plan = await loadPracticePlanForStaff(
+      client,
+      enrollment.data,
+      activityId,
+    );
+    if (plan.courseRunId !== run.data) return null;
+    const status = await loadSupervisorStatus(client, {
+      enrollmentId: enrollment.data,
+      activityId,
+    });
+    return { enrollmentId: enrollment.data, activityId, plan, status };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Alle deltakerne på kursgjennomføringen med praksis i klubb, med planen
@@ -273,34 +302,7 @@ export async function loadPracticeRoster(
   courseRunId: string,
 ): Promise<readonly PracticeRosterItem[]> {
   const runId = DatabaseId.parse(courseRunId);
-  const paths = await client
-    .from("learning_paths")
-    .select("id")
-    .eq("course_run_id", runId);
-  if (paths.error)
-    throw new Error(`PRACTICE_ROSTER_FAILED:${paths.error.message}`);
-  const pathIds = (paths.data ?? []).map((row) => row.id as string);
-  if (pathIds.length === 0) return [];
-
-  const activities = await client
-    .from("activities")
-    .select("id")
-    .in("learning_path_id", pathIds);
-  if (activities.error) {
-    throw new Error(`PRACTICE_ROSTER_FAILED:${activities.error.message}`);
-  }
-  const activityIds = (activities.data ?? []).map((row) => row.id as string);
-  if (activityIds.length === 0) return [];
-
-  const definitions = await client
-    .from("practice_definitions")
-    .select("activity_id")
-    .in("activity_id", activityIds)
-    .limit(1);
-  if (definitions.error) {
-    throw new Error(`PRACTICE_ROSTER_FAILED:${definitions.error.message}`);
-  }
-  const activityId = definitions.data?.[0]?.activity_id as string | undefined;
+  const activityId = await coursePracticeActivity(client, runId);
   if (!activityId) return [];
 
   const enrollments = await client
@@ -312,15 +314,19 @@ export async function loadPracticeRoster(
     throw new Error(`PRACTICE_ROSTER_FAILED:${enrollments.error.message}`);
   }
 
+  const statuses = await loadCoursePracticeStatus(client, runId);
+
   const items = await Promise.all(
     (enrollments.data ?? []).map(async (row) => {
+      const status = statuses.get(row.id as string);
+      if (!status) return null;
       try {
         const plan = await loadPracticePlanForStaff(
           client,
           row.id as string,
           activityId,
         );
-        return { enrollmentId: row.id as string, activityId, plan };
+        return { enrollmentId: row.id as string, activityId, plan, status };
       } catch {
         // En plan som ikke kan leses (for eksempel uten krav) hoppes over.
         return null;

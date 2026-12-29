@@ -438,9 +438,9 @@ export async function loadStudentLearningPath(
                 id: requirement.id,
                 title: requirement.title,
                 kind: requirement.kind,
-                done: state === "approved",
+                done: state === "done",
                 note:
-                  state === "approved" || state === "not_started"
+                  state === "done" || state === "not_started"
                     ? null
                     : requirementStateLabels[state],
               };

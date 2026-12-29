@@ -126,6 +126,7 @@ type ParticipantBase = Readonly<{
     Readonly<{
       display_name: string;
       normalized_email: string;
+      phone: string | null;
       club_name: string | null;
     }>
   >;
@@ -166,7 +167,7 @@ async function loadParticipantBase(
   const profilesResult = profileIds.length
     ? await adminClient
         .from("profiles")
-        .select("id,display_name,normalized_email,club_name")
+        .select("id,display_name,normalized_email,phone,club_name")
         .in("id", profileIds)
     : { data: [], error: null };
   assertNoQueryError(profilesResult.error);

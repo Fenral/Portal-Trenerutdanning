@@ -93,7 +93,7 @@ describe("praksis i klubb", () => {
       plan(
         [
           requirement({ status: "approved" }),
-          requirement({ id: "o", title: "Observert økt", status: "submitted" }),
+          requirement({ id: "o", title: "Observert økt", status: null }),
           requirement({ id: "v1", kind: "elective", status: "approved" }),
           requirement({ id: "v2", kind: "elective", chosen: false }),
         ],
@@ -102,18 +102,19 @@ describe("praksis i klubb", () => {
     );
     expect(summary.missing).toEqual([
       "10,5 t til totalen",
-      "Observert økt godkjent",
-      "1 valgfritt krav godkjent",
+      "Observert økt",
+      "1 valgfritt krav",
     ]);
     expect(summary.readyToSubmit).toBe(false);
   });
 
-  it("er klar når alt er godkjent og totalen er nådd", () => {
+  it("er klar når alt er merket som ferdig og totalen er nådd", () => {
     const summary = summarizePlan(
       plan(
         [
-          requirement({ status: "approved" }),
-          requirement({ id: "v1", kind: "elective", status: "approved" }),
+          requirement({ status: "submitted" }),
+          requirement({ id: "v1", kind: "elective", status: "submitted" }),
+          // Godkjent av kurslærer før mentoren overtok.
           requirement({ id: "v2", kind: "elective", status: "approved" }),
         ],
         [45 * 60],

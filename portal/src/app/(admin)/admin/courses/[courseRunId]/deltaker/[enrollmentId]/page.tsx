@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { ConsumeNotice } from "@/components/ui/ConsumeNotice";
 import { Status } from "@/components/ui/Status";
 import { isAdministrator } from "@/features/access/require-administrator";
+import { DELETED_EMAIL_DOMAIN } from "@/features/people/participant-overview";
+import { loadMoveTargets } from "@/features/courses/move-targets";
 import { BackIcon } from "@/features/learning/icons";
 import { isPensumType } from "@/features/learning/pensum";
 import {
@@ -13,6 +15,7 @@ import {
   welcomeLabel,
 } from "@/features/notifications/undelivered";
 import {
+  attendanceNote,
   loadMatrixCourses,
   type MatrixActivity,
 } from "@/features/reporting/completion-matrix";
@@ -22,10 +25,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import {
   approveAttendanceAction,
+  deleteContactAction,
   clearAttendanceAction,
   sendWelcomeAction,
   setPensumAction,
 } from "./actions";
+import { MoveTo } from "../../MoveTo";
 import styles from "./page.module.css";
 
 export const metadata = {
@@ -47,6 +52,18 @@ const notices: Readonly<
     ok: true,
   },
   epost: { text: "Velkomst-e-posten er på vei.", ok: true },
+  slettet: {
+    text: "Kontaktinfoen er slettet. Fullføringen står.",
+    ok: true,
+  },
+  pagar: {
+    text: "Kurset er ikke ferdig, og deltakeren trenger e-posten for å logge inn. Meld av først, eller vent til kurset er slutt.",
+    ok: false,
+  },
+  rolle: {
+    text: "Personen har en rolle i portalen og trenger e-posten for å logge inn.",
+    ok: false,
+  },
   begrunnelse: { text: "Skriv en begrunnelse på minst tre tegn.", ok: false },
   feil: { text: "Endringen ble ikke lagret. Prøv igjen.", ok: false },
 };
@@ -75,7 +92,7 @@ export default async function AdminParticipantPage({
   const enrollment = await admin
     .from("enrollments")
     .select(
-      "id,status,course_runs!enrollments_course_run_id_fkey(title),profiles!enrollments_profile_id_fkey(display_name,normalized_email,club_name,phone)",
+      "id,status,course_runs!enrollments_course_run_id_fkey(title,template_id),profiles!enrollments_profile_id_fkey(display_name,normalized_email,club_name,phone)",
     )
     .eq("id", enrollmentId)
     .eq("course_run_id", courseRunId)
@@ -89,7 +106,7 @@ export default async function AdminParticipantPage({
   }
   const { course_runs: courseRun, profiles: profile } =
     enrollment.data as unknown as Readonly<{
-      course_runs: Readonly<{ title: string }>;
+      course_runs: Readonly<{ title: string; template_id: string }>;
       profiles: Readonly<{
         display_name: string;
         normalized_email: string;
@@ -98,7 +115,7 @@ export default async function AdminParticipantPage({
       }>;
     }>;
 
-  const [[course], onboardingByEnrollment, override, rejected] =
+  const [[course], onboardingByEnrollment, override, rejected, moveTargets] =
     await Promise.all([
       loadMatrixCourses(client, [courseRunId]),
       loadCourseOnboarding(client, courseRunId),
@@ -115,6 +132,7 @@ export default async function AdminParticipantPage({
         )
         .eq("enrollment_id", enrollmentId)
         .eq("activity_completion_states.is_active", false),
+      loadMoveTargets(admin, courseRun.template_id, courseRunId),
     ]);
   if (override.error) throw new Error(override.error.message);
   if (rejected.error) throw new Error(rejected.error.message);
@@ -123,6 +141,8 @@ export default async function AdminParticipantPage({
   );
   if (!course || !participant) notFound();
 
+  const contactDeleted =
+    profile.normalized_email.endsWith(DELETED_EMAIL_DOMAIN);
   const onboarding = onboardingByEnrollment.get(enrollmentId);
   const completed = new Set(participant.completed);
   const rejectedReason = new Map(
@@ -176,12 +196,7 @@ export default async function AdminParticipantPage({
           </form>
         ) : null}
         {done.length > 0 ? (
-          <ReasonForm
-            action={setPensumAction}
-            id={done[0].id}
-            label={label}
-            verb="Underkjenn"
-          >
+          <ReasonForm action={setPensumAction} label={label} verb="Underkjenn">
             {target}
             <input name="approved" type="hidden" value="false" />
             {done.map(({ id }) => (
@@ -225,9 +240,13 @@ export default async function AdminParticipantPage({
         <div>
           <dt>E-post</dt>
           <dd>
-            <a href={`mailto:${profile.normalized_email}`}>
-              {profile.normalized_email}
-            </a>
+            {contactDeleted ? (
+              "Slettet"
+            ) : (
+              <a href={`mailto:${profile.normalized_email}`}>
+                {profile.normalized_email}
+              </a>
+            )}
           </dd>
         </div>
         {profile.phone ? (
@@ -265,7 +284,8 @@ export default async function AdminParticipantPage({
           <dd>
             {welcomeLabel(onboarding?.welcome ?? null)}
             {onboarding?.welcome?.outcome === "queued" ||
-            enrollment.data.status !== "active" ? null : (
+            enrollment.data.status !== "active" ||
+            contactDeleted ? null : (
               <form action={sendWelcomeAction}>
                 {target}
                 <button className={styles.textButton} type="submit">
@@ -284,12 +304,15 @@ export default async function AdminParticipantPage({
             <div>
               <strong>Oppmøte</strong>
               <small>
-                {participant.attendancePercentage} %
+                {participant.attendanceMet || override.data
+                  ? `${participant.attendancePercentage} %`
+                  : attendanceNote(participant.attendancePercentage)}
                 {override.data
                   ? `, godkjent: ${override.data.reason}`
-                  : participant.attendanceMet
-                    ? ""
-                    : ", under 80 % betyr at kurset må tas på nytt"}
+                  : participant.attendancePercentage < 80 &&
+                      !participant.attendanceMet
+                    ? ". Under 80 % betyr at kurset må tas på nytt."
+                    : ""}
               </small>
             </div>
             <RequirementStatus done={participant.attendanceMet} />
@@ -308,7 +331,6 @@ export default async function AdminParticipantPage({
               ) : participant.attendanceMet ? null : (
                 <ReasonForm
                   action={approveAttendanceAction}
-                  id="attendance"
                   label="oppmøte"
                   verb="Godkjenn"
                 >
@@ -362,7 +384,14 @@ export default async function AdminParticipantPage({
             <RequirementStatus
               done={practice.every(({ id }) => completed.has(id))}
             />
-            <div className={styles.decision} />
+            <div className={styles.decision}>
+              <Link
+                className="nivaa-button nivaa-button--secondary"
+                href={`${coursePath}/praksis`}
+              >
+                Åpne<span className="nivaa-sr-only"> praksis</span>
+              </Link>
+            </div>
           </li>
         ) : null}
         {exams.map((exam) => (
@@ -381,12 +410,50 @@ export default async function AdminParticipantPage({
         ))}
       </ul>
 
+      {enrollment.data.status === "active" ? (
+        <MoveTo
+          from="start"
+          courseRunId={courseRunId}
+          enrollmentId={enrollmentId}
+          name={profile.display_name}
+          targets={moveTargets}
+        />
+      ) : null}
       <Link
         className="nivaa-button nivaa-button--secondary"
         href={`${coursePath}/frister?deltaker=${enrollmentId}`}
       >
         Frister
       </Link>
+
+      {contactDeleted ? null : (
+        <details className="nivaa-fold">
+          <summary>Slett kontaktinfo</summary>
+          <form action={deleteContactAction} className={styles.deleteContact}>
+            {target}
+            <p>
+              Sletter e-post og telefon, og kontaktinfoen til mentor og
+              klubbkontakt. Personen kan ikke logge inn lenger. Navn, klubb,
+              kurs og diplom blir stående. Dette kan ikke angres.
+            </p>
+            <label className="nivaa-check">
+              <input
+                className="nivaa-checkbox"
+                name="confirm"
+                required
+                type="checkbox"
+              />
+              Personen har bedt om sletting
+            </label>
+            <button
+              className="nivaa-button nivaa-button--secondary"
+              type="submit"
+            >
+              Slett
+            </button>
+          </form>
+        </details>
+      )}
     </main>
   );
 }
@@ -404,13 +471,11 @@ function RequirementStatus({ done }: Readonly<{ done: boolean }>) {
 function ReasonForm({
   action,
   children,
-  id,
   label,
   verb,
 }: Readonly<{
   action: (formData: FormData) => Promise<never>;
   children: ReactNode;
-  id: string;
   label: string;
   verb: string;
 }>) {
@@ -422,15 +487,9 @@ function ReasonForm({
       </summary>
       <form action={action}>
         {children}
-        <label htmlFor={`${verb}-${id}`}>
+        <label>
           Begrunnelse
-          <input
-            id={`${verb}-${id}`}
-            maxLength={500}
-            minLength={3}
-            name="reason"
-            required
-          />
+          <input maxLength={500} minLength={3} name="reason" required />
         </label>
         <button className="nivaa-button nivaa-button--primary" type="submit">
           {verb}

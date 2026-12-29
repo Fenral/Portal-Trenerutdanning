@@ -54,7 +54,7 @@ export type AttemptLimits = Readonly<{ perAccount: number; perIp: number }>;
 
 /**
  * Registrerer et forsøk og svarer om det er innenfor grensene. «Konto» er det
- * forsøket gjelder: e-posten ved innlogging, lenken på veiledersiden.
+ * forsøket gjelder: e-posten ved innlogging, lenken på mentorsiden.
  */
 export async function allowAttempt(
   action: string,

@@ -59,13 +59,14 @@ export default async function TeacherParticipantPage({
   const examTitles = new Map(
     overview.exams.map((exam) => [exam.id, exam.title]),
   );
+  const overviewRow = overview.rows.find(
+    (row) => row.enrollmentId === enrollmentId,
+  );
   const learning = buildParticipantLearning({
     modules: participant.modules,
     practicePlan,
-    exams: (
-      overview.rows.find((row) => row.enrollmentId === enrollmentId)?.exams ??
-      []
-    ).map((cell) => ({
+    practiceLabel: overviewRow?.practice?.label ?? null,
+    exams: (overviewRow?.exams ?? []).map((cell) => ({
       ...cell,
       title: examTitles.get(cell.activityId) ?? "Eksamen",
     })),

@@ -13,17 +13,18 @@ import {
   signInLabel,
   type Onboarding,
 } from "@/features/notifications/undelivered";
+import { loadMoveTargets } from "@/features/courses/move-targets";
 import { loadAttendanceGate } from "@/features/attendance/gate-data";
 import { sortDemoParticipants } from "@/features/demo/participants";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import {
-  moveEnrollmentAction,
   reopenEnrollmentAction,
   withdrawEnrollmentAction,
   copyLearningPathAction,
 } from "./actions";
+import { MoveTo } from "./MoveTo";
 import { Status, type StatusTone } from "@/components/ui/Status";
 
 import { Button } from "@/components/ui/Button";
@@ -191,13 +192,11 @@ export default async function AdminCourseDetailPage({
       );
 
   // Flytting krever samme nivå. Avsluttede kurs er med, så en feil kan angres.
-  const moveTargets = await admin
-    .from("course_runs")
-    .select("id,title,start_year")
-    .eq("template_id", course.data.template_id)
-    .neq("id", courseRunId)
-    .order("starts_on", { ascending: false });
-  if (moveTargets.error) throw new Error(moveTargets.error.message);
+  const moveTargets = await loadMoveTargets(
+    admin,
+    course.data.template_id,
+    courseRunId,
+  );
 
   const enrollments = await admin
     .from("enrollments")
@@ -340,6 +339,12 @@ export default async function AdminCourseDetailPage({
             href={`/admin/courses/${courseRunId}/eksamen`}
           >
             Eksamen
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
+            href={`/admin/courses/${courseRunId}/praksis`}
+          >
+            Praksis
           </Link>
           <Link
             className="nivaa-button nivaa-button--secondary"
@@ -507,55 +512,13 @@ export default async function AdminCourseDetailPage({
               </dl>
 
               <div className={styles.lifecycle}>
-                {participant.status === "active" &&
-                moveTargets.data.length > 0 ? (
-                  <details className={styles.withdraw}>
-                    <summary className={styles.inlineButton}>
-                      Flytt
-                      <span className="nivaa-sr-only"> {participant.name}</span>
-                    </summary>
-                    <form action={moveEnrollmentAction}>
-                      <input
-                        name="courseRunId"
-                        type="hidden"
-                        value={courseRunId}
-                      />
-                      <input
-                        name="enrollmentId"
-                        type="hidden"
-                        value={participant.id}
-                      />
-                      <label htmlFor={`move-target-${participant.id}`}>
-                        Nytt kurs
-                        <span className="nivaa-sr-only">
-                          {" "}
-                          for {participant.name}
-                        </span>
-                      </label>
-                      <select
-                        className={styles.reasonInput}
-                        defaultValue=""
-                        id={`move-target-${participant.id}`}
-                        name="targetCourseRunId"
-                        required
-                      >
-                        <option value="">Velg kurs</option>
-                        {moveTargets.data.map((target) => (
-                          <option key={target.id} value={target.id}>
-                            {target.title.includes(String(target.start_year))
-                              ? target.title
-                              : `${target.title} ${target.start_year}`}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        className="nivaa-button nivaa-button--secondary"
-                        type="submit"
-                      >
-                        Flytt deltaker
-                      </button>
-                    </form>
-                  </details>
+                {participant.status === "active" ? (
+                  <MoveTo
+                    courseRunId={courseRunId}
+                    enrollmentId={participant.id}
+                    name={participant.name}
+                    targets={moveTargets}
+                  />
                 ) : null}
                 {participant.status === "active" ? (
                   <details className={styles.withdraw}>

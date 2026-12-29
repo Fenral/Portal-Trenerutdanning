@@ -31,8 +31,9 @@ test("admin går fra deltakerlista rett til deltakeren i kurset", async ({
 }) => {
   await page.goto("/test-login?as=admin");
   await page.goto("/admin/deltakere");
-  const link = page.locator('main a[href*="#deltaker-"]').first();
-  const id = (await link.getAttribute("href"))!.split("#")[1];
+  const link = page.locator('main a[href*="/deltaker/"]').first();
+  const name = await link.innerText();
   await link.click();
-  await expect(page.locator(`#${id}`)).toBeInViewport();
+  await expect(page).toHaveURL(/\/admin\/courses\/.+\/deltaker\//);
+  await expect(page.getByRole("heading", { name })).toBeVisible();
 });

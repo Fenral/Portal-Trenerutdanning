@@ -4,6 +4,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
+import { sendPracticeToMentor } from "./helpers/mentor";
+
 const assignmentActivityId = "a3200000-0000-0000-0000-000000000007";
 const courseRunId = "b1030000-0000-0000-0000-000000000001";
 const contentItemId = "a2000000-0000-0000-0000-000000000001";
@@ -144,7 +146,7 @@ test("editor, student and staff complete one learning journey through diploma", 
     }
   });
 
-  await test.step("student logs 45 hours and teacher approves practice", async () => {
+  await test.step("student logs 45 hours and the mentor approves the practice", async () => {
     await page.goto("/test-login?as=student-selma");
     await page.goto("/student/practice");
     await page.getByLabel("Dato").fill("2026-08-30");
@@ -155,17 +157,11 @@ test("editor, student and staff complete one learning journey through diploma", 
       .getByLabel("Beskrivelse")
       .fill("Gjennomførte treningsøkter i egen klubb.");
     await page.getByRole("button", { name: "Lagre" }).click();
-    await page.getByRole("button", { name: "Send", exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: "Til godkjenning" }),
-    ).toBeVisible();
-
-    await page.goto("/test-login?as=teacher-t3");
-    await page.getByRole("link", { name: "Praksis", exact: true }).click();
-    await page.getByRole("link", { name: /Selma Dahl Hele praksisen/ }).click();
-    await page.getByLabel("Kommentar").fill("45 timer er kontrollert.");
-    await page.getByRole("button", { name: "Godkjenn" }).click();
-    await expect(page.getByRole("status")).toHaveText("Godkjent manuelt");
+    await page.goto(await sendPracticeToMentor(page, "Kari Mentor"));
+    await page
+      .getByRole("button", { name: "Jeg godkjenner", exact: true })
+      .click();
+    await expect(page.getByRole("status")).toContainText("godkjent");
   });
 
   await test.step("teacher records every physical session", async () => {
@@ -215,6 +211,7 @@ test("editor, student and staff complete one learning journey through diploma", 
       expect(upsert.error).toBeNull();
     }
 
+    await page.goto("/test-login?as=teacher-t3");
     await page.getByRole("link", { name: "Deltakere" }).click();
     await page.getByRole("button", { name: "Selma Dahl", exact: true }).click();
     await page.getByRole("link", { name: "Profil", exact: true }).click();

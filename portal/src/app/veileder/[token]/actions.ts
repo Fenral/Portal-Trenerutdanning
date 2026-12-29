@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 
 import { allowAttempt } from "@/features/access/attempt-limit";
 import {
-  confirmAsSupervisor,
-  SupervisorConfirmInput,
+  answerAsMentor,
+  MentorAnswerInput,
 } from "@/features/practice/supervisor-data";
 import {
   looksLikeSupervisorToken,
@@ -15,56 +15,68 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 import { SUPERVISOR_PAGE_LIMITS } from "./limits";
 
+export type MentorAnswerState = Readonly<{
+  message: string;
+  values: Readonly<{ mentorName: string; comment: string }>;
+}> | null;
+
 function textValue(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value.trim() : "";
 }
 
 /**
- * Veilederen bekrefter. Ingen innlogging: lenkens kode er eneste nøkkel, og
- * databasefunksjonen sjekker den på nytt (gyldig, ikke utløpt, ikke trukket
- * tilbake) før noe lagres.
+ * Mentoren svarer. Ingen innlogging: lenkens kode er eneste nøkkel, og
+ * databasefunksjonen sjekker den på nytt før noe lagres. Bare knappene på
+ * siden svarer; å åpne lenken endrer aldri noe, for e-postfiltre åpner lenker.
  */
-export async function confirmPracticeAction(
+export async function answerPracticeAction(
+  _previous: MentorAnswerState,
   formData: FormData,
-): Promise<never> {
+): Promise<MentorAnswerState> {
   const token = textValue(formData, "token");
-  if (!looksLikeSupervisorToken(token)) redirect(SUPERVISOR_PATH);
-  const page = `${SUPERVISOR_PATH}/${token}`;
-
-  if (!(await allowAttempt("veileder", token, SUPERVISOR_PAGE_LIMITS))) {
-    redirect(`${page}?melding=for-mange`);
-  }
-
-  const observed = textValue(formData, "observedEntryId");
-  const parsed = SupervisorConfirmInput.safeParse({
-    supervisorName: textValue(formData, "supervisorName"),
-    logConfirmed: formData.get("logConfirmed") === "on",
-    sessionObserved: formData.get("sessionObserved") === "on",
-    observedEntryId: observed === "" ? null : observed,
+  const values = {
+    mentorName: textValue(formData, "mentorName"),
     comment: textValue(formData, "comment"),
-  });
+  };
+  const fail = (message: string): MentorAnswerState => ({ message, values });
 
-  if (!parsed.success) {
-    const nothing = parsed.error.issues.some(
-      (issue) => issue.message === "NOTHING_CONFIRMED",
-    );
-    redirect(`${page}?melding=${nothing ? "ingenting" : "ugyldig"}#bekreft`);
+  if (!looksLikeSupervisorToken(token)) {
+    return fail("Lenken er ikke gyldig. Åpne den fra e-posten på nytt.");
+  }
+  if (!(await allowAttempt("veileder", token, SUPERVISOR_PAGE_LIMITS))) {
+    return fail("Mange forsøk på kort tid. Vent et kvarter og prøv igjen.");
   }
 
-  let submitted = false;
+  const answer = textValue(formData, "answer");
+  if (answer !== "approve" && answer !== "decline") {
+    return fail("Velg «Jeg godkjenner» eller «Jeg godkjenner ikke».");
+  }
+  const parsed = MentorAnswerInput.safeParse({
+    ...values,
+    approved: answer === "approve",
+  });
+  if (!parsed.success) {
+    return fail(
+      parsed.error.issues.some((issue) => issue.message === "COMMENT_REQUIRED")
+        ? "Skriv hva som mangler, så deltakeren vet hva som må rettes."
+        : "Skriv navnet ditt. Kommentaren kan være på inntil 2000 tegn.",
+    );
+  }
+
   try {
-    ({ submitted } = await confirmAsSupervisor(
-      createSupabaseAdminClient(),
-      token,
-      parsed.data,
-    ));
+    await answerAsMentor(createSupabaseAdminClient(), token, parsed.data);
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    redirect(
-      `${page}?melding=${message.includes("LINK_INVALID") ? "lenke" : "feil"}#bekreft`,
-    );
+    // Svart fra en annen fane: siden viser svaret som gjelder.
+    if (!message.includes("ANSWERED")) {
+      return fail(
+        message.includes("LINK_INVALID")
+          ? "Lenken virker ikke lenger. Be deltakeren sende praksisen på nytt."
+          : "Svaret ble ikke lagret. Prøv igjen.",
+      );
+    }
   }
 
-  redirect(`${page}?melding=${submitted ? "sendt" : "bekreftet"}`);
+  redirect(`${SUPERVISOR_PATH}/${token}`);
 }
