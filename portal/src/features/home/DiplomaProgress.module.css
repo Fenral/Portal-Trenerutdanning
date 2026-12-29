@@ -1,0 +1,180 @@
+/* Diplomet på Hjem: hvitt ark med tynn ramme på lys grønn flate. Rutene er
+   grønne når steget er gjort, og stiplet når det gjenstår. */
+.paper {
+  min-width: 0;
+  padding: var(--nivaa-space-tight);
+  border-radius: 4px;
+  background: var(--nivaa-surface);
+  box-shadow:
+    0 2px 0 var(--nivaa-border-strong),
+    0 10px 24px rgb(16 51 42 / 12%);
+}
+
+.sheet {
+  display: grid;
+  padding: var(--nivaa-space-default) var(--nivaa-space-compact)
+    var(--nivaa-space-tight);
+  border: 1.5px solid var(--nivaa-border-strong);
+  gap: var(--nivaa-space-tight);
+}
+
+.paper[data-complete] .sheet {
+  border-color: var(--nivaa-accent);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--nivaa-space-micro);
+  gap: var(--nivaa-space-compact);
+}
+
+.head h2 {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: clamp(2rem, 5vw, 2.5rem);
+  line-height: 1.05;
+}
+
+.head p {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+}
+
+.paper[data-complete] .head :is(h2, p) {
+  color: var(--nivaa-on-surface);
+}
+
+.seal {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: none;
+}
+
+.seal circle {
+  fill: none;
+  stroke: var(--nivaa-border-control);
+  stroke-dasharray: 4 4;
+  stroke-width: 2;
+}
+
+.seal polygon {
+  fill: var(--nivaa-accent);
+}
+
+.seal path {
+  fill: none;
+  stroke: var(--nivaa-on-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  min-height: 3.75rem;
+  align-content: center;
+  padding: 5px var(--nivaa-space-micro);
+  color: inherit;
+  gap: 5px;
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--nivaa-surface-subtle);
+}
+
+.row:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -1px;
+}
+
+.text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nivaa-space-compact);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.text strong {
+  font-weight: 600;
+}
+
+.text > span {
+  color: var(--nivaa-text-muted);
+}
+
+.tiles {
+  display: flex;
+  gap: 4px;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  min-width: 0;
+  height: 1.75rem;
+  flex: 1 1 0;
+  border: 1.5px dashed var(--nivaa-border-control);
+  border-radius: 3px;
+  place-items: center;
+}
+
+.tile[data-done] {
+  border: 1.5px solid var(--nivaa-primary);
+}
+
+/* Fylles fra venstre når siden åpnes, én rute etter den andre. */
+.fill {
+  position: absolute;
+  width: var(--fill);
+  background: var(--nivaa-primary);
+  inset: 0 auto 0 0;
+  transform-origin: left;
+}
+
+.check {
+  position: relative;
+  width: 1rem;
+  height: 1rem;
+  color: var(--nivaa-on-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    animation: fill 260ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+    animation-delay: calc(var(--order) * 28ms);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (min-width: 40rem) {
+  .sheet {
+    padding: var(--nivaa-space-comfortable) var(--nivaa-space-comfortable)
+      var(--nivaa-space-default);
+  }
+
+  .tile {
+    height: 2.25rem;
+  }
+
+  .row {
+    min-height: 4.5rem;
+  }
+}

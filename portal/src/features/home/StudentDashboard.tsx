@@ -10,7 +10,6 @@ import { PensumLink } from "@/features/learning/PensumLink";
 import {
   activityHref,
   opensExternally,
-  practiceHref,
   themeHref,
 } from "@/features/learning/activity-links";
 import { DEADLINE_STATUS_LABEL } from "@/features/learning/deadline-status";
@@ -22,6 +21,8 @@ import { describePace } from "@/features/pace/describe-pace";
 import { ReminderPrompt } from "@/features/notifications/ReminderPrompt";
 
 import { Celebration } from "./Celebration";
+import { DiplomaProgress } from "./DiplomaProgress";
+import type { DiplomaProgress as DiplomaProgressView } from "./diploma-progress";
 import {
   HOME_LIMITS,
   buildHomeFeed,
@@ -44,49 +45,12 @@ function whenLabel(item: UrgentItem): string {
   return `Om ${item.daysLeft} dager`;
 }
 
-function daysUntilLabel(days: number): string {
-  if (days === 0) return "I dag";
-  if (days === 1) return "I morgen";
-  return `Om ${days} dager`;
-}
-
 /**
  * Fargen skal bety noe: på Hjem er det bare Haster og hovedknappen som har
  * sterk farge. Tempostatusen i toppen beholder farge bare når den advarer.
  */
 function quietTone(tone: StatusTone): StatusTone {
   return tone === "warning" || tone === "error" ? tone : "neutral";
-}
-
-/** En framdriftslinje: etikett og tall på samme linje, tynn stolpe under. */
-function ProgressLine({
-  label,
-  value,
-  rest,
-  fraction,
-  href,
-}: Readonly<{
-  label: string;
-  value: string;
-  rest: string;
-  fraction: number;
-  href: string;
-}>) {
-  return (
-    <li>
-      <Link className={`nivaa-row-button ${styles.progressRow}`} href={href}>
-        <span className={styles.progressText}>
-          <span>{label}</span>
-          <span>
-            <strong>{value}</strong> {rest}
-          </span>
-        </span>
-        <span aria-hidden="true" className={styles.bar}>
-          <span style={{ width: `${Math.round(fraction * 100)}%` }} />
-        </span>
-      </Link>
-    </li>
-  );
 }
 
 /**
@@ -184,12 +148,11 @@ function BeforeStartPanel({
 function CompletedPanel({ diploma }: Readonly<{ diploma: DiplomaCardData }>) {
   return (
     <section aria-labelledby="done-title" className={styles.done}>
-      <DiplomaPreview diploma={diploma} />
       <div className={styles.doneCopy}>
         <h2 className={styles.doneTitle} id="done-title">
-          Gratulerer, du har fullført {diploma.courseTitle}
+          Du har fullført {diploma.courseTitle}
         </h2>
-        <p>Fullført {diploma.completedOnLabel}</p>
+        <p>{diploma.completedOnLabel}</p>
         <a
           className={`nivaa-button nivaa-button--primary ${styles.mainButton}`}
           href={diploma.downloadUrl}
@@ -197,31 +160,26 @@ function CompletedPanel({ diploma }: Readonly<{ diploma: DiplomaCardData }>) {
           Last ned
         </a>
       </div>
+      <DiplomaPreview diploma={diploma} />
     </section>
   );
 }
 
 /**
- * Hjem: svarer på «hva bør jeg gjøre nå?» for kurset som er valgt.
+ * Hjem: hvor langt har jeg kommet, og hva gjør jeg nå?
  *
- * Sivert 20.12, ut fra designresearchen (research/design-2026):
- * 1. Én hovedhandling rett under tittelen: den viktigste fristen i Haster med
- *    sin egen knapp, eller «Fortsett der du slapp» når ingenting haster.
- * 2. Mindre på skjermen: tre frister, tre temaer og tre nyheter; resten bak
- *    «Se alle».
- * 3. Små biter: framdrift i læringsløpet og praksis som to korte linjer.
- * 4. Sterk farge bare på Haster og hovedknappen.
- * 5. Store trykkflater: rader og lenker er minst 44 px høye.
- *
- * Rekkefølgen fra PR 51 står: Haster → festet beskjed → Fortsett og Neste
- * samling → status → det rolige. Arbeidskravene i Trener 1 hører til praksis
- * og telles der.
+ * Sivert 29.12.2026: Hjem skal være mye mer visuell og vise veien fram til
+ * diplomet sammen med det som er gjort. Diplomet er figuren. Ved siden av
+ * (under på mobil) står én hovedhandling og korte rader til det neste:
+ * den viktigste fristen når noe haster, ellers neste steg i læringsløpet.
+ * Resten ligger ett klikk inn.
  */
 export function StudentDashboard({
   board,
   diploma,
-  firstName,
+  displayName,
   learningPath,
+  progress,
   view,
   notifications,
   pace,
@@ -238,7 +196,8 @@ export function StudentDashboard({
     total: number;
   }>;
   diploma?: DiplomaCardData | null;
-  firstName: string;
+  displayName: string;
+  progress: DiplomaProgressView;
   learningPath: StudentLearningPathView;
   view: StudentDashboardView;
   notifications: StudentNotificationList;
@@ -246,8 +205,8 @@ export function StudentDashboard({
 }>) {
   const now = new Date();
   const scope = `kurs=${encodeURIComponent(learningPath.courseRunId)}`;
-  const { beforeStart, urgent, nextSession, stats } = view;
-  const overdueCount = urgent.filter((item) => item.overdue).length;
+  const { beforeStart, urgent, nextDeadline, nextSession } = view;
+  const firstName = displayName.trim().split(/\s+/)[0] || displayName;
   const [lead, ...others] = urgent;
   const moreUrgent = others.slice(0, HOME_LIMITS.urgent - 1);
   const hiddenUrgent = urgent.length - 1 - moreUrgent.length;
@@ -261,13 +220,8 @@ export function StudentDashboard({
       : null;
   // Ferdig med kurset: diplomet finnes. Da har gratulasjonen hovedknappen.
   const completed = Boolean(diploma);
-  // Én hovedknapp på siden: Haster har den når noe haster, ellers Fortsett.
-  // Før studiestart har nedtellingen den.
-  const continueIsMain = !lead && !beforeStart && !completed;
   const nothingDone = learningPath.completedRequiredCount === 0;
-  const continueButton = continueIsMain
-    ? "nivaa-button nivaa-button--primary"
-    : "nivaa-button nivaa-button--secondary";
+  const continueButton = `nivaa-button nivaa-button--primary ${styles.mainButton}`;
   const themes = nextSession?.themes ?? [];
   const feed = buildHomeFeed({
     announcements: board.latest,
@@ -277,116 +231,206 @@ export function StudentDashboard({
   });
   const studyTrackHref = `/student/studielop?${scope}`;
 
+  const rowTo = (
+    key: string,
+    href: string,
+    title: string,
+    detail: string | null,
+    overdue = false,
+  ) => (
+    <li key={key}>
+      <Link
+        className={`nivaa-row-button ${styles.row}`}
+        data-overdue={overdue || undefined}
+        href={href}
+      >
+        <span className={styles.rowCopy}>{title}</span>
+        {detail ? <span className={styles.when}>{detail}</span> : null}
+        <ChevronIcon className={styles.chevron} />
+      </Link>
+    </li>
+  );
+
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <header className={styles.header}>
-        <div>
-          <h1>Hei, {firstName}</h1>
-        </div>
-        {completed ? (
-          <Status tone="success">Fullført</Status>
-        ) : beforeStart ? (
-          <Status tone="neutral">Ikke startet</Status>
-        ) : plan ? (
-          <Status tone={quietTone(plan.tone)}>{plan.label}</Status>
-        ) : null}
-      </header>
+      <div className={styles.hero}>
+        <header className={styles.header}>
+          <h1>
+            {completed ? "Gratulerer" : "Hei"}, {firstName}
+          </h1>
+          {completed ? null : beforeStart ? (
+            <Status tone="neutral">Ikke startet</Status>
+          ) : plan ? (
+            <Status tone={quietTone(plan.tone)}>{plan.label}</Status>
+          ) : null}
+        </header>
 
-      {showReminderPrompt && !completed ? <ReminderPrompt /> : null}
-
-      {diploma ? (
-        <>
-          <Celebration
-            courseRunId={learningPath.courseRunId}
-            userKey={userKey}
-          />
-          <CompletedPanel diploma={diploma} />
-        </>
-      ) : beforeStart ? (
-        <BeforeStartPanel
-          beforeStart={beforeStart}
-          firstThemeHref={
-            next ? themeHref(learningPath.courseRunId, next.moduleId) : null
+        <DiplomaProgress
+          displayName={displayName}
+          progress={progress}
+          subtitle={
+            learningPath.level
+              ? `Trener ${learningPath.level}`
+              : learningPath.courseTitle
           }
-          scope={scope}
-          sessionHref={nextSession?.href ?? `/student/sessions?${scope}`}
-          themes={themes}
         />
-      ) : (
-        <section
-          aria-labelledby="urgent-title"
-          className={styles.urgent}
-          data-calm={lead ? undefined : true}
-          data-overdue={overdueCount > 0 || undefined}
-        >
-          <header className={styles.urgentHead}>
-            <h2 id="urgent-title">
-              {lead || !view.nextDeadline ? "Haster" : "Neste frist"}
-            </h2>
-          </header>
-          {lead ? (
+
+        <div className={styles.side}>
+          {diploma ? (
             <>
-              <div className={styles.lead}>
-                <span className={styles.rowCopy}>
-                  <strong>{lead.title}</strong>
-                  <span
-                    className={styles.leadWhen}
-                    data-overdue={lead.overdue || undefined}
-                  >
-                    {whenLabel(lead)} · {lead.dateLabel}
-                  </span>
-                </span>
-                <Link
-                  aria-label={`${lead.actionLabel}: ${lead.title}`}
-                  className={`nivaa-button nivaa-button--primary ${styles.mainButton}`}
-                  href={lead.href}
-                >
-                  {lead.actionLabel}
-                </Link>
-              </div>
-              {moreUrgent.length > 0 ? (
-                <ul className={`nivaa-row-list ${styles.list}`} role="list">
-                  {moreUrgent.map((item) => (
-                    <li key={item.id}>
-                      <Link
-                        className={`nivaa-row-button ${styles.row}`}
-                        data-overdue={item.overdue || undefined}
-                        href={item.href}
-                      >
-                        <span className={styles.rowCopy}>
-                          <strong>{item.title}</strong>
-                        </span>
-                        <span className={styles.when}>
-                          <strong>{whenLabel(item)}</strong>
-                        </span>
-                        <ChevronIcon className={styles.chevron} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {hiddenUrgent > 0 ? (
-                <Link
-                  className={`nivaa-row-button ${styles.more}`}
-                  href={studyTrackHref}
-                >
-                  Se alle ({urgent.length})
-                </Link>
-              ) : null}
+              <Celebration
+                courseRunId={learningPath.courseRunId}
+                userKey={userKey}
+              />
+              <CompletedPanel diploma={diploma} />
             </>
+          ) : beforeStart ? (
+            <BeforeStartPanel
+              beforeStart={beforeStart}
+              firstThemeHref={
+                next ? themeHref(learningPath.courseRunId, next.moduleId) : null
+              }
+              scope={scope}
+              sessionHref={nextSession?.href ?? `/student/sessions?${scope}`}
+              themes={themes}
+            />
           ) : (
-            <p className={styles.empty}>
-              {view.nextDeadline ? (
-                <Link href={view.nextDeadline.href}>
-                  {view.nextDeadline.title} {view.nextDeadline.dateLabel}
-                </Link>
+            <>
+              {lead ? (
+                <section aria-labelledby="action-title" className={styles.lead}>
+                  <h2 className="nivaa-sr-only" id="action-title">
+                    Haster
+                  </h2>
+                  <span className={styles.rowCopy}>
+                    <strong>{lead.title}</strong>
+                    <span
+                      className={styles.leadWhen}
+                      data-overdue={lead.overdue || undefined}
+                    >
+                      {whenLabel(lead)} · {lead.dateLabel}
+                    </span>
+                  </span>
+                  <Link
+                    aria-label={`Åpne: ${lead.title}`}
+                    className={continueButton}
+                    href={lead.href}
+                  >
+                    Åpne
+                  </Link>
+                </section>
               ) : (
-                "Ingen frister"
+                <section aria-labelledby="action-title" className={styles.lead}>
+                  <h2 className="nivaa-sr-only" id="action-title">
+                    Neste steg
+                  </h2>
+                  {next ? (
+                    <>
+                      <span className={styles.rowCopy}>
+                        <strong>{nextPensum?.title ?? next.title}</strong>
+                      </span>
+                      <div className={styles.buttons}>
+                        {nextPensum ? (
+                          <>
+                            <PensumLink
+                              className="nivaa-button nivaa-button--secondary"
+                              href={activityHref(learningPath, nextPensum)}
+                            >
+                              Les
+                              <span className="nivaa-sr-only">
+                                {" "}
+                                pensum (åpnes i ny fane)
+                              </span>
+                              <ExternalIcon className={styles.buttonIcon} />
+                            </PensumLink>
+                            <Link
+                              aria-label="Kontrollspørsmål"
+                              className={continueButton}
+                              href={activityHref(learningPath, next)}
+                            >
+                              Spørsmål
+                            </Link>
+                          </>
+                        ) : opensExternally(next) ? (
+                          <PensumLink
+                            className={continueButton}
+                            href={activityHref(learningPath, next)}
+                          >
+                            Les
+                            <span className="nivaa-sr-only">
+                              {" "}
+                              pensum (åpnes i ny fane)
+                            </span>
+                            <ExternalIcon className={styles.buttonIcon} />
+                          </PensumLink>
+                        ) : (
+                          <Link
+                            aria-label={`${nothingDone ? "Start" : "Fortsett"}: ${next.title}`}
+                            className={continueButton}
+                            href={activityHref(learningPath, next)}
+                          >
+                            {nothingDone ? "Start" : "Fortsett"}
+                          </Link>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <p className={styles.empty}>
+                      {view.awaitingReview > 0
+                        ? `${view.awaitingReview} til vurdering`
+                        : "Ingenting å gjøre nå"}
+                    </p>
+                  )}
+                </section>
               )}
-            </p>
+              <ul className={`nivaa-row-list ${styles.list}`} role="list">
+                {moreUrgent.map((item) =>
+                  rowTo(
+                    item.id,
+                    item.href,
+                    item.title,
+                    whenLabel(item),
+                    item.overdue,
+                  ),
+                )}
+                {hiddenUrgent > 0
+                  ? rowTo(
+                      "alle-frister",
+                      studyTrackHref,
+                      `Se alle (${urgent.length})`,
+                      null,
+                    )
+                  : null}
+                {lead && next && next.id !== lead.id
+                  ? rowTo(
+                      "neste-steg",
+                      next.activityType === "practice"
+                        ? activityHref(learningPath, next)
+                        : themeHref(learningPath.courseRunId, next.moduleId),
+                      nextPensum?.title ?? next.title,
+                      null,
+                    )
+                  : null}
+                {!lead && nextDeadline
+                  ? rowTo(
+                      "neste-frist",
+                      nextDeadline.href,
+                      nextDeadline.title,
+                      nextDeadline.dateLabel,
+                    )
+                  : null}
+                {nextSession
+                  ? rowTo(
+                      "neste-samling",
+                      nextSession.href,
+                      nextSession.title,
+                      nextSession.scheduleLabel.split(" · ")[0],
+                    )
+                  : null}
+              </ul>
+            </>
           )}
-        </section>
-      )}
+        </div>
+      </div>
 
       {board.pinned ? (
         <Link
@@ -402,134 +446,7 @@ export function StudentDashboard({
         </Link>
       ) : null}
 
-      {/* Før start har nedtellingen første tema og første samling, og et
-          fullført kurs har ingenting å fortsette på: da ville kortene bare
-          gjenta panelet over. */}
-      {beforeStart || completed ? null : (
-        <div className={styles.grid}>
-          <section
-            aria-labelledby="continue-title"
-            className={styles.card}
-            data-main={continueIsMain || undefined}
-          >
-            <header className={styles.cardHead}>
-              <h2 id="continue-title">Neste steg</h2>
-            </header>
-            {next ? (
-              <div className={styles.continue}>
-                <span className={styles.rowCopy}>
-                  <strong>{nextPensum?.title ?? next.title}</strong>
-                </span>
-                <div className={styles.buttons}>
-                  {nextPensum ? (
-                    <>
-                      <PensumLink
-                        className="nivaa-button nivaa-button--secondary"
-                        href={activityHref(learningPath, nextPensum)}
-                      >
-                        Les
-                        <span className="nivaa-sr-only">
-                          {" "}
-                          pensum (åpnes i ny fane)
-                        </span>
-                        <ExternalIcon className={styles.buttonIcon} />
-                      </PensumLink>
-                      <Link
-                        className={continueButton}
-                        href={activityHref(learningPath, next)}
-                        aria-label="Kontrollspørsmål"
-                      >
-                        Spørsmål
-                      </Link>
-                    </>
-                  ) : opensExternally(next) ? (
-                    <PensumLink
-                      className={continueButton}
-                      href={activityHref(learningPath, next)}
-                    >
-                      Les
-                      <span className="nivaa-sr-only">
-                        {" "}
-                        pensum (åpnes i ny fane)
-                      </span>
-                      <ExternalIcon className={styles.buttonIcon} />
-                    </PensumLink>
-                  ) : (
-                    <Link
-                      aria-label={`${nothingDone ? "Start" : "Fortsett"}: ${next.title}`}
-                      className={continueButton}
-                      href={activityHref(learningPath, next)}
-                    >
-                      {nothingDone ? "Start" : "Fortsett"}
-                    </Link>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <p className={styles.empty}>Alt er gjort</p>
-            )}
-          </section>
-
-          <section aria-labelledby="session-title" className={styles.card}>
-            <header className={styles.cardHead}>
-              <h2 id="session-title">Neste samling</h2>
-              {nextSession ? (
-                <span>{daysUntilLabel(nextSession.daysUntil)}</span>
-              ) : null}
-            </header>
-            {nextSession ? (
-              <Link
-                className={`nivaa-row-button ${styles.session}`}
-                href={nextSession.href}
-              >
-                <span aria-hidden="true" className={styles.sessionNumber}>
-                  {nextSession.number}
-                </span>
-                <span className={styles.rowCopy}>
-                  <strong>{nextSession.scheduleLabel}</strong>
-                  <small>{nextSession.title}</small>
-                  {themes.length > 0 ? (
-                    <small>
-                      {themes.filter((theme) => theme.done).length} av{" "}
-                      {themes.length} temaer lest
-                    </small>
-                  ) : null}
-                </span>
-                <ChevronIcon className={styles.chevron} />
-              </Link>
-            ) : (
-              <p className={styles.empty}>Ingen flere samlinger</p>
-            )}
-          </section>
-        </div>
-      )}
-
-      <section aria-labelledby="progress-title" className={styles.progress}>
-        <h2 className="nivaa-sr-only" id="progress-title">
-          Framdrift
-        </h2>
-        <ul className={`nivaa-row-list ${styles.progressList}`} role="list">
-          <ProgressLine
-            fraction={stats.pensum.percentage / 100}
-            href={`/student/courses/${learningPath.courseRunId}`}
-            label="Pensum"
-            rest="lest"
-            value={`${stats.pensum.percentage} %`}
-          />
-          {stats.practice ? (
-            <ProgressLine
-              fraction={stats.practice.fraction}
-              href={practiceHref(learningPath.courseRunId)}
-              label="Praksis"
-              rest={`av ${stats.practice.required}`}
-              value={stats.practice.logged}
-            />
-          ) : null}
-        </ul>
-        {view.awaitingReview > 0 ? (
-          <p className={styles.review}>{view.awaitingReview} til vurdering</p>
-        ) : null}
-      </section>
+      {showReminderPrompt && !completed ? <ReminderPrompt /> : null}
 
       <section aria-labelledby="news-title" className={styles.news}>
         <header className={styles.cardHead}>

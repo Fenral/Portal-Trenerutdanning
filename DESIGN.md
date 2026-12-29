@@ -92,12 +92,14 @@ Tabellstilen 24.12.2026 (Sivert): hvit, flat arbeidsflate med tynne skillelinjer
 - `canvas` og `surface` er begge hvite. `surface-subtle` er pek, åpen rad og overskriftsrad for en gruppe.
 - `on-surface` er mørkt grønnsvart blekk for all primærtekst, fremdriftslinjer og **valgte** knapper i en gruppe. `text-muted` er støttetekst og møter WCAG 2.2 AA.
 - `primary` er skoggrønn og er forbeholdt hovedknappen, fullførte steg og avkryssing. Et valgt filter er aldri grønt, så det ikke forveksles med hovedknappen.
-- `accent` er gull. Den brukes bare på mørk grønn meny: ikonet på valgt punkt, og valget i demobryteren og menyen på mobil. Aldri som tekst på hvitt.
+- `accent` er gull. Den brukes bare på mørk grønn meny: ikonet på valgt punkt, og valget i demobryteren og menyen på mobil. Aldri som tekst på hvitt. Unntak: seglet og rammen på et utstedt diplom på deltakerens Hjem.
 - `border` er skillelinjer. `border-control` står rundt alt man kan skrive i eller slå av og på, og har minst 3:1 mot alle flater.
 - Statusfarger brukes med ikon og tekst, aldri alene. `ai` er forbeholdt AI-generert innhold.
 - Rødt og gult fra NGF-skjoldet finnes bare i selve logoen. Skjoldlinjene i rammen er fjernet.
 
 **Flagg og nivå deler fargefamilier.** `flag-practice` er grønn som `level-1` og `flag-milestone` oransje som `level-3`. De skilles på form: kategori er alltid et flagg, nivå er alltid et merke med tekst. `level-1` til `level-3` er uendret fordi de deles med pensumsiden.
+
+**Diplomet på deltakerens Hjem (Sivert 29.12.2026).** Figuren på Hjem er deltakerens eget diplom som fylles ut: ett krav per rad (samlinger, pensum, praksis, eksamen), ett steg per rute. Gjort er grønn rute med hake, gjenstår er stiplet. Raden er lenken til kravet. Ved siden av, under på mobil, står én hovedhandling og korte rader til det neste. Flaten bak er `primary-soft` helt ut til kantene.
 
 ## Typography
 

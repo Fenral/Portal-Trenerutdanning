@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { loadStudentAttendanceOverview } from "@/features/attendance/student-data";
 import type { DiplomaCardData } from "@/features/completion/DiplomaCard";
 import {
   type CertificateRecord,
@@ -16,6 +17,7 @@ import { loadStudentIdentity } from "@/features/content/student-data";
 import { homeBoard } from "@/features/announcements/announcements";
 import { loadCourseAnnouncements } from "@/features/announcements/data";
 import { StudentDashboard } from "@/features/home/StudentDashboard";
+import { buildDiplomaProgress } from "@/features/home/diploma-progress";
 import { buildStudentDashboard } from "@/features/home/student-dashboard";
 import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
@@ -23,6 +25,7 @@ import { loadStudentLearningPath } from "@/features/learning/student-learning-da
 import { loadReminderPreference } from "@/features/notifications/reminder-preference";
 import { loadStudentNotifications } from "@/features/notifications/student-notifications";
 import { loadStudentPace } from "@/features/pace/student-pace";
+import { buildStudyPlanView } from "@/features/studieplan/requirements";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -119,6 +122,7 @@ export default async function StudentPage({ searchParams }: PageProps) {
       notifications,
       announcements,
       reminders,
+      attendance,
     ] = await Promise.all([
       loadDiploma(client, learningPath.courseRunId),
       loadStudentStudyTrack(client, learningPath, now),
@@ -130,22 +134,37 @@ export default async function StudentPage({ searchParams }: PageProps) {
       }),
       loadCourseAnnouncements(client, learningPath.courseRunId),
       loadReminderPreference(client),
+      loadStudentAttendanceOverview(
+        client,
+        identity.profileId,
+        learningPath.courseRunId,
+        now,
+      ),
     ]);
 
-    const firstName =
-      identity.displayName.trim().split(/\s+/)[0] || identity.displayName;
+    const view = buildStudentDashboard({ learningPath, track, sessions, now });
 
     return (
       <StudentDashboard
         board={homeBoard(announcements, now)}
         diploma={diploma}
-        firstName={firstName}
+        displayName={identity.displayName}
         learningPath={learningPath}
         notifications={notifications}
         pace={pace}
+        progress={buildDiplomaProgress({
+          learningPath,
+          stats: view.stats,
+          attendance,
+          studyPlan: buildStudyPlanView(
+            learningPath,
+            attendance?.total ?? null,
+          ),
+          issued: diploma !== null,
+        })}
         showReminderPrompt={reminders === null}
         userKey={identity.profileId}
-        view={buildStudentDashboard({ learningPath, track, sessions, now })}
+        view={view}
       />
     );
   }

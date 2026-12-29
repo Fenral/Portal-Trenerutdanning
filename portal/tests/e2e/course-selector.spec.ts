@@ -30,7 +30,6 @@ test("B0: student med to aktive kurs lander på Hjem og bytter kurs i menyen", a
       timeout: 30_000,
     })
     .toMatch(/^\/student\?kurs=[0-9a-f-]+$/);
-  const firstUrl = page.url();
 
   const chooser = page.getByRole("navigation", { name: "Kursvalg" });
   await expect(
@@ -45,6 +44,10 @@ test("B0: student med to aktive kurs lander på Hjem og bytter kurs i menyen", a
     page.locator("aside").first().getByRole("link", { name: "Mine kurs" }),
   ).toHaveCount(0);
 
+  // Et kurs uten publisert løp sendes videre til kursets egen side. Vent til
+  // siden er ferdig, ellers er det omdirigeringen og ikke klikket som bytter.
+  await expect(page.locator("#main-content h1")).toBeVisible();
+  const firstUrl = page.url();
   const other = chooser.locator("a:not([aria-current])").first();
   const otherTitle = (await other.textContent())?.trim() ?? "";
   const otherHref = await other.getAttribute("href");
@@ -167,7 +170,13 @@ test("B2: student med ett aktivt kurs går rett inn, uten kursvalg i menyen", as
 
   await expect(page).toHaveURL(/\/student$/);
   await expect(
-    page.getByRole("heading", { name: /^(Haster|Neste frist)$/ }),
+    page.getByRole("heading", { name: /^(Haster|Neste steg)$/ }),
+  ).toBeVisible();
+  // Diplomet på Hjem: hver rad er lenken til kravet.
+  const diploma = page.getByRole("region", { name: "Diplom" });
+  await expect(diploma.getByRole("link", { name: /^Pensum / })).toBeVisible();
+  await expect(
+    diploma.getByRole("link", { name: /^Samlinger \d+ av \d+$/ }),
   ).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Kursvalg" })).toHaveCount(
     0,
@@ -212,7 +221,7 @@ test("B4: fullført kurs vises med status og lenke til diplomet", async ({
   // diplom (Sivert 20.12.2026).
   await expect(page).toHaveURL(/\/student\?kurs=/);
   await expect(
-    page.getByRole("heading", { name: /Gratulerer, du har fullført/ }),
+    page.getByRole("heading", { name: /^Gratulerer, / }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Last ned" })).toBeVisible();
 

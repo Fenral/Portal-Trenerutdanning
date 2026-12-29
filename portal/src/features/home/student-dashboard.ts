@@ -46,8 +46,6 @@ export type UrgentItem = Readonly<{
   title: string;
   /** «Arbeidskrav», «Praksis» osv. */
   kindLabel: string;
-  /** Teksten på hovedknappen når fristen er den viktigste på Hjem. */
-  actionLabel: string;
   dateLabel: string;
   href: string;
   /** Fristen er passert, eller arbeidet må leveres på nytt etter fristen. */
@@ -123,13 +121,6 @@ const KIND_LABEL: Record<TrackFlag["kind"], string> = {
   completion: "Læringsløp",
 };
 
-const ACTION_LABEL: Record<TrackFlag["kind"], string> = {
-  deadline: "Åpne arbeidskravet",
-  practice: "Gå til praksis",
-  milestone: "Ta prøven",
-  completion: "Åpne",
-};
-
 function daysBetween(from: Date, to: Date): number {
   // Hele kalenderdager i norsk tid, ikke 24-timersbolker: en frist i morgen
   // kl. 09 skal være «i morgen» også kl. 22 i kveld.
@@ -172,7 +163,6 @@ export function buildUrgent(
       id: flag.id,
       title: flag.title,
       kindLabel: KIND_LABEL[flag.kind],
-      actionLabel: ACTION_LABEL[flag.kind],
       dateLabel: flag.dateLabel,
       href: flag.href,
       overdue,
