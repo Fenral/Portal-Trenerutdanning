@@ -9,6 +9,11 @@ test("kurslæreren ser eksamen og alt deltakeren mangler", async ({ page }) => {
   await expect(page.getByText("Ikke bestått").first()).toBeVisible();
   await expect(page.getByText(/^(Registrer|Ny frist|Vurder)/)).toHaveCount(0);
 
+  await page.goto(`/teacher/participants?kurs=${courseRunId}`);
+  await expect(page.getByRole("row", { name: /Amalie Solberg/ })).toBeVisible();
+  await expect(page.getByText("Registrer", { exact: true })).toHaveCount(0);
+  await page.goto(`/teacher/eksamen?kurs=${courseRunId}`);
+
   await page
     .getByRole("row", { name: /Amalie Solberg/ })
     .getByRole("link", { name: "Amalie Solberg", exact: true })
