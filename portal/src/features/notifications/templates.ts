@@ -133,3 +133,44 @@ export function renderEmail(
 
   return { subject: copy.subject(courseTitle), text: lines.join("\n") };
 }
+
+/**
+ * En beskjed fra kursets tavle. Dette er den eneste e-posten som gjengir
+ * tekst noen har skrevet: den er skrevet til hele kurset, og kurslæreren har
+ * selv oppgitt kontaktinfoen.
+ */
+export function renderAnnouncementEmail(
+  params: Readonly<{
+    firstName: string;
+    courseTitle: string;
+    title: string;
+    body: string;
+    linkUrl: string | null;
+    contactInfo: string;
+    actionUrl: string;
+  }>,
+): RenderedEmail {
+  const lines = [
+    `Hei ${params.firstName},`,
+    "",
+    `Ny beskjed i ${params.courseTitle}:`,
+    "",
+    params.title,
+  ];
+  if (params.body) lines.push("", params.body);
+  if (params.linkUrl) lines.push("", params.linkUrl);
+  lines.push(
+    "",
+    `Se tavla: ${params.actionUrl}`,
+    "",
+    "Denne e-posten kan ikke besvares.",
+    `Spørsmål? Kontakt ${params.contactInfo}`,
+    "",
+    "Vennlig hilsen",
+    "Norges Golfforbund",
+  );
+  return {
+    subject: `${params.courseTitle}: ${params.title}`,
+    text: lines.join("\n"),
+  };
+}

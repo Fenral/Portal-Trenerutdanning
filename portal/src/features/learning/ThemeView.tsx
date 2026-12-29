@@ -61,7 +61,7 @@ export function ThemeView({
   module: StudentLearningModule;
 }>) {
   // Et tema med pensum viser bare pensumet. Rene krav (praksis, eksamen) er
-  // ikke pensum, så derfra går veien tilbake til Studieplan.
+  // ikke pensum, så derfra går veien tilbake til Læringsløp.
   const pensum = pensumModule(module);
   const theme = pensum ?? module;
   const items = itemsFor(theme);
@@ -76,7 +76,7 @@ export function ThemeView({
     ? { href: `/student/courses/${learningPath.courseRunId}`, label: "Pensum" }
     : {
         href: withCourseScope("/student/studieplan", learningPath.courseRunId),
-        label: "Studieplan",
+        label: "Læringsløp",
       };
 
   return (

@@ -5,8 +5,10 @@ import { buildInvitationToken } from "@/features/access/invitations/token";
 
 import {
   firstNameOf,
+  renderAnnouncementEmail,
   renderEmail,
   type NotificationTemplate,
+  type RenderedEmail,
 } from "./templates";
 import type { NotificationTransport } from "./transport";
 
@@ -91,6 +93,71 @@ function throwSupabaseError(error: { message: string; code?: string }): never {
   throw new Error(`${error.message}${suffix}`);
 }
 
+function notificationEmail(
+  event: OutboxEventRow,
+  options: WorkerOptions,
+  recipient: Readonly<{
+    firstName: string;
+    courseTitle: string;
+    enrollmentId: string;
+    courseRunId: string;
+    toStudent: boolean;
+  }>,
+): RenderedEmail {
+  const template = String(event.payload.template ?? "") as NotificationTemplate;
+  return renderEmail(template, {
+    firstName: recipient.firstName,
+    courseTitle: recipient.courseTitle,
+    dueOn: dueOnFrom(event.payload),
+    detail:
+      typeof event.payload.detail === "string"
+        ? event.payload.detail
+        : undefined,
+    actionUrl: actionUrlFrom(
+      options.portalUrl,
+      template === "message_received"
+        ? messagePath(
+            recipient.toStudent,
+            recipient.enrollmentId,
+            recipient.courseRunId,
+          )
+        : event.payload.path,
+    ),
+    settingsUrl: OPTIONAL_TEMPLATES.has(template)
+      ? new URL("/student/hjelp#varsler", options.portalUrl).toString()
+      : undefined,
+  });
+}
+
+/** Teksten hentes nå, så en rettet beskjed sendes rettet. null = slettet. */
+async function announcementEmail(
+  event: OutboxEventRow,
+  options: WorkerOptions,
+  recipient: Readonly<{ firstName: string; courseTitle: string }>,
+): Promise<RenderedEmail | null> {
+  const { data, error } = await options.client
+    .from("course_announcements")
+    .select("title,body,link_url,contact_info")
+    .eq("id", String(event.payload.announcementId ?? ""))
+    .maybeSingle();
+  if (error) throwSupabaseError(error);
+  const announcement = data as {
+    title: string;
+    body: string;
+    link_url: string | null;
+    contact_info: string | null;
+  } | null;
+  if (!announcement?.contact_info) return null;
+  return renderAnnouncementEmail({
+    ...recipient,
+    title: announcement.title,
+    body: announcement.body,
+    linkUrl: announcement.link_url,
+    contactInfo: announcement.contact_info,
+    actionUrl: actionUrlFrom(options.portalUrl, event.payload.path),
+  });
+}
+
 async function sendNotificationEmail(
   event: OutboxEventRow,
   options: WorkerOptions,
@@ -135,31 +202,21 @@ async function sendNotificationEmail(
   if (profile.error) throwSupabaseError(profile.error);
   if (courseRun.error) throwSupabaseError(courseRun.error);
 
-  const template = String(event.payload.template ?? "") as NotificationTemplate;
-  const email = renderEmail(template, {
-    firstName: firstNameOf(
-      (profile.data as { display_name: string }).display_name,
-    ),
-    courseTitle: (courseRun.data as { title: string }).title,
-    dueOn: dueOnFrom(event.payload),
-    detail:
-      typeof event.payload.detail === "string"
-        ? event.payload.detail
-        : undefined,
-    actionUrl: actionUrlFrom(
-      options.portalUrl,
-      template === "message_received"
-        ? messagePath(
-            recipientProfileId === profile_id,
-            enrollmentId,
-            course_run_id,
-          )
-        : event.payload.path,
-    ),
-    settingsUrl: OPTIONAL_TEMPLATES.has(template)
-      ? new URL("/student/hjelp#varsler", options.portalUrl).toString()
-      : undefined,
-  });
+  const firstName = firstNameOf(
+    (profile.data as { display_name: string }).display_name,
+  );
+  const courseTitle = (courseRun.data as { title: string }).title;
+  const email =
+    event.payload.template === "announcement"
+      ? await announcementEmail(event, options, { firstName, courseTitle })
+      : notificationEmail(event, options, {
+          firstName,
+          courseTitle,
+          enrollmentId,
+          courseRunId: course_run_id,
+          toStudent: recipientProfileId === profile_id,
+        });
+  if (!email) return "not-sent:announcement-deleted";
 
   const result = await options.transport.sendEmail({
     to: (profile.data as { normalized_email: string }).normalized_email,

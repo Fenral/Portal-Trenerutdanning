@@ -10,6 +10,11 @@ import type {
   SendResult,
 } from "./transport";
 
+/** Avsenderen deltakerne ser. Har SMTP_FROM allerede et navn, brukes det. */
+function withSenderName(from: string): string {
+  return from.includes("<") ? from : `Norges Golfforbund <${from}>`;
+}
+
 type SmtpTransportOptions = Readonly<{
   from: string;
   transporter: Transporter;
@@ -20,7 +25,7 @@ export class JsonSmtpTransport implements NotificationTransport {
   readonly #transporter: Transporter;
 
   constructor(options: SmtpTransportOptions) {
-    this.#from = options.from;
+    this.#from = withSenderName(options.from);
     this.#transporter = options.transporter;
   }
 

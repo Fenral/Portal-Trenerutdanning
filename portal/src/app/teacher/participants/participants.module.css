@@ -451,7 +451,7 @@
 .requirementGroupHead {
   display: grid;
   align-items: center;
-  grid-template-columns: 7rem minmax(4rem, 12rem) minmax(0, 1fr);
+  grid-template-columns: auto 11rem minmax(4rem, 12rem) minmax(0, 1fr);
   gap: var(--nivaa-space-compact);
 }
 
@@ -463,6 +463,14 @@
 
 .requirementGroup summary::-webkit-details-marker {
   display: none;
+}
+
+.requirementName {
+  display: grid;
+}
+
+.requirementName small {
+  color: var(--nivaa-text-muted);
 }
 
 .requirementBar {
@@ -505,13 +513,15 @@
   display: grid;
   margin: 0;
   padding: 0;
-  column-gap: var(--nivaa-space-default);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   list-style: none;
 }
 
+/* Statusen kan være lang («Ikke bestått · Ny frist … · Forsøk 2 av 3») og
+   bryter til egen linje på smale skjermer i stedet for å klemme navnet. */
 .requirementItems li {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   padding: 0.125rem 0;
@@ -553,7 +563,11 @@
 
 @media (max-width: 40rem) {
   .requirementGroupHead {
-    grid-template-columns: 5.5rem minmax(3rem, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .requirementBar {
+    display: none;
   }
 }
 

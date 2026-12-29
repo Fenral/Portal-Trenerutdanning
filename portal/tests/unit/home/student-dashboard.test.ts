@@ -166,7 +166,7 @@ describe("buildNextSession", () => {
 describe("buildStats", () => {
   it("teller steg og lar praksis være null uten timekrav", () => {
     const stats = buildStats(learningPath);
-    expect(stats.steps).toEqual({ done: 1, total: 13 });
+    expect(stats.pensum).toMatchObject({ percentage: 0 });
     expect(stats.practice).toBeNull();
   });
 });

@@ -9,9 +9,10 @@ import {
 import { studyPlanExam, studyPlanFor } from "@/features/studieplan/study-plans";
 
 /**
- * Kurslærerens oversikt over eksamen og praksis for kullet: godkjent / ikke
- * godkjent per deltaker (Sivert 18.12.2026). Eksamener med innlevering
- * vurderes på innleveringen; eksamener uten (DAT) registreres her.
+ * Oversikten over eksamen og praksis for kullet, for kurslærer og
+ * administrator. Eksamener med innlevering vurderes på innleveringen;
+ * eksamener uten (DAT) registreres. Bare administrator gjør det
+ * (Sivert 29.12.2026), kurslæreren ser resultatet.
  */
 
 type RawResult = Readonly<{
@@ -41,11 +42,11 @@ export type ExamCell = Readonly<{
   activityId: string;
   label: string;
   tone: StatusTone;
-  /** Kurslæreren registrerer selv (ingen innlevering). */
+  /** Registreres uten innlevering (DAT). */
   registerHere: boolean;
   passed: boolean;
-  /** Lenke til innleveringen som skal vurderes, når den finnes. */
-  reviewHref: string | null;
+  /** Innleveringen, når den finnes. */
+  submissionId: string | null;
   comment: string | null;
   /** Fristen for forsøket som er i gang, når noe skal leveres. */
   deadline: string | null;
@@ -104,13 +105,11 @@ function examCell(
         exam.submissionStatus === "revision_required")
         ? attempt.deadline
         : null,
-    reviewHref: exam.submissionId
-      ? `/teacher/assignments/${exam.submissionId}`
-      : null,
+    submissionId: exam.submissionId,
   };
-  if (exam.completed) return { ...base, label: "Godkjent", tone: "success" };
+  if (exam.completed) return { ...base, label: "Bestått", tone: "success" };
   if (exam.result && !exam.result.passed) {
-    return { ...base, label: "Ikke godkjent", tone: "error" };
+    return { ...base, label: "Ikke bestått", tone: "error" };
   }
   if (exam.submissionStatus === "submitted") {
     return { ...base, label: "Til vurdering", tone: "info" };
@@ -119,7 +118,7 @@ function examCell(
     exam.submissionStatus === "revision_required" ||
     exam.submissionStatus === "graded"
   ) {
-    return { ...base, label: "Ikke godkjent", tone: "error" };
+    return { ...base, label: "Ikke bestått", tone: "error" };
   }
   return {
     ...base,

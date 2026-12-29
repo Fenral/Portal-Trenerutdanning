@@ -4,7 +4,11 @@ import { processOutboxOnce } from "@/features/notifications/process-outbox";
 
 const NOW = new Date("2026-12-27T10:00:00Z");
 
-function setup(createdAt: string, payload: Record<string, unknown>) {
+function setup(
+  createdAt: string,
+  payload: Record<string, unknown>,
+  extraRows: Record<string, unknown> = {},
+) {
   const rpc = vi.fn(async (name: string) => ({
     data:
       name === "claim_notification_events"
@@ -27,10 +31,14 @@ function setup(createdAt: string, payload: Record<string, unknown>) {
       normalized_email: "kari@example.invalid",
     },
     course_runs: { title: "Trener 2 · 2027" },
+    ...extraRows,
   };
   const from = (table: string) => ({
     select: () => ({
-      eq: () => ({ single: async () => ({ data: rows[table], error: null }) }),
+      eq: () => ({
+        single: async () => ({ data: rows[table], error: null }),
+        maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),
+      }),
     }),
   });
   const sendEmail = vi.fn(async () => ({ providerMessageId: "m1" }));
@@ -113,6 +121,49 @@ describe("processOutboxOnce", () => {
     await run();
     const [message] = sendEmail.mock.calls[0] as unknown as [{ text: string }];
     expect(message.text).not.toContain("annet.example.invalid");
+  });
+
+  it("sender beskjeden fra tavla med kurslærerens kontaktinfo", async () => {
+    const { run, sendEmail } = setup(
+      "2026-12-27T09:58:00Z",
+      {
+        template: "announcement",
+        announcementId: "a1",
+        path: "/student/tavle?kurs=c1",
+      },
+      {
+        course_announcements: {
+          title: "Ta med regntøy",
+          body: "Vi er ute hele lørdagen.",
+          link_url: null,
+          contact_info: "Lars Lærer, 900 00 000",
+        },
+      },
+    );
+    await run();
+    const [message] = sendEmail.mock.calls[0] as unknown as [
+      { subject: string; text: string },
+    ];
+    expect(message.subject).toBe("Trener 2 · 2027: Ta med regntøy");
+    expect(message.text).toContain("Vi er ute hele lørdagen.");
+    expect(message.text).toContain("Denne e-posten kan ikke besvares.");
+    expect(message.text).toContain("Kontakt Lars Lærer, 900 00 000");
+    expect(message.text).toContain(
+      "https://portal.example.invalid/student/tavle?kurs=c1",
+    );
+  });
+
+  it("sender ikke en beskjed som er slettet fra tavla", async () => {
+    const { rpc, run, sendEmail } = setup("2026-12-27T09:58:00Z", {
+      template: "announcement",
+      announcementId: "a1",
+    });
+    await run();
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("complete_notification_event", {
+      target_event_id: "e1",
+      target_provider_message_id: "not-sent:announcement-deleted",
+    });
   });
 
   it("sender ikke varsler som har ligget i mer enn tre dager", async () => {

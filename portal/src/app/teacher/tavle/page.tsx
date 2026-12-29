@@ -30,6 +30,17 @@ export default async function TeacherBoardPage({ searchParams }: PageProps) {
   );
   if (!access.isTeacher) notFound();
   const run = access.run;
+  const [profile, session] = await Promise.all([
+    client.rpc("current_profile"),
+    client.auth.getUser(),
+  ]);
+  const contactInfo = [
+    (profile.data as ReadonlyArray<{ display_name: string }> | null)?.[0]
+      ?.display_name,
+    session.data.user?.email,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
@@ -41,6 +52,7 @@ export default async function TeacherBoardPage({ searchParams }: PageProps) {
       {run ? (
         <AnnouncementEditor
           announcements={await loadCourseAnnouncements(client, run.id)}
+          contactInfo={contactInfo}
           courseRunId={run.id}
           notice={query.notice}
           returnPath={withTeacherScope("/teacher/tavle", run.id)}

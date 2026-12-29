@@ -90,7 +90,7 @@ describe("ParticipantList med oppfølgingssignal", () => {
                 tone: "neutral",
                 registerHere: true,
                 passed: false,
-                reviewHref: null,
+                submissionId: null,
                 comment: null,
                 deadline: null,
                 attempt: null,
@@ -127,8 +127,10 @@ describe("ParticipantList med oppfølgingssignal", () => {
     expect(screen.getByRole("button", { name: "Ada Åsen" })).toHaveFocus();
 
     fireEvent.click(screen.getByRole("button", { name: /^DAT for Ada Åsen/ }));
-    expect(
-      screen.getByLabelText(/^Begrunnelse for Demonstration/),
-    ).toBeInTheDocument();
+    // Kurslæreren ser resultatet, men registrerer det ikke.
+    expect(screen.getByRole("complementary")).toHaveTextContent(
+      "Demonstration Ability Test (DAT)",
+    );
+    expect(screen.queryByLabelText(/^Begrunnelse/)).toBeNull();
   });
 });

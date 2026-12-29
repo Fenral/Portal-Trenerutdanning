@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
 import type { DiplomaCardData } from "@/features/completion/DiplomaCard";
+import { DiplomaPreview } from "@/features/completion/DiplomaPreview";
 import { PinIcon } from "@/features/announcements/PinIcon";
 import type { Announcement } from "@/features/announcements/announcements";
 import type { Pace } from "@/features/courses/pace";
@@ -24,7 +25,6 @@ import { Celebration } from "./Celebration";
 import {
   HOME_LIMITS,
   buildHomeFeed,
-  fractionOf,
   type StudentDashboardView,
   type UrgentItem,
 } from "./student-dashboard";
@@ -115,7 +115,7 @@ function BeforeStartPanel({
   }[] = [
     {
       id: "studieplan",
-      title: "Les studieplanen",
+      title: "Se læringsløpet",
 
       href: `/student/studieplan?${scope}`,
     },
@@ -184,12 +184,12 @@ function BeforeStartPanel({
 function CompletedPanel({ diploma }: Readonly<{ diploma: DiplomaCardData }>) {
   return (
     <section aria-labelledby="done-title" className={styles.done}>
-      <div className={styles.lead}>
-        <span className={styles.rowCopy}>
-          <h2 className={styles.doneTitle} id="done-title">
-            Gratulerer, du har fullført {diploma.courseTitle}
-          </h2>
-        </span>
+      <DiplomaPreview diploma={diploma} />
+      <div className={styles.doneCopy}>
+        <h2 className={styles.doneTitle} id="done-title">
+          Gratulerer, du har fullført {diploma.courseTitle}
+        </h2>
+        <p>Fullført {diploma.completedOnLabel}</p>
         <a
           className={`nivaa-button nivaa-button--primary ${styles.mainButton}`}
           href={diploma.downloadUrl}
@@ -264,7 +264,7 @@ export function StudentDashboard({
   // Én hovedknapp på siden: Haster har den når noe haster, ellers Fortsett.
   // Før studiestart har nedtellingen den.
   const continueIsMain = !lead && !beforeStart && !completed;
-  const nothingDone = stats.steps.done === 0;
+  const nothingDone = learningPath.completedRequiredCount === 0;
   const continueButton = continueIsMain
     ? "nivaa-button nivaa-button--primary"
     : "nivaa-button nivaa-button--secondary";
@@ -486,7 +486,8 @@ export function StudentDashboard({
                   {nextSession.number}
                 </span>
                 <span className={styles.rowCopy}>
-                  <strong>{nextSession.title}</strong>
+                  <strong>{nextSession.scheduleLabel}</strong>
+                  <small>{nextSession.title}</small>
                   {themes.length > 0 ? (
                     <small>
                       {themes.filter((theme) => theme.done).length} av{" "}
@@ -509,11 +510,11 @@ export function StudentDashboard({
         </h2>
         <ul className={`nivaa-row-list ${styles.progressList}`} role="list">
           <ProgressLine
-            fraction={fractionOf(stats.steps.done, stats.steps.total)}
-            href={studyTrackHref}
-            label="Læringsløpet"
-            rest={`av ${stats.steps.total} krav`}
-            value={String(stats.steps.done)}
+            fraction={stats.pensum.percentage / 100}
+            href={`/student/courses/${learningPath.courseRunId}`}
+            label="Pensum"
+            rest="lest"
+            value={`${stats.pensum.percentage} %`}
           />
           {stats.practice ? (
             <ProgressLine

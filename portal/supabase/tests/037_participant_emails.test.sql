@@ -21,7 +21,7 @@ grant select on submitted, waiting to authenticated;
 
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"d0000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
+  '{"sub":"d0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select public.review_assignment_submission(
   (select id from submitted), 'request_revision', null, 'Hemmelig kommentar',
   now() + interval '20 days', 'Trenger mer tid');

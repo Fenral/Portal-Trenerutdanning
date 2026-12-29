@@ -9,6 +9,7 @@ import type {
 } from "@/features/learning/study-track";
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
 import { themeHref } from "@/features/learning/activity-links";
+import { pensumView } from "@/features/learning/pensum";
 import { sessionPageHref } from "@/features/learning/session-pages";
 import { deadlineStatus } from "@/features/learning/deadline-status";
 
@@ -77,7 +78,8 @@ export type NextSession = Readonly<{
 }>;
 
 export type DashboardStats = Readonly<{
-  steps: Readonly<{ done: number; total: number }>;
+  /** Andelen av pensum som er gjort, samme tall som på Pensum-siden. */
+  pensum: Readonly<{ percentage: number; done: number; total: number }>;
   /** «12 t ført av 45» — null når kurset ikke har praksis med timekrav. */
   practice: Readonly<{
     logged: string;
@@ -253,6 +255,7 @@ export function buildBeforeStart(
 export function buildStats(
   learningPath: StudentLearningPathView,
 ): DashboardStats {
+  const pensum = pensumView(learningPath);
   const practiceTotal = learningPath.activities
     .flatMap((activity) => activity.practiceRequirements ?? [])
     .find((tick) => tick.kind === "total");
@@ -261,9 +264,10 @@ export function buildStats(
   const required = (practiceTotal?.title ?? "").replace(/ timer totalt$/, " t");
 
   return {
-    steps: {
-      done: learningPath.completedRequiredCount,
-      total: learningPath.totalRequiredCount,
+    pensum: {
+      percentage: pensum.percentage,
+      done: pensum.completedCount,
+      total: pensum.totalCount,
     },
     practice: practiceTotal
       ? {

@@ -8,7 +8,6 @@ import { Status } from "@/components/ui/Status";
 import { withTeacherScope } from "@/features/access/teacher-scope";
 import type { ParticipantFigures } from "@/features/attendance/participant-table-data";
 import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
-import { ExamResultForm } from "@/features/exams/ExamResultForm";
 import type { FollowUpSignal } from "@/features/pace/follow-up";
 import { formatHours } from "@/features/practice/plan-model";
 
@@ -91,10 +90,13 @@ export function ParticipantPanel({
               <li key={exam.activityId}>
                 <div>
                   <span>{exam.title}</span>
-                  {exam.reviewHref ? (
+                  {exam.submissionId ? (
                     <Link
                       aria-label={`${exam.title}: ${exam.label}`}
-                      href={exam.reviewHref}
+                      href={withTeacherScope(
+                        `/teacher/assignments/${exam.submissionId}`,
+                        courseRunId,
+                      )}
                     >
                       <Status tone={exam.tone}>{exam.label}</Status>
                     </Link>
@@ -104,18 +106,6 @@ export function ParticipantPanel({
                 </div>
                 {exam.comment && exam.tone === "error" ? (
                   <p>{exam.comment}</p>
-                ) : null}
-                {exam.registerHere ? (
-                  <details>
-                    <summary>{exam.passed ? "Endre" : "Registrer"}</summary>
-                    <ExamResultForm
-                      activityId={exam.activityId}
-                      enrollmentId={enrollmentId}
-                      examTitle={exam.title}
-                      returnTo="participants"
-                      studentName={studentName}
-                    />
-                  </details>
                 ) : null}
               </li>
             ))}

@@ -1,20 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import {
-  loadTeacherAssignmentQueue,
-  type TeacherAssignmentQueueItem,
-} from "@/features/assessment/assignments/teacher-data";
 import { loadTeacherPracticeQueue } from "@/features/practice/teacher-data";
 
-import {
-  findSessionMissingAttendance,
-  splitAssignmentQueue,
-  type SessionEnd,
-} from "./queue";
+import { findSessionMissingAttendance, type SessionEnd } from "./queue";
 
 export type TeacherDashboard = Readonly<{
-  awaitingTeacher: readonly TeacherAssignmentQueueItem[];
-  awaitingStudent: readonly TeacherAssignmentQueueItem[];
   practiceWaiting: number;
   unreadMessages: number;
   sessionMissingAttendance: SessionEnd | null;
@@ -34,8 +24,7 @@ export async function loadTeacherDashboard(
   courseRunId: string | null,
   now: Date = new Date(),
 ): Promise<TeacherDashboard> {
-  const [assignments, practice, unreadResult] = await Promise.all([
-    loadTeacherAssignmentQueue(client),
+  const [practice, unreadResult] = await Promise.all([
     loadTeacherPracticeQueue(client),
     // Sesjonsbundet: RPC-en slår opp profilen selv, så flaten slipper et
     // oppslag den ikke har tilgang til.
@@ -43,9 +32,6 @@ export async function loadTeacherDashboard(
   ]);
   assertNoQueryError(unreadResult.error);
   const unreadMessages = (unreadResult.data as number | null) ?? 0;
-
-  const { awaitingTeacher, awaitingStudent } =
-    splitAssignmentQueue(assignments);
 
   // Oppmøtesignalet må gjelde ETT kull. Å sammenligne én samling med alle
   // aktive deltakere på tvers av kull ga et tall som aldri kunne gå opp.
@@ -118,8 +104,6 @@ export async function loadTeacherDashboard(
   }
 
   return {
-    awaitingTeacher,
-    awaitingStudent,
     practiceWaiting: practice.filter((item) => item.status === "submitted")
       .length,
     unreadMessages,

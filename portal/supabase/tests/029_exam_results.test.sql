@@ -1,6 +1,6 @@
 begin;
 
-select plan(10);
+select plan(11);
 
 select has_table('public', 'exam_results', 'exam_results exists');
 select ok(
@@ -8,24 +8,27 @@ select ok(
   'results are only written through record_exam_result'
 );
 
--- Lærer L (kurs A), lærer M (kurs B), student S (kurs A).
+-- Lærer L (kurs A), lærer M (kurs B), student S (kurs A), administrator A.
 insert into auth.users (id, email, email_confirmed_at)
 values
   ('29000000-0000-0000-0000-000000000001', 'eksamen-l@example.invalid', now()),
   ('29000000-0000-0000-0000-000000000002', 'eksamen-m@example.invalid', now()),
-  ('29000000-0000-0000-0000-000000000003', 'eksamen-s@example.invalid', now());
+  ('29000000-0000-0000-0000-000000000003', 'eksamen-s@example.invalid', now()),
+  ('29000000-0000-0000-0000-000000000004', 'eksamen-a@example.invalid', now());
 
 insert into public.profiles (id, display_name, normalized_email)
 values
   ('19000000-0000-0000-0000-000000000001', 'Eksamen Lærer L', 'eksamen-l@example.invalid'),
   ('19000000-0000-0000-0000-000000000002', 'Eksamen Lærer M', 'eksamen-m@example.invalid'),
-  ('19000000-0000-0000-0000-000000000003', 'Eksamen Student S', 'eksamen-s@example.invalid');
+  ('19000000-0000-0000-0000-000000000003', 'Eksamen Student S', 'eksamen-s@example.invalid'),
+  ('19000000-0000-0000-0000-000000000004', 'Eksamen Admin A', 'eksamen-a@example.invalid');
 
 insert into public.user_accounts (user_id, profile_id, normalized_email)
 values
   ('29000000-0000-0000-0000-000000000001', '19000000-0000-0000-0000-000000000001', 'eksamen-l@example.invalid'),
   ('29000000-0000-0000-0000-000000000002', '19000000-0000-0000-0000-000000000002', 'eksamen-m@example.invalid'),
-  ('29000000-0000-0000-0000-000000000003', '19000000-0000-0000-0000-000000000003', 'eksamen-s@example.invalid');
+  ('29000000-0000-0000-0000-000000000003', '19000000-0000-0000-0000-000000000003', 'eksamen-s@example.invalid'),
+  ('29000000-0000-0000-0000-000000000004', '19000000-0000-0000-0000-000000000004', 'eksamen-a@example.invalid');
 
 insert into public.course_templates (id, code, title, level)
 values ('39000000-0000-0000-0000-000000000001', 'EKSAMEN_T3', 'Eksamentest', 3);
@@ -39,6 +42,9 @@ insert into public.role_assignments (profile_id, role, course_run_id, granted_by
 values
   ('19000000-0000-0000-0000-000000000001', 'course_teacher', '49000000-0000-0000-0000-000000000001', '19000000-0000-0000-0000-000000000001'),
   ('19000000-0000-0000-0000-000000000002', 'course_teacher', '49000000-0000-0000-0000-000000000002', '19000000-0000-0000-0000-000000000001');
+
+insert into public.role_assignments (profile_id, role, granted_by)
+values ('19000000-0000-0000-0000-000000000004', 'administrator', '19000000-0000-0000-0000-000000000004');
 
 insert into public.enrollments (id, course_run_id, profile_id, status)
 values ('59000000-0000-0000-0000-000000000001', '49000000-0000-0000-0000-000000000001', '19000000-0000-0000-0000-000000000003', 'active');
@@ -85,6 +91,14 @@ select throws_ok(
 select set_config('request.jwt.claim.sub', '29000000-0000-0000-0000-000000000001', true);
 select throws_ok(
   $$select public.record_exam_result('59000000-0000-0000-0000-000000000001',
+      '89000000-0000-0000-0000-000000000001', true, null)$$,
+  '42501', 'ASSESSMENT_REQUIRES_ADMINISTRATOR',
+  'the course teacher sees results but does not record them'
+);
+
+select set_config('request.jwt.claim.sub', '29000000-0000-0000-0000-000000000004', true);
+select throws_ok(
+  $$select public.record_exam_result('59000000-0000-0000-0000-000000000001',
       '89000000-0000-0000-0000-000000000002', true, null)$$,
   '22023', 'EXAM_RESULT_NOT_AN_EXAM', 'only activities in an Eksamen theme'
 );
@@ -96,7 +110,7 @@ select throws_ok(
 select lives_ok(
   $$select public.record_exam_result('59000000-0000-0000-0000-000000000001',
       '89000000-0000-0000-0000-000000000001', true, null)$$,
-  'course teacher records a pass'
+  'administrator records a pass'
 );
 
 -- Studenten ser eget resultat og får haken.

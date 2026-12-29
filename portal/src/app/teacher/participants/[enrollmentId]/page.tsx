@@ -9,6 +9,11 @@ import {
 } from "@/features/access/teacher-course";
 import { withTeacherScope } from "@/features/access/teacher-scope";
 import { loadTeacherParticipant } from "@/features/attendance/teacher-data";
+import { loadExamOverview } from "@/features/exams/teacher-exams";
+import { loadPracticePlanForStaff } from "@/features/practice/plan-data";
+import { buildParticipantLearning } from "@/features/studieplan/participant-learning";
+import { loadRequirementAttempts } from "@/features/studieplan/requirements";
+import { studyPlanFor } from "@/features/studieplan/study-plans";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { sendReminderAction } from "../actions";
@@ -37,6 +42,49 @@ export default async function TeacherParticipantPage({
   const runId = access.run?.id ?? null;
   const participant = await loadTeacherParticipant(client, enrollmentId);
   if (!participant) notFound();
+
+  const practiceId = participant.modules
+    .flatMap((module) => module.activities)
+    .find((item) => item.kind === "practice" && item.required)?.id;
+  const [overview, attempts, practicePlan] = await Promise.all([
+    loadExamOverview(client, participant.courseRunId),
+    loadRequirementAttempts(client, enrollmentId),
+    // Uten plan vises praksisen bare med status.
+    practiceId
+      ? loadPracticePlanForStaff(client, enrollmentId, practiceId).catch(
+          () => null,
+        )
+      : null,
+  ]);
+  const examTitles = new Map(
+    overview.exams.map((exam) => [exam.id, exam.title]),
+  );
+  const learning = buildParticipantLearning({
+    modules: participant.modules,
+    practicePlan,
+    exams: (
+      overview.rows.find((row) => row.enrollmentId === enrollmentId)?.exams ??
+      []
+    ).map((cell) => ({
+      ...cell,
+      title: examTitles.get(cell.activityId) ?? "Eksamen",
+    })),
+    hasExams: Boolean(studyPlanFor(access.run?.level)?.authorization.exams),
+    attempts,
+    hrefs: {
+      pensum: (activityId) =>
+        `${withTeacherScope(`/teacher/course?aktivitet=${activityId}`, runId)}#${activityId}`,
+      practice: (activityId) =>
+        withTeacherScope(
+          `/teacher/practice/krav/${enrollmentId}/${activityId}`,
+          runId,
+        ),
+      exam: (submissionId) =>
+        submissionId
+          ? withTeacherScope(`/teacher/assignments/${submissionId}`, runId)
+          : `${withTeacherScope("/teacher/eksamen", runId)}#rad-${enrollmentId}`,
+    },
+  });
 
   const reminderNotice = query.notice?.startsWith("reminder-")
     ? query.notice
@@ -83,6 +131,7 @@ export default async function TeacherParticipantPage({
         }
         courseRunId={runId}
         enrollmentId={enrollmentId}
+        learning={learning}
         notice={reminderNotice ? undefined : query.notice}
         participant={participant}
         returnPath={withTeacherScope(

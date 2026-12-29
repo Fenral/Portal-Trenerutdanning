@@ -1,32 +1,29 @@
-import { recordExamResultAction } from "@/app/teacher/eksamen/actions";
+import { recordExamResultAction } from "./actions";
 
 import styles from "./ExamResultForm.module.css";
 
-/** Godkjent eller ikke godkjent for eksamener uten innlevering (DAT). */
+/** Bestått eller ikke bestått for eksamener uten innlevering (DAT). */
 export function ExamResultForm({
   activityId,
+  courseRunId,
   enrollmentId,
   examTitle,
-  returnTo,
   studentName,
 }: Readonly<{
   activityId: string;
+  courseRunId: string;
   enrollmentId: string;
   examTitle: string;
-  /** Hvor kurslæreren havner etterpå; eksamenssiden når feltet mangler. */
-  returnTo?: "participants";
   studentName: string;
 }>) {
   return (
     <form action={recordExamResultAction} className={styles.form}>
+      <input name="courseRunId" type="hidden" value={courseRunId} />
       <input name="enrollmentId" type="hidden" value={enrollmentId} />
       <input name="activityId" type="hidden" value={activityId} />
-      {returnTo ? (
-        <input name="returnTo" type="hidden" value={returnTo} />
-      ) : null}
       <label>
         <span>
-          Begrunnelse <small>(ved ikke godkjent)</small>
+          Begrunnelse <small>(ved ikke bestått)</small>
         </span>
         <textarea
           aria-label={`Begrunnelse for ${examTitle}, ${studentName}`}
@@ -42,7 +39,7 @@ export function ExamResultForm({
           type="submit"
           value="pass"
         >
-          Godkjent
+          Bestått
         </button>
         <button
           className="nivaa-button nivaa-button--secondary"
@@ -50,7 +47,7 @@ export function ExamResultForm({
           type="submit"
           value="fail"
         >
-          Ikke godkjent
+          Ikke bestått
         </button>
       </div>
     </form>

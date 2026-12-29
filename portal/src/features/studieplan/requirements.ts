@@ -1,5 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import {
+  loadEnrollmentAttempts,
+  type ActivityAttempt,
+} from "@/features/assessment/attempts";
 import { loadStudentAttendanceOverview } from "@/features/attendance/student-data";
 import type { MatrixRowTotal } from "@/features/attendance/matrix";
 import { withCourseScope } from "@/features/courses/my-courses";
@@ -14,19 +18,23 @@ import type {
   StudentLearningPathView,
 } from "@/features/learning/student-learning-data";
 
+import { attendanceProgress } from "./attendance-progress";
 import { studyPlanExam, studyPlanFor, type StudyPlan } from "./study-plans";
 
 /**
- * Kravene til autorisasjon (godkjent Trener 1, 2 eller 3) som en sjekkliste:
- * én linje per krav i studieplanen, med hake, hvor langt deltakeren har
- * kommet og lenke dit kravet gjøres.
+ * Læringsløpet (Sivert 29.12.2026): alt som må fullføres, som en sjekkliste.
+ * Én linje per krav, med hake, hvor langt deltakeren har kommet, fristen som
+ * gjelder og lenke dit kravet gjøres. Kurslæreren ser samme liste med de
+ * samme tallene på deltakersiden.
  */
 export type RequirementGate = Readonly<{
   id: "attendance" | "pensum" | "practice" | "exams";
   title: string;
   done: boolean;
-  /** «85 % · 2 av 2 samlinger ført», «46,5 av 75 t» osv. */
+  /** «92 %, minst 80 %», «45 % · 5 av 11», «46,5 t av 75 t» osv. */
   progress: string;
+  /** «Frist 1. nov. 2027», «Ny frist …» eller null når ingen gjelder. */
+  deadline: string | null;
   href: string;
 }>;
 
@@ -35,9 +43,9 @@ export type ExamView = Readonly<{
   title: string;
   description: string | null;
   done: boolean;
-  /** «Til vurdering», «Ikke bestått», «Registreres av kurslærer» … */
+  /** «Til vurdering», «Ikke bestått», «Registreres av Golfforbundet» … */
   note: string | null;
-  /** Null når kurslæreren registrerer eksamenen (ingen innlevering). */
+  /** Null når administrator registrerer eksamenen (ingen innlevering). */
   href: string | null;
 }>;
 
@@ -58,31 +66,57 @@ function isExam(activity: StudentLearningActivity): boolean {
   return activity.exam !== undefined;
 }
 
-function attendanceGate(
-  plan: StudyPlan,
-  total: MatrixRowTotal | null,
-  courseRunId: string,
-): RequirementGate {
-  let progress = "";
-  if (total?.recorded) {
-    progress = `${total.percentage} %`;
-  }
-  return {
-    id: "attendance",
-    title: "Oppmøte",
-    done: Boolean(total?.complete && total.meetsRequirement),
-    progress,
-    href: withCourseScope("/student/sessions", courseRunId),
-  };
+const DEADLINE = new Intl.DateTimeFormat("nb-NO", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Europe/Oslo",
+});
+
+/** Pensum i prosent og antall, likt for deltaker og kurslærer. */
+export function pensumProgress(done: number, total: number): string {
+  if (total === 0) return "Ikke lagt inn";
+  return `${Math.round((done / total) * 100)} % · ${done} av ${total}`;
+}
+
+/** Fristen som gjelder nå. Etter et brukt forsøk er det en ny frist. */
+export function currentDeadline(
+  attempt: ActivityAttempt | null,
+  done: boolean,
+): string | null {
+  if (!attempt || done || attempt.pending) return null;
+  if (attempt.exhausted) return "Ingen forsøk igjen";
+  return `${attempt.attempt > 1 ? "Ny frist" : "Frist"} ${DEADLINE.format(new Date(attempt.deadline))}`;
+}
+
+/** Den nærmeste fristen blant dem som gjelder nå. */
+export function nearestAttempt(
+  attempts: readonly (ActivityAttempt | null)[],
+): ActivityAttempt | null {
+  return (
+    attempts
+      .filter((attempt): attempt is ActivityAttempt => attempt !== null)
+      .filter((attempt) => !attempt.pending)
+      .sort((left, right) =>
+        left.exhausted === right.exhausted
+          ? Date.parse(left.deadline) - Date.parse(right.deadline)
+          : left.exhausted
+            ? 1
+            : -1,
+      )[0] ?? null
+  );
 }
 
 export function buildStudyPlanView(
   learningPath: StudentLearningPathView,
   attendance: MatrixRowTotal | null,
+  attempts: readonly ActivityAttempt[] = [],
 ): StudyPlanView | null {
   const plan = studyPlanFor(learningPath.level);
   if (!plan) return null;
   const { courseRunId } = learningPath;
+  const attemptFor = (activityId: string) =>
+    attempts.find((attempt) => attempt.activityId === activityId) ?? null;
 
   const practice =
     learningPath.activities.find(
@@ -117,7 +151,9 @@ export function buildStudyPlanView(
       studyPlanExam(plan, activity.title)?.description ??
       null,
     done: activity.completed,
-    note: activity.exam ? examNote(activity) : activityNote(activity),
+    note:
+      (activity.exam ? examNote(activity) : activityNote(activity)) ??
+      currentDeadline(attemptFor(activity.id), activity.completed),
     href: activity.exam?.registeredByTeacher
       ? null
       : `${withCourseScope(`/student/assignments/${activity.id}`, courseRunId)}${
@@ -126,12 +162,22 @@ export function buildStudyPlanView(
   }));
 
   const gates: RequirementGate[] = [
-    attendanceGate(plan, attendance, courseRunId),
+    {
+      id: "attendance",
+      title: "Oppmøte",
+      done: Boolean(attendance?.complete && attendance.meetsRequirement),
+      progress: attendanceProgress(
+        attendance?.recorded ? attendance.percentage : null,
+      ),
+      deadline: null,
+      href: withCourseScope("/student/sessions", courseRunId),
+    },
     {
       id: "pensum",
       title: "Pensum",
       done: pensum.length > 0 && pensumDone === pensum.length,
-      progress: `${pensumDone} av ${pensum.length}`,
+      progress: pensumProgress(pensumDone, pensum.length),
+      deadline: null,
       href: `/student/courses/${courseRunId}`,
     },
     {
@@ -139,6 +185,9 @@ export function buildStudyPlanView(
       title: "Praksis i klubb",
       done: practice?.completed ?? false,
       progress: practiceProgress,
+      deadline: practice
+        ? currentDeadline(attemptFor(practice.id), practice.completed)
+        : null,
       href: practiceHref(courseRunId),
     },
   ];
@@ -152,6 +201,18 @@ export function buildStudyPlanView(
         exams.length > 0
           ? `${exams.filter((exam) => exam.done).length} av ${exams.length}`
           : "Ikke lagt inn",
+      deadline: currentDeadline(
+        nearestAttempt(
+          examActivities
+            // DAT tas på en samling og har ingen leveringsfrist.
+            .filter(
+              (activity) =>
+                !activity.completed && !activity.exam?.registeredByTeacher,
+            )
+            .map((activity) => attemptFor(activity.id)),
+        ),
+        false,
+      ),
       href: withCourseScope("/student/assignments", courseRunId),
     });
   }
@@ -184,4 +245,12 @@ export async function loadAttendanceTotal(
     courseRunId,
   );
   return overview?.total ?? null;
+}
+
+/** Forsøkene og fristene til deltakeren, for listen over. */
+export async function loadRequirementAttempts(
+  client: SupabaseClient,
+  enrollmentId: string,
+): Promise<readonly ActivityAttempt[]> {
+  return (await loadEnrollmentAttempts(client, [enrollmentId])).all;
 }

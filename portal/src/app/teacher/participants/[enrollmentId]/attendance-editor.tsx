@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 import { withTeacherScope } from "@/features/access/teacher-scope";
@@ -18,10 +18,13 @@ import {
   ATTENDANCE_REQUIREMENT_RATIO,
 } from "@/features/attendance/percentage";
 
+import { Tick } from "@/features/learning/Tick";
+import type { LearningSection } from "@/features/studieplan/participant-learning";
+import { attendanceProgress } from "@/features/studieplan/attendance-progress";
+
 import { AttendanceChoice } from "../../attendance/attendance-choice";
 import { recordAttendanceBatchAction } from "../actions";
 import styles from "../participants.module.css";
-import { groupModulesByRequirement } from "./requirement-groups";
 
 type AttendanceSession = Readonly<{
   id: string;
@@ -40,23 +43,10 @@ type ParticipantAttendanceViewProps = Readonly<{
     courseTitle: string;
     studentName: string;
     clubName: string;
-    progressPercentage: number;
     sessions: readonly AttendanceSession[];
-    modules: readonly Readonly<{
-      id: string;
-      title: string;
-      completedCount: number;
-      totalCount: number;
-      percentage: number;
-      activities: readonly Readonly<{
-        id: string;
-        title: string;
-        kind?: string;
-        completed: boolean;
-        required: boolean;
-      }>[];
-    }>[];
   }>;
+  /** Pensum, praksis og eksamen, likt deltakerens Læringsløp. */
+  learning: readonly LearningSection[];
   notice?: string;
   actions?: ReactNode;
   /** Hvor lagringen sender læreren tilbake (profilen, med ?kurs=). */
@@ -75,61 +65,32 @@ function remainingAbsenceText(hours: number): string {
 }
 
 function GroupHead({
-  title,
+  deadline,
   done,
-  total,
-  summary,
+  percentage,
+  progress,
+  title,
   tone,
 }: Readonly<{
+  deadline?: string | null;
+  done: boolean;
+  percentage: number;
+  progress: string;
   title: string;
-  done: number;
-  total: number;
-  /** Erstatter «x av y» der kravet ikke telles i aktiviteter. */
-  summary?: string;
   tone?: "success" | "danger";
 }>) {
-  const percentage = total === 0 ? 0 : Math.round((done / total) * 100);
-  const text = summary ?? `${done} av ${total}`;
   return (
     <span className={styles.requirementGroupHead} data-tone={tone}>
-      <strong>{title}</strong>
+      <Tick done={done} />
+      <span className={styles.requirementName}>
+        <strong>{title}</strong>
+        {deadline ? <small>{deadline}</small> : null}
+      </span>
       <span aria-hidden="true" className={styles.requirementBar}>
         <span style={{ width: `${percentage}%` }} />
       </span>
-      <span className={styles.requirementCount}>{text}</span>
+      <span className={styles.requirementCount}>{progress}</span>
     </span>
-  );
-}
-
-type ActivityItem =
-  ParticipantAttendanceViewProps["participant"]["modules"][number]["activities"][number];
-
-/** Kravet, med lenke rett til der kurslæreren vurderer eller leser det. */
-function ActivityRow({
-  activity,
-  href,
-}: Readonly<{ activity: ActivityItem; href: string }>) {
-  const state = activity.completed
-    ? "done"
-    : activity.required
-      ? "open"
-      : "optional";
-  const content = (
-    <>
-      <span>{activity.title}</span>
-      <small>
-        {state === "done"
-          ? "Fullført"
-          : state === "open"
-            ? "Gjenstår"
-            : "Valgfri"}
-      </small>
-    </>
-  );
-  return (
-    <li data-state={state}>
-      <Link href={href}>{content}</Link>
-    </li>
   );
 }
 
@@ -154,6 +115,7 @@ const NOTICE_TEXT: Readonly<Record<string, string>> = {
 
 export function ParticipantAttendanceView({
   enrollmentId,
+  learning,
   participant,
   notice,
   actions,
@@ -227,41 +189,13 @@ export function ParticipantAttendanceView({
     };
   }, [drafts, participant.sessions]);
 
-  const groups = useMemo(
-    () => groupModulesByRequirement(participant.modules),
-    [participant.modules],
-  );
-
-  // Oppmøtet løper fra første samling, rett etter oppstarten.
-  const attendanceGroup = (
-    <li className={styles.requirementGroup}>
-      <a className="nivaa-row-button" href="#oppmote">
-        <GroupHead
-          done={attendance.percentage}
-          summary={`${attendance.percentage} %`}
-          title="Oppmøte"
-          tone={attendance.meetsRequirement ? "success" : "danger"}
-          total={100}
-        />
-      </a>
-    </li>
-  );
-
-  function activityHref(activity: ActivityItem): string {
-    if (activity.kind === "practice") {
-      return withTeacherScope(
-        `/teacher/practice/krav/${enrollmentId}/${activity.id}`,
-        courseRunId,
-      );
-    }
-    if (activity.kind === "assignment") {
-      return `${withTeacherScope("/teacher/eksamen", courseRunId)}#rad-${enrollmentId}`;
-    }
-    return `${withTeacherScope(
-      `/teacher/course?aktivitet=${activity.id}`,
-      courseRunId,
-    )}#${activity.id}`;
-  }
+  const attendanceDone =
+    attendance.meetsRequirement &&
+    attendance.recordedSessionCount === attendance.sessionCount;
+  const requirementCount = learning.length + 1;
+  const doneCount =
+    learning.filter((section) => section.done).length +
+    (attendanceDone ? 1 : 0);
 
   function update(sessionId: string, draft: AttendanceDraft) {
     setDrafts((current) => ({ ...current, [sessionId]: draft }));
@@ -276,8 +210,10 @@ export function ParticipantAttendanceView({
         </div>
         <div className={styles.profileMetrics}>
           <span>
-            <small>Progresjon</small>
-            <strong>{participant.progressPercentage} %</strong>
+            <small>Krav fullført</small>
+            <strong aria-live="polite">
+              {doneCount} av {requirementCount}
+            </strong>
           </span>
           <span data-tone={attendance.meetsRequirement ? "success" : "danger"}>
             <small>Oppmøte</small>
@@ -312,42 +248,55 @@ export function ParticipantAttendanceView({
       ) : null}
 
       <section className={styles.moduleSection}>
-        <h2>Progresjon</h2>
+        <h2>Læringsløp</h2>
         <ol className={styles.requirementTree}>
-          {groups[0]?.key === "oppstart" ? null : attendanceGroup}
-          {groups.map((group) => (
-            <Fragment key={group.key}>
-              <li className={styles.requirementGroup}>
-                <details>
-                  <summary className="nivaa-row-button">
-                    <GroupHead
-                      done={group.completedCount}
-                      title={group.title}
-                      total={group.totalCount}
-                    />
-                  </summary>
-                  <ul className={styles.requirementModules}>
-                    {group.modules.map((module) => (
-                      <li key={module.id}>
+          <li className={styles.requirementGroup}>
+            <a className="nivaa-row-button" href="#oppmote">
+              <GroupHead
+                done={attendanceDone}
+                percentage={attendance.percentage}
+                progress={attendanceProgress(
+                  attendance.recordedSessionCount > 0
+                    ? attendance.percentage
+                    : null,
+                )}
+                title="Oppmøte"
+                tone={attendance.meetsRequirement ? "success" : "danger"}
+              />
+            </a>
+          </li>
+          {learning.map((section) => (
+            <li className={styles.requirementGroup} key={section.id}>
+              <details>
+                <summary className="nivaa-row-button">
+                  <GroupHead {...section} />
+                </summary>
+                <ul className={styles.requirementModules}>
+                  {section.groups.map((group) => (
+                    <li key={group.id}>
+                      {group.title ? (
                         <strong className={styles.requirementModuleHead}>
-                          {module.title}
+                          {group.title}
                         </strong>
-                        <ul className={styles.requirementItems}>
-                          {module.activities.map((activity) => (
-                            <ActivityRow
-                              activity={activity}
-                              href={activityHref(activity)}
-                              key={activity.id}
-                            />
-                          ))}
-                        </ul>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </li>
-              {group.key === "oppstart" ? attendanceGroup : null}
-            </Fragment>
+                      ) : null}
+                      <ul className={styles.requirementItems}>
+                        {group.items.map((item) => (
+                          <li
+                            data-state={item.done ? "done" : "open"}
+                            key={item.id}
+                          >
+                            <Link href={item.href}>
+                              <span>{item.title}</span>
+                              <small>{item.note}</small>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
           ))}
         </ol>
       </section>

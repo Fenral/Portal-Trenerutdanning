@@ -114,12 +114,12 @@ describe("LearningOverview – STU-01", () => {
     expect(within(list).getByText("Til vurdering")).toBeTruthy();
   });
 
-  it("sender deltakeren tilbake til Studieplan fra et rent krav", () => {
+  it("sender deltakeren tilbake til Læringsløp fra et rent krav", () => {
     const path = learningPath();
     render(<ThemeView learningPath={path} module={path.modules[0]} />);
 
     expect(
-      screen.getByRole("link", { name: "Studieplan" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Læringsløp" }).getAttribute("href"),
     ).toBe("/student/studieplan?kurs=run-1");
   });
 });

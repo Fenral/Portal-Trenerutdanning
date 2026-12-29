@@ -3,8 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { withTeacherScope } from "@/features/access/teacher-scope";
-
 import { loadTeacherAssignmentQueue } from "@/features/assessment/assignments/teacher-data";
 import { reviewAssignment } from "@/features/assessment/assignments/review";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -34,7 +32,9 @@ export async function reviewAssignmentAction(
 ): Promise<never> {
   const submissionId = textValue(formData, "submissionId");
   const intent = textValue(formData, "intent");
-  const detailPath = `/teacher/assignments/${submissionId}`;
+  const courseRunId = encodeURIComponent(textValue(formData, "courseRunId"));
+  const listPath = `/admin/courses/${courseRunId}/eksamen`;
+  const detailPath = `${listPath}/${encodeURIComponent(submissionId)}`;
   const client = await createSupabaseServerClient();
   const deadlineInput = textValue(formData, "newDeadline");
 
@@ -64,33 +64,21 @@ export async function reviewAssignmentAction(
     redirect(`${detailPath}?notice=error`);
   }
 
-  revalidatePath(detailPath);
-  revalidatePath("/teacher");
-  revalidatePath("/student");
+  for (const path of ["/admin", "/teacher", "/student"]) {
+    revalidatePath(path, "layout");
+  }
 
-  // LÆR-05: vurdering er kø-arbeid. Å bli stående igjen på saken man nettopp
-  // har lukket tvinger læreren tilbake til lista for hver eneste innlevering.
-  // Neste sak som venter på LÆREREN hentes fra samme kø som /teacher viser.
-  const queue = await loadTeacherAssignmentQueue(client);
+  // Vurdering er kø-arbeid: gå rett til neste som venter på samme kurs.
+  const queue = await loadTeacherAssignmentQueue(
+    client,
+    textValue(formData, "courseRunId"),
+  );
   const next = queue.find(
     (item) => item.status === "submitted" && item.submissionId !== submissionId,
   );
-
-  if (next) {
-    redirect(`/teacher/assignments/${next.submissionId}?notice=neste`);
-  }
-
-  // Tom kø: tilbake til oversikten med bekreftelse, ikke til en blank side —
-  // for samme kurs, ellers viser /teacher standardkurset.
-  const owner = await client
-    .from("assignment_submissions")
-    .select("course_run_id")
-    .eq("id", submissionId)
-    .maybeSingle();
   redirect(
-    withTeacherScope(
-      "/teacher?notice=ko-tom",
-      (owner.data?.course_run_id as string | undefined) ?? null,
-    ),
+    next
+      ? `${listPath}/${next.submissionId}?notice=neste`
+      : `${listPath}?notice=ko-tom`,
   );
 }

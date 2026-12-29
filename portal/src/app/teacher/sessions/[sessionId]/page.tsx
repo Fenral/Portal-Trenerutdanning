@@ -197,7 +197,7 @@ export default async function TeacherSessionPage({
       : [];
   const numbers = sessionNumbers(sessions);
   const number = numbers.get(session.id) ?? null;
-  // Presentasjonen er bare for kurslærere; deltakernes samlingsside har den ikke.
+  // Samme presentasjon som deltakerne finner på sin samlingsside.
   const presentationUrl = sessionPresentationUrl(
     courseLevelOf(template.data?.code),
     number,

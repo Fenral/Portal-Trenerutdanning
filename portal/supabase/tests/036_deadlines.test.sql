@@ -1,6 +1,6 @@
 begin;
 
-select plan(8);
+select plan(9);
 
 create temp table target as
 select enrollment.id as enrollment_id, definition.activity_id
@@ -60,11 +60,20 @@ select throws_ok(
 
 select set_config('request.jwt.claims',
   '{"sub":"d0000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
+select throws_ok(
+  $$select public.grant_assignment_deadline(
+    (select enrollment_id from target), (select activity_id from target),
+    now() + interval '30 days', 'Syk')$$,
+  '42501', 'ASSESSMENT_REQUIRES_ADMINISTRATOR',
+  'the course lead cannot extend a deadline'
+);
+select set_config('request.jwt.claims',
+  '{"sub":"d0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select lives_ok(
   $$select public.grant_assignment_deadline(
     (select enrollment_id from target), (select activity_id from target),
     now() + interval '30 days', 'Syk')$$,
-  'the course lead can extend a deadline before anything is submitted'
+  'the administrator can extend a deadline before anything is submitted'
 );
 select throws_ok(
   $$select public.grant_assignment_deadline(

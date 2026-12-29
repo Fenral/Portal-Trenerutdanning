@@ -74,8 +74,8 @@ function assignmentStatusDisplay(
   // mangler raden. Vis en nøytral variant av faktisk status i stedet for å
   // late som ingenting er bestemt.
   if (status === "revision_required")
-    return { title: "Må utbedres", tone: "warning" };
-  if (status === "approved") return { title: "Godkjent", tone: "success" };
+    return { title: "Ikke bestått", tone: "error" };
+  if (status === "approved") return { title: "Bestått", tone: "success" };
   return { title: "Vurdert", tone: "info" };
 }
 
@@ -90,7 +90,7 @@ function noticeCopy(notice: string | undefined): ReactNode | null {
     return "Opplastingen ble avbrutt. Sjekk nettforbindelsen og prøv igjen.";
   if (notice === "error")
     return "Innleveringen kunne ikke registreres. Prøv igjen.";
-  if (notice === "submitted") return "Ny versjon er sendt til kurslæreren.";
+  if (notice === "submitted") return "Ny versjon er sendt til vurdering.";
   return null;
 }
 
@@ -148,7 +148,7 @@ export default async function StudentAssignmentPage({
           <span>
             {attempt ? attemptLabel(attempt) : "Frist"} ·{" "}
             {assignment.assessmentScale === "pass_fail"
-              ? "Godkjent / ikke godkjent"
+              ? "Bestått / ikke bestått"
               : "Karakter A–F"}
           </span>
           <strong>
@@ -259,7 +259,7 @@ export default async function StudentAssignmentPage({
 }
 
 /**
- * Tilbakelenken går til Studieplan når studenten kom derfra, ellers til
+ * Tilbakelenken går til Læringsløp når studenten kom derfra, ellers til
  * Eksamen-lista. Aldri til Pensum: innleveringene ligger ikke der.
  */
 function assignmentBackLink(
@@ -269,7 +269,7 @@ function assignmentBackLink(
   if (from === "studieplan") {
     return {
       href: withCourseScope("/student/studieplan", courseRunId),
-      label: "Til studieplanen",
+      label: "Til læringsløpet",
     };
   }
   return {

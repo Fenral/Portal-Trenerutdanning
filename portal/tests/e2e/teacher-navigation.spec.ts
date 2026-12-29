@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // Samme punkter og rekkefølge som studentens meny; Deltakere står sist.
 const menuItems = [
   { label: "Hjem", heading: "Krever din handling" },
-  { label: "Studieplan", heading: "Studieplan" },
+  { label: "Læringsløp", heading: "Læringsløp" },
   { label: "Pensum", heading: "Pensum" },
   { label: "Samlinger", heading: "Samlinger" },
   { label: "Praksis", heading: "Praksis" },
@@ -22,7 +22,7 @@ test("teacher menu mirrors the student menu", async ({ page }) => {
     .allInnerTexts();
   expect(labels.map((label) => label.trim())).toEqual([
     "Hjem",
-    "Studieplan",
+    "Læringsløp",
     "Pensum",
     "Samlinger",
     "Praksis",

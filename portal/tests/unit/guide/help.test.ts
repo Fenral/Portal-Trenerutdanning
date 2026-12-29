@@ -29,7 +29,7 @@ describe("hjelpesidene", () => {
   it("forklarer deltakerens nøkkelbegreper", () => {
     const text = allText("student");
     for (const term of [
-      "Studieplan",
+      "Læringsløp",
       "Tidslinje",
       "Pensum",
       "Velg 2",

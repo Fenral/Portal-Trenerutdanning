@@ -25,19 +25,21 @@ test("teacher sees a clearly marked 20-person demo cohort", async ({
   await expect(rows.nth(0)).toContainText("100 %");
 
   await page.goto("/teacher");
+  // Eksamen vurderes av administrator og står ikke i kurslærerens kø.
+  await expect(
+    page.getByRole("heading", { name: "Krever din handling" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: /^Til vurdering/ }),
-  ).toBeVisible();
-  // De som venter på studenten, ligger ett klikk inn.
-  await page.getByRole("heading", { name: /^Venter på studenten/ }).click();
-  await expect(
-    page.getByText("Jonas «henger etter»", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Trond «50%»", { exact: true })).toBeVisible();
+  ).toHaveCount(0);
 });
 
 test("administrator sees the same demo stories first", async ({ page }) => {
   await page.goto("/test-login?as=admin");
+  await page.goto("/admin");
+  await expect(
+    page.getByRole("link", { name: /^Eksamen til vurdering/ }).first(),
+  ).toBeVisible();
   await page.goto(`/admin/courses/${courseRunId}`);
 
   const rows = page.getByRole("article");

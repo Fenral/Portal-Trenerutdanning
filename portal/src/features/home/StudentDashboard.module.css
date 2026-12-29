@@ -254,7 +254,24 @@
   border: 1px solid var(--nivaa-success);
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-success-soft);
-  gap: var(--nivaa-space-tight);
+  gap: var(--nivaa-space-comfortable);
+}
+
+.doneCopy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--nivaa-space-compact);
+}
+
+.doneCopy p {
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .done {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
 }
 
 .doneTitle {

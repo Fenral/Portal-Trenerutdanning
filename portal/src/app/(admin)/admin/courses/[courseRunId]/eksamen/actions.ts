@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { withTeacherScope } from "@/features/access/teacher-scope";
 import { osloTimestamp } from "@/features/courses/create-from-draft";
 import {
   grantExamDeadline,
@@ -16,24 +15,18 @@ function textValue(formData: FormData, name: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-/** Tilbake til samme kurs: siden uten ?kurs= ville vist standardkurset. */
-async function backTo(
-  client: Awaited<ReturnType<typeof createSupabaseServerClient>>,
-  enrollmentId: string,
-  toParticipants = false,
-): Promise<(notice: string) => string> {
-  const enrollment = await client
-    .from("enrollments")
-    .select("course_run_id")
-    .eq("id", enrollmentId)
-    .maybeSingle();
+/** Tilbake til raden på samme kurs. Tilgangen avgjøres av databasen. */
+function backTo(formData: FormData): (notice: string) => string {
+  const courseRunId = encodeURIComponent(textValue(formData, "courseRunId"));
+  const row = encodeURIComponent(textValue(formData, "enrollmentId"));
   return (notice) =>
-    withTeacherScope(
-      toParticipants
-        ? `/teacher/participants?notice=${notice}&deltaker=${encodeURIComponent(enrollmentId)}`
-        : `/teacher/eksamen?notice=${notice}#rad-${enrollmentId}`,
-      (enrollment.data?.course_run_id as string | undefined) ?? null,
-    );
+    `/admin/courses/${courseRunId}/eksamen?notice=${notice}#rad-${row}`;
+}
+
+function refresh() {
+  for (const path of ["/admin", "/teacher", "/student"]) {
+    revalidatePath(path, "layout");
+  }
 }
 
 export async function grantExamDeadlineAction(
@@ -42,7 +35,7 @@ export async function grantExamDeadlineAction(
   const enrollmentId = textValue(formData, "enrollmentId");
   const date = textValue(formData, "deadline");
   const client = await createSupabaseServerClient();
-  const back = await backTo(client, enrollmentId);
+  const back = backTo(formData);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) redirect(back("deadline-invalid"));
 
   try {
@@ -64,8 +57,7 @@ export async function grantExamDeadlineAction(
     );
   }
 
-  revalidatePath("/teacher", "layout");
-  revalidatePath("/student", "layout");
+  refresh();
   redirect(back("deadline"));
 }
 
@@ -76,12 +68,7 @@ export async function recordExamResultAction(
   const activityId = textValue(formData, "activityId");
   const passed = textValue(formData, "intent") === "pass";
   const client = await createSupabaseServerClient();
-  const back = await backTo(
-    client,
-    enrollmentId,
-    // Bare to faste mål; verdien fra skjemaet blir aldri en adresse.
-    textValue(formData, "returnTo") === "participants",
-  );
+  const back = backTo(formData);
 
   try {
     await recordExamResult(client, {
@@ -95,7 +82,6 @@ export async function recordExamResultAction(
     redirect(back(message.includes("COMMENT_REQUIRED") ? "comment" : "error"));
   }
 
-  revalidatePath("/teacher", "layout");
-  revalidatePath("/student", "layout");
+  refresh();
   redirect(back(passed ? "passed" : "failed"));
 }

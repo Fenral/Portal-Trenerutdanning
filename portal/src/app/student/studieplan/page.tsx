@@ -18,6 +18,7 @@ import {
 import {
   buildStudyPlanView,
   loadAttendanceTotal,
+  loadRequirementAttempts,
   type ExamView,
 } from "@/features/studieplan/requirements";
 import { pageTitle } from "@/lib/brand";
@@ -29,7 +30,7 @@ import styles from "./page.module.css";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: pageTitle("Studieplan"),
+  title: pageTitle("Læringsløp"),
 };
 
 type PageProps = Readonly<{
@@ -94,7 +95,7 @@ function ExamRow({ exam }: Readonly<{ exam: ExamView }>) {
       <span className={styles.reqCopy}>
         <strong>
           {exam.title}
-          {exam.note && !exam.done ? (
+          {exam.note ? (
             <span className={styles.reqState}>{exam.note}</span>
           ) : null}
         </strong>
@@ -109,7 +110,7 @@ function ExamRow({ exam }: Readonly<{ exam: ExamView }>) {
       </Link>
     );
   }
-  // DAT leveres ikke; kurslæreren registrerer resultatet. Beskrivelsen
+  // DAT leveres ikke; administrator registrerer resultatet. Beskrivelsen
   // ligger ett klikk inn.
   return (
     <details className={styles.more}>
@@ -132,22 +133,22 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
   if (!learningPath) {
     return (
       <Empty
-        text="Når kurset ditt har fått publisert læringsløpet, ser du studieplanen og kravene her."
-        title="Studieplanen vises her"
+        text="Når læringsløpet er publisert, ser du alle kravene her."
+        title="Læringsløpet vises her"
       />
     );
   }
 
-  const attendance = await loadAttendanceTotal(
-    client,
-    learningPath.courseRunId,
-  );
-  const view = buildStudyPlanView(learningPath, attendance);
+  const [attendance, attempts] = await Promise.all([
+    loadAttendanceTotal(client, learningPath.courseRunId),
+    loadRequirementAttempts(client, learningPath.enrollmentId),
+  ]);
+  const view = buildStudyPlanView(learningPath, attendance, attempts);
   if (!view) {
     return (
       <Empty
-        text="Kurset er ikke knyttet til Trener 1, 2 eller 3, så det har ingen studieplan her."
-        title="Ingen studieplan for dette kurset"
+        text="Kurset er ikke knyttet til Trener 1, 2 eller 3, så det har ikke noe læringsløp her."
+        title="Ingen læringsløp for dette kurset"
       />
     );
   }
@@ -157,7 +158,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
     try {
       practicePlan = await loadPracticePlan(client, view.practice.id);
     } catch {
-      // Uten plan vises tallene fra studieplanen alene.
+      // Uten plan vises tallene fra kravene alene.
     }
   }
   const { plan } = view;
@@ -174,7 +175,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
-        <h1>Studieplan</h1>
+        <h1>Læringsløp</h1>
       </header>
 
       <section aria-labelledby="krav-title" className={styles.card}>
@@ -191,6 +192,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
                 <Tick done={gate.done} />
                 <span className={styles.gateCopy}>
                   <strong>{gate.title}</strong>
+                  {gate.deadline ? <span>{gate.deadline}</span> : null}
                 </span>
                 <span className={styles.gateProgress}>{gate.progress}</span>
                 <ChevronIcon className={styles.chevron} />

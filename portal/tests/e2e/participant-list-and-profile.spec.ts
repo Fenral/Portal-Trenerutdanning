@@ -59,7 +59,7 @@ test("teacher filters and sorts the participant table and opens the profile", as
   await expect(
     page.getByRole("heading", { name: "Kari Ferdig" }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Progresjon" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Læringsløp" })).toBeVisible();
   await page.locator("main summary").filter({ hasText: "Pensum" }).click();
   await expect(page.getByText("Ballfluktslover og balltreff")).toBeVisible();
 

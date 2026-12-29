@@ -99,7 +99,7 @@ describe("mobilnavigasjonen", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("student: tidslinja har sitt eget menypunkt rett etter Studieplan", () => {
+  it("student: tidslinja har sitt eget menypunkt rett etter Læringsløp", () => {
     pathname = "/student/studielop";
     search = "kurs=t2";
     render(
@@ -111,7 +111,7 @@ describe("mobilnavigasjonen", () => {
     const links = within(sidebar).getAllByRole("link");
     const labels = links.map((link) => link.textContent?.trim());
     const index = labels.indexOf("Tidslinje");
-    expect(labels[index - 1]).toBe("Studieplan");
+    expect(labels[index - 1]).toBe("Læringsløp");
     expect(links[index].getAttribute("href")).toBe(
       "/student/studielop?kurs=t2",
     );

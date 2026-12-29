@@ -65,6 +65,7 @@ async function loadDiploma(
   if (signedUrl.error) throw new Error(signedUrl.error.message);
 
   return {
+    displayName: certificate.display_name,
     courseTitle: certificate.course_title,
     completedOnLabel: new Intl.DateTimeFormat("nb-NO", {
       day: "numeric",

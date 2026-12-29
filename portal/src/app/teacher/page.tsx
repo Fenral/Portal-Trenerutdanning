@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import type { TeacherAssignmentQueueItem } from "@/features/assessment/assignments/teacher-data";
 import { PinIcon } from "@/features/announcements/PinIcon";
 import { ChevronIcon } from "@/features/learning/icons";
 import { Tick } from "@/features/learning/Tick";
@@ -31,27 +30,6 @@ const dayFormatter = new Intl.DateTimeFormat("nb-NO", {
   month: "short",
   timeZone: "Europe/Oslo",
 });
-
-/** Hvem og hva. Seksjonen sier hva raden venter på; resten står på saken. */
-function QueueRow({ item }: Readonly<{ item: TeacherAssignmentQueueItem }>) {
-  return (
-    <li>
-      <Link href={`/teacher/assignments/${item.submissionId}`}>
-        <strong>{item.studentName}</strong>
-        <span className={styles.assignment}>{item.activityTitle}</span>
-        {item.effectiveDeadline ? (
-          <span className={styles.deadline} data-overdue={item.isOverdue}>
-            {item.isOverdue ? "Utløpt " : ""}
-            {dayFormatter.format(new Date(item.effectiveDeadline))}
-          </span>
-        ) : (
-          <span />
-        )}
-        <ChevronIcon className={styles.arrow} />
-      </Link>
-    </li>
-  );
-}
 
 /**
  * Før kursstart: nedtelling og det som bør være klart til første samling.
@@ -242,13 +220,8 @@ export default async function TeacherPage({
     loadTeacherAfterEnd(client, access.run),
     runId ? loadCourseAnnouncements(client, runId) : Promise.resolve([]),
   ]);
-  const {
-    awaitingTeacher,
-    awaitingStudent,
-    practiceWaiting,
-    unreadMessages,
-    sessionMissingAttendance,
-  } = dashboard;
+  const { practiceWaiting, unreadMessages, sessionMissingAttendance } =
+    dashboard;
   const signals = [
     {
       label: "Praksis til godkjenning",
@@ -275,15 +248,6 @@ export default async function TeacherPage({
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      {/* LÆR-05: køen er tom — si det, ikke bare vis en tom liste. Vi krever
-          at køen FAKTISK er tom: en gammel lenke med ?notice=ko-tom skal ikke
-          kunne påstå at alt er vurdert mens det ligger saker i lista. */}
-      {query.notice === "ko-tom" && awaitingTeacher.length === 0 ? (
-        <p className={styles.queueDone} role="status">
-          Alle innleveringer er vurdert.
-        </p>
-      ) : null}
-
       <h1 className={styles.title}>Krever din handling</h1>
 
       {beforeStart ? (
@@ -292,8 +256,8 @@ export default async function TeacherPage({
         <AfterEndPanel afterEnd={afterEnd} runId={runId} />
       ) : null}
 
-      {/* LÆR-01: bare signalene som krever noe. Vurderingskøen har egen liste
-          under, og nuller sier ingenting. */}
+      {/* LÆR-01: bare signalene som krever noe; nuller sier ingenting.
+          Eksamen vurderes av administrator og står ikke her. */}
       {signals.length > 0 ? (
         <ul aria-label="Venter på deg" className={styles.signals}>
           {signals.map((signal) => (
@@ -312,36 +276,8 @@ export default async function TeacherPage({
         </ul>
       ) : null}
 
-      {awaitingTeacher.length > 0 ? (
-        <section className={styles.queue} aria-labelledby="queue-title">
-          <h2 className={styles.queueTitle} id="queue-title">
-            Til vurdering <span>{awaitingTeacher.length}</span>
-          </h2>
-          <ol>
-            {awaitingTeacher.map((item) => (
-              <QueueRow item={item} key={item.submissionId} />
-            ))}
-          </ol>
-        </section>
-      ) : signals.length === 0 && !beforeStart && !afterEnd ? (
+      {signals.length === 0 && !beforeStart && !afterEnd ? (
         <p className={styles.allDone}>Ingenting venter på deg.</p>
-      ) : null}
-
-      {/* LÆR-02: det som venter på studenten er ikke lærerens kø. */}
-      {awaitingStudent.length > 0 ? (
-        <details className={`${styles.queue} ${styles.waiting}`}>
-          <summary>
-            <h2 className={styles.queueTitle}>
-              Venter på studenten <span>{awaitingStudent.length}</span>
-            </h2>
-            <ChevronIcon className={styles.arrow} />
-          </summary>
-          <ol>
-            {awaitingStudent.map((item) => (
-              <QueueRow item={item} key={item.submissionId} />
-            ))}
-          </ol>
-        </details>
       ) : null}
 
       <BoardPanel announcements={announcements} runId={runId} />

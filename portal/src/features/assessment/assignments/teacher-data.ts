@@ -35,6 +35,7 @@ type ReviewRow = Readonly<{
 
 export type TeacherAssignmentQueueItem = Readonly<{
   submissionId: string;
+  courseRunId: string;
   studentName: string;
   clubName: string;
   courseTitle: string;
@@ -92,14 +93,17 @@ function assertNoQueryError(error: { message: string } | null): void {
 
 export async function loadTeacherAssignmentQueue(
   client: SupabaseClient,
+  courseRunId?: string,
 ): Promise<TeacherAssignmentQueueItem[]> {
-  const submissionsResult = await client
+  let query = client
     .from("assignment_submissions")
     .select(
       "id,enrollment_id,course_run_id,activity_id,status,current_version_number,updated_at",
     )
     .in("status", ["submitted", "revision_required"])
     .order("updated_at", { ascending: false });
+  if (courseRunId) query = query.eq("course_run_id", courseRunId);
+  const submissionsResult = await query;
   assertNoQueryError(submissionsResult.error);
   const submissions = (submissionsResult.data ?? []) as SubmissionRow[];
   if (submissions.length === 0) return [];
@@ -172,6 +176,7 @@ export async function loadTeacherAssignmentQueue(
     const isOverdue = deadline !== null && new Date(deadline).getTime() < now;
     const item: TeacherAssignmentQueueItem = {
       submissionId: submission.id,
+      courseRunId: submission.course_run_id,
       studentName: profile?.display_name ?? "Ukjent deltaker",
       clubName: profile?.club_name ?? "Ukjent klubb",
       courseTitle:

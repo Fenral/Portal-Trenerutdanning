@@ -299,6 +299,12 @@ export default async function AdminCourseDetailPage({
           </Link>
           <Link
             className="nivaa-button nivaa-button--secondary"
+            href={`/admin/courses/${courseRunId}/eksamen`}
+          >
+            Eksamen
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
             href={`/admin/courses/${courseRunId}/tavle`}
           >
             Tavle

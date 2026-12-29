@@ -50,7 +50,7 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
       {
         target: "Hjem",
         title: "Start på Hjem",
-        body: "Hjem viser det som haster, neste samling og hvor du slapp sist. Studieplan viser alle krav, og Tidslinje viser frister og samlinger i rekkefølge.",
+        body: "Hjem viser det som haster, neste samling og hvor du slapp sist. Læringsløp viser alle krav, og Tidslinje viser frister og samlinger i rekkefølge.",
       },
       {
         target: "Pensum",
@@ -60,7 +60,7 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
       {
         target: "Samlinger",
         title: "Samlinger",
-        body: "Program, sted og filer for hver samling. Oppmøtet ditt føres av kurslæreren.",
+        body: "Program, sted, presentasjon og filer for hver samling. Oppmøtet ditt føres av kurslæreren.",
       },
       {
         target: "Eksamen",
@@ -78,7 +78,7 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
       {
         target: "Hjem",
         title: "Det som venter på deg",
-        body: "Hjem samler innleveringer og praksis til vurdering, uleste meldinger og samlinger der oppmøtet mangler. Menyen er den samme som deltakerne har.",
+        body: "Hjem samler praksis til vurdering, uleste meldinger og samlinger der oppmøtet mangler. Menyen er den samme som deltakerne har.",
       },
       {
         target: "Samlinger",
@@ -88,12 +88,12 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
       {
         target: "Deltakere",
         title: "Følg hver deltaker",
-        body: "Her ser du hver deltakers framdrift mot kravene. Godkjenn eller underkjenn under Praksis og Eksamen.",
+        body: "Trykk på en deltaker for å se oppmøte, pensum, praksis og eksamen, hva som mangler og fristen som gjelder.",
       },
       {
         target: "Meldinger",
         title: "Beskjeder og spørsmål",
-        body: "Spørsmål fra deltakerne kommer i Meldinger. Beskjeder til hele kurset skriver du på tavla nederst på Hjem.",
+        body: "Spørsmål fra deltakerne kommer i Meldinger. Beskjeder til hele kurset skriver du på tavla. De sendes også på e-post.",
       },
       helpStep("Har du spørsmål om portalen, kontakt utdanningsansvarlig."),
     ],

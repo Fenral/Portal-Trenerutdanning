@@ -76,7 +76,7 @@ test("editor, student and staff complete one learning journey through diploma", 
     await expect(page.getByRole("heading", { name: "Bestått" })).toBeVisible();
   });
 
-  await test.step("teacher requests one assignment revision and approves it", async () => {
+  await test.step("administrator requests one assignment revision and approves it", async () => {
     await page.goto(`/student/assignments/${assignmentActivityId}`);
     // assignment-resubmission.spec.ts tar samme innlevering gjennom utbedring
     // og godkjenning. Har den kjørt, er kravet alt godkjent, og reisen går
@@ -85,7 +85,7 @@ test("editor, student and staff complete one learning journey through diploma", 
       page.getByRole("heading", { level: 1, name: /inkluderende golføkt/ }),
     ).toBeVisible();
     const alreadyApproved = await page
-      .getByRole("heading", { name: "Godkjent", exact: true })
+      .getByRole("heading", { name: "Bestått", exact: true })
       .isVisible();
     if (!alreadyApproved) {
       await page.getByLabel("Dokument").setInputFiles({
@@ -99,7 +99,8 @@ test("editor, student and staff complete one learning journey through diploma", 
         page.getByRole("heading", { name: "Sendt til vurdering" }),
       ).toBeVisible();
 
-      await page.goto("/test-login?as=teacher-t3");
+      await page.goto("/test-login?as=admin");
+      await page.goto(`/admin/courses/${courseRunId}/eksamen`);
       await page
         .getByRole("region", { name: "Til vurdering" })
         .getByRole("link", { name: /Selma Dahl/ })
@@ -114,7 +115,7 @@ test("editor, student and staff complete one learning journey through diploma", 
       await page
         .getByLabel("Begrunnelse")
         .fill("Tid til kontrollert utbedring");
-      await page.getByRole("button", { name: "Send tilbake" }).click();
+      await page.getByRole("button", { name: "Ikke bestått" }).click();
 
       await page.goto("/test-login?as=student-selma");
       await page.goto(`/student/assignments/${assignmentActivityId}`);
@@ -128,14 +129,15 @@ test("editor, student and staff complete one learning journey through diploma", 
       await page.getByRole("button", { name: "Send inn" }).click();
       await expect(page.getByText("Versjon 2", { exact: true })).toBeVisible();
 
-      await page.goto("/test-login?as=teacher-t3");
+      await page.goto("/test-login?as=admin");
+      await page.goto(`/admin/courses/${courseRunId}/eksamen`);
       await page
         .getByRole("region", { name: "Til vurdering" })
         .getByRole("link", { name: /Selma Dahl/ })
         .click();
       await page.getByLabel("Tilbakemelding").fill("Godkjent etter utbedring.");
-      await page.getByRole("button", { name: "Godkjenn" }).click();
-      // Etter vurderingen går læreren rett til neste innlevering i køen.
+      await page.getByRole("button", { name: "Bestått", exact: true }).click();
+      // Etter vurderingen går administrator rett til neste innlevering i køen.
       await expect(page.getByRole("status")).toContainText(
         "Dette er neste i køen",
       );

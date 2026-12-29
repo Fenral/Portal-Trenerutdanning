@@ -5,7 +5,11 @@ import { Status, type StatusTone } from "@/components/ui/Status";
 import { describeReviewDecision } from "@/features/assessment/assignments/review-decision";
 import { withCourseScope } from "@/features/courses/my-courses";
 import { requireCourseScope } from "@/features/courses/course-scope";
-import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
+import {
+  loadStudentLearningPath,
+  type StudentLearningActivity,
+} from "@/features/learning/student-learning-data";
+import { examNote } from "@/features/learning/activity-links";
 import { deadlineStatusView } from "@/features/learning/deadline-status";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
 import { ChevronIcon } from "@/features/learning/icons";
@@ -42,7 +46,7 @@ function assignmentStatus(
   now: Date,
 ): Readonly<{ label: string; tone: StatusTone }> {
   if (submissionState === "submitted")
-    return { label: "Sendt til vurdering", tone: "info" };
+    return { label: "Til vurdering", tone: "info" };
   if (latestReview) {
     return describeReviewDecision(
       latestReview.action,
@@ -51,7 +55,7 @@ function assignmentStatus(
     );
   }
   if (submissionState === "revision_required")
-    return { label: "Må utbedres", tone: "warning" };
+    return { label: "Ikke bestått", tone: "error" };
   // Ikke levert: samme fristregel som Hjem og Mine kurs (deadlineStatus),
   // så en passert frist er «Utløpt» her også — ikke et nøytralt «Ikke levert».
   const deadline = deadlineStatusView({
@@ -61,6 +65,17 @@ function assignmentStatus(
   });
   if (deadline) return { label: deadline.label, tone: deadline.tone };
   return { label: "Ikke levert", tone: "neutral" };
+}
+
+/** Eksamen er bestått eller ikke; samme ord som i Læringsløp. */
+function examStatus(
+  activity: StudentLearningActivity,
+): Readonly<{ label: string; tone: StatusTone }> | null {
+  const note = examNote(activity);
+  if (note === "Bestått") return { label: note, tone: "success" };
+  if (note === "Ikke bestått") return { label: note, tone: "error" };
+  if (note === "Til vurdering") return { label: note, tone: "info" };
+  return null;
 }
 
 type PageProps = Readonly<{
@@ -169,13 +184,15 @@ export default async function StudentAssignmentsPage({
         ) : (
           <ol className="nivaa-row-list">
             {assignments.map((assignment) => {
-              const status = assignmentStatus(
-                assignment.completed,
-                assignment.submissionState,
-                latestReviewByActivity.get(assignment.id) ?? null,
-                deadlineByActivity.get(assignment.id)?.iso ?? null,
-                now,
-              );
+              const status =
+                examStatus(assignment) ??
+                assignmentStatus(
+                  assignment.completed,
+                  assignment.submissionState,
+                  latestReviewByActivity.get(assignment.id) ?? null,
+                  deadlineByActivity.get(assignment.id)?.iso ?? null,
+                  now,
+                );
               const deadline = deadlineByActivity.get(assignment.id)?.label;
               return (
                 <li key={assignment.id}>

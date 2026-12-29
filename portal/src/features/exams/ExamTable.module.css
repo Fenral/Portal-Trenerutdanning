@@ -151,3 +151,16 @@
   font-weight: 400;
   white-space: nowrap;
 }
+
+.waitingRow {
+  display: grid;
+  align-items: center;
+  gap: var(--nivaa-space-default);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--nivaa-border-control);
+}

@@ -1,11 +1,11 @@
-/** Svaret etter at kurslæreren har registrert et eksamensresultat. */
+/** Svaret etter at administrator har vurdert eller registrert noe. */
 export const EXAM_NOTICES: Readonly<
   Record<string, { text: string; error: boolean }>
 > = {
-  passed: { text: "Registrert som godkjent.", error: false },
-  failed: { text: "Registrert som ikke godkjent.", error: false },
+  passed: { text: "Registrert som bestått.", error: false },
+  failed: { text: "Registrert som ikke bestått.", error: false },
   comment: {
-    text: "Skriv en begrunnelse når eksamenen ikke er godkjent.",
+    text: "Skriv en begrunnelse når eksamenen ikke er bestått.",
     error: true,
   },
   deadline: { text: "Ny frist er lagret.", error: false },
@@ -17,5 +17,6 @@ export const EXAM_NOTICES: Readonly<
     text: "Fristen ble ikke lagret. Last siden på nytt og prøv igjen.",
     error: true,
   },
+  "ko-tom": { text: "Lagret. Alt er vurdert.", error: false },
   error: { text: "Resultatet ble ikke lagret. Prøv igjen.", error: true },
 };

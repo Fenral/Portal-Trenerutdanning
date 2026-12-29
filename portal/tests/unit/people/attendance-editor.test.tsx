@@ -16,7 +16,6 @@ function participantWith(presentMinutes: number) {
     courseTitle: "Trener 1",
     studentName: "Selma Student",
     clubName: "IL Test",
-    progressPercentage: 50,
     sessions: [
       {
         id: "session-1",
@@ -29,7 +28,6 @@ function participantWith(presentMinutes: number) {
         caughtUpAt: null,
       },
     ],
-    modules: [],
   } as const;
 }
 
@@ -38,6 +36,7 @@ describe("attendance status text", () => {
     render(
       <ParticipantAttendanceView
         enrollmentId="enrollment-1"
+        learning={[]}
         participant={participantWith(600)}
       />,
     );
@@ -49,6 +48,7 @@ describe("attendance status text", () => {
     render(
       <ParticipantAttendanceView
         enrollmentId="enrollment-1"
+        learning={[]}
         participant={participantWith(0)}
       />,
     );
@@ -62,7 +62,6 @@ describe("one save for all sessions", () => {
     courseTitle: "Trener 3",
     studentName: "Selma Student",
     clubName: "IL Test",
-    progressPercentage: 50,
     sessions: [
       {
         id: "11111111-1111-4111-8111-111111111111",
@@ -85,13 +84,13 @@ describe("one save for all sessions", () => {
         caughtUpAt: null,
       },
     ],
-    modules: [],
   } as const;
 
   it("has one save button, enabled only after a change, and leaves future sessions open", () => {
     const { container } = render(
       <ParticipantAttendanceView
         enrollmentId="33333333-3333-4333-8333-333333333333"
+        learning={[]}
         participant={participant}
       />,
     );

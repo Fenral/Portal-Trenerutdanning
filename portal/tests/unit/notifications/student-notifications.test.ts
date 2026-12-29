@@ -100,7 +100,7 @@ describe("buildStudentNotifications", () => {
     expect(notifications[2]).toMatchObject({
       label: "Vurdering",
       title: "Refleksjonsnotat",
-      detail: "Godkjent",
+      detail: "Bestått",
       tone: "success",
       href: "/student/assignments/act-1",
     });
@@ -246,7 +246,7 @@ describe("loadStudentNotifications", () => {
       "review",
     ]);
     expect(notifications[0].title).toBe("Kari Lærer");
-    expect(notifications[2].detail).toBe("Må utbedres");
+    expect(notifications[2].detail).toBe("Ikke bestått");
   });
 
   it("gir tom liste uten hendelser", async () => {
