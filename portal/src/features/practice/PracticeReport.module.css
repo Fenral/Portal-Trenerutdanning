@@ -444,35 +444,6 @@
   white-space: nowrap;
 }
 
-/* Hele raden er lenken til rapporten. */
-.table tr:has(.rowLink) {
-  position: relative;
-}
-
-.rowLink {
-  color: inherit;
-  text-decoration: none;
-}
-
-.rowLink::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-}
-
-.table tr:has(.rowLink:hover) {
-  background: var(--nivaa-canvas);
-}
-
-.rowLink:focus-visible {
-  outline: 0;
-}
-
-.rowLink:focus-visible::after {
-  outline: 3px solid var(--nivaa-focus);
-  outline-offset: -3px;
-}
-
 .rosterWrap {
   overflow-x: auto;
 }

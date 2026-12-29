@@ -339,10 +339,18 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
                 {groups.map((group) => {
                   const next = drillDown(filters, group);
                   return (
-                    <tr key={group.key}>
+                    <tr
+                      className={next ? "nivaa-click-row" : undefined}
+                      key={group.key}
+                    >
                       <th scope="row">
                         {next ? (
-                          <Link href={href(filters, next)}>{group.key}</Link>
+                          <Link
+                            className="nivaa-click-link"
+                            href={href(filters, next)}
+                          >
+                            {group.key}
+                          </Link>
                         ) : (
                           group.key
                         )}
@@ -407,9 +415,10 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
               </thead>
               <tbody>
                 {listed.map((entry) => (
-                  <tr key={entry.enrollmentId}>
+                  <tr className="nivaa-click-row" key={entry.enrollmentId}>
                     <th scope="row">
                       <Link
+                        className="nivaa-click-link"
                         href={
                           entry.state === "withdrawn"
                             ? `/admin/courses/${entry.courseRunId}#deltaker-${entry.enrollmentId}`
@@ -420,11 +429,9 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
                       </Link>
                     </th>
                     <td>
-                      <Link href={`/admin/courses/${entry.courseRunId}`}>
-                        {entry.courseLabel.startsWith(LEVEL_LABEL[entry.level])
-                          ? entry.courseLabel
-                          : `${LEVEL_LABEL[entry.level]} ${entry.courseLabel}`}
-                      </Link>
+                      {entry.courseLabel.startsWith(LEVEL_LABEL[entry.level])
+                        ? entry.courseLabel
+                        : `${LEVEL_LABEL[entry.level]} ${entry.courseLabel}`}
                     </td>
                     <td>{entry.year}</td>
                     <td>

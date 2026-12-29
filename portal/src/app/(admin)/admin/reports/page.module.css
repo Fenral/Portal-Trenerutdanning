@@ -328,10 +328,6 @@
   text-decoration: none;
 }
 
-.statsTable tbody th a:hover {
-  text-decoration: underline;
-}
-
 .statsTable tfoot th,
 .statsTable tfoot td {
   border-bottom: 0;

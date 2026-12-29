@@ -27,6 +27,8 @@ Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappen
 
 - **Knapper har ett eller to ord:** «Send», «Lagre», «Åpne», «Last ned». Hele meningen står i `aria-label` eller `nivaa-sr-only`, og den synlige teksten er med i navnet.
 - **En listerad er tittel, nødvendig status og pil.** Dato, sted, forklaring og filer står på siden bak raden. Hele raden er knappen (`nivaa-row-button`).
+- **Rader og bokser med navn er klikkbare i hele flaten** (Sivert 29.12.2026), aldri bare navnet. Navn har ikke understrek, og hele raden får `surface-subtle` når man peker på den. Bruk `nivaa-click-row` på raden og `nivaa-click-link` på lenken når raden også har egne knapper, ellers `nivaa-row-button`.
+- **Handlinger i en rad er like knapper:** «Flytt til» og «Trekk» har samme ramme, aldri én lenke og én knapp.
 - **Ingen undertitler eller versale etiketter** over overskriften. Kursnavnet står én gang, øverst i skallet.
 - **Status vises bare når den krever noe.** «I rute», «Aktiv» og lignende står kun for skjermlesere.
 - **Tomme deler vises ikke.** Er hele siden tom, holder én kort setning.
@@ -101,6 +103,8 @@ Tabellstilen 24.12.2026 (Sivert): hvit, flat arbeidsflate med tynne skillelinjer
 **Læringsløpet på deltakerens Hjem (Sivert 29.12.2026).** Figuren på Hjem heter «Læringsløp» og fylles ut fram til diplomet: ett krav per rad (samlinger, pensum, praksis, eksamen), ett steg per rute. Gjort er grønn rute med hake, gjenstår er stiplet. Praksis er timer og vises som én stolpe med prosent. Raden er lenken til kravet. Siden Læringsløp viser de samme kravene, se neste avsnitt. Rekkefølgen på Hjem er «Kommende frister» (dato på hver oppgave), «Neste steg» med sidens ene hovedknapp, og så figuren. Alle bruker hele bredden, og figuren har to krav ved siden av hverandre på bred skjerm. Flaten bak er `primary-soft` helt ut til kantene.
 
 **Læringsløp og Pensum er én side (Sivert 29.12.2026).** «Det skal være enkelt å se hva som må gjøres, og være enkelt når alt er fullført.» Studentmenyen har derfor ikke noe eget Pensum. Øverst står «Neste steg» med sidens ene hovedknapp. Under står ett krav per rad i rekkefølgen pensum, praksis, oppmøte og eksamen, med haken til venstre og tallet stort til høyre. Alle radene er lukket fra start. Pensum åpnes til temaer. Et tema med flere moduler viser dem som nummererte sirkler annenhver side av en loddrett linje: grønn når modulen er gjort, tykk grønn ring på den neste. Et trykk på sirkelen viser kapitlene, «Les» og «Spørsmål». Et tema med én modul viser dette direkte. Når alt er fullført, blir feltet øverst mørkegrønt med «Alt er fullført» og diplomet. Kurslærerens Læringsløp har fortsatt kravene som store felt der tallet er det største på siden.
+
+**Progresjon per krav på kurssiden (Sivert 29.12.2026).** Administrators deltakerliste har én kolonne per krav (samlinger, pensum, praksis, eksamen) med tallet og én rute per samling, pensumtema og eksamen. Fylt er gjort, tom gjenstår, rødt er ført fravær. Praksis er én stolpe. Boksen med navnet på hver rute kommer når man peker på feltet.
 
 ## Typography
 

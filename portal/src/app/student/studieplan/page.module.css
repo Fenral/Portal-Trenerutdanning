@@ -131,7 +131,7 @@
 
 a.gate:hover,
 a.req:hover {
-  background: var(--nivaa-canvas);
+  background: var(--nivaa-surface-subtle);
 }
 
 .gate:focus-visible,

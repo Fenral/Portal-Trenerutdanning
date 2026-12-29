@@ -333,6 +333,55 @@ input[type="radio"]:not(.nivaa-sr-only) {
   background: var(--nivaa-surface-subtle);
 }
 
+/* Klikkbar rad eller boks med navn i (Sivert 29.12.2026: hele boksen er
+   klikkbar, ikke bare navnet, uten understrek og med tydelig hover). Raden får
+   `nivaa-click-row` og lenken i den `nivaa-click-link`. Lenken dekker hele
+   raden, og andre knapper og lenker i raden ligger over og virker som før. */
+.nivaa-click-row {
+  position: relative;
+  transition: background-color var(--nivaa-transition-fast);
+}
+
+.nivaa-click-row:has(:is(.nivaa-click-link, [data-click-cell]):hover) {
+  background: var(--nivaa-surface-subtle);
+}
+
+.nivaa-click-row:has(:is(.nivaa-click-link, [data-click-cell]):active) {
+  background: var(--nivaa-primary-soft);
+}
+
+.nivaa-click-link.nivaa-click-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nivaa-click-link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.nivaa-click-link:focus-visible {
+  outline: 0;
+}
+
+.nivaa-click-link:focus-visible::after {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
+}
+
+.nivaa-click-row
+  :is(a, button, details, input, select, label):not(.nivaa-click-link) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Et åpent skjema og boksen fra en celle ligger over radene under. */
+.nivaa-click-row details[open]:not(.nivaa-click-link),
+.nivaa-click-row [data-click-cell]:hover {
+  z-index: 6;
+}
+
 /* Pil foran «tilbake»-lenker. */
 .nivaa-back-icon {
   width: 1rem;

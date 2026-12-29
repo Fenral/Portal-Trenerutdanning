@@ -614,7 +614,7 @@
 }
 
 .requirementHead:hover {
-  background: var(--nivaa-canvas);
+  background: var(--nivaa-surface-subtle);
 }
 
 .requirementProgress {
