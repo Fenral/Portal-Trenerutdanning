@@ -32,7 +32,6 @@ function flag(
     state,
     afterNodeIndex: 0,
     position: 0.5,
-    lane: 0,
   };
 }
 

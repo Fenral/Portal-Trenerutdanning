@@ -2,6 +2,11 @@ import Link from "next/link";
 import type React from "react";
 
 import { DEADLINE_STATUS_LABEL, deadlineStatus } from "./deadline-status";
+import {
+  layoutStudyTrack,
+  type PlacedNode,
+  type PlacedTrackFlag,
+} from "./study-track-layout";
 import type {
   StudyTrackView,
   TrackFlag,
@@ -121,26 +126,77 @@ function Flag({ flag, now }: { flag: TrackFlag; now: Date }) {
   );
 }
 
+const percent = (value: number) => `${(value * 100).toFixed(3)}%`;
+
 /**
  * Ett flagg på tidsaksen. Stilken går fra hovedlinja, der datoen ligger
  * mellom samlingene, og ned til vimpelen. Når pekeren eller fokus står på
- * flagget, får stilken flaggets farge og en prikk på linja.
+ * flagget, får stilken flaggets farge og en prikk på linja. Det som er ferdig
+ * og passert, er bare et merke på linja.
  */
-function PlacedFlag({ flag, now }: { flag: TrackFlag; now: Date }) {
+function PlacedFlag({ item, now }: { item: PlacedTrackFlag; now: Date }) {
   return (
     <li
       className={styles.placed}
-      data-kind={flag.kind}
+      data-compact={item.compact || undefined}
+      data-kind={item.flag.kind}
       style={
         {
-          "--at": flag.position,
-          "--lane": flag.lane,
+          "--x": percent(item.x),
+          "--lane": item.lane,
+          "--width": percent(item.width),
         } as React.CSSProperties
       }
     >
       <span aria-hidden="true" className={styles.stick} />
-      <Flag flag={flag} now={now} />
+      <Flag flag={item.flag} now={now} />
     </li>
+  );
+}
+
+function Node({ item: { compact, node, x } }: { item: PlacedNode }) {
+  const state = nodeStateLabel(node);
+  return (
+    <Link
+      aria-current={node.state === "current" ? "step" : undefined}
+      className={styles.node}
+      data-compact={compact || undefined}
+      data-kind={node.kind}
+      data-state={node.state}
+      href={node.href}
+      style={{ "--x": percent(x) } as React.CSSProperties}
+    >
+      <span className={styles.nodeDate}>
+        {node.state === "current" ? (
+          <span className={styles.sign}>
+            <small>{node.ongoing ? "Denne samlingen" : "Neste samling"}</small>{" "}
+            {node.dateLabel}
+          </span>
+        ) : (
+          node.dateLabel
+        )}
+      </span>
+      <span className={styles.nodeMark}>
+        <NodeIcon node={node} />
+      </span>
+      <span className={styles.nodeBody}>
+        <strong>{node.title}</strong>
+        {/* Stedet står på samlingssiden, og haken i merket sier
+            «Gjennomført». */}
+        {node.subtitle ? (
+          <span className="nivaa-sr-only"> {node.subtitle}. </span>
+        ) : null}
+        {state ? (
+          <small
+            className={
+              node.state === "done" ? "nivaa-sr-only" : styles.nodeState
+            }
+          >
+            {state}
+          </small>
+        ) : null}
+      </span>
+    </Link>
   );
 }
 
@@ -165,11 +221,7 @@ export function StudyTrack({
 }>) {
   const now = new Date();
   const SubHeading = subheadingLevel === 3 ? "h3" : "h2";
-  const flagsBefore = track.flags.filter((flag) => flag.afterNodeIndex === -1);
-  const rows = track.flags.reduce(
-    (most, flag) => Math.max(most, flag.lane + 1),
-    0,
-  );
+  const layout = layoutStudyTrack(track, now);
   const kinds = (["deadline", "practice", "milestone"] as const).filter(
     (kind) => track.flags.some((flag) => flag.kind === kind),
   );
@@ -187,80 +239,47 @@ export function StudyTrack({
         <ol
           aria-labelledby={headingId}
           className={styles.rail}
-          style={{ "--rows": rows } as React.CSSProperties}
+          style={
+            {
+              "--rows": layout.rows,
+              "--body-width": percent(layout.bodyWidth),
+            } as React.CSSProperties
+          }
         >
-          {flagsBefore.length > 0 ? (
-            <li className={styles.column} data-lead="true">
+          {layout.segments.map((segment) => (
+            <li
+              className={styles.column}
+              data-compact={segment.node?.compact || undefined}
+              data-filled={segment.filled || undefined}
+              key={segment.id}
+              style={
+                {
+                  "--from": percent(segment.from),
+                  "--length": percent(segment.to - segment.from),
+                } as React.CSSProperties
+              }
+            >
               <span aria-hidden="true" className={styles.railLine} />
-              <ul className={styles.flags}>
-                {flagsBefore.map((flag) => (
-                  <PlacedFlag flag={flag} key={flag.id} now={now} />
-                ))}
-              </ul>
+              {segment.today ? (
+                <span className={styles.today}>
+                  <span>
+                    I dag
+                    <span className={styles.todayDate}>
+                      , {track.todayLabel}
+                    </span>
+                  </span>
+                </span>
+              ) : null}
+              {segment.node ? <Node item={segment.node} /> : null}
+              {segment.flags.length > 0 ? (
+                <ul className={styles.flags}>
+                  {segment.flags.map((item) => (
+                    <PlacedFlag item={item} key={item.flag.id} now={now} />
+                  ))}
+                </ul>
+              ) : null}
             </li>
-          ) : null}
-
-          {track.nodes.map((node, index) => {
-            const flags = track.flags.filter(
-              (flag) => flag.afterNodeIndex === index,
-            );
-
-            return (
-              <li className={styles.column} key={node.id}>
-                <span aria-hidden="true" className={styles.railLine} />
-                <Link
-                  aria-current={node.state === "current" ? "step" : undefined}
-                  className={styles.node}
-                  data-kind={node.kind}
-                  data-state={node.state}
-                  href={node.href}
-                >
-                  <span className={styles.nodeDate}>
-                    {node.state === "current" ? (
-                      <span className={styles.sign}>
-                        <small>
-                          {node.ongoing ? "Denne samlingen" : "Neste samling"}
-                        </small>{" "}
-                        {node.dateLabel}
-                      </span>
-                    ) : (
-                      node.dateLabel
-                    )}
-                  </span>
-                  <span className={styles.nodeMark}>
-                    <NodeIcon node={node} />
-                  </span>
-                  <span className={styles.nodeBody}>
-                    <strong>{node.title}</strong>
-                    {/* Stedet står på samlingssiden, og haken i merket sier
-                        «Gjennomført». */}
-                    {node.subtitle ? (
-                      <span className="nivaa-sr-only"> {node.subtitle}. </span>
-                    ) : null}
-                    {nodeStateLabel(node) ? (
-                      <small
-                        className={
-                          node.state === "done"
-                            ? "nivaa-sr-only"
-                            : styles.nodeState
-                        }
-                      >
-                        {nodeStateLabel(node)}
-                      </small>
-                    ) : null}
-                  </span>
-                </Link>
-
-                {flags.length > 0 ? (
-                  <ul className={styles.flags}>
-                    {flags.map((flag) => (
-                      <PlacedFlag flag={flag} key={flag.id} now={now} />
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
-            );
-          })}
+          ))}
         </ol>
       </div>
 
