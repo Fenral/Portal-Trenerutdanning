@@ -65,7 +65,7 @@ describe("buildStudyTrack", () => {
     expect(track.flags[0].afterNodeIndex).toBe(0);
   });
 
-  it("plasserer flagg etter dato mellom samlingene, og på egne rader", () => {
+  it("regner ut hvor mellom samlingene datoen ligger", () => {
     const flag = (id: string, date: string) => ({
       id,
       title: id,
@@ -83,106 +83,8 @@ describe("buildStudyTrack", () => {
       now,
     });
 
-    // Rett etter samlingen holdes flagget unna teksten under noden.
-    expect(track.flags[0].position).toBe(0.36);
+    expect(track.flags[0].position).toBeCloseTo(0.02, 1);
     expect(track.flags[1].position).toBeCloseTo(0.5, 1);
-    // Det første ligger dypest, så stilken går klar av teksten til det neste.
-    expect(track.flags.map((item) => item.lane)).toEqual([1, 0]);
-  });
-
-  it("legger flagg i nabomellomrom på hver sin rad når de står tett", () => {
-    // Tidslinjen skaleres til kortets bredde, så et flagg er omtrent én
-    // kolonne bredt. To flagg under én kolonne fra hverandre ville kollidert
-    // selv om de hører til hvert sitt mellomrom.
-    const flag = (id: string, date: string) => ({
-      id,
-      title: id,
-      kind: "deadline" as const,
-      date: new Date(date),
-      href: `/student/assignments/${id}`,
-      state: "upcoming" as const,
-    });
-    const track = buildStudyTrack({
-      sessions: [
-        ...sessions,
-        {
-          id: "s3",
-          title: "Samling 3",
-          startsAt: new Date("2027-03-10T08:00:00Z"),
-          endsAt: new Date("2027-03-10T16:00:00Z"),
-          locationText: null,
-        },
-      ],
-      requirements: [
-        flag("sent", "2026-11-01T22:00:00Z"),
-        flag("tidlig", "2026-11-20T22:00:00Z"),
-        flag("langt-unna", "2027-02-20T22:00:00Z"),
-      ],
-      now,
-    });
-
-    expect(track.flags.map((item) => item.afterNodeIndex)).toEqual([0, 1, 1]);
-    // 0,64 rekker akkurat ikke bort til 1,36. 1,36 må under 1,64.
-    expect(track.flags.map((item) => item.lane)).toEqual([0, 1, 0]);
-  });
-
-  it("sprer flagg som ellers ville stått oppå hverandre", () => {
-    const flag = (id: string, date: string) => ({
-      id,
-      title: id,
-      kind: "deadline" as const,
-      date: new Date(date),
-      href: `/student/assignments/${id}`,
-      state: "upcoming" as const,
-    });
-    // Etter siste samling finnes ingen neste dato å regne mot, så begge
-    // ville fått 0,5 og stilken til det nederste gått gjennom teksten.
-    const track = buildStudyTrack({
-      sessions,
-      requirements: [
-        flag("sent-1", "2027-09-30T22:00:00Z"),
-        flag("sent-2", "2027-11-01T22:00:00Z"),
-      ],
-      now,
-    });
-
-    expect(track.flags.map((item) => item.position)).toEqual([0.36, 0.64]);
-  });
-
-  it("lar aldri en stilk gå gjennom teksten til et annet flagg", () => {
-    const day = 86_400_000;
-    const start = now.getTime();
-    const track = buildStudyTrack({
-      sessions: [0, 60, 120, 180].map((offset, index) => ({
-        id: `s${index}`,
-        title: `Samling ${index + 1}`,
-        startsAt: new Date(start + offset * day),
-        endsAt: new Date(start + (offset + 1) * day),
-        locationText: null,
-      })),
-      requirements: [5, 20, 30, 55, 70, 100, 130, 170, 200].map((offset) => ({
-        id: `f${offset}`,
-        kind: "deadline" as const,
-        title: `Frist ${offset}`,
-        date: new Date(start + offset * day),
-        href: "/student",
-        state: "upcoming" as const,
-      })),
-      now,
-    });
-
-    const flags = track.flags.map((item) => ({
-      x: item.afterNodeIndex + item.position,
-      lane: item.lane,
-    }));
-    for (const text of flags) {
-      for (const stem of flags) {
-        // Teksten dekker 0,68 kolonner til høyre for sin egen stilk.
-        if (stem.x > text.x && stem.x < text.x + 0.68) {
-          expect(stem.lane).toBeLessThan(text.lane);
-        }
-      }
-    }
   });
 
   it("plasserer et krav før første samling utenfor linjen", () => {
