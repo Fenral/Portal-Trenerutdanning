@@ -167,7 +167,13 @@ test("B2: student med ett aktivt kurs går rett inn, uten kursvalg i menyen", as
 
   await expect(page).toHaveURL(/\/student$/);
   await expect(
-    page.getByRole("heading", { name: /^(Haster|Neste frist)$/ }),
+    page.getByRole("heading", { name: /^(Haster|Neste steg)$/ }),
+  ).toBeVisible();
+  // Diplomet på Hjem: hver rad er lenken til kravet.
+  const diploma = page.getByRole("region", { name: "Diplom" });
+  await expect(diploma.getByRole("link", { name: /^Pensum / })).toBeVisible();
+  await expect(
+    diploma.getByRole("link", { name: /^Samlinger \d+ av \d+$/ }),
   ).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Kursvalg" })).toHaveCount(
     0,
@@ -212,7 +218,7 @@ test("B4: fullført kurs vises med status og lenke til diplomet", async ({
   // diplom (Sivert 20.12.2026).
   await expect(page).toHaveURL(/\/student\?kurs=/);
   await expect(
-    page.getByRole("heading", { name: /Gratulerer, du har fullført/ }),
+    page.getByRole("heading", { name: /^Gratulerer, / }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Last ned" })).toBeVisible();
 

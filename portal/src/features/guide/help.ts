@@ -173,7 +173,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Frister og ny frist",
         entries: [
           {
-            text: "Fristene står under Tidslinje, og det som haster står øverst på Hjem. Trener 2 og 3 har eksamen; den leverer du under Eksamen.",
+            text: "Fristene står under Tidslinje, og det som haster, står på Hjem. Trener 2 og 3 har eksamen; den leverer du under Eksamen.",
           },
           {
             term: "Underkjent",

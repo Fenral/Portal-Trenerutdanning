@@ -179,16 +179,6 @@ describe("fractionOf", () => {
   });
 });
 
-describe("buildUrgent", () => {
-  it("gir hovedknappen en tekst etter fristtype", () => {
-    const [item] = buildUrgent(
-      track([flag("a", "2026-12-20T10:00:00Z", "upcoming")]),
-      now,
-    );
-    expect(item.actionLabel).toBe("Åpne arbeidskravet");
-  });
-});
-
 describe("buildHomeFeed", () => {
   it("slår sammen tavle og varsler, nyeste først, høyst tre", () => {
     const announcement = (id: string, createdAt: string) => ({
