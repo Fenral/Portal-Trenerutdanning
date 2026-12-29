@@ -97,11 +97,11 @@ test("studentens startside med varsler og planstatus består axe", async ({
   await expect(page).toHaveURL(/\/student$/);
   // Hvor langt bak hun ligger avhenger av dagens dato mot de faste
   // demodatoene; begge statusene rendrer den samme flaten. Diplomtesten gir
-  // Selma et diplom, og kjører den først, står hun som fullført.
+  // Selma et diplom, og kjører den først, gratulerer Hjem henne i stedet.
   await expect(
     page
       .getByRole("main")
-      .getByText(/^(Litt bak|Må følges opp|Fullført)$/)
+      .getByText(/^(Litt bak|Må følges opp|Gratulerer, Selma)$/)
       .first(),
   ).toBeVisible();
 
