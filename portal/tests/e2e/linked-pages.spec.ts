@@ -4,14 +4,16 @@ import { expect, test } from "@playwright/test";
  * Siden skal oppleves som koblet sammen (Sivert 2026-12-27): der et emne
  * nevnes, går klikket rett til akkurat det elementet.
  */
-test("deltakeren går rett til det neste fra tidslinja", async ({ page }) => {
+test("deltakeren går rett til neste samling fra tidslinja", async ({
+  page,
+}) => {
   await page.goto("/test-login?as=student");
   await page.goto("/student/content");
   await expect(page).toHaveURL(/\/student\/studieplan\?.*krav=pensum/);
   await expect(page.getByRole("list", { name: "Temaer" })).toBeVisible();
   await page.goto("/student/studielop");
-  await page.getByRole("link", { name: /^Neste: / }).click();
-  await expect(page).toHaveURL(/\/student\/[a-z]+\/[0-9a-f-]{36}/);
+  await page.getByRole("link", { name: /^Neste samling / }).click();
+  await expect(page).toHaveURL(/\/student\/sessions\/[0-9a-f-]{36}/);
 });
 
 test("kurslæreren går fra eksamen til deltakeren og videre til samlingen", async ({
