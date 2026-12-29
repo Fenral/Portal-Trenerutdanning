@@ -264,42 +264,21 @@ a:hover .chevron {
 }
 
 /* Detaljer ett klikk inn: hele raden er knappen, pila snur når den er åpen. */
-.more > summary,
-.fold > summary,
 .about > summary {
   cursor: pointer;
   list-style: none;
 }
 
-.more > summary::-webkit-details-marker,
-.fold > summary::-webkit-details-marker,
 .about > summary::-webkit-details-marker {
   display: none;
 }
 
-.more > summary:hover {
-  background: var(--nivaa-canvas);
-}
-
-.more .chevron,
-.fold > summary .chevron,
 .about .chevron {
   transform: rotate(90deg);
 }
 
-.more[open] .chevron,
-.fold[open] > summary .chevron,
 .about[open] .chevron {
   transform: rotate(-90deg);
-}
-
-.more > p {
-  max-width: 48rem;
-  margin: 0;
-  padding: 0 var(--nivaa-space-default) var(--nivaa-space-default)
-    calc(var(--nivaa-space-default) + 2.5rem);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
 }
 
 .about:not([open]) {

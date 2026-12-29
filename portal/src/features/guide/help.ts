@@ -99,7 +99,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
       Læringsløp: "/student/studieplan",
       Læringsløpet: "/student/studieplan",
       Tidslinje: "/student/studielop",
-      Pensum: "/student/content",
+      Pensum: "/student/studieplan",
       Praksis: "/student/practice",
       Eksamen: "/student/assignments",
       Oppmøte: "/student/sessions",
@@ -111,11 +111,11 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
     sections: [
       {
         id: "studieplan",
-        title: "Læringsløp, Tidslinje og Pensum",
+        title: "Læringsløp og Tidslinje",
         entries: [
           {
             term: "Læringsløp",
-            text: "Alt du må fullføre: oppmøte, pensum, praksis og, på Trener 2 og 3, eksamen. Hvert krav lenker til siden der du gjør det.",
+            text: "Alt du må fullføre: pensum, praksis, oppmøte og, på Trener 2 og 3, eksamen. Øverst står neste steg. Trykk på et krav for å se hva som gjenstår.",
           },
           {
             term: "Tidslinje",
@@ -123,7 +123,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Pensum",
-            text: "Innholdet du skal lese, modul for modul. Hver modul åpner pensumsiden i en ny fane. Kom tilbake og svar på kontrollspørsmålene, så får modulen hake.",
+            text: "Innholdet du skal lese, modul for modul. Du finner det i Læringsløp. Hver modul åpner pensumsiden i en ny fane. Kom tilbake og svar på kontrollspørsmålene, så får modulen hake.",
           },
         ],
       },

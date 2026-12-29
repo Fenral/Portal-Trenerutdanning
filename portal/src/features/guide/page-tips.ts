@@ -8,8 +8,7 @@
  */
 
 export type PageTip = Readonly<{
-  /** Stien (uten ?kurs=) tipset gjelder for, inkludert undersider. Slutter
-   *  den på «/», gjelder tipset bare undersidene. */
+  /** Stien (uten ?kurs=) tipset gjelder for, inkludert undersider. */
   path: string;
   title: string;
   body: string;
@@ -18,24 +17,13 @@ export type PageTip = Readonly<{
 export const STUDENT_PAGE_TIPS: readonly PageTip[] = [
   {
     path: "/student/studieplan",
-    title: "Sjekklisten for å bli godkjent",
-    body: "Her står alle kravene: oppmøte, pensum, praksis og eksamener. Hvert krav lenker til siden der du gjør det. Når alt er oppfylt, kommer diplomet av seg selv.",
+    title: "Alt du må gjøre, på én side",
+    body: "«Neste steg» tar deg videre. Trykk på et krav for å se hva som gjenstår. Pensum åpnes i en ny fane. Kom tilbake hit og svar på kontrollspørsmålene, så blir modulen fullført.",
   },
   {
     path: "/student/studielop",
     title: "Hele kurset på én linje",
     body: "«Du er her» viser hvor du er i kurset i dag. Trykk på en samling, frist eller innlevering for å gå rett dit.",
-  },
-  {
-    // Bare kurssidene under; /student/courses alene er kursoversikten.
-    path: "/student/courses/",
-    title: "Slik jobber du med pensum",
-    body: "Ta temaene i rekkefølge. Hvert steg åpner pensumet i en ny fane. Kom tilbake hit og svar på kontrollspørsmålene, så blir steget fullført. «Fortsett» tar deg til neste steg.",
-  },
-  {
-    path: "/student/content",
-    title: "Slik jobber du med pensum",
-    body: "Ta temaene i rekkefølge. Hvert steg åpner pensumet i en ny fane. Kom tilbake hit og svar på kontrollspørsmålene, så blir steget fullført.",
   },
   {
     path: "/student/sessions",
@@ -70,10 +58,8 @@ export const STUDENT_PAGE_TIPS: readonly PageTip[] = [
 ];
 
 export function studentPageTipFor(pathname: string): PageTip | undefined {
-  return STUDENT_PAGE_TIPS.find((tip) =>
-    tip.path.endsWith("/")
-      ? pathname.startsWith(tip.path)
-      : pathname === tip.path || pathname.startsWith(`${tip.path}/`),
+  return STUDENT_PAGE_TIPS.find(
+    (tip) => pathname === tip.path || pathname.startsWith(`${tip.path}/`),
   );
 }
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
-import type { DiplomaCardData } from "@/features/completion/DiplomaCard";
+import type { DiplomaCardData } from "@/features/completion/diploma-card-data";
 import { DiplomaPreview } from "@/features/completion/DiplomaPreview";
 import { PinIcon } from "@/features/announcements/PinIcon";
 import type { Announcement } from "@/features/announcements/announcements";

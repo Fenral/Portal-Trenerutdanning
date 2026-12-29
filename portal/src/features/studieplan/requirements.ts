@@ -5,11 +5,13 @@ import {
   type ActivityAttempt,
 } from "@/features/assessment/attempts";
 import { loadStudentAttendanceOverview } from "@/features/attendance/student-data";
+import type { StudentAttendanceOverview } from "@/features/attendance/student-overview";
 import type { MatrixRowTotal } from "@/features/attendance/matrix";
 import { withCourseScope } from "@/features/courses/my-courses";
 import {
   activityNote,
   examNote,
+  pensumHref,
   practiceHref,
 } from "@/features/learning/activity-links";
 import { isPensumType } from "@/features/learning/pensum";
@@ -128,7 +130,7 @@ export function buildStudyPlanView(
       isExam(activity) ||
       (activity.required && activity.activityType === "assignment"),
   );
-  // Samme regel som Pensum-siden, så tallene er like begge steder.
+  // Samme regel som pensumView, så tallene er like overalt.
   const pensum = learningPath.activities.filter(
     (activity) => activity.required && isPensumType(activity.activityType),
   );
@@ -178,7 +180,7 @@ export function buildStudyPlanView(
       done: pensum.length > 0 && pensumDone === pensum.length,
       progress: pensumProgress(pensumDone, pensum.length),
       deadline: null,
-      href: `/student/courses/${courseRunId}`,
+      href: pensumHref(courseRunId),
     },
     {
       id: "practice",
@@ -228,23 +230,18 @@ export function buildStudyPlanView(
   };
 }
 
-/** Oppmøtet for den innloggede deltakeren, eller null uten førte samlinger. */
-export async function loadAttendanceTotal(
+/** Oppmøtet for den innloggede deltakeren, samling for samling. */
+export async function loadOwnAttendance(
   client: SupabaseClient,
   courseRunId: string,
-): Promise<MatrixRowTotal | null> {
+): Promise<StudentAttendanceOverview | null> {
   const profileResult = await client.rpc("current_profile");
   if (profileResult.error) throw new Error(profileResult.error.message);
   const profileId = (
     (profileResult.data ?? []) as ReadonlyArray<{ profile_id: string }>
   )[0]?.profile_id;
   if (!profileId) return null;
-  const overview = await loadStudentAttendanceOverview(
-    client,
-    profileId,
-    courseRunId,
-  );
-  return overview?.total ?? null;
+  return loadStudentAttendanceOverview(client, profileId, courseRunId);
 }
 
 /** Forsøkene og fristene til deltakeren, for listen over. */

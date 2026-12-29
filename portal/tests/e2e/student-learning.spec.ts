@@ -8,34 +8,34 @@ test("student sees one next action and an exact reason for a locked test", async
   await page.goto("/test-login?as=student");
 
   await expect(page).toHaveURL(/\/student$/);
-  // Hjem er et dashbord; temalista og totalprogresjonen ligger på Pensum.
+  // Pensum ligger i Læringsløp, som en av radene med krav.
   await page
     .getByRole("navigation", { name: "Hovedmeny" })
-    .getByRole("link", { name: "Pensum" })
+    .getByRole("link", { name: "Læringsløp" })
     .click();
-  const themes = page.getByRole("region", { name: "Temaer" });
-  await expect(themes).toBeVisible();
+  const pensum = page.locator("#krav-pensum > details");
+  await expect(pensum).toBeVisible();
+  // Alt er lukket fra start; siden viser neste steg og kravene.
+  await expect(page.locator("main details[name=krav][open]")).toHaveCount(0);
   // Andre tester fullfører steg for samme demostudent, så tallet er ikke
-  // fast: det skal være underveis, verken 0 eller 100.
-  await expect(
-    page.getByRole("progressbar", { name: "Fremdrift i pensum" }),
-  ).toHaveAttribute("aria-valuenow", /^[1-9]\d?$/);
+  // fast: det skal være underveis, verken 0 eller alt.
+  await expect(pensum.locator("summary").first()).toContainText(
+    /[1-9]\d* av \d+/,
+  );
   await expect(
     page.getByRole("link", {
-      name: "Fortsett aktiviteten: Ballfluktslover og balltreff",
+      name: "Start: Ballfluktslover og balltreff",
     }),
   ).toBeVisible();
+  await pensum.locator("summary").first().click();
+  const themes = page.getByRole("list", { name: "Temaer" });
   // Ferdige temaer har haken; den leses opp som «Fullført».
   await expect(
-    themes.getByRole("link", { name: /^Fullført / }).first(),
+    themes.getByText("Fullført", { exact: true }).first(),
   ).toBeVisible();
 
-  // Temaene ligger først; den låste prøven finnes inne i sitt tema, med
-  // begrunnelsen ved siden av.
-  await themes.getByRole("link", { name: /Avslutning/ }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Avslutning" }),
-  ).toBeVisible();
+  // Den låste prøven finnes inne i sitt tema, med begrunnelsen ved siden av.
+  await themes.locator("summary").filter({ hasText: "Avslutning" }).click();
   await expect(
     page.getByText("Fullfør Ballfluktslover og balltreff først"),
   ).toBeVisible();
@@ -58,16 +58,16 @@ test("student sees one next action and an exact reason for a locked test", async
 test("learning path and lesson stay usable on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/test-login?as=student");
-  // Hjem er et dashbord; temalista og totalprogresjonen ligger på Pensum.
+  // Pensum ligger i Læringsløp, som en av radene med krav.
   await page
     .getByRole("navigation", { name: "Hovedmeny" })
-    .getByRole("link", { name: "Pensum" })
+    .getByRole("link", { name: "Læringsløp" })
     .click();
 
-  await expect(page.getByRole("region", { name: "Temaer" })).toBeVisible();
+  await expect(page.locator("#krav-pensum")).toBeVisible();
   await page
     .getByRole("link", {
-      name: "Fortsett aktiviteten: Ballfluktslover og balltreff",
+      name: "Start: Ballfluktslover og balltreff",
     })
     .click();
   await expect(

@@ -4,6 +4,7 @@ import {
   completeActivity,
   SupabaseActivityCompletionRepository,
 } from "@/features/learning/complete-activity";
+import { chapterUrl } from "@/features/learning/pensum-chapters";
 import { loadStudentActivity } from "@/features/learning/student-learning-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -16,7 +17,8 @@ type RouteContext = Readonly<{
 /**
  * Åpner eksternt pensum: registrerer at deltakeren har åpnet det, og sender
  * videre til pensumsiden. Adressen leses fra databasen, aldri fra URL-en, så
- * ruten kan ikke brukes til å sende noen til en vilkårlig side.
+ * ruten kan ikke brukes til å sende noen til en vilkårlig side. ?del= velger
+ * bare blant kapitlene vi kjenner på den siden.
  */
 export async function GET(
   request: Request,
@@ -54,7 +56,11 @@ export async function GET(
     }
   }
 
-  return NextResponse.redirect(activity.externalUrl, {
+  const target = chapterUrl(
+    activity.externalUrl,
+    new URL(request.url).searchParams.get("del"),
+  );
+  return NextResponse.redirect(target, {
     headers: { "Cache-Control": "no-store" },
   });
 }

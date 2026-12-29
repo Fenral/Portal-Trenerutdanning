@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { loadStudentQuiz } from "@/features/assessment/quiz";
-import { themeHref } from "@/features/learning/activity-links";
+import { pensumHref } from "@/features/learning/activity-links";
 import { BackIcon } from "@/features/learning/icons";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -50,15 +50,13 @@ export default async function StudentQuizPage({
     .maybeSingle();
   // Tilbake går til temaet quizen hører til, ikke til toppen av løpet.
   const moduleId = activity.data?.module_id as string | undefined;
-  const backHref = moduleId
-    ? themeHref(quiz.courseRunId, moduleId)
-    : `/student/courses/${quiz.courseRunId}`;
+  const backHref = pensumHref(quiz.courseRunId, moduleId);
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href={backHref}>
         <BackIcon />
-        {moduleId ? "Temaet" : "Pensum"}
+        Læringsløp
       </Link>
 
       <header className={styles.hero}>

@@ -7,7 +7,8 @@ import { expect, test } from "@playwright/test";
 test("deltakeren går rett til det neste fra tidslinja", async ({ page }) => {
   await page.goto("/test-login?as=student");
   await page.goto("/student/content");
-  await expect(page).toHaveURL(/\/student\/courses\//);
+  await expect(page).toHaveURL(/\/student\/studieplan\?.*krav=pensum/);
+  await expect(page.getByRole("list", { name: "Temaer" })).toBeVisible();
   await page.goto("/student/studielop");
   await page.getByRole("link", { name: /^Neste: / }).click();
   await expect(page).toHaveURL(/\/student\/[a-z]+\/[0-9a-f-]{36}/);

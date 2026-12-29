@@ -1,6 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ThemeView } from "@/features/learning/ThemeView";
+import { pensumHref } from "@/features/learning/activity-links";
+import { pensumModule } from "@/features/learning/pensum";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -30,6 +32,8 @@ export default async function StudentThemePage({ params }: PageProps) {
   const { courseRunId, moduleId } = await params;
   const theme = await loadTheme(courseRunId, moduleId);
   if (!theme) notFound();
+  // Pensum åpnes i Læringsløp. Egen side har bare temaer med andre krav.
+  if (pensumModule(theme.module)) redirect(pensumHref(courseRunId, moduleId));
 
   return <ThemeView learningPath={theme.learningPath} module={theme.module} />;
 }

@@ -37,7 +37,6 @@ type IconName =
   | "courses"
   | "track"
   | "plan"
-  | "learning"
   | "sessions"
   | "practice"
   | "submissions"
@@ -66,13 +65,11 @@ export function switchCourseHref(pathname: string, courseRunId: string) {
   const section = COURSE_SCOPED_SECTIONS.find(
     (base) => pathname === base || pathname.startsWith(`${base}/`),
   );
-  return section
-    ? withCourseScope(section, courseRunId)
-    : `${MY_COURSES_PATH}/${courseRunId}`;
+  return withCourseScope(section ?? "/student/studieplan", courseRunId);
 }
 
 /** Fanene på mobil, i denne rekkefølgen; resten ligger under «Mer». */
-const MOBILE_PRIMARY = ["Hjem", "Pensum", "Praksis", "Eksamen"];
+const MOBILE_PRIMARY = ["Hjem", "Læringsløp", "Praksis", "Eksamen"];
 
 type NavigationItem = Readonly<{
   label: string;
@@ -93,14 +90,6 @@ function Icon({ name }: { name: IconName }) {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M7 4h10v8a5 5 0 0 1-10 0V4Z" />
         <path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4M12 17v3M8.5 20h7" />
-      </svg>
-    );
-  }
-
-  if (name === "learning") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M4 5.5A3.5 3.5 0 0 1 7.5 4H12v16H7.5A3.5 3.5 0 0 0 4 21.5v-16ZM20 5.5A3.5 3.5 0 0 0 16.5 4H12v16h4.5a3.5 3.5 0 0 1 3.5 1.5v-16Z" />
       </svg>
     );
   }
@@ -260,24 +249,18 @@ export function StudentShell({
       label: "Læringsløp",
       icon: "plan",
       href: withCourseScope("/student/studieplan", courseRunId),
-      isCurrent: (path) => path.startsWith("/student/studieplan"),
+      // Pensum er en del av Læringsløp (Sivert 29.12.2026).
+      isCurrent: (path) =>
+        path.startsWith("/student/studieplan") ||
+        path.startsWith(`${MY_COURSES_PATH}/`) ||
+        path.startsWith("/student/content") ||
+        path.startsWith("/student/quiz"),
     },
     {
       label: "Tidslinje",
       icon: "track",
       href: withCourseScope("/student/studielop", courseRunId),
       isCurrent: (path) => path.startsWith("/student/studielop"),
-    },
-    {
-      label: "Pensum",
-      icon: "learning",
-      href: courseRunId
-        ? `${MY_COURSES_PATH}/${courseRunId}`
-        : "/student/content",
-      isCurrent: (path) =>
-        path.startsWith(`${MY_COURSES_PATH}/`) ||
-        path.startsWith("/student/content") ||
-        path.startsWith("/student/quiz"),
     },
     {
       label: "Samlinger",

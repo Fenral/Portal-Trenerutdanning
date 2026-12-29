@@ -12,11 +12,9 @@ describe("studentPageTipFor", () => {
     );
   });
 
-  it("viser pensumtipset på kurssidene, ikke på kursoversikten", () => {
+  it("forklarer pensum på Læringsløp, der det ligger", () => {
+    expect(studentPageTipFor("/student/studieplan")?.body).toContain("Pensum");
     expect(studentPageTipFor("/student/courses")).toBeUndefined();
-    expect(studentPageTipFor("/student/courses/kurs-1")?.title).toBe(
-      "Slik jobber du med pensum",
-    );
   });
 
   it("gir ingen tips på Hjem, der rundturen starter", () => {
