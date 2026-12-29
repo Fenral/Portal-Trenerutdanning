@@ -55,9 +55,9 @@ export function PracticeRoster({
               ready: summary.readyToSubmit,
             });
             return (
-              <tr key={item.enrollmentId}>
+              <tr className="nivaa-click-row" key={item.enrollmentId}>
                 <th scope="row">
-                  <Link className={styles.rowLink} href={hrefFor(item)}>
+                  <Link className="nivaa-click-link" href={hrefFor(item)}>
                     {plan.studentName ?? "Deltaker"}
                   </Link>
                 </th>

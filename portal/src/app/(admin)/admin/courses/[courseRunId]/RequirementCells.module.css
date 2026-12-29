@@ -1,0 +1,103 @@
+.cell {
+  min-width: 0;
+}
+
+.figure {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 2.75rem;
+  color: inherit;
+  gap: 0.3125rem;
+  text-decoration: none;
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: var(--nivaa-space-micro);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.figure[data-done] .value {
+  color: var(--nivaa-success);
+}
+
+.check {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.tiles {
+  display: flex;
+  gap: 3px;
+}
+
+/* Fylt er gjort, tom er det som gjenstår, og rødt er ført fravær. */
+.tile {
+  height: 0.5rem;
+  min-width: 0;
+  flex: 1 1 0;
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--nivaa-primary) var(--fill),
+    var(--nivaa-surface) var(--fill)
+  );
+}
+
+.tile[data-missed] {
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error);
+}
+
+/* Hva hver rute er. Bare for mus: på mobil står det på siden bak raden. */
+.detail {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  display: none;
+  width: max-content;
+  min-width: 11rem;
+  max-width: 20rem;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-strong);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  box-shadow: var(--nivaa-shadow-menu);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 400;
+  pointer-events: none;
+}
+
+.detail > span {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nivaa-space-default);
+}
+
+.detail strong {
+  flex: none;
+  font-weight: 600;
+}
+
+.detail > span[data-missed] strong {
+  color: var(--nivaa-error);
+}
+
+@media (hover: hover) {
+  .figure:hover .detail {
+    display: grid;
+  }
+}
+
+@media (max-width: 44rem) {
+  .value {
+    font-size: var(--nivaa-font-size-body-sm);
+  }
+}

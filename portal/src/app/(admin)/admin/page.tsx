@@ -103,22 +103,34 @@ export default async function AdminOverviewPage({
 
       <dl aria-label="Nøkkeltall" className={styles.kpiRow}>
         <div
-          className={styles.kpi}
+          className={`nivaa-click-row ${styles.kpi}`}
           data-attention={actionCount > 0 || undefined}
         >
           <dt>Krever handling</dt>
-          <dd>{actionCount > 0 ? <a href="#handling">{actionCount}</a> : 0}</dd>
-        </div>
-        <div className={styles.kpi}>
-          <dt>Kurs</dt>
           <dd>
-            <Link href="/admin/courses">{activeRunCount}</Link>
+            {actionCount > 0 ? (
+              <a className="nivaa-click-link" href="#handling">
+                {actionCount}
+              </a>
+            ) : (
+              0
+            )}
           </dd>
         </div>
-        <div className={styles.kpi}>
+        <div className={`nivaa-click-row ${styles.kpi}`}>
+          <dt>Kurs</dt>
+          <dd>
+            <Link className="nivaa-click-link" href="/admin/courses">
+              {activeRunCount}
+            </Link>
+          </dd>
+        </div>
+        <div className={`nivaa-click-row ${styles.kpi}`}>
           <dt>Deltakere</dt>
           <dd>
-            <Link href="/admin/deltakere">{participantCount}</Link>
+            <Link className="nivaa-click-link" href="/admin/deltakere">
+              {participantCount}
+            </Link>
           </dd>
         </div>
       </dl>
@@ -142,18 +154,15 @@ export default async function AdminOverviewPage({
             <h2 id="tasks-title">Faktureres</h2>
             <ul className={styles.taskList}>
               {dashboard.invoiceTasks.map((task, index) => (
-                <li className={styles.task} key={task.id}>
+                <li className={`nivaa-click-row ${styles.task}`} key={task.id}>
                   <div>
                     <Link
+                      className="nivaa-click-link"
                       href={`/admin/courses/${task.courseRunId}#deltaker-${task.enrollmentId}`}
                     >
                       <strong>{task.participantName}</strong>
                     </Link>
-                    <small>
-                      <Link href={`/admin/courses/${task.courseRunId}`}>
-                        {task.courseTitle}
-                      </Link>
-                    </small>
+                    <small>{task.courseTitle}</small>
                   </div>
                   <form action={markAdminTaskHandledAction}>
                     <input name="taskId" type="hidden" value={task.id} />
@@ -198,9 +207,12 @@ export default async function AdminOverviewPage({
             </thead>
             <tbody>
               {dashboard.portfolio.map((level) => (
-                <tr key={level.level}>
+                <tr className="nivaa-click-row" key={level.level}>
                   <th scope="row">
-                    <Link href={`/admin/reports/trener-${level.level}`}>
+                    <Link
+                      className="nivaa-click-link"
+                      href={`/admin/reports/trener-${level.level}`}
+                    >
                       {level.templateTitle}
                     </Link>
                   </th>

@@ -44,7 +44,8 @@
 /* Deltakerlisten er én tett liste: én linje per deltaker, kolonneoverskrifter
    én gang øverst, og «Trekk» bak en knapp som åpner et lite skjema. */
 .participants {
-  --row-columns: minmax(14rem, 1.8fr) 6.5rem 6.5rem 8rem minmax(13rem, 1.2fr);
+  --row-columns: minmax(12rem, 1.6fr)
+    repeat(var(--requirements), minmax(6.5rem, 1fr)) minmax(10.5rem, auto);
 
   display: grid;
   grid-template-columns: var(--row-columns);
@@ -66,7 +67,14 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 700;
-  padding-inline: var(--nivaa-space-tight);
+  line-height: 1.3;
+  padding-block: var(--nivaa-space-micro);
+}
+
+.listHead small {
+  display: block;
+  font-size: inherit;
+  font-weight: 400;
 }
 
 .participant {
@@ -78,13 +86,10 @@
   border-top: 1px solid var(--nivaa-border);
 }
 
-.participant:hover {
-  background: var(--nivaa-canvas);
-}
-
 .identity {
   display: grid;
   min-width: 0;
+  justify-items: start;
   line-height: 1.25;
 }
 
@@ -94,6 +99,7 @@
 
 .identity small {
   overflow: hidden;
+  max-width: 100%;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   text-overflow: ellipsis;
@@ -103,7 +109,7 @@
 .participant dl {
   display: grid;
   margin: 0;
-  grid-column: span 3;
+  grid-column: span var(--requirements);
   grid-template-columns: subgrid;
 }
 
@@ -119,7 +125,6 @@
 
 .participant dd {
   margin: 0;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -145,6 +150,7 @@
   flex-wrap: wrap;
   justify-content: end;
   min-width: 0;
+  grid-column-end: -1;
   gap: var(--nivaa-space-tight);
 }
 
@@ -215,12 +221,14 @@
   color: var(--nivaa-on-surface);
 }
 
-@media (max-width: 64rem) {
+/* Knappene får egen linje under raden når kolonnene trenger plassen. */
+@media (max-width: 72rem) {
   .participants {
-    --row-columns: minmax(0, 1fr) 5.5rem 5.5rem 7.5rem;
+    --row-columns: minmax(10rem, 1.4fr)
+      repeat(var(--requirements), minmax(5rem, 1fr));
   }
 
-  .listHead span:nth-child(n + 5) {
+  .listHead > span:last-child {
     display: none;
   }
 
@@ -236,20 +244,21 @@
   }
 
   .participants {
-    --row-columns: minmax(0, 1fr) 4.25rem 4.25rem auto;
+    --row-columns: repeat(var(--requirements), minmax(0, 1fr));
   }
 
   .participant {
-    column-gap: var(--nivaa-space-tight);
+    padding-block: var(--nivaa-space-compact);
+    row-gap: var(--nivaa-space-tight);
+  }
+
+  .identity {
+    grid-column: 1 / -1;
   }
 
   /* For smalt for kolonneoverskrifter: etiketten står over hvert tall. */
   .listHead {
     display: none;
-  }
-
-  .participant dl div {
-    display: grid;
   }
 
   .participant dt {
@@ -259,6 +268,10 @@
     clip-path: none;
     color: var(--nivaa-text-muted);
     font-size: var(--nivaa-font-size-caption);
+  }
+
+  .inlineButton {
+    min-height: 2.75rem;
   }
 }
 

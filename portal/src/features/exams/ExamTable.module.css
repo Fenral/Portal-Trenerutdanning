@@ -61,7 +61,7 @@
 }
 
 .table tbody tr:target {
-  background: var(--nivaa-canvas);
+  background: var(--nivaa-surface-subtle);
 }
 
 /* Status og lenke står side om side, så raden holder seg lav. */

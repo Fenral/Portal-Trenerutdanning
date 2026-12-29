@@ -253,10 +253,10 @@ export default async function TeacherAttendancePage({
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={row.enrollmentId}>
+                    <tr className="nivaa-click-row" key={row.enrollmentId}>
                       <th scope="row">
                         <Link
-                          className={matrixStyles.rowLink}
+                          className={`nivaa-click-link ${matrixStyles.rowLink}`}
                           href={withTeacherScope(
                             `/teacher/participants/${row.enrollmentId}`,
                             run?.id,

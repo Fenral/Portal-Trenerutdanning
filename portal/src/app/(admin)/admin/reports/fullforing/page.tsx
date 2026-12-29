@@ -231,45 +231,51 @@ export default async function CompletionReportPage({
               </tr>
             </thead>
             <tbody>
-              {matrix.rows.map((row) => (
-                <tr key={row.enrollmentId}>
-                  <th scope="row">
-                    <Link
-                      href={`/admin/courses/${row.courseRunId}/deltaker/${row.enrollmentId}`}
-                    >
-                      {row.name}
-                    </Link>
-                    <small>{row.courseLabel}</small>
-                  </th>
-                  {matrix.columns.map((column) => {
-                    const cell = row.cells.get(column.key);
-                    return (
-                      <td
-                        data-state={
-                          cell ? (cell.done ? "done" : "missing") : undefined
-                        }
-                        key={column.key}
-                      >
-                        {!cell ? (
-                          "–"
-                        ) : cell.done ? (
-                          <>
-                            <span aria-hidden="true">✓</span>
-                            <span className="nivaa-sr-only">Fullført</span>
-                          </>
-                        ) : (
-                          <>
-                            Mangler
-                            {cell.progress ? (
+              {matrix.rows.map((row) => {
+                const href = `/admin/courses/${row.courseRunId}/deltaker/${row.enrollmentId}`;
+                return (
+                  <tr className="nivaa-click-row" key={row.enrollmentId}>
+                    <th scope="row">
+                      <Link className="nivaa-click-link" href={href}>
+                        {row.name}
+                      </Link>
+                      <small>{row.courseLabel}</small>
+                    </th>
+                    {matrix.columns.map((column) => {
+                      const cell = row.cells.get(column.key);
+                      return (
+                        <td
+                          data-state={
+                            cell ? (cell.done ? "done" : "missing") : undefined
+                          }
+                          key={column.key}
+                        >
+                          <Link
+                            aria-hidden="true"
+                            className={styles.cellLink}
+                            data-click-cell
+                            href={href}
+                            prefetch={false}
+                            tabIndex={-1}
+                          >
+                            {!cell ? "–" : cell.done ? "✓" : "Mangler"}
+                            {cell?.progress ? (
                               <small>{cell.progress}</small>
                             ) : null}
-                          </>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+                          </Link>
+                          <span className="nivaa-sr-only">
+                            {!cell
+                              ? "Ikke et krav"
+                              : cell.done
+                                ? "Fullført"
+                                : `Mangler ${cell.progress ?? ""}`}
+                          </span>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
