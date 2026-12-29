@@ -21,6 +21,12 @@ where enrollment.course_run_id = 'b1030000-0000-0000-0000-000000000001'
     select 1 from public.assignment_submissions as submission
     where submission.enrollment_id = enrollment.id
       and submission.activity_id = activity.id)
+  -- Den som alt har fullført, går aldri tom for forsøk. Id-ene er tilfeldige,
+  -- så uten dette traff testen av og til en slik deltaker.
+  and not exists (
+    select 1 from public.activity_completions as completion
+    where completion.enrollment_id = enrollment.id
+      and completion.activity_id = activity.id)
 order by enrollment.id, activity.id
 limit 1;
 grant select on target to authenticated;
@@ -104,6 +110,10 @@ where not exists (
   select 1 from public.assignment_submissions as submission
   where submission.enrollment_id = enrollment.id
     and submission.activity_id = target.activity_id)
+  and not exists (
+    select 1 from public.activity_completions as completion
+    where completion.enrollment_id = enrollment.id
+      and completion.activity_id = target.activity_id)
 order by enrollment.id limit 1;
 grant select on other to authenticated;
 select ok((select exhausted from other, lateral private.attempt_state(
