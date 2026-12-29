@@ -94,6 +94,7 @@ describe("ParticipantList med oppfølgingssignal", () => {
                 comment: null,
                 deadline: null,
                 attempt: null,
+                reopen: null,
               },
             ],
           },

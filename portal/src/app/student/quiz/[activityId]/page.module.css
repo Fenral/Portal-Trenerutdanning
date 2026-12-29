@@ -65,15 +65,8 @@
   background: var(--nivaa-error-soft);
 }
 
-.layout {
-  display: grid;
-  align-items: start;
-  padding-top: var(--nivaa-space-comfortable);
-  gap: var(--nivaa-space-comfortable);
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
-}
-
 .quizForm {
+  margin-top: var(--nivaa-space-section);
   min-width: 0;
 }
 
@@ -81,7 +74,7 @@
   display: grid;
   margin: 0;
   padding: 0;
-  gap: var(--nivaa-space-default);
+  gap: var(--nivaa-space-section);
   list-style: none;
 }
 
@@ -101,6 +94,12 @@
   font-size: var(--nivaa-font-size-body-lg);
   font-weight: 700;
   line-height: 1.45;
+}
+
+.previous {
+  clear: both;
+  margin-bottom: var(--nivaa-space-default);
+  color: var(--nivaa-text-muted);
 }
 
 .options {
@@ -182,81 +181,9 @@
   justify-content: end;
 }
 
-.aside {
-  position: sticky;
-  top: calc(4.5rem + var(--nivaa-space-comfortable));
-  display: grid;
-  gap: var(--nivaa-space-default);
-}
-
-.aside section {
-  padding: var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-}
-
-.aside h2 {
-  margin-bottom: var(--nivaa-space-comfortable);
-}
-
-.aside dl {
-  display: grid;
-  margin: 0;
-}
-
-.aside dl div {
-  display: flex;
-  justify-content: space-between;
-  padding: var(--nivaa-space-compact) 0;
-  border-top: 1px solid var(--nivaa-border);
-  gap: var(--nivaa-space-default);
-}
-
-.aside dt {
-  color: var(--nivaa-text-muted);
-}
-
-.aside dd {
-  margin: 0;
-  color: var(--nivaa-on-surface);
-  font-weight: 700;
-}
-
-.attemptStatus {
-  padding: var(--nivaa-space-compact);
-  border-radius: var(--nivaa-radius-control);
-  border-color: var(--nivaa-primary) !important;
-  background: var(--nivaa-primary-soft) !important;
-}
-
-.attemptStatus strong {
-  display: block;
-  margin-bottom: var(--nivaa-space-tight);
-}
-
-.attemptStatus p {
-  margin: 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-@media (max-width: 64rem) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .aside {
-    position: static;
-    grid-row: 1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 42rem) {
   .hero,
-  .submitBar,
-  .aside {
+  .submitBar {
     align-items: stretch;
     grid-template-columns: minmax(0, 1fr);
   }

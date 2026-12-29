@@ -85,7 +85,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
     exams: [],
     authorization: {
       attendance: "Minst 80 % oppmøte på samlingene",
-      pensum: "Lest alt pensum og bestått kontrollspørsmålene",
+      pensum: "Lest alt pensum og svart riktig på kontrollspørsmålene",
       practice:
         "45 timer praksis, med de obligatoriske og minst 2 valgfrie arbeidskrav godkjent",
       exams: null,
@@ -139,7 +139,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
     ],
     authorization: {
       attendance: "Minst 80 % oppmøte på samlinger og webinarer",
-      pensum: "Lest alt pensum og bestått kontrollspørsmålene",
+      pensum: "Lest alt pensum og svart riktig på kontrollspørsmålene",
       practice:
         "75 timer praksis, med de obligatoriske og minst 2 valgfrie arbeidskrav godkjent",
       exams: "D-plane og geometri og periodeplan bestått",
@@ -196,7 +196,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
     ],
     authorization: {
       attendance: "Minst 80 % oppmøte på samlinger og webinarer",
-      pensum: "Lest alt pensum og bestått kontrollspørsmålene",
+      pensum: "Lest alt pensum og svart riktig på kontrollspørsmålene",
       practice:
         "90 timer praksis, med de obligatoriske og minst 3 valgfrie arbeidskrav godkjent",
       exams: "DAT, årsplan del 1 og årsplan del 2 bestått",

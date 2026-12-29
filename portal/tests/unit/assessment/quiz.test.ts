@@ -36,11 +36,7 @@ describe("quiz", () => {
         enrollmentId: "01000000-0000-0000-0000-000000000001",
         quizDefinitionId: "a4000000-0000-0000-0000-000000000001",
         title: "Kunnskapsprøve",
-        passPercent: 80,
-        maxAttempts: null,
-        retryDelayHours: 24,
-        attemptsUsed: 0,
-        nextAttemptAt: null,
+        completed: false,
         questions: [
           {
             id: "a4100000-0000-0000-0000-000000000001",
@@ -50,6 +46,8 @@ describe("quiz", () => {
               { id: "a", label: "A" },
               { id: "b", label: "B" },
             ],
+            answer: null,
+            answerCorrect: null,
           },
         ],
       }).questions[0],
@@ -61,6 +59,8 @@ describe("quiz", () => {
         { id: "a", label: "A" },
         { id: "b", label: "B" },
       ],
+      answer: null,
+      answerCorrect: null,
     });
   });
 

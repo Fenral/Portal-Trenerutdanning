@@ -107,17 +107,19 @@ begin
     retry_delay_hours, is_published, created_by, created_at, published_at
   )
   values
-    ('a1e00000-0000-0000-0000-000000000001', 'a1c30000-0000-0000-0000-000000000001', 1, 'Kontrollspørsmål: Trenerrollen', 80, null, 0, true, admin_id, now(), now()),
-    ('a1e00000-0000-0000-0000-000000000002', 'a1c30000-0000-0000-0000-000000000002', 1, 'Kontrollspørsmål: Aldersrelatert trening 1', 80, null, 0, true, admin_id, now(), now()),
-    ('a1e00000-0000-0000-0000-000000000003', 'a1c30000-0000-0000-0000-000000000003', 1, 'Kontrollspørsmål: Ballfluktslovene', 80, null, 0, true, admin_id, now(), now()),
-    ('a1e00000-0000-0000-0000-000000000004', 'a1c30000-0000-0000-0000-000000000004', 1, 'Kontrollspørsmål: Impact', 80, null, 0, true, admin_id, now(), now());
+    ('a1e00000-0000-0000-0000-000000000001', 'a1c30000-0000-0000-0000-000000000001', 1, 'Kontrollspørsmål: Trenerrollen', 100, null, 0, true, admin_id, now(), now()),
+    ('a1e00000-0000-0000-0000-000000000002', 'a1c30000-0000-0000-0000-000000000002', 1, 'Kontrollspørsmål: Aldersrelatert trening 1', 100, null, 0, true, admin_id, now(), now()),
+    ('a1e00000-0000-0000-0000-000000000003', 'a1c30000-0000-0000-0000-000000000003', 1, 'Kontrollspørsmål: Ballfluktslovene', 100, null, 0, true, admin_id, now(), now()),
+    ('a1e00000-0000-0000-0000-000000000004', 'a1c30000-0000-0000-0000-000000000004', 1, 'Kontrollspørsmål: Impact', 100, null, 0, true, admin_id, now(), now());
 
   insert into public.quiz_question_links (quiz_definition_id, question_version_id, sort_order)
   select
     format('a1e00000-0000-0000-0000-%s', lpad(((n - 1) / 5 + 1)::text, 12, '0'))::uuid,
     format('a1d00000-0000-0000-0000-%s', lpad(n::text, 12, '0'))::uuid,
-    (n - 1) % 5 + 1
-  from generate_series(1, 20) as n;
+    row_number() over (partition by (n - 1) / 5 order by n)
+  from generate_series(1, 20) as n
+  -- Fire av fem spørsmål brukes per tema (Sivert 29.12.2026).
+  where n not in (2, 10, 15, 16);
 
   update public.learning_paths
   set status = 'published',

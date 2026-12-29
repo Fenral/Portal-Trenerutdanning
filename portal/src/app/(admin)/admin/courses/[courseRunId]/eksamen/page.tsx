@@ -17,7 +17,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import courseStyles from "../page.module.css";
-import { grantExamDeadlineAction } from "./actions";
+import { grantExamDeadlineAction, reopenAttemptAction } from "./actions";
 import { EXAM_NOTICES } from "./exam-notices";
 import { ExamResultForm } from "./ExamResultForm";
 
@@ -32,6 +32,53 @@ type PageProps = Readonly<{
   searchParams: Promise<{ notice?: string }>;
 }>;
 
+/** Gir et brukt forsøk tilbake med ny frist. Årsaken spørres det ikke etter. */
+function ReopenForm({
+  cell,
+  courseRunId,
+  row,
+}: Pick<ExamCellContext, "cell" | "row"> & Readonly<{ courseRunId: string }>) {
+  if (!cell.reopen) return null;
+  const { attempt, exhausted } = cell.reopen;
+  return (
+    <form
+      action={reopenAttemptAction}
+      className={exhausted ? styles.form : `${styles.form} ${styles.second}`}
+    >
+      <input name="courseRunId" type="hidden" value={courseRunId} />
+      <input name="enrollmentId" type="hidden" value={row.enrollmentId} />
+      <input name="activityId" type="hidden" value={cell.activityId} />
+      {exhausted ? null : (
+        <strong>Gyldig fravær: forsøk {attempt} teller ikke</strong>
+      )}
+      <label>
+        <span>Ny frist</span>
+        <input name="deadline" required type="date" />
+      </label>
+      <div className={styles.buttons}>
+        {exhausted ? (
+          <button
+            className="nivaa-button nivaa-button--primary"
+            name="kind"
+            type="submit"
+            value="extra"
+          >
+            Åpne ekstra
+          </button>
+        ) : null}
+        <button
+          className="nivaa-button nivaa-button--secondary"
+          name="kind"
+          type="submit"
+          value="absence"
+        >
+          Gyldig fravær
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function CellForms({
   cell,
   commonDeadline,
@@ -39,6 +86,11 @@ function CellForms({
   examTitle,
   row,
 }: ExamCellContext & Readonly<{ courseRunId: string }>) {
+  // Ligger inni skjemaet som alt er der, så raden ikke får enda en knapp.
+  const absence =
+    cell.reopen && !cell.reopen.exhausted ? (
+      <ReopenForm cell={cell} courseRunId={courseRunId} row={row} />
+    ) : null;
   return (
     <>
       {cell.registerHere ? (
@@ -57,6 +109,7 @@ function CellForms({
             examTitle={examTitle}
             studentName={row.name}
           />
+          {absence}
         </details>
       ) : null}
       {cell.deadline ? (
@@ -94,6 +147,19 @@ function CellForms({
               </button>
             </div>
           </form>
+          {absence}
+        </details>
+      ) : null}
+      {cell.reopen?.exhausted ? (
+        <details className={styles.register}>
+          <summary>
+            Ekstra forsøk
+            <span className="nivaa-sr-only">
+              {" "}
+              for {row.name} på {examTitle}
+            </span>
+          </summary>
+          <ReopenForm cell={cell} courseRunId={courseRunId} row={row} />
         </details>
       ) : null}
     </>

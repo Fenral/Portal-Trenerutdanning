@@ -95,14 +95,17 @@ begin
       retry_delay_hours, is_published, created_by, created_at, published_at
     )
     values (
-      definition_id, quiz_id, 1, 'Kontrollspørsmål: Begreper', 80, null, 0,
+      definition_id, quiz_id, 1, 'Kontrollspørsmål: Begreper', 100, null, 0,
       true, admin_id, now(), now()
     );
 
     insert into public.quiz_question_links (quiz_definition_id, question_version_id, sort_order)
     select definition_id,
-      format('a1d00000-0000-0000-0000-%s', lpad((20 + n)::text, 12, '0'))::uuid, n
-    from generate_series(1, 5) as n;
+      format('a1d00000-0000-0000-0000-%s', lpad((20 + n)::text, 12, '0'))::uuid,
+      row_number() over (order by n)
+    from generate_series(1, 5) as n
+    -- Fire av fem spørsmål brukes (Sivert 29.12.2026).
+    where n <> 3;
 
     update public.learning_paths
     set status = 'published',

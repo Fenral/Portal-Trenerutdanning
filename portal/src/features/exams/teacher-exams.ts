@@ -57,6 +57,8 @@ export type ExamCell = Readonly<{
   deadline: string | null;
   /** «Forsøk 2 av 3», til eksamenen er godkjent. */
   attempt: string | null;
+  /** Det forsøket «Gyldig fravær» gir tilbake. Null når det ikke går nå. */
+  reopen: Readonly<{ attempt: number; exhausted: boolean }> | null;
 }>;
 
 export type ExamOverviewRow = Readonly<{
@@ -115,8 +117,24 @@ function examCell(
         ? attempt.deadline
         : null,
     submissionId: exam.submissionId,
+    reopen:
+      attempt && !attempt.pending && !exam.completed
+        ? {
+            attempt: attempt.exhausted
+              ? attempt.attempt
+              : Math.max(attempt.attempt - 1, 1),
+            exhausted: attempt.exhausted,
+          }
+        : null,
   };
   if (exam.completed) return { ...base, label: "Bestått", tone: "success" };
+  if (attempt?.reopened) {
+    return {
+      ...base,
+      label: attempt.reopened === "absence" ? "Gyldig fravær" : "Nytt forsøk",
+      tone: "info",
+    };
+  }
   if (exam.result && !exam.result.passed) {
     return { ...base, label: "Ikke bestått", tone: "error" };
   }

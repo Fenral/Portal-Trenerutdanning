@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { reopenAttempt } from "@/features/assessment/attempts";
 import { osloTimestamp } from "@/features/courses/create-from-draft";
 import {
   grantExamDeadline,
@@ -84,4 +85,34 @@ export async function recordExamResultAction(
 
   refresh();
   redirect(back(passed ? "passed" : "failed"));
+}
+
+/** «Gyldig fravær» eller et ekstra forsøk. Brukes også for praksisen. */
+export async function reopenAttemptAction(formData: FormData): Promise<never> {
+  const date = textValue(formData, "deadline");
+  const kind = textValue(formData, "kind") === "extra" ? "extra" : "absence";
+  const back =
+    textValue(formData, "from") === "praksis"
+      ? (notice: string) =>
+          `/admin/courses/${encodeURIComponent(textValue(formData, "courseRunId"))}/praksis/${encodeURIComponent(textValue(formData, "enrollmentId"))}?notice=${notice}`
+      : backTo(formData);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) redirect(back("forsok-dato"));
+
+  try {
+    await reopenAttempt(await createSupabaseServerClient(), {
+      enrollmentId: textValue(formData, "enrollmentId"),
+      activityId: textValue(formData, "activityId"),
+      // Fristen gjelder ut dagen, i norsk tid.
+      deadline: osloTimestamp(date, "23:59"),
+      kind,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    redirect(
+      back(message.includes("REOPEN_INVALID") ? "forsok-dato" : "forsok-feil"),
+    );
+  }
+
+  refresh();
+  redirect(back(kind === "extra" ? "ekstra" : "fravaer"));
 }

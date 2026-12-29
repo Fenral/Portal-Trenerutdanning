@@ -22,7 +22,11 @@ export type ActivityAttempt = Readonly<{
   pending: boolean;
   /** Ingen forsøk igjen. */
   exhausted: boolean;
+  /** Administrator har gitt forsøket tilbake: gyldig fravær eller ekstra. */
+  reopened?: AttemptReopening | null;
 }>;
+
+export type AttemptReopening = "absence" | "extra";
 
 type AttemptRow = Readonly<{
   enrollment_id: string;
@@ -33,6 +37,7 @@ type AttemptRow = Readonly<{
   deadlines: readonly string[];
   pending: boolean;
   exhausted: boolean;
+  reopened: AttemptReopening | null;
 }>;
 
 export type EnrollmentAttempts = Readonly<{
@@ -64,6 +69,7 @@ export async function loadEnrollmentAttempts(
       deadlines: row.deadlines,
       pending: row.pending,
       exhausted: row.exhausted,
+      reopened: row.reopened,
     }));
   const byKey = new Map(
     all.map((row) => [`${row.enrollmentId}:${row.activityId}`, row]),
@@ -93,9 +99,33 @@ export function missedDeadline(
 
 /** «Forsøk 2 av 3», eller at det er stopp. */
 export function attemptLabel(
-  attempt: Pick<ActivityAttempt, "attempt" | "exhausted">,
+  attempt: Pick<ActivityAttempt, "attempt" | "exhausted" | "reopened">,
 ): string {
+  if (attempt.reopened === "extra") return "Ekstra forsøk";
   return attempt.exhausted
     ? "Ingen forsøk igjen"
     : `Forsøk ${attempt.attempt} av ${ATTEMPT_COUNT}`;
+}
+
+/**
+ * Gir et brukt forsøk tilbake med ny frist (Sivert 29.12.2026): gyldig fravær,
+ * eller et ekstra når alle tre er brukt. Bare administrator. Årsaken spørres
+ * det ikke etter, for den kan være en helseopplysning.
+ */
+export async function reopenAttempt(
+  client: SupabaseClient,
+  input: Readonly<{
+    enrollmentId: string;
+    activityId: string;
+    deadline: string;
+    kind: AttemptReopening;
+  }>,
+): Promise<void> {
+  const { error } = await client.rpc("reopen_attempt", {
+    target_enrollment_id: input.enrollmentId,
+    target_activity_id: input.activityId,
+    target_deadline: input.deadline,
+    target_kind: input.kind,
+  });
+  if (error) throw new Error(`ATTEMPT_REOPEN_FAILED:${error.message}`);
 }

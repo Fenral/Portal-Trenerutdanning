@@ -17,6 +17,7 @@ import { pageTitle } from "@/lib/brand";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { reopenAttemptAction } from "../../eksamen/actions";
 import { decidePracticeAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,12 @@ const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
   kommentar: { text: "Skriv en begrunnelse når du underkjenner.", ok: false },
   mangler: {
     text: "Praksisen er ikke ferdig ført, og kan ikke godkjennes ennå.",
+    ok: false,
+  },
+  ekstra: { text: "Et ekstra forsøk er åpnet.", ok: true },
+  "forsok-dato": { text: "Velg en dato fram i tid.", ok: false },
+  "forsok-feil": {
+    text: "Forsøket ble ikke åpnet. Last siden på nytt og prøv igjen.",
     ok: false,
   },
   feil: { text: "Svaret ble ikke lagret. Prøv igjen.", ok: false },
@@ -78,6 +85,7 @@ export default async function AdminPracticeReportPage({
       plan.entries.map((entry) => entry.id),
     ),
   ]);
+  const attempt = attempts.find(plan.enrollmentId, plan.activityId);
   const { readyToSubmit } = summarizePlan(plan);
   const stage = practiceStage({
     submissionStatus: plan.submissionStatus,
@@ -150,17 +158,54 @@ export default async function AdminPracticeReportPage({
             </details>
           ) : null
         }
-        attempt={attempts.find(plan.enrollmentId, plan.activityId)}
+        attempt={attempt}
         attestorsByEntry={attestorsByEntry}
         courseLabel={(course.data?.title as string | undefined) ?? null}
         mentorPanel={
-          <SupervisorPanel
-            activityId={plan.activityId}
-            canReplace
-            enrollmentId={plan.enrollmentId}
-            mentor={status.mentor}
-            signoffPending={status.signoffPending}
-          />
+          <>
+            <SupervisorPanel
+              activityId={plan.activityId}
+              canReplace
+              enrollmentId={plan.enrollmentId}
+              mentor={status.mentor}
+              signoffPending={status.signoffPending}
+            />
+            {attempt?.exhausted ? (
+              <details className={reportStyles.adminDecision}>
+                <summary>Ekstra forsøk</summary>
+                <form
+                  action={reopenAttemptAction}
+                  className={reportStyles.decision}
+                >
+                  <input name="from" type="hidden" value="praksis" />
+                  <input name="kind" type="hidden" value="extra" />
+                  <input name="courseRunId" type="hidden" value={courseRunId} />
+                  <input
+                    name="enrollmentId"
+                    type="hidden"
+                    value={plan.enrollmentId}
+                  />
+                  <input
+                    name="activityId"
+                    type="hidden"
+                    value={plan.activityId}
+                  />
+                  <label>
+                    Ny frist
+                    <input name="deadline" required type="date" />
+                  </label>
+                  <div className={reportStyles.decisionActions}>
+                    <button
+                      className="nivaa-button nivaa-button--primary"
+                      type="submit"
+                    >
+                      Åpne
+                    </button>
+                  </div>
+                </form>
+              </details>
+            ) : null}
+          </>
         }
         notice={
           notice ? (

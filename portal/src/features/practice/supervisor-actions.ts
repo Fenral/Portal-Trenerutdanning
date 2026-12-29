@@ -1,5 +1,6 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 
 import { allowAttempt } from "@/features/access/attempt-limit";
@@ -14,6 +15,7 @@ import {
   requestPracticeSignoff,
   revokeSupervisorLink,
   saveSupervisor,
+  type PracticeSignoff,
 } from "./supervisor-data";
 import { parseSupervisorInput, supervisorLinkUrl } from "./supervisor-link";
 
@@ -49,7 +51,38 @@ export type SupervisorFormState = Readonly<{
   message: string;
   field?: "fullName" | "email";
   values?: Readonly<{ fullName: string; email: string }>;
+  /** Bare i demoen, der det ikke sendes e-post. */
+  demoUrl?: string | null;
 }> | null;
+
+/**
+ * Sender mentoren lenken og gjør den gyldig. Null når mentoren ikke fikk noe:
+ * da åpnes loggen igjen. En lenke hen har fra før, virker fortsatt.
+ */
+async function deliverToMentor(
+  client: SupabaseClient,
+  ref: Readonly<{ enrollmentId: string; activityId: string }>,
+  signoff: PracticeSignoff,
+): Promise<Readonly<{ demoUrl: string | null }> | null> {
+  const token = newSupervisorToken();
+  const url = supervisorLinkUrl(getApplicationUrl(), token.rawToken);
+  const emailed = await mailSupervisorLink({ ...signoff, url });
+  const showLink = !emailed && isDemoMode();
+  try {
+    if (!emailed && !showLink) throw new Error("NOT_SENT");
+    await activateSupervisorLink(
+      createSupabaseAdminClient(),
+      signoff.linkId,
+      token.tokenHash,
+    );
+  } catch {
+    if (!signoff.resent) {
+      await revokeSupervisorLink(client, ref).catch(() => undefined);
+    }
+    return null;
+  }
+  return { demoUrl: showLink ? url : null };
+}
 
 export async function saveSupervisorAction(
   _previous: SupervisorFormState,
@@ -70,9 +103,11 @@ export async function saveSupervisorAction(
     };
   }
 
+  const ref = practiceRef(formData);
+  const client = await createSupabaseServerClient();
+  let forwarded: PracticeSignoff | null;
   try {
-    const client = await createSupabaseServerClient();
-    await saveSupervisor(client, { ...practiceRef(formData), ...parsed.value });
+    forwarded = await saveSupervisor(client, { ...ref, ...parsed.value });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     return {
@@ -87,8 +122,26 @@ export async function saveSupervisorAction(
     };
   }
 
+  if (!forwarded) {
+    refresh();
+    return { ok: true, message: "Mentoren er lagret." };
+  }
+
+  // Praksisen lå hos den forrige mentoren, og går videre til den nye.
+  const delivered = await deliverToMentor(client, ref, forwarded);
   refresh();
-  return { ok: true, message: "Mentoren er lagret." };
+  if (!delivered) {
+    return {
+      ok: false,
+      message:
+        "Mentoren er lagret, men e-posten ble ikke sendt. Sjekk adressen, og be deltakeren sende praksisen på nytt.",
+    };
+  }
+  return {
+    ok: true,
+    message: `Mentoren er lagret, og praksisen er sendt til ${forwarded.supervisorName}.`,
+    demoUrl: delivered.demoUrl,
+  };
 }
 
 export type SupervisorLinkState = Readonly<
@@ -155,33 +208,14 @@ export async function sendPracticeToMentorAction(
     };
   }
 
-  const token = newSupervisorToken();
-  const url = supervisorLinkUrl(getApplicationUrl(), token.rawToken);
-  const emailed = await mailSupervisorLink({ ...signoff, url });
-  const showLink = !emailed && isDemoMode();
-  try {
-    if (!emailed && !showLink) throw new Error("NOT_SENT");
-    await activateSupervisorLink(
-      createSupabaseAdminClient(),
-      signoff.linkId,
-      token.tokenHash,
-    );
-  } catch {
-    // Mentoren fikk ingenting: loggen skal ikke stå låst. En lenke hen har
-    // fra før, virker fortsatt.
-    if (!signoff.resent) {
-      await revokeSupervisorLink(client, ref).catch(() => undefined);
-    }
-    refresh();
-    return { kind: "error", message: NOT_SENT };
-  }
-
+  const delivered = await deliverToMentor(client, ref, signoff);
   refresh();
+  if (!delivered) return { kind: "error", message: NOT_SENT };
   return {
     kind: "sent",
     at: Date.now(),
     supervisorName: signoff.supervisorName,
-    demoUrl: showLink ? url : null,
+    demoUrl: delivered.demoUrl,
   };
 }
 

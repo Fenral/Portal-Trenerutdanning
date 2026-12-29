@@ -154,3 +154,8 @@
   justify-self: start;
   margin-top: var(--nivaa-space-tight);
 }
+
+/* Statusen for innsendingen står rett under mentoren i samme kolonne. */
+.panel + * {
+  margin-top: var(--nivaa-space-comfortable);
+}
