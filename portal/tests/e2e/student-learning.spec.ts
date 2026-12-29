@@ -41,7 +41,7 @@ test("student sees one next action and an exact reason for a locked test", async
   ).toBeVisible();
   await page.getByRole("link", { name: "Åpne: Kunnskapsprøve" }).click();
   await expect(
-    page.getByRole("heading", { name: "Kunnskapsprøve" }),
+    page.getByRole("heading", { level: 1, name: "Kunnskapsprøve" }),
   ).toBeVisible();
   await expect(
     page.getByText("Fullfør Ballfluktslover og balltreff først"),

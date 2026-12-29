@@ -25,11 +25,14 @@ test("a student retries only the wrong control question and updates the learning
   const theme = page
     .getByRole("list", { name: "Temaer" })
     .locator("details", { hasText: "Avslutning" });
-  await theme.locator("summary").click();
-  await page.getByRole("link", { name: "Start: Kunnskapsprøve" }).click();
+  // Er prøven neste steg, er temaet alt åpent.
+  if ((await theme.getAttribute("open")) === null) {
+    await theme.locator("summary").click();
+  }
+  await theme.getByRole("link", { name: "Start: Kunnskapsprøve" }).click();
 
   await expect(
-    page.getByRole("heading", { name: "Kunnskapsprøve" }),
+    page.getByRole("heading", { level: 1, name: "Kunnskapsprøve" }),
   ).toBeVisible();
   await page.getByLabel("Køllebladets retning i treffet").check();
   await page

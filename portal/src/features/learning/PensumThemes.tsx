@@ -87,6 +87,11 @@ export function ModuleButtons({
   );
 }
 
+/** For pensum med spørsmål er det spørsmålene som er kravet, ikke lesingen. */
+function isOptional(item: ThemeItem): boolean {
+  return item.kind === "topic" ? !item.quiz.required : !item.activity.required;
+}
+
 function noteFor(item: ThemeItem): string | null {
   return item.kind === "topic"
     ? (lockReason(item.quiz) ?? lockReason(item.pensum))
@@ -110,7 +115,7 @@ function ModulePane({
     : [];
   const meta = [
     noteFor(item),
-    anchor.required || item.kind === "topic" ? null : "Valgfri",
+    isOptional(item) ? "Valgfri" : null,
     deadline && !itemDone(item) ? `Frist ${deadline}` : null,
   ].filter(Boolean);
 
@@ -206,7 +211,11 @@ export function PensumThemes({
 
         return (
           <li id={`tema-${module.id}`} key={module.id}>
-            <details name="tema" open={module.id === openThemeId}>
+            <details
+              name="tema"
+              open={module.id === openThemeId}
+              suppressHydrationWarning
+            >
               <summary className={styles.theme}>
                 <Tick done={done} />
                 <span className={styles.themeName}>
@@ -226,7 +235,11 @@ export function PensumThemes({
                     title: itemAnchor(item).title,
                     done: itemDone(item),
                     next: isNext(item),
-                    note: itemLocked(item) ? "Låst" : null,
+                    note: itemLocked(item)
+                      ? "Låst"
+                      : isOptional(item)
+                        ? "Valgfri"
+                        : null,
                     pane: panes[index],
                   }))}
                 />

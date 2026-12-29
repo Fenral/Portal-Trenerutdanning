@@ -161,7 +161,7 @@ function Row({
 }>) {
   return (
     <li className={styles.requirement} id={`krav-${id}`}>
-      <details name="krav" open={open}>
+      <details name="krav" open={open} suppressHydrationWarning>
         <summary className={styles.head} data-done={done}>
           <Tick done={done} />
           <span className={styles.name}>
@@ -174,7 +174,9 @@ function Row({
               Fullført
             </span>
           ) : (
-            <span className={styles.value}>{value}</span>
+            <span className={styles.value} data-text={!/\d/.test(value)}>
+              {value}
+            </span>
           )}
           <ChevronIcon className={styles.chevron} />
         </summary>

@@ -52,8 +52,8 @@ test("B0: student med to aktive kurs lander på Hjem og bytter kurs i menyen", a
   const otherTitle = (await other.textContent())?.trim() ?? "";
   const otherHref = await other.getAttribute("href");
   // Fra Hjem blir byttet stående på Hjem; fra kursets egen side (kurs uten
-  // publisert løp) går det til det andre kursets side.
-  expect(otherHref).toMatch(/^\/student(\?kurs=|\/courses\/)[0-9a-f-]+$/);
+  // publisert løp) går det til det andre kursets Læringsløp.
+  expect(otherHref).toMatch(/^\/student(\/studieplan)?\?kurs=[0-9a-f-]+$/);
   await other.click();
   await expect.poll(() => page.url(), { timeout: 30_000 }).not.toBe(firstUrl);
   // Kurset vi trykket på er nå markert som valgt.

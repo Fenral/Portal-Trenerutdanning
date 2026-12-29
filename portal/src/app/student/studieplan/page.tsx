@@ -1,5 +1,11 @@
+import { redirect } from "next/navigation";
+
 import { loadDiploma } from "@/features/completion/load-diploma";
 import { requireCourseScope } from "@/features/courses/course-scope";
+import {
+  COURSE_SCOPE_PARAM,
+  MY_COURSES_PATH,
+} from "@/features/courses/my-courses";
 import { loadCourseSchedule } from "@/features/learning/course-timeline-data";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { loadPracticePlan } from "@/features/practice/plan-data";
@@ -36,6 +42,12 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
     await requireCourseScope(client, "/student/studieplan", query),
   );
 
+  // Et kurs som ikke er publisert, eller ikke er studentens: kursets egen side
+  // eier forklaringen og 404-en, som fra Hjem.
+  const scopedCourseId = query[COURSE_SCOPE_PARAM];
+  if (!learningPath && scopedCourseId) {
+    redirect(`${MY_COURSES_PATH}/${encodeURIComponent(scopedCourseId)}`);
+  }
   if (!learningPath) {
     return (
       <main className={styles.page} id="main-content" tabIndex={-1}>
