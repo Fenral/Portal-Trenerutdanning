@@ -207,7 +207,8 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 - Krav vises som flagg med én farge per type: `flag-deadline` (innlevering),
   `flag-practice` (praksis) og `flag-milestone` (prøve). Fargen står alltid sammen med tekst. Etiketten «Forfalt» vises
   ikke på flagg (vedtatt 16.12.2026).
-- Neste samling er en stor, fylt `primary`-sirkel med antall dager igjen.
+- Neste samling har et fylt `primary`-skilt over linja med «Neste samling» og
+  datoen. Antall dager igjen står under navnet.
   Løpet ender i «Fullført kurs» med datoen over, uten eget flagg.
 - Hvert punkt er en lenke: frist går til aktiviteten, samling til
   samlingsraden lenger ned på siden. Overflyt ruller horisontalt med

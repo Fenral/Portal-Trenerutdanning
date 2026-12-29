@@ -10,12 +10,12 @@
 }
 
 .rail {
-  /* Midten av linjen, målt fra toppen av en kolonne: dato + halve raden der
-     punktene står. Raden er like høy som den store sirkelen for neste samling. */
-  --rail-center: 4.4rem;
+  /* Midten av linjen, målt fra toppen av en kolonne: raden med dato (og
+     skiltet over neste samling) + halve punktet. */
+  --rail-center: 6.6rem;
   /* Avstand fra linja ned til den øverste raden med flagg. Holder
      teksten under samlingene fri (tittel + to linjer sted + «Neste»). */
-  --flag-drop: 8rem;
+  --flag-drop: 7.5rem;
   --flag-row: 6rem;
   /* Én bevegelseskurve for hele tidslinja: rask start, myk landing. */
   --track-ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -65,9 +65,8 @@
   position: relative;
   z-index: 2;
   display: grid;
-  align-items: center;
   justify-items: center;
-  grid-template-rows: 1.4rem 5.5rem auto;
+  grid-template-rows: 5.05rem auto auto;
   padding: 0 var(--nivaa-space-micro) var(--nivaa-space-tight);
   border-radius: var(--nivaa-radius-field);
   gap: var(--nivaa-space-micro);
@@ -77,6 +76,7 @@
 }
 
 .nodeDate {
+  align-self: end;
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
   font-weight: 600;
@@ -153,16 +153,40 @@
   background: var(--nivaa-primary);
 }
 
-/* Neste samling (Sivert 29.12.2026): stor, fylt sirkel med antall dager igjen,
-   og «Neste samling» i tekst under. Ringen er et pseudoelement, ikke outline:
-   outline tilhører fokusmarkøren. */
-.node[data-state="current"] .nodeMark {
+/* Neste samling (valgt av Sivert 29.12.2026): et grønt skilt med datoen peker
+   ned på punktet. Ringen er et pseudoelement, ikke outline: outline tilhører
+   fokusmarkøren. */
+.sign {
   position: relative;
-  width: 5.5rem;
-  height: 5.5rem;
-  border-color: var(--nivaa-primary);
+  display: grid;
+  margin-bottom: var(--nivaa-space-tight);
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-primary);
   color: var(--nivaa-on-primary);
+  font-size: var(--nivaa-font-size-body);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sign small {
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 600;
+}
+
+.sign::after {
+  position: absolute;
+  bottom: -7px;
+  left: calc(50% - 8px);
+  border: 8px solid transparent;
+  border-top-color: var(--nivaa-primary);
+  border-bottom: 0;
+  content: "";
+}
+
+.node[data-state="current"] .nodeMark {
+  position: relative;
+  border-color: var(--nivaa-primary);
 }
 
 .node[data-state="current"] .nodeMark::before {
@@ -173,28 +197,8 @@
   inset: -7px;
 }
 
-.countdown {
-  display: grid;
-  font-size: 2rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  justify-items: center;
-  line-height: 1;
-}
-
-.countdown small {
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 600;
-}
-
-/* «Nå», «I dag» og «I morgen» er ord, ikke tall. */
-.countdown[data-word] {
-  font-size: var(--nivaa-font-size-body);
-}
-
-.node[data-state="current"] .nodeDate {
-  color: var(--nivaa-on-surface);
-  font-weight: 700;
+.node[data-state="current"] .nodeMark svg {
+  stroke: var(--nivaa-primary);
 }
 
 .node[data-state="current"] .nodeState {
@@ -536,15 +540,20 @@
     grid-area: mark;
   }
 
-  /* Samme midtpunkt som de små punktene, så linja går gjennom sirkelen. */
-  .node[data-state="current"] .nodeMark {
-    width: 4.5rem;
-    height: 4.5rem;
-    margin-left: -3.75rem;
+  /* Loddrett står skiltet til høyre for punktet og peker mot venstre. */
+  .sign {
+    display: inline-flex;
+    align-items: baseline;
+    margin-bottom: var(--nivaa-space-micro);
+    gap: var(--nivaa-space-tight);
   }
 
-  .countdown {
-    font-size: 1.5rem;
+  .sign::after {
+    bottom: calc(50% - 8px);
+    left: -7px;
+    border: 8px solid transparent;
+    border-right-color: var(--nivaa-primary);
+    border-left: 0;
   }
 
   .nodeDate {

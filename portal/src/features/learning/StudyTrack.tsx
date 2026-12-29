@@ -83,32 +83,16 @@ function flagStateLabel(flag: TrackFlag, now: Date): string | null {
   return stateLabels[flag.state];
 }
 
-/** Bare neste samling har egen tekst; «Kommende» er normalen og vises ikke. */
+/** «Nå» eller «Om 38 dager» for samlingen du er ved; «Kommende» vises ikke. */
 function nodeStateLabel(node: TrackNode): string | null {
-  if (node.state === "current") return node.ongoing ? null : "Neste samling";
+  if (node.state === "current") {
+    const days = node.daysUntil ?? 0;
+    if (node.ongoing) return "Nå";
+    if (days <= 0) return "I dag";
+    return days === 1 ? "I morgen" : `Om ${days} dager`;
+  }
   if (node.state === "upcoming") return null;
   return stateLabels[node.state];
-}
-
-/** Inne i sirkelen for neste samling: «38 dager», «I morgen», «Nå». */
-function Countdown({ node }: { node: TrackNode }) {
-  const days = node.daysUntil ?? 0;
-  const word = node.ongoing
-    ? "Nå"
-    : days <= 0
-      ? "I dag"
-      : days === 1
-        ? "I morgen"
-        : null;
-  return word ? (
-    <span className={styles.countdown} data-word>
-      {word}
-    </span>
-  ) : (
-    <span className={styles.countdown}>
-      {days} <small>dager</small>
-    </span>
-  );
 }
 
 function Flag({ flag, now }: { flag: TrackFlag; now: Date }) {
@@ -231,13 +215,20 @@ export function StudyTrack({
                   data-state={node.state}
                   href={node.href}
                 >
-                  <span className={styles.nodeDate}>{node.dateLabel}</span>
-                  <span className={styles.nodeMark}>
+                  <span className={styles.nodeDate}>
                     {node.state === "current" ? (
-                      <Countdown node={node} />
+                      <span className={styles.sign}>
+                        <small>
+                          {node.ongoing ? "Denne samlingen" : "Neste samling"}
+                        </small>{" "}
+                        {node.dateLabel}
+                      </span>
                     ) : (
-                      <NodeIcon node={node} />
+                      node.dateLabel
                     )}
+                  </span>
+                  <span className={styles.nodeMark}>
+                    <NodeIcon node={node} />
                   </span>
                   <span className={styles.nodeBody}>
                     <strong>{node.title}</strong>
