@@ -1,8 +1,9 @@
--- «Send hele praksisen» går til veilederen først, så til kurslæreren.
+-- Praksisen sendes til mentoren, som godkjenner den eller ikke. Administrator
+-- kan avgjøre selv.
 
 begin;
 
-select plan(20);
+select plan(37);
 
 select has_column(
   'public', 'practice_supervisor_links', 'submits_practice',
@@ -10,13 +11,13 @@ select has_column(
 );
 select ok(
   not has_function_privilege(
-    'anon', 'public.request_practice_signoff(uuid, uuid, text, timestamptz)', 'EXECUTE'
+    'anon', 'public.request_practice_signoff(uuid, uuid, timestamptz)', 'EXECUTE'
   ),
-  'anonymous callers cannot send a practice to the supervisor'
+  'anonymous callers cannot send a practice to the mentor'
 );
 select ok(
   not has_function_privilege(
-    'authenticated', 'private.create_practice_submission(uuid, uuid)', 'EXECUTE'
+    'authenticated', 'private.create_practice_submission(uuid, uuid, timestamptz)', 'EXECUTE'
   ),
   'nobody can submit on someone else''s behalf through the private function'
 );
@@ -108,17 +109,44 @@ values
    current_date - 5, 70, 'delivery', 'Annen deltakers økt', gen_random_uuid(),
    '1d000000-0000-0000-0000-000000000004');
 
+create function pg_temp.act_as(suffix text) returns void language sql as $$
+  select set_config('request.jwt.claim.sub',
+    '2d000000-0000-0000-0000-00000000000' || suffix, true)
+$$;
+create function pg_temp.send(student text) returns uuid language sql as $$
+  select (public.request_practice_signoff(
+    ('5d000000-0000-0000-0000-00000000000' || student)::uuid,
+    '8d000000-0000-0000-0000-000000000001', now() + interval '60 days'
+  ) ->> 'linkId')::uuid
+$$;
+create function pg_temp.status(student text) returns jsonb language sql as $$
+  select public.get_practice_supervisor_status(
+    ('5d000000-0000-0000-0000-00000000000' || student)::uuid,
+    '8d000000-0000-0000-0000-000000000001')
+$$;
+create function pg_temp.decide(student text, approved boolean, note text)
+returns text language sql as $$
+  select public.decide_practice_as_administrator(
+    ('5d000000-0000-0000-0000-00000000000' || student)::uuid,
+    '8d000000-0000-0000-0000-000000000001', approved, note) ->> 'status'
+$$;
+create function pg_temp.completed(student text) returns boolean language sql as $$
+  select exists (
+    select 1 from public.activity_completions as completion
+    where completion.enrollment_id = ('5d000000-0000-0000-0000-00000000000' || student)::uuid
+      and completion.activity_id = '8d000000-0000-0000-0000-000000000001'
+      and private.activity_completion_is_active(completion.id))
+$$;
+create temp table sent (link uuid);
+grant all on sent to authenticated, service_role;
+
 -- ---------------------------------------------------------------------------
 -- Deltaker S1 (30 av 60 minutter) og S2 (70 av 60 minutter).
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '2d000000-0000-0000-0000-000000000003', true);
-
+select pg_temp.act_as('3');
 select throws_ok(
-  $$select public.request_practice_signoff(
-      '5d000000-0000-0000-0000-000000000001', '8d000000-0000-0000-0000-000000000001',
-      repeat('a', 64), now() + interval '30 days')$$,
-  '22023', 'PRACTICE_MINUTES_MISSING:30',
+  $$select pg_temp.send('1')$$, '22023', 'PRACTICE_MINUTES_MISSING:30',
   'the practice cannot be sent before the total is reached'
 );
 reset role;
@@ -134,45 +162,23 @@ values
    '1d000000-0000-0000-0000-000000000003');
 
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '2d000000-0000-0000-0000-000000000003', true);
-
+select pg_temp.act_as('3');
 select throws_ok(
-  $$select public.request_practice_signoff(
-      '5d000000-0000-0000-0000-000000000001', '8d000000-0000-0000-0000-000000000001',
-      repeat('a', 64), now() + interval '30 days')$$,
-  '22023', 'PRACTICE_SUPERVISOR_MISSING',
-  'the practice cannot be sent without a supervisor'
+  $$select pg_temp.send('1')$$, '22023', 'PRACTICE_SUPERVISOR_MISSING',
+  'the practice cannot be sent without a mentor'
 );
-
 select public.set_practice_supervisor(
   '5d000000-0000-0000-0000-000000000001', '8d000000-0000-0000-0000-000000000001',
-  'Kari Veileder', 'kari@klubb.invalid'
+  'Kari Mentor', 'kari@klubb.invalid'
 );
-
-select is(
-  public.request_practice_signoff(
-    '5d000000-0000-0000-0000-000000000001', '8d000000-0000-0000-0000-000000000001',
-    repeat('a', 64), now() + interval '30 days'
-  ) ->> 'supervisorEmail',
-  'kari@klubb.invalid',
-  'the student sends the whole practice to the supervisor'
-);
-
-select is(
-  public.get_practice_supervisor_status(
-    '5d000000-0000-0000-0000-000000000001', '8d000000-0000-0000-0000-000000000001'
-  ) ->> 'signoffPending',
-  'true',
-  'the status shows that the practice waits for the supervisor'
-);
-
--- Den andre deltakeren kan ikke sende S1 sin praksis.
-select set_config('request.jwt.claim.sub', '2d000000-0000-0000-0000-000000000004', true);
+insert into sent select pg_temp.send('1');
+select is(pg_temp.status('1') ->> 'signoffPending', 'true',
+  'the practice is with the mentor');
+select is(pg_temp.send('1'), (select link from sent),
+  'sending again reuses the same submission');
+select pg_temp.act_as('4');
 select throws_ok(
-  $$select public.request_practice_signoff(
-      '5d000000-0000-0000-0000-000000000001', '8d000000-0000-0000-0000-000000000001',
-      repeat('b', 64), now() + interval '30 days')$$,
-  '42501', 'PRACTICE_SUPERVISOR_FORBIDDEN',
+  $$select pg_temp.send('1')$$, '42501', 'PRACTICE_ACCESS_FORBIDDEN',
   'another student cannot send someone else''s practice'
 );
 reset role;
@@ -181,110 +187,181 @@ select throws_ok(
   $$select private.require_practice_log_open(
       '5d000000-0000-0000-0000-000000000001', '8d000000-0000-0000-0000-000000000001')$$,
   '55000', 'PRACTICE_LOG_LOCKED',
-  'the log is locked while it waits for the supervisor'
+  'the log is locked while it is with the mentor'
 );
-select is(
-  (select count(*)::int from public.practice_submissions
-    where enrollment_id = '5d000000-0000-0000-0000-000000000001'),
-  0,
-  'nothing reaches the course teacher before the supervisor confirms'
-);
+select ok(not pg_temp.completed('1'),
+  'the practice does not count before the mentor has answered');
 
 -- ---------------------------------------------------------------------------
--- Veilederen bekrefter (tjenestenøkkelen).
+-- Mentoren svarer nei (tjenestenøkkelen).
 -- ---------------------------------------------------------------------------
+select set_config('request.jwt.claim.sub', '', true);
 set local role service_role;
-
+select public.set_practice_link_token((select link from sent), repeat('a', 64));
 select is(
-  public.get_practice_supervisor_view(repeat('a', 64)) ->> 'submitsPractice',
-  'true',
-  'the supervisor page knows the confirmation sends the practice on'
+  public.get_practice_supervisor_view(repeat('a', 64)) ->> 'answer', null,
+  'opening the page answers nothing'
 );
-select is(
-  public.confirm_practice_as_supervisor(
-    repeat('a', 64), 'Kari Veileder', false, true, null, null
-  ) ->> 'submitted',
-  'false',
-  'confirming only the observed session does not send the practice'
+select ok(
+  not (public.get_practice_supervisor_view(repeat('a', 64))::text like '%sign-student1@%'),
+  'the page does not expose the student''s address'
 );
-select is(
-  public.confirm_practice_as_supervisor(
-    repeat('a', 64), 'Kari Veileder', true, false, null, 'Ser bra ut'
-  ) ->> 'submitted',
-  'true',
-  'confirming the log sends the practice to the course teacher'
-);
-select is(
-  public.confirm_practice_as_supervisor(
-    repeat('a', 64), 'Kari Veileder', true, false, null, null
-  ) ->> 'submitted',
-  'false',
-  'confirming again does not send it twice'
-);
-reset role;
-
-select is(
-  (select status::text || ':' || total_minutes || ':' || submitted_by::text
-    from public.practice_submissions
-    where enrollment_id = '5d000000-0000-0000-0000-000000000001'),
-  'submitted:70:1d000000-0000-0000-0000-000000000003',
-  'the submission stands on the student with the confirmed totals'
-);
-select is(
-  (select count(*)::int from public.practice_submission_events as event
-    join public.practice_submissions as submission on submission.id = event.submission_id
-    where submission.enrollment_id = '5d000000-0000-0000-0000-000000000001'
-      and event.event_type = 'submitted'),
-  1,
-  'the submission is recorded once'
-);
-
-set local role authenticated;
-select set_config('request.jwt.claim.sub', '2d000000-0000-0000-0000-000000000003', true);
 select throws_ok(
-  $$select public.request_practice_signoff(
-      '5d000000-0000-0000-0000-000000000001', '8d000000-0000-0000-0000-000000000001',
-      repeat('c', 64), now() + interval '30 days')$$,
-  '55000', 'PRACTICE_SUBMISSION_STATE_INVALID',
-  'a practice with the course teacher cannot be sent again'
-);
-
--- S2 sender og angrer: loggen åpnes igjen.
-select set_config('request.jwt.claim.sub', '2d000000-0000-0000-0000-000000000004', true);
-select public.set_practice_supervisor(
-  '5d000000-0000-0000-0000-000000000002', '8d000000-0000-0000-0000-000000000001',
-  'Ola Veileder', 'ola@klubb.invalid'
-);
-select public.request_practice_signoff(
-  '5d000000-0000-0000-0000-000000000002', '8d000000-0000-0000-0000-000000000001',
-  repeat('d', 64), now() + interval '30 days'
+  $$select public.answer_practice_as_mentor(repeat('a', 64), 'Kari Mentor', false, ' ')$$,
+  '22023', 'PRACTICE_REVIEW_COMMENT_REQUIRED',
+  'a no needs a reason'
 );
 select is(
-  public.revoke_practice_supervisor_link(
-    '5d000000-0000-0000-0000-000000000002', '8d000000-0000-0000-0000-000000000001'
-  ),
-  1,
-  'the student can take the practice back from the supervisor'
+  public.answer_practice_as_mentor(
+    repeat('a', 64), 'Kari Mentor', false, 'Økta 3. mars mangler') ->> 'status',
+  'revision_required',
+  'the mentor can say no'
+);
+select throws_ok(
+  $$select public.answer_practice_as_mentor(repeat('a', 64), 'Kari Mentor', true, null)$$,
+  '55000', 'PRACTICE_SUPERVISOR_ANSWERED',
+  'a link can only be answered once'
 );
 reset role;
 
+select ok(not pg_temp.completed('1'), 'a declined practice does not count');
+select is(
+  (select count(*)::int from public.outbox_events
+    where payload ->> 'path' like '%8d000000-0000-0000-0000-000000000001%'
+      or idempotency_key like '%practice:' || (
+        select event.id::text
+        from public.practice_submission_events as event
+        join public.practice_submissions as submission on submission.id = event.submission_id
+        where submission.enrollment_id = '5d000000-0000-0000-0000-000000000001'
+          and event.event_type = 'revision_required')),
+  1,
+  'the student is told by email'
+);
 select lives_ok(
   $$select private.require_practice_log_open(
-      '5d000000-0000-0000-0000-000000000002', '8d000000-0000-0000-0000-000000000001')$$,
-  'the log opens again when the link is revoked'
+      '5d000000-0000-0000-0000-000000000001', '8d000000-0000-0000-0000-000000000001')$$,
+  'the log opens again after a no'
 );
 
--- Direkte innsending virker fortsatt (veilederen har alt bekreftet hele loggen).
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '2d000000-0000-0000-0000-000000000004', true);
+select pg_temp.act_as('3');
 select is(
-  public.submit_practice(
-    '5d000000-0000-0000-0000-000000000002', '8d000000-0000-0000-0000-000000000001'
-  ) ->> 'status',
-  'submitted',
-  'submit_practice still submits directly for the student'
+  pg_temp.status('1') -> 'decision' ->> 'comment', 'Økta 3. mars mangler',
+  'the student sees what the mentor wrote'
+);
+delete from sent;
+insert into sent select pg_temp.send('1');
+reset role;
+
+select set_config('request.jwt.claim.sub', '', true);
+set local role service_role;
+select public.set_practice_link_token((select link from sent), repeat('b', 64));
+select is(
+  public.get_practice_supervisor_view(repeat('b', 64)) ->> 'previousComment',
+  'Økta 3. mars mangler',
+  'the mentor sees what they wrote last time'
+);
+select is(
+  public.answer_practice_as_mentor(repeat('b', 64), 'Kari Mentor', true, null) ->> 'status',
+  'approved_manual',
+  'the mentor can approve'
 );
 reset role;
+select ok(pg_temp.completed('1'), 'an approved practice counts at once');
+
+set local role authenticated;
+select pg_temp.act_as('3');
+select is(
+  pg_temp.status('1') -> 'decision' ->> 'name', 'Kari Mentor',
+  'the student sees who approved'
+);
+select throws_ok(
+  $$select pg_temp.send('1')$$, '55000', 'PRACTICE_SUBMISSION_STATE_INVALID',
+  'an approved practice cannot be sent again'
+);
+
+-- ---------------------------------------------------------------------------
+-- Kurslæreren avgjør ikke. Administrator kan avgjøre alt.
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('2');
+select throws_ok(
+  $$select pg_temp.decide('1', false, 'Stemmer ikke')$$,
+  '42501', 'PRACTICE_REVIEW_FORBIDDEN',
+  'the course teacher cannot decide'
+);
+select throws_ok(
+  $$select public.review_practice_submission(
+      (select id from public.practice_submissions
+        where enrollment_id = '5d000000-0000-0000-0000-000000000001'
+        order by version_number desc limit 1),
+      'spot_check_revoke', 'Stemmer ikke')$$,
+  '42501', 'ASSESSMENT_REQUIRES_ADMINISTRATOR',
+  'not even through the old function'
+);
+select pg_temp.act_as('3');
+select throws_ok(
+  $$select pg_temp.decide('1', true, null)$$,
+  '42501', 'PRACTICE_REVIEW_FORBIDDEN',
+  'the student cannot decide'
+);
+select pg_temp.act_as('1');
+select throws_ok(
+  $$select pg_temp.decide('1', false, null)$$,
+  '22023', 'PRACTICE_REVIEW_COMMENT_REQUIRED',
+  'the administrator must say why'
+);
+select is(pg_temp.decide('1', false, 'Mentoren tok kontakt'), 'revision_required',
+  'the administrator can set an approved practice back');
+reset role;
+select ok(not pg_temp.completed('1'), 'then it no longer counts');
+
+-- S2: mentoren svarer ikke, og administrator godkjenner.
+set local role authenticated;
+select pg_temp.act_as('4');
+select public.set_practice_supervisor(
+  '5d000000-0000-0000-0000-000000000002', '8d000000-0000-0000-0000-000000000001',
+  'Ola Mentor', 'ola@klubb.invalid'
+);
+select pg_temp.send('2');
+select is(
+  public.revoke_practice_supervisor_link(
+    '5d000000-0000-0000-0000-000000000002', '8d000000-0000-0000-0000-000000000001'),
+  1,
+  'the student can take the practice back'
+);
+delete from sent;
+insert into sent select pg_temp.send('2');
+select pg_temp.act_as('1');
+select is(pg_temp.decide('2', true, null), 'approved_manual',
+  'the administrator can approve when the mentor does not answer');
+select is(pg_temp.status('2') -> 'decision' ->> 'byMentor', 'false',
+  'and it shows that it was not the mentor');
+reset role;
+select ok(pg_temp.completed('2'), 'then it counts');
+select set_config('request.jwt.claim.sub', '', true);
+set local role service_role;
+select throws_ok(
+  $$select public.set_practice_link_token((select link from sent), repeat('d', 64))$$,
+  '22023', 'PRACTICE_SUPERVISOR_LINK_INVALID',
+  'the mentor cannot answer afterwards'
+);
+reset role;
+
+-- Automatisk godkjenning etter en frist finnes fortsatt i databasen for kurs
+-- som er satt opp slik. Ingen kurs er det i dag.
+update public.practice_definitions
+set approval_mode = 'auto_approve', auto_delay_hours = 24
+where activity_id = '8d000000-0000-0000-0000-000000000001';
+select private.create_practice_submission(
+  '5d000000-0000-0000-0000-000000000001', '8d000000-0000-0000-0000-000000000001');
+select is(
+  public.process_due_practice_submissions(now() + interval '23 hours'), 0,
+  'nothing is approved before the delay has passed'
+);
+select is(
+  public.process_due_practice_submissions(now() + interval '25 hours'), 1,
+  'a due submission is approved once'
+);
 
 select finish();
 

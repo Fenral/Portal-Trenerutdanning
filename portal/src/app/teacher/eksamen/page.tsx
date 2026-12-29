@@ -42,7 +42,11 @@ export default async function TeacherExamPage({ searchParams }: PageProps) {
           participantHref={(enrollmentId) =>
             withTeacherScope(`/teacher/participants/${enrollmentId}`, run.id)
           }
-          practiceHref={(row) => row.practice?.href ?? null}
+          practiceHref={(row) =>
+            row.practice
+              ? `/teacher/practice/krav/${row.enrollmentId}/${row.practice.activityId}`
+              : null
+          }
           submissionHref={(submissionId) =>
             withTeacherScope(`/teacher/assignments/${submissionId}`, run.id)
           }

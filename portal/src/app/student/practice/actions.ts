@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { withCourseScope } from "@/features/courses/my-courses";
 import { addAttestor, removeAttestor } from "@/features/practice/attestor-data";
-import { addPracticeEntry, submitPractice } from "@/features/practice/data";
+import { addPracticeEntry } from "@/features/practice/data";
 import {
   choosePracticeElective,
   logPracticeSession,
@@ -83,30 +83,6 @@ export async function addPracticeEntryAction(
   revalidatePath(path);
   revalidatePath("/student");
   redirect(withNotice(path, "entry-added"));
-}
-
-export async function submitPracticeAction(formData: FormData): Promise<never> {
-  const path = practicePath(formData);
-  const client = await createSupabaseServerClient();
-
-  try {
-    await submitPractice(client, {
-      enrollmentId: textValue(formData, "enrollmentId"),
-      activityId: textValue(formData, "activityId"),
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    const notice = message.includes("PRACTICE_MINUTES_MISSING")
-      ? "incomplete"
-      : message.includes("PRACTICE_REQUIREMENTS_MISSING")
-        ? "requirements-missing"
-        : "submit-error";
-    redirect(withNotice(path, notice));
-  }
-
-  revalidatePath(path);
-  revalidatePath("/teacher");
-  redirect(withNotice(path, "submitted"));
 }
 
 /**
@@ -189,11 +165,9 @@ function planningMinutes(formData: FormData): number | null {
 }
 
 function reflectionNotice(message: string): string {
-  return message.includes("PRACTICE_REQUIREMENT_LOCKED")
-    ? "requirement-locked"
-    : message.includes("PRACTICE_LOG_LOCKED")
-      ? "log-locked"
-      : "reflection-error";
+  return message.includes("PRACTICE_LOG_LOCKED")
+    ? "log-locked"
+    : "reflection-error";
 }
 
 function sessionMinutes(formData: FormData): number | null {
@@ -250,8 +224,8 @@ export async function logPracticeSessionAction(
     const message = error instanceof Error ? error.message : "";
     const notice = message.includes("PRACTICE_ENTRY_DATE_INVALID")
       ? "date"
-      : message.includes("PRACTICE_REQUIREMENT_LOCKED")
-        ? "requirement-locked"
+      : message.includes("PRACTICE_LOG_LOCKED")
+        ? "log-locked"
         : message.includes("PRACTICE_ELECTIVE_NOT_CHOSEN")
           ? "elective-not-chosen"
           : message.includes("PRACTICE_SESSION_INVALID")

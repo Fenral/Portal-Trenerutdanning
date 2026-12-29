@@ -45,7 +45,7 @@ export const STUDENT_PAGE_TIPS: readonly PageTip[] = [
   {
     path: "/student/practice",
     title: "Slik fører du praksis",
-    body: "Trykk «Før en økt» etter hver økt du holder i klubben. Planlegging og evaluering kan utgjøre inntil 20 % av timene. Kurslæreren ser øktene og godkjenner kravene.",
+    body: "Trykk «Før en økt» etter hver økt du holder i klubben. Planlegging og evaluering kan utgjøre inntil 20 % av timene. Når alt er ferdig, sender du praksisen til mentoren, som må godkjenne den.",
   },
   {
     path: "/student/assignments",

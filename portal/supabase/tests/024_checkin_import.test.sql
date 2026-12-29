@@ -2,7 +2,7 @@
 
 begin;
 
-select plan(9);
+select plan(14);
 
 select has_function('public', 'commit_checkin_import', 'commit_checkin_import exists');
 
@@ -96,7 +96,7 @@ select is(
       {"status":"oppdater","displayName":"Kari Nordmann","email":"kari@import.invalid","clubName":"Losby GK","birthYear":null}
     ]$json$::jsonb
   ))::text,
-  '{"created": 0, "skipped": 0, "updated": 0, "enrolled": 0}',
+  '{"created": 0, "mentors": 0, "skipped": 0, "updated": 0, "enrolled": 0}',
   'ADM-02: the second run with the same data changes nothing'
 );
 
@@ -127,6 +127,37 @@ select is(
       and entity_id = '4c000000-0000-0000-0000-000000000001'),
   3,
   'every commit writes an audit event'
+);
+
+-- Mentoren følger med påmeldingslista.
+create function pg_temp.import_mentor(mentor_name text, mentor_email text)
+returns int language sql as $$
+  select (public.commit_checkin_import(
+    '4c000000-0000-0000-0000-000000000001',
+    jsonb_build_array(jsonb_build_object(
+      'status', 'oppdater', 'displayName', 'Ola Hansen',
+      'email', 'ola@import.invalid', 'clubName', 'Bergen GK', 'birthYear', 1985,
+      'mentorName', mentor_name, 'mentorEmail', mentor_email))
+  ) ->> 'mentors')::int
+$$;
+set local role authenticated;
+select is(pg_temp.import_mentor('Per Mentor', 'Per@Klubb.invalid'), 1,
+  'the mentor from the list is stored');
+select is(pg_temp.import_mentor('Per Mentor', 'per@klubb.invalid'), 0,
+  'importing the same mentor again changes nothing');
+select is(pg_temp.import_mentor('Per Mentor', null), 0,
+  'a list without the address keeps the one we have');
+select is(pg_temp.import_mentor(null, null), 0,
+  'a list without mentors does not remove them');
+reset role;
+select is(
+  (select supervisor.full_name || ':' || supervisor.email || ':' || supervisor.added_by_student
+    from public.practice_supervisors as supervisor
+    join public.enrollments as enrollment on enrollment.id = supervisor.enrollment_id
+    join public.profiles as profile on profile.id = enrollment.profile_id
+    where profile.normalized_email = 'ola@import.invalid'),
+  'Per Mentor:per@klubb.invalid:false',
+  'name and normalized address are on the enrollment'
 );
 
 select finish();

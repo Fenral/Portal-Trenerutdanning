@@ -184,6 +184,9 @@ export default async function AdminExamPage({
         participantHref={(enrollmentId) =>
           `/admin/courses/${courseRunId}/frister?deltaker=${enrollmentId}`
         }
+        practiceHref={(row) =>
+          `/admin/courses/${courseRunId}/praksis/${row.enrollmentId}`
+        }
         submissionHref={(submissionId) => `${path}/${submissionId}`}
       />
     </main>

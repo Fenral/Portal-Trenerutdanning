@@ -13,6 +13,7 @@ import {
   totalMinutes,
   type PracticePlan,
 } from "@/features/practice/plan-model";
+import { practiceStageLabels } from "@/features/practice/supervisor-link";
 
 import {
   currentDeadline,
@@ -65,6 +66,8 @@ export type ParticipantLearningInput = Readonly<{
     activities: readonly Activity[];
   }>[];
   practicePlan: PracticePlan | null;
+  /** «Hos mentor», «Ikke godkjent» … */
+  practiceLabel: string | null;
   exams: readonly (ExamCell & Readonly<{ title: string }>)[];
   /** Trener 2 og 3 har eksamen, også før den er lagt inn på kurset. */
   hasExams: boolean;
@@ -147,7 +150,7 @@ function practiceSection(input: ParticipantLearningInput): LearningSection {
         return {
           id: requirement.id,
           title: requirement.title,
-          done: state === "approved",
+          done: state === "done",
           note: requirementStateLabels[state],
           href,
         };
@@ -169,11 +172,7 @@ function practiceSection(input: ParticipantLearningInput): LearningSection {
     note: activity.completed
       ? "Godkjent"
       : joined(
-          plan?.submissionStatus === "submitted"
-            ? "Til godkjenning"
-            : plan?.submissionStatus === "revision_required"
-              ? "Må utbedres"
-              : "Ikke sendt inn",
+          input.practiceLabel ?? practiceStageLabels.open,
           attempt !== null && attempt.attempt > 1 && attemptLabel(attempt),
         ),
     href,

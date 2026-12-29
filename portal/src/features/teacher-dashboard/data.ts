@@ -1,11 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { loadTeacherPracticeQueue } from "@/features/practice/teacher-data";
-
 import { findSessionMissingAttendance, type SessionEnd } from "./queue";
 
 export type TeacherDashboard = Readonly<{
-  practiceWaiting: number;
   unreadMessages: number;
   sessionMissingAttendance: SessionEnd | null;
 }>;
@@ -24,12 +21,9 @@ export async function loadTeacherDashboard(
   courseRunId: string | null,
   now: Date = new Date(),
 ): Promise<TeacherDashboard> {
-  const [practice, unreadResult] = await Promise.all([
-    loadTeacherPracticeQueue(client),
-    // Sesjonsbundet: RPC-en slår opp profilen selv, så flaten slipper et
-    // oppslag den ikke har tilgang til.
-    client.rpc("unread_message_count"),
-  ]);
+  // Sesjonsbundet: RPC-en slår opp profilen selv, så flaten slipper et
+  // oppslag den ikke har tilgang til.
+  const unreadResult = await client.rpc("unread_message_count");
   assertNoQueryError(unreadResult.error);
   const unreadMessages = (unreadResult.data as number | null) ?? 0;
 
@@ -104,8 +98,6 @@ export async function loadTeacherDashboard(
   }
 
   return {
-    practiceWaiting: practice.filter((item) => item.status === "submitted")
-      .length,
     unreadMessages,
     sessionMissingAttendance:
       participantCount > 0

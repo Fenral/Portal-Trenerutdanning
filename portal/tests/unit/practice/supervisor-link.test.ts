@@ -2,19 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import { buildInvitationToken } from "@/features/access/invitations/token";
 import {
-  confirmationBadge,
-  confirmationScope,
-  entriesAfterConfirmation,
+  decisionLabel,
   looksLikeSupervisorToken,
   parseSupervisorInput,
+  practiceStage,
   SUPERVISOR_LINK_DAYS,
   supervisorLinkExpiry,
   supervisorLinkUrl,
   supervisorMailText,
-  wholePracticeRoute,
 } from "@/features/practice/supervisor-link";
 
-describe("veilederlenken", () => {
+describe("mentorlenken", () => {
   it("godtar koden buildInvitationToken lager (256 bit) og ingenting annet", () => {
     const { rawToken } = buildInvitationToken();
     expect(looksLikeSupervisorToken(rawToken)).toBe(true);
@@ -24,11 +22,11 @@ describe("veilederlenken", () => {
     expect(looksLikeSupervisorToken(`${rawToken.slice(1)}/`)).toBe(false);
   });
 
-  it("varer 30 dager", () => {
+  it("varer 60 dager", () => {
     const now = new Date("2027-03-01T10:00:00Z");
-    expect(SUPERVISOR_LINK_DAYS).toBe(30);
+    expect(SUPERVISOR_LINK_DAYS).toBe(60);
     expect(supervisorLinkExpiry(now).toISOString()).toBe(
-      "2027-03-31T10:00:00.000Z",
+      "2027-04-30T10:00:00.000Z",
     );
   });
 
@@ -39,7 +37,7 @@ describe("veilederlenken", () => {
   });
 });
 
-describe("veilederens navn og e-post", () => {
+describe("mentorens navn og e-post", () => {
   it("normaliserer mellomrom og store bokstaver", () => {
     expect(
       parseSupervisorInput({
@@ -62,94 +60,76 @@ describe("veilederens navn og e-post", () => {
   });
 });
 
-describe("bekreftelsen", () => {
-  const confirmation = {
-    supervisorName: "Kari Nordmann",
-    logConfirmed: true,
-    sessionObserved: false,
-    confirmedAt: "2027-03-03T09:00:00Z",
-    confirmedEntryCount: 4,
+describe("svaret på praksisen", () => {
+  const decision = {
+    approved: true,
+    byMentor: true,
+    name: "Kari Nordmann",
+    comment: null,
+    decidedAt: "2027-03-03T09:00:00Z",
   };
 
-  it("lager merket med navn og dato", () => {
-    expect(confirmationBadge(confirmation)).toBe(
-      "Bekreftet av veileder Kari Nordmann, 3. mars 2027",
+  it("sier hvem som svarte og når", () => {
+    expect(decisionLabel(decision)).toBe(
+      "Godkjent av mentor Kari Nordmann, 3. mars 2027",
+    );
+    expect(
+      decisionLabel({
+        ...decision,
+        approved: false,
+        byMentor: false,
+        name: "Admin Hansen",
+      }),
+    ).toBe("Ikke godkjent av Admin Hansen, 3. mars 2027");
+    expect(decisionLabel({ ...decision, name: null })).toBe(
+      "Godkjent, 3. mars 2027",
     );
   });
 
-  it("sier hva som er bekreftet", () => {
-    expect(confirmationScope(confirmation)).toBe("Praksisloggen");
+  it("vet hvor praksisen står", () => {
+    const base = {
+      submissionStatus: null,
+      signoffPending: false,
+      ready: false,
+    };
+    expect(practiceStage(base)).toBe("open");
+    expect(practiceStage({ ...base, ready: true })).toBe("ready");
+    expect(practiceStage({ ...base, signoffPending: true, ready: true })).toBe(
+      "with_mentor",
+    );
+    const declined = { ...base, submissionStatus: "revision_required" };
+    expect(practiceStage(declined)).toBe("declined");
+    // Sendt på nytt etter et nei.
+    expect(practiceStage({ ...declined, signoffPending: true })).toBe(
+      "with_mentor",
+    );
     expect(
-      confirmationScope({ logConfirmed: false, sessionObserved: true }),
-    ).toBe("Den observerte økta");
-    expect(
-      confirmationScope({ logConfirmed: true, sessionObserved: true }),
-    ).toBe("Praksisloggen og den observerte økta");
-  });
-
-  it("teller økter ført etter bekreftelsen", () => {
-    expect(entriesAfterConfirmation(confirmation, 4)).toBe(0);
-    expect(entriesAfterConfirmation(confirmation, 7)).toBe(3);
-    expect(entriesAfterConfirmation(confirmation, 2)).toBe(0);
-  });
-
-  it("e-posten har lenken og utløpsdatoen, men ikke annet om deltakeren", () => {
-    const text = supervisorMailText({
-      supervisorName: "Kari",
-      studentName: "Ola Trener",
-      url: "https://portal.example/veileder/abc",
-      expiresAt: "2027-03-31T10:00:00Z",
-    });
-    expect(text).toContain("https://portal.example/veileder/abc");
-    expect(text).toContain("31. mars 2027");
-    expect(text).toContain("Ola Trener");
-    expect(text).not.toMatch(/@/);
+      practiceStage({ ...base, submissionStatus: "approved_manual" }),
+    ).toBe("approved");
+    expect(practiceStage({ ...base, submissionStatus: "submitted" })).toBe(
+      "waiting_admin",
+    );
   });
 });
 
-describe("«Send hele praksisen»", () => {
-  const confirmation = {
-    supervisorName: "Kari Veileder",
-    logConfirmed: true,
-    sessionObserved: false,
-    observedEntryId: null,
-    comment: null,
-    confirmedEntryCount: 12,
-    confirmedMinutes: 2700,
-    confirmedAt: "2027-03-03T10:00:00Z",
-  };
-
-  it("går til veilederen når hun ikke har bekreftet loggen", () => {
-    expect(wholePracticeRoute({ confirmation: null }, 12)).toBe("supervisor");
-    expect(
-      wholePracticeRoute(
-        { confirmation: { ...confirmation, logConfirmed: false } },
-        12,
-      ),
-    ).toBe("supervisor");
+describe("e-posten til mentoren", () => {
+  const text = supervisorMailText({
+    supervisorName: "Kari",
+    studentName: "Ola Trener",
+    url: "https://portal.example/veileder/abc",
+    expiresAt: "2027-03-31T10:00:00Z",
   });
 
-  it("går til veilederen igjen når det er ført økter etter bekreftelsen", () => {
-    expect(wholePracticeRoute({ confirmation }, 13)).toBe("supervisor");
+  it("ber om svar på siden, med lenke og utløpsdato", () => {
+    expect(text).toContain("«Jeg godkjenner» eller «Jeg godkjenner ikke»");
+    expect(text).toContain("https://portal.example/veileder/abc");
+    expect(text).toContain("31. mars 2027");
+    // Én lenke, som åpner siden. Ingen lenke som svarer i seg selv.
+    expect(text.match(/https:/g)).toHaveLength(1);
   });
 
-  it("går rett til kurslæreren når veilederen har bekreftet hele loggen", () => {
-    expect(wholePracticeRoute({ confirmation }, 12)).toBe("teacher");
-  });
-
-  it("går til kurslæreren som før når veilederfunksjonen mangler", () => {
-    expect(wholePracticeRoute(null, 12)).toBe("teacher");
-  });
-
-  it("e-posten sier at praksisen går videre til kurslæreren", () => {
-    const text = supervisorMailText({
-      supervisorName: "Kari",
-      studentName: "Ola Nordmann",
-      url: "https://example.invalid/veileder/abc",
-      expiresAt: "2027-03-31T10:00:00Z",
-      submitsPractice: true,
-    });
-    expect(text).toContain("har ført ferdig praksisen og sendt den til deg");
-    expect(text).toContain("går praksisen videre til kurslæreren");
+  it("har ikke kontaktinfoen til deltakeren", () => {
+    expect(text).toContain("Ola Trener");
+    expect(text).not.toMatch(/@/);
   });
 });

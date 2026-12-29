@@ -49,6 +49,7 @@ const input: ParticipantLearningInput = {
     },
   ],
   practicePlan: null,
+  practiceLabel: "Hos mentor",
   exams: [
     {
       activityId: "e1",
@@ -123,10 +124,10 @@ describe("deltakerens læringsløp hos kurslæreren", () => {
     });
   });
 
-  it("sier at praksisrapporten mangler", () => {
+  it("sier hvor praksisrapporten ligger", () => {
     expect(practice?.groups[0]?.items.at(-1)).toMatchObject({
       title: "Praksisrapport",
-      note: "Ikke sendt inn",
+      note: "Hos mentor",
     });
   });
 

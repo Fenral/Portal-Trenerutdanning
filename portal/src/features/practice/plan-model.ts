@@ -5,8 +5,10 @@
  *  - Alle timer som føres teller mot totalen (45 t for Trener 1, 75 t for T2).
  *  - Bare praksiskravet har et timeminimum. Inntil maxPlanningPercent av
  *    minimumet kan være planlegging og evaluering.
- *  - Obligatoriske krav må godkjennes. Av de valgfrie velger deltakeren selv,
- *    og minst electivesRequired må godkjennes.
+ *  - Obligatoriske krav må være ferdige. Av de valgfrie velger deltakeren
+ *    selv, og minst electivesRequired må være ferdige.
+ *  - Deltakeren merker hvert krav som ferdig selv («submitted»). Mentoren
+ *    godkjenner hele praksisen til slutt (Sivert 29.12.2026).
  */
 
 export type PracticeRequirementStatus =
@@ -113,16 +115,20 @@ export function chosenElectives(
   return electiveRequirements(plan).filter((requirement) => requirement.chosen);
 }
 
+/** Ferdig: merket av deltakeren, eller godkjent av kurslærer før 29.12.2026. */
+export function requirementDone(
+  requirement: Pick<PracticeRequirement, "status">,
+): boolean {
+  return (
+    requirement.status === "submitted" || requirement.status === "approved"
+  );
+}
+
 /** Krav som kan føres økter på: obligatoriske og valgte valgfrie. */
 export function loggableRequirements(
   plan: PracticePlan,
 ): readonly PracticeRequirement[] {
-  return plan.requirements.filter(
-    (requirement) =>
-      requirement.chosen &&
-      requirement.status !== "submitted" &&
-      requirement.status !== "approved",
-  );
+  return plan.requirements.filter((requirement) => requirement.chosen);
 }
 
 /** Tallet minuttene for praksiskravet (det ene med timeminimum). */
@@ -136,18 +142,12 @@ export function minimumRequirement(
 }
 
 export type RequirementState =
-  | "approved"
-  | "submitted"
-  | "revision_required"
-  | "in_progress"
-  | "not_started"
-  | "not_chosen";
+  "done" | "revision_required" | "in_progress" | "not_started" | "not_chosen";
 
 export function requirementState(
   requirement: PracticeRequirement,
 ): RequirementState {
-  if (requirement.status === "approved") return "approved";
-  if (requirement.status === "submitted") return "submitted";
+  if (requirementDone(requirement)) return "done";
   if (requirement.status === "revision_required") return "revision_required";
   if (!requirement.chosen) return "not_chosen";
   return requirement.entryCount > 0 ? "in_progress" : "not_started";
@@ -156,22 +156,19 @@ export function requirementState(
 export const requirementStateLabels: Readonly<
   Record<RequirementState, string>
 > = {
-  approved: "Godkjent",
-  submitted: "Til godkjenning",
+  done: "Ferdig",
   revision_required: "Må utbedres",
   in_progress: "Påbegynt",
   not_started: "Ikke startet",
   not_chosen: "Ikke valgt",
 };
 
-/** Kan deltakeren sende kravet til godkjenning nå? */
+/** Kan deltakeren merke kravet som ferdig nå? */
 export function canSubmitRequirement(
   requirement: PracticeRequirement,
 ): boolean {
   if (!requirement.chosen) return false;
-  if (requirement.status === "submitted" || requirement.status === "approved") {
-    return false;
-  }
+  if (requirementDone(requirement)) return false;
   if (requirement.entryCount === 0) return false;
   if (requirement.minMinutes !== null) {
     return countedMinutes(requirement) >= requirement.minMinutes;
@@ -185,9 +182,9 @@ export type PlanSummary = Readonly<{
   remainingMinutes: number;
   minimum: PracticeRequirement | null;
   minimumCounted: number;
-  mandatoryApproved: number;
+  mandatoryDone: number;
   mandatoryCount: number;
-  electivesApproved: number;
+  electivesDone: number;
   electivesChosen: number;
   electivesRequired: number;
   /** Det som mangler før hele praksisen kan sendes inn, i klartekst. */
@@ -215,11 +212,9 @@ export function summarizePlan(plan: PracticePlan): PlanSummary {
   const minimum = minimumRequirement(plan);
   const mandatory = mandatoryRequirements(plan);
   const electives = electiveRequirements(plan);
-  const mandatoryApproved = mandatory.filter(
-    (requirement) => requirement.status === "approved",
-  ).length;
-  const electivesApproved = electives.filter(
-    (requirement) => requirement.chosen && requirement.status === "approved",
+  const mandatoryDone = mandatory.filter(requirementDone).length;
+  const electivesDone = electives.filter(
+    (requirement) => requirement.chosen && requirementDone(requirement),
   ).length;
   const electivesChosen = electives.filter(
     (requirement) => requirement.chosen,
@@ -230,19 +225,14 @@ export function summarizePlan(plan: PracticePlan): PlanSummary {
     missing.push(`${formatHours(plan.requiredMinutes - total)} t til totalen`);
   }
   for (const requirement of mandatory) {
-    if (requirement.status !== "approved") {
-      missing.push(`${requirement.title} godkjent`);
-    }
+    if (!requirementDone(requirement)) missing.push(requirement.title);
   }
-  const electivesMissing = Math.max(
-    0,
-    plan.electivesRequired - electivesApproved,
-  );
+  const electivesMissing = Math.max(0, plan.electivesRequired - electivesDone);
   if (electivesMissing > 0) {
     missing.push(
       electivesMissing === 1
-        ? "1 valgfritt krav godkjent"
-        : `${electivesMissing} valgfrie krav godkjent`,
+        ? "1 valgfritt krav"
+        : `${electivesMissing} valgfrie krav`,
     );
   }
 
@@ -252,9 +242,9 @@ export function summarizePlan(plan: PracticePlan): PlanSummary {
     remainingMinutes: Math.max(0, plan.requiredMinutes - total),
     minimum,
     minimumCounted: minimum ? countedMinutes(minimum) : 0,
-    mandatoryApproved,
+    mandatoryDone,
     mandatoryCount: mandatory.length,
-    electivesApproved,
+    electivesDone,
     electivesChosen,
     electivesRequired: plan.electivesRequired,
     missing,

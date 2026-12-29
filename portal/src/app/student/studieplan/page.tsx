@@ -12,6 +12,7 @@ import { loadPracticePlan } from "@/features/practice/plan-data";
 import {
   requirementState,
   requirementStateLabels,
+  requirementDone,
   type PracticePlan,
   type PracticeRequirement,
 } from "@/features/practice/plan-model";
@@ -68,11 +69,11 @@ function RequirementList({
                 practiceTickAnchor(requirement.id),
               )}
             >
-              <Tick done={state === "approved"} />
+              <Tick done={state === "done"} />
               <span className={styles.reqCopy}>
                 <strong>
                   {requirement.title}
-                  {state === "submitted" || state === "revision_required" ? (
+                  {state === "revision_required" ? (
                     <span className={styles.reqState} data-state={state}>
                       {requirementStateLabels[state]}
                     </span>
@@ -167,9 +168,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
     [];
   const electives =
     practicePlan?.requirements.filter((item) => item.kind === "elective") ?? [];
-  const electivesApproved = electives.filter(
-    (item) => item.status === "approved",
-  ).length;
+  const electivesApproved = electives.filter(requirementDone).length;
   const allDone = view.doneCount === view.gates.length;
 
   return (
@@ -219,11 +218,8 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
               <header>
                 <h3 id="obligatorisk-title">Obligatorisk</h3>
                 <span>
-                  {
-                    mandatory.filter((item) => item.status === "approved")
-                      .length
-                  }{" "}
-                  av {mandatory.length}
+                  {mandatory.filter(requirementDone).length} av{" "}
+                  {mandatory.length}
                 </span>
               </header>
               <RequirementList

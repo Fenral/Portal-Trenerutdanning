@@ -80,27 +80,8 @@ const PracticeEntryResultSchema = z.object({
   deliveryMinutes: z.number().int().nonnegative(),
 });
 
-const PracticeSubmissionResultSchema = z.object({
-  submissionId: DatabaseId,
-  versionNumber: z.number().int().positive(),
-  status: z.literal("submitted"),
-  autoApproveAt: z.string().nullable(),
-});
-
-const ReviewPracticeInputSchema = z.object({
-  submissionId: DatabaseId,
-  action: z.enum(["approve", "request_revision", "spot_check_revoke"]),
-  comment: z.string().trim().min(2).max(4000),
-});
-
-const ReviewPracticeResultSchema = z.object({
-  submissionId: DatabaseId,
-  status: PracticeStatus,
-});
-
 export type StudentPractice = z.infer<typeof StudentPracticeSchema>;
 export type PracticeEntryInput = z.infer<typeof PracticeEntryInputSchema>;
-export type ReviewPracticeInput = z.infer<typeof ReviewPracticeInputSchema>;
 
 export async function loadStudentPractice(
   client: SupabaseClient,
@@ -141,46 +122,5 @@ export async function addPracticeEntry(
 
   const result = PracticeEntryResultSchema.safeParse(data);
   if (!result.success) throw new Error("PRACTICE_ENTRY_RESPONSE_INVALID");
-  return result.data;
-}
-
-export async function submitPractice(
-  client: SupabaseClient,
-  input: Readonly<{ enrollmentId: string; activityId: string }>,
-) {
-  const parsed = z
-    .object({ enrollmentId: DatabaseId, activityId: DatabaseId })
-    .safeParse(input);
-  if (!parsed.success) throw new Error("PRACTICE_SUBMISSION_INVALID");
-
-  const { data, error } = await client.rpc("submit_practice", {
-    target_enrollment_id: parsed.data.enrollmentId,
-    target_activity_id: parsed.data.activityId,
-  });
-
-  if (error) throw new Error(`PRACTICE_SUBMISSION_FAILED:${error.message}`);
-
-  const result = PracticeSubmissionResultSchema.safeParse(data);
-  if (!result.success) throw new Error("PRACTICE_SUBMISSION_RESPONSE_INVALID");
-  return result.data;
-}
-
-export async function reviewPractice(
-  client: SupabaseClient,
-  input: ReviewPracticeInput,
-) {
-  const parsed = ReviewPracticeInputSchema.safeParse(input);
-  if (!parsed.success) throw new Error("PRACTICE_REVIEW_INVALID");
-
-  const { data, error } = await client.rpc("review_practice_submission", {
-    target_submission_id: parsed.data.submissionId,
-    target_action: parsed.data.action,
-    target_comment: parsed.data.comment,
-  });
-
-  if (error) throw new Error(`PRACTICE_REVIEW_FAILED:${error.message}`);
-
-  const result = ReviewPracticeResultSchema.safeParse(data);
-  if (!result.success) throw new Error("PRACTICE_REVIEW_RESPONSE_INVALID");
   return result.data;
 }

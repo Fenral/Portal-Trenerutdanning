@@ -137,7 +137,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Valgfritt",
-            text: "Du velger selv hvilke du tar. «Velg 2» betyr at du velger minst to av dem, og at de må godkjennes. Du kan bytte så lenge kravet ikke er sendt inn eller godkjent.",
+            text: "Du velger selv hvilke du tar. «Velg 2» betyr at du velger minst to av dem. Du kan bytte så lenge kravet ikke er merket som ferdig.",
           },
         ],
       },
@@ -156,15 +156,15 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
       },
       {
         id: "innsending",
-        title: "Send ett krav eller hele praksisen",
+        title: "Send praksisen til mentoren",
         entries: [
           {
-            term: "Send på et krav",
-            text: "Sender ett krav til kurslæreren når det er ferdig. Godkjent krav får hake.",
+            term: "Ferdig på et krav",
+            text: "Når du har gjort det kravet ber om, merker du det som ferdig. Da får det hake.",
           },
           {
             term: "Send praksisen",
-            text: "Når alle obligatoriske og nok valgfrie krav er godkjent og totalen er nådd, sender du hele loggen. Den går først til veilederen din i klubben, som bekrefter den via en lenke på e-post, og deretter til kurslæreren for endelig godkjenning. Loggen er låst så lenge.",
+            text: "Når kravene er ferdige og totalen er nådd, sender du praksisen til mentoren på e-post. Mentoren leser den og svarer «Jeg godkjenner» eller «Jeg godkjenner ikke», med en kommentar. Praksisen teller først når mentoren har godkjent. Loggen er låst så lenge. Svarer ikke mentoren, tar du kontakt med hen.",
           },
         ],
       },
@@ -195,7 +195,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Haken",
         entries: [
           {
-            text: "Du huker aldri av selv. Haken settes automatisk når du har svart riktig på kontrollspørsmålene, når kurslæreren har godkjent et praksiskrav, eller når eksamenen er bestått.",
+            text: "Du huker bare av praksiskravene selv. Haken settes automatisk når du har svart riktig på kontrollspørsmålene, når mentoren har godkjent praksisen, eller når eksamenen er bestått.",
           },
         ],
       },
@@ -246,7 +246,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Krever din handling",
         entries: [
           {
-            text: "Hjem i menyen er køen din. Den samler praksisinnsendinger som venter, uleste meldinger og samlinger der oppmøtet mangler. Start øverst i køen.",
+            text: "Hjem i menyen er køen din. Den samler uleste meldinger og samlinger der oppmøtet mangler. Start øverst i køen.",
           },
         ],
       },
@@ -274,15 +274,14 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
       },
       {
         id: "vurdering",
-        title: "Godkjenne eller underkjenne praksis",
+        title: "Hvem godkjenner praksisen?",
         entries: [
           {
-            term: "Godkjenn",
-            text: "Deltakeren får hake automatisk.",
+            text: "Mentoren i klubben. Deltakeren sender praksisen når den er ferdig, og mentoren svarer på en egen side uten å logge inn. Golfforbundet kan avgjøre selv når mentoren ikke svarer.",
           },
           {
-            term: "Send tilbake",
-            text: "Du må skrive en tilbakemelding og sette en ny frist. Deltakeren ser begge deler med en gang.",
+            term: "Mentor",
+            text: "Mentoren kommer med påmeldinga. Mangler hen, eller er adressen feil, retter du det i praksisrapporten.",
           },
         ],
       },
@@ -291,7 +290,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Praksisrapport",
         entries: [
           {
-            text: "Under Praksis har hver deltaker en praksisrapport med økter, timer og krav. Godkjenn kravene ett og ett når de sendes inn. Når deltakeren sender hele praksisen, godkjenner du den til slutt.",
+            text: "Under Praksis har hver deltaker en praksisrapport med mentor, økter, timer og krav, og svaret fra mentoren.",
           },
         ],
       },

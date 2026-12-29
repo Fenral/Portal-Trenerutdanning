@@ -39,7 +39,7 @@ const verifiedCompletionCopy = {
   submission_approved:
     "Aktiviteten fullføres når kurslæreren har godkjent innleveringen.",
   practice_approved:
-    "Aktiviteten fullføres når kurslæreren har godkjent praksisen.",
+    "Aktiviteten fullføres når mentoren har godkjent praksisen.",
   attendance_met:
     "Aktiviteten fullføres når oppmøtekravet er registrert som oppfylt.",
 } as const;

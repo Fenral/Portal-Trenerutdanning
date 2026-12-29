@@ -110,6 +110,19 @@
   stroke-linejoin: round;
 }
 
+.confirmation[data-approved="false"] {
+  border-color: var(--nivaa-warning);
+  background: var(--nivaa-warning-soft);
+}
+
+.confirmation[data-approved="false"] .badge {
+  color: var(--nivaa-text);
+}
+
+.confirmation[data-approved="false"] .comment {
+  border-left-color: var(--nivaa-warning);
+}
+
 .comment {
   margin: 0;
   padding-left: var(--nivaa-space-tight);
