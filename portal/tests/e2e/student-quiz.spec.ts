@@ -11,20 +11,16 @@ test("a student retries only the wrong control question and updates the learning
     .getByRole("link", { name: "Læringsløp" })
     .click();
 
-  // Andre tester bruker også Selma, så tallet sammenlignes med seg selv.
   const pensum = page.locator("#krav-pensum summary").first();
-  // Er alt pensum gjort, står det «Fullført» i stedet for tallet.
-  const completed = async () => {
-    const count = (await pensum.innerText()).match(/(\d+) av \d+/);
-    return count ? Number(count[1]) : Infinity;
-  };
-  const before = await completed();
 
   // Prøven åpnes inne i temaet sitt.
   await pensum.click();
   const theme = page
     .getByRole("list", { name: "Temaer" })
     .locator("details", { hasText: "Avslutning" });
+  // Temaets eget tall: en annen test kan ha gitt Selma diplom, og da står hele
+  // pensumet som «Fullført».
+  await expect(theme.locator("summary")).toContainText("0 av 1");
   // Er prøven neste steg, er temaet alt åpent.
   if ((await theme.getAttribute("open")) === null) {
     await theme.locator("summary").click();
@@ -65,5 +61,5 @@ test("a student retries only the wrong control question and updates the learning
     .getByRole("link", { name: "Læringsløp" })
     .click();
   await expect(theme).toHaveAttribute("open", "");
-  await expect.poll(completed).toBeGreaterThan(before);
+  await expect(theme.locator("summary")).toContainText("1 av 1");
 });
