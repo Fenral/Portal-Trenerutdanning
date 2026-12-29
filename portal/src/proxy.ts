@@ -119,6 +119,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 export const config = {
   matcher: [
     // Alt unntatt statiske filer, bilder og cron-ruten (som har egen nøkkel).
-    "/((?!_next/static|_next/image|favicon.ico|api/cron|.*\\.(?:png|jpg|jpeg|svg|gif|webp|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/cron|api/webhooks|.*\\.(?:png|jpg|jpeg|svg|gif|webp|ico|woff2?)$).*)",
   ],
 };

@@ -197,6 +197,8 @@ export type SessionDetailView = Readonly<{
   info: Readonly<{
     scheduleLabel: string;
     locationText: string | null;
+    /** Kontakten i klubben. Settes bare på kurslærerens side. */
+    contact?: string | null;
     countsTowardAttendance: boolean;
     attendance: (Tone & { note: string | null }) | null;
     note: string;
@@ -400,6 +402,12 @@ export function SessionDetail({
                   <dt>Hvor</dt>
                   <dd>{view.info.locationText ?? "Kommer"}</dd>
                 </div>
+                {view.info.contact ? (
+                  <div>
+                    <dt>Kontakt</dt>
+                    <dd>{view.info.contact}</dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt>Oppmøte</dt>
                   <dd>

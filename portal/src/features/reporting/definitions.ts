@@ -16,7 +16,7 @@ export const REPORT_TYPES = [
 export type ReportType = (typeof REPORT_TYPES)[number];
 
 export type ReportDefinition = Readonly<{
-  id: ReportType | "t1_statistics";
+  id: ReportType | "t1_statistics" | "completion_matrix";
   label: string;
   description: string;
   formula: string;
@@ -148,6 +148,22 @@ export const trainerOneStatisticsDefinition: ReportDefinition = definition({
     "enrollment_progress",
     "attendance_records",
     "activity_completions",
+  ],
+});
+
+/** Hva hver deltaker har fullført og mangler, på tvers av kurs. */
+export const completionMatrixDefinition: ReportDefinition = definition({
+  id: "completion_matrix",
+  label: "Fullført og mangler",
+  description: "Én rad per deltaker og én kolonne per krav.",
+  formula:
+    "Et pensumtema er fullført når alle obligatoriske moduler i temaet er fullført. Oppmøte, praksis og eksamen følger samme regler som diplomet. Trukne deltakere er ikke med.",
+  sourceTables: [
+    "enrollments",
+    "profiles",
+    "activities",
+    "activity_completions",
+    "attendance_records",
   ],
 });
 

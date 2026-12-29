@@ -10,7 +10,8 @@ export type SessionInput = Readonly<{
   required: boolean;
 }>;
 
-export type SessionRecord = SessionInput & Readonly<{ id: string }>;
+export type SessionRecord = SessionInput &
+  Readonly<{ id: string; contact?: string | null }>;
 
 export type SessionNotice = Readonly<{ title: string; body: string }>;
 
@@ -29,7 +30,9 @@ function dateAndTime(value: string): [string, string] {
 }
 
 /** Lagret samling som skjemaverdier i norsk tid. */
-export function sessionDraftFrom(session: SessionInput): SessionDraft {
+export function sessionDraftFrom(
+  session: SessionInput & Readonly<{ contact?: string | null }>,
+): SessionDraft {
   const [startsOn, startsAt] = dateAndTime(session.startsAt);
   const [endsOn, endsAt] = dateAndTime(session.endsAt);
   return {
@@ -39,6 +42,7 @@ export function sessionDraftFrom(session: SessionInput): SessionDraft {
     endsOn,
     endsAt,
     location: session.location ?? "",
+    contact: session.contact ?? "",
     type: session.type,
     required: session.required,
   };

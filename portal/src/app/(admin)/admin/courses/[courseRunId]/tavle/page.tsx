@@ -56,6 +56,12 @@ export default async function AdminCourseBoardPage({
         <div>
           <h1>Tavle</h1>
         </div>
+        <Link
+          className="nivaa-button nivaa-button--secondary"
+          href={`/admin/beskjed?kurs=${courseRunId}`}
+        >
+          Til flere kurs
+        </Link>
       </header>
       <AnnouncementEditor
         announcements={await loadCourseAnnouncements(client, courseRunId)}

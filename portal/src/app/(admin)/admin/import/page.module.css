@@ -51,6 +51,16 @@
   font-weight: 600;
 }
 
+.fileRow [hidden],
+.uploadForm [hidden] {
+  display: none;
+}
+
+.stepTitle {
+  margin: var(--nivaa-space-default) 0 0;
+  font-size: var(--nivaa-font-size-h3);
+}
+
 .newCourse {
   display: grid;
   width: 100%;

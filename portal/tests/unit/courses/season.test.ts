@@ -96,7 +96,7 @@ describe("samlinger per trinn", () => {
     expect(emptyCourseDraft()).toMatchObject({
       templateCode: "T1",
       copyLearningPath: true,
-      leadProfileId: "",
+      teacherIds: [],
     });
   });
 });
@@ -108,7 +108,7 @@ describe("nextSeasonDraft", () => {
     locationName: "Oslo GK",
     startsOn: "2026-05-29",
     endsOn: "2026-09-20",
-    leadProfileId: "20000000-0000-4000-8000-000000000001",
+    teacherIds: ["20000000-0000-4000-8000-000000000001"],
     sessions: [
       {
         title: "Samling 1",
@@ -117,6 +117,7 @@ describe("nextSeasonDraft", () => {
         endsOn: "2026-05-31",
         endsAt: "16:00",
         location: "Oslo GK",
+        contact: "Kari Kontakt, 900 00 000",
         type: "regular" as const,
         required: true,
       },
@@ -127,6 +128,7 @@ describe("nextSeasonDraft", () => {
         endsOn: "2026-07-03",
         endsAt: "16:00",
         location: "Hafjell GK",
+        contact: null,
         type: "youth_drive" as const,
         required: false,
       },
@@ -141,7 +143,7 @@ describe("nextSeasonDraft", () => {
       locationKey: "Oslo GK",
       locationName: "",
       startsOn: "2027-05-28",
-      leadProfileId: source.leadProfileId,
+      teacherIds: source.teacherIds,
     });
     expect(draft.endsOn).toBe(
       shiftDate("2026-09-20", "2026-05-29", "2027-05-28"),
@@ -150,6 +152,7 @@ describe("nextSeasonDraft", () => {
       startsOn: "2027-05-28",
       endsOn: "2027-05-30",
       startsAt: "09:00",
+      contact: "Kari Kontakt, 900 00 000",
     });
     expect(draft.sessions[1]).toMatchObject({
       type: "youth_drive",

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { isAdministrator } from "@/features/access/require-administrator";
 
 import { loadTeacherAssignmentQueue } from "@/features/assessment/assignments/teacher-data";
+import { loadUndeliveredEmails } from "@/features/notifications/undelivered";
 import { loadAdminDashboard } from "@/features/reporting/admin-dashboard-query";
 import { reportDefinitions } from "@/features/reporting/definitions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -51,8 +52,9 @@ export default async function AdminOverviewPage({
   const admin = createSupabaseAdminClient();
   if (!user || !(await isAdministrator(user.id, admin))) notFound();
 
-  const [dashboard, queue] = await Promise.all([
+  const [dashboard, undelivered, queue] = await Promise.all([
     loadAdminDashboard(admin),
+    loadUndeliveredEmails(serverClient),
     loadTeacherAssignmentQueue(serverClient),
   ]);
   // Én rad per kurs med eksamener som venter på vurdering.
@@ -68,7 +70,7 @@ export default async function AdminOverviewPage({
   const notice = query.notice ? notices[query.notice] : undefined;
   const actionCount =
     dashboard.invoiceTasks.length +
-    dashboard.incidents.length +
+    (undelivered.length > 0 ? 1 : 0) +
     examQueue.size +
     (dashboard.duplicateSuggestionCount > 0 ? 1 : 0);
 
@@ -228,23 +230,14 @@ export default async function AdminOverviewPage({
           </table>
         </section>
 
-        {dashboard.incidents.length > 0 ? (
-          <section
-            aria-labelledby="incidents-title"
-            className={`${styles.card} ${styles.spanThird}`}
+        {undelivered.length > 0 ? (
+          <Link
+            className={`nivaa-row-button ${styles.spanFull} ${styles.rowLink}`}
+            href="/admin/epost"
           >
-            <h2 id="incidents-title">E-post som ikke kom fram</h2>
-            <ul className={styles.incidentList}>
-              {dashboard.incidents.map((incident) => (
-                <li key={incident.id}>
-                  <strong>{incident.lastErrorCode ?? "Ukjent feilkode"}</strong>
-                  <small>
-                    {dateFormatter.format(new Date(incident.createdAt))}
-                  </small>
-                </li>
-              ))}
-            </ul>
-          </section>
+            <strong>E-post som ikke kom fram</strong>
+            <span>{undelivered.length}</span>
+          </Link>
         ) : null}
         {dashboard.duplicateSuggestionCount > 0 ? (
           <Link

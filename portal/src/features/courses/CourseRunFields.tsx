@@ -9,12 +9,15 @@ import {
   defaultSessions,
   draftLocationName,
   emptySession,
+  instructorsAt,
   MAX_SESSIONS,
   suggestedTitle,
+  withContact,
   withDefaultLocation,
   yearOf,
   type CourseDraft,
   type CourseLevel,
+  type FieldInstructor,
   type SessionDraft,
 } from "./season";
 
@@ -23,12 +26,6 @@ import styles from "./CourseRunFields.module.css";
 export type FieldLocation = Readonly<{
   name: string;
   address: string | null;
-}>;
-
-export type FieldLead = Readonly<{
-  id: string;
-  display_name: string;
-  club_name: string | null;
 }>;
 
 const OTHER_LOCATION = "__annet";
@@ -53,14 +50,14 @@ function sameSessions(a: readonly SessionDraft[], b: readonly SessionDraft[]) {
 export function CourseRunFields({
   value,
   onChange,
-  leads,
+  instructors,
   locations,
   currentYear,
   idPrefix = "course",
 }: Readonly<{
   value: CourseDraft;
   onChange: (next: CourseDraft) => void;
-  leads: readonly FieldLead[];
+  instructors: readonly FieldInstructor[];
   locations: readonly FieldLocation[];
   currentYear: number;
   idPrefix?: string;
@@ -73,6 +70,7 @@ export function CourseRunFields({
       ? OTHER_LOCATION
       : "";
   const startYear = yearOf(value.startsOn);
+  const available = instructorsAt(instructors, value.templateCode);
 
   /** Oppdaterer utkastet og holder foreslått navn og samlingssted i takt. */
   function update(patch: Partial<CourseDraft>) {
@@ -102,8 +100,12 @@ export function CourseRunFields({
         draftLocationName(value),
       ),
     );
+    const allowed = new Set(
+      instructorsAt(instructors, level).map((instructor) => instructor.id),
+    );
     update({
       templateCode: level,
+      teacherIds: value.teacherIds.filter((teacher) => allowed.has(teacher)),
       ...(untouched
         ? {
             sessions: withDefaultLocation(
@@ -288,31 +290,6 @@ export function CourseRunFields({
             />
           </label>
 
-          <div className={styles.wide}>
-            <label htmlFor={id("lead")}>
-              Kursleder
-              <select
-                aria-describedby={id("lead-hint")}
-                id={id("lead")}
-                onChange={(event) =>
-                  onChange({ ...value, leadProfileId: event.target.value })
-                }
-                value={value.leadProfileId}
-              >
-                <option value="">Ingen ennå</option>
-                {leads.map((lead) => (
-                  <option key={lead.id} value={lead.id}>
-                    {lead.display_name}
-                    {lead.club_name ? ` · ${lead.club_name}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <small className={styles.hint} id={id("lead-hint")}>
-              Kan også settes senere.
-            </small>
-          </div>
-
           <label className={styles.checkbox}>
             <input
               checked={value.copyLearningPath}
@@ -324,6 +301,47 @@ export function CourseRunFields({
             Kopier læringsløp fra forrige kurs
           </label>
         </div>
+      </fieldset>
+
+      <fieldset className={styles.group}>
+        <legend>Kurslærere</legend>
+        {available.length === 0 ? (
+          <p className={styles.hint}>
+            Ingen står på lista for Trener {value.templateCode.slice(1)}.{" "}
+            <Link href="/admin/access#kurslaererliste" target="_blank">
+              Legg til
+            </Link>
+          </p>
+        ) : (
+          <ul className={styles.teachers}>
+            {available.map((instructor) => (
+              <li key={instructor.id}>
+                <label className={styles.checkbox}>
+                  <input
+                    checked={value.teacherIds.includes(instructor.id)}
+                    onChange={(event) =>
+                      onChange({
+                        ...value,
+                        teacherIds: event.target.checked
+                          ? [...value.teacherIds, instructor.id]
+                          : value.teacherIds.filter(
+                              (teacher) => teacher !== instructor.id,
+                            ),
+                      })
+                    }
+                    type="checkbox"
+                  />
+                  <span>
+                    {instructor.name}
+                    {instructor.club ? (
+                      <small> · {instructor.club}</small>
+                    ) : null}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
       </fieldset>
 
       <fieldset className={styles.group}>
@@ -416,6 +434,25 @@ export function CourseRunFields({
                       }
                       placeholder="Klubb eller arena"
                       value={session.location}
+                    />
+                  </label>
+                  <label htmlFor={rowId("contact")}>
+                    Kontakt i klubben
+                    <input
+                      id={rowId("contact")}
+                      maxLength={200}
+                      onChange={(event) =>
+                        onChange({
+                          ...value,
+                          sessions: withContact(
+                            value.sessions,
+                            index,
+                            event.target.value,
+                          ),
+                        })
+                      }
+                      placeholder="Navn og telefon"
+                      value={session.contact}
                     />
                   </label>
                   <label htmlFor={rowId("type")}>

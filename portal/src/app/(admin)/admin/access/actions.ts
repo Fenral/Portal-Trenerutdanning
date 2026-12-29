@@ -61,3 +61,27 @@ export async function revokeCourseRoleAction(
   if (error) finish("revoke-error");
   finish("revoke-ok");
 }
+
+/** Hvilke nivåer personen kan holde. Ingen nivåer tar personen av lista. */
+export async function setInstructorLevelsAction(
+  formData: FormData,
+): Promise<never> {
+  const profileId = textValue(formData, "profileId");
+  const levels = formData
+    .getAll("level")
+    .map(Number)
+    .filter((level) => [1, 2, 3].includes(level));
+  if (!profileId) finish("instructor-incomplete");
+  // En ny person på lista må ha minst ett nivå.
+  if (textValue(formData, "mode") === "add" && levels.length === 0) {
+    finish("instructor-incomplete");
+  }
+
+  const client = await createSupabaseServerClient();
+  const { error } = await client.rpc("set_instructor_levels", {
+    target_profile_id: profileId,
+    target_levels: levels,
+  });
+  if (error) finish("instructor-error");
+  finish(levels.length > 0 ? "instructor-ok" : "instructor-removed");
+}

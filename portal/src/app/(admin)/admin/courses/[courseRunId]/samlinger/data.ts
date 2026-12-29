@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { SessionRecord } from "@/features/courses/session-changes";
+import { sessionContactOf } from "@/features/courses/session-contact";
 
 const COLUMNS =
-  "id,title,starts_at,ends_at,location_text,session_type,is_required";
+  "id,title,starts_at,ends_at,location_text,session_type,is_required,course_session_contacts(contact)";
 
 type SessionRow = Readonly<{
   id: string;
@@ -13,6 +14,7 @@ type SessionRow = Readonly<{
   location_text: string | null;
   session_type: string;
   is_required: boolean;
+  course_session_contacts: unknown;
 }>;
 
 function toRecord(row: SessionRow): SessionRecord {
@@ -22,6 +24,7 @@ function toRecord(row: SessionRow): SessionRecord {
     startsAt: row.starts_at,
     endsAt: row.ends_at,
     location: row.location_text,
+    contact: sessionContactOf(row.course_session_contacts),
     type: row.session_type === "youth_drive" ? "youth_drive" : "regular",
     required: row.is_required,
   };

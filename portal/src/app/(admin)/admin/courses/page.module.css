@@ -46,3 +46,9 @@
   stroke-linejoin: round;
   stroke-width: 1.75;
 }
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight);
+}

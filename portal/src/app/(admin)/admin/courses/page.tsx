@@ -74,12 +74,20 @@ export default async function AdminCoursesPage() {
     <main className={styles.shell} id="main-content" tabIndex={-1}>
       <header className={styles.header}>
         <h1>Kurs</h1>
-        <Link
-          className="nivaa-button nivaa-button--primary"
-          href="/admin/courses/new"
-        >
-          Nytt kurs
-        </Link>
+        <div className={styles.headerActions}>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
+            href="/admin/beskjed"
+          >
+            Send beskjed
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--primary"
+            href="/admin/courses/new"
+          >
+            Nytt kurs
+          </Link>
+        </div>
       </header>
 
       <section data-testid="t1-course-group">

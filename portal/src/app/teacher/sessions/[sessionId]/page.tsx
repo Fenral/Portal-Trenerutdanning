@@ -172,13 +172,18 @@ export default async function TeacherSessionPage({
   const session = sessions[index];
   const isTracked = tracked.some((entry) => entry.id === session.id);
 
-  const [program, attendance, template] = await Promise.all([
+  const [program, attendance, template, contact] = await Promise.all([
     loadSessionProgram(client, session.id),
     isTracked ? loadTeacherAttendance(client, run.id, [session.id]) : null,
     client
       .from("course_templates")
       .select("code")
       .eq("id", run.templateId)
+      .maybeSingle(),
+    client
+      .from("course_session_contacts")
+      .select("contact")
+      .eq("session_id", session.id)
       .maybeSingle(),
   ]);
   const sheet = attendance
@@ -223,6 +228,7 @@ export default async function TeacherSessionPage({
     info: {
       scheduleLabel: session.scheduleLabel,
       locationText: session.locationText,
+      contact: (contact.data?.contact as string | undefined) ?? null,
       countsTowardAttendance: isTracked,
       attendance: null,
       note: program.note,

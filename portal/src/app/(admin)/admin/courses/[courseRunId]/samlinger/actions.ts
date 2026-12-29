@@ -25,6 +25,7 @@ const Draft = z.object({
   endsOn: z.union([z.literal(""), z.iso.date()]),
   endsAt: z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}$/)]),
   location: z.string().max(500),
+  contact: z.string().trim().max(200),
   type: z.enum(["regular", "youth_drive"]),
   required: z.boolean(),
 });
@@ -71,6 +72,9 @@ export async function saveSessionAction(
   }
   const session = validateSession(draft.data);
   if (!session.ok) return { message: session.message };
+  if (draft.data.contact.length === 1) {
+    return { message: "Skriv hele kontakten i klubben." };
+  }
 
   const before = sessionId
     ? await loadSession(admin, courseRunId, sessionId)
@@ -80,7 +84,7 @@ export async function saveSessionAction(
   }
 
   const notice = changeNotice(before, session.value, new Date());
-  const { error } = await client.rpc("save_course_session", {
+  const { data: savedId, error } = await client.rpc("save_course_session", {
     target_course_run_id: courseRunId,
     target_session_id: sessionId,
     target_title: session.value.title,
@@ -93,6 +97,12 @@ export async function saveSessionAction(
     announcement_body: notice?.body ?? null,
   });
   if (error) return { message: sessionErrorMessage(error.message) };
+
+  const contact = await client.rpc("set_session_contact", {
+    target_session_id: savedId,
+    target_contact: draft.data.contact,
+  });
+  if (contact.error) done(courseRunId, "kontakt-feil");
 
   const verb = sessionId ? "lagret" : "lagt-til";
   done(courseRunId, notice ? `${verb}-tavle` : verb);

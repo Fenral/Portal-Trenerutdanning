@@ -89,6 +89,20 @@
   height: 1.125rem;
 }
 
+.teachers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  column-gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  list-style: none;
+}
+
+.teachers small {
+  color: var(--nivaa-text-muted);
+  font-weight: 400;
+}
+
 .sessions {
   display: grid;
   margin: 0;

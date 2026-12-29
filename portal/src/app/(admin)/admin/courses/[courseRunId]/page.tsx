@@ -8,6 +8,11 @@ import {
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
+import {
+  loadCourseOnboarding,
+  signInLabel,
+  type Onboarding,
+} from "@/features/notifications/undelivered";
 import { loadAttendanceGate } from "@/features/attendance/gate-data";
 import { sortDemoParticipants } from "@/features/demo/participants";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -85,6 +90,10 @@ const notices: Readonly<
     text: "Kurset er opprettet med læringsløp. Legg til kurslærere og deltakere under «Gjør kurset klart».",
     ok: true,
   },
+  "teachers-missing": {
+    text: "Kurset er opprettet, men kurslærerne fikk ikke tilgang. Tildel dem under «Gjør kurset klart».",
+    ok: false,
+  },
   "path-missing": {
     text: "Kurset er opprettet, men har ikke fått læringsløp. Velg et kurs å kopiere fra under.",
     ok: false,
@@ -100,6 +109,28 @@ const sessionDate = new Intl.DateTimeFormat("nb-NO", {
   dateStyle: "medium",
   timeZone: "Europe/Oslo",
 });
+
+/** Bare det noen må se på: ikke kommet fram, aldri inne, eller flyttet hit. */
+function ParticipantSignals({
+  movedFrom,
+  onboarding,
+}: Readonly<{ movedFrom: string | null; onboarding?: Onboarding }>) {
+  const undelivered = ["failed", "bounced", "expired"].includes(
+    onboarding?.welcome?.outcome ?? "",
+  );
+  const notes = [
+    movedFrom,
+    onboarding && !onboarding.lastSignInAt ? signInLabel(null) : null,
+  ].filter(Boolean);
+  return (
+    <>
+      {undelivered ? (
+        <Status tone="error">E-posten kom ikke fram</Status>
+      ) : null}
+      {notes.length > 0 ? <small>{notes.join(" · ")}</small> : null}
+    </>
+  );
+}
 
 type PageProps = Readonly<{
   params: Promise<{ courseRunId: string }>;
@@ -176,42 +207,49 @@ export default async function AdminCourseDetailPage({
   const enrollmentRows = enrollments.data ?? [];
   const enrollmentIds = enrollmentRows.map((enrollment) => enrollment.id);
   const profileIds = enrollmentRows.map((enrollment) => enrollment.profile_id);
-  const [profiles, progress, attendanceByEnrollment, teachers, accounts] =
-    await Promise.all([
-      profileIds.length
-        ? admin
-            .from("profiles")
-            .select("id,display_name,club_name,normalized_email")
-            .in("id", profileIds)
-        : Promise.resolve({ data: [], error: null }),
-      enrollmentIds.length
-        ? admin
-            .from("enrollment_progress")
-            .select("enrollment_id,percentage")
-            .in("enrollment_id", enrollmentIds)
-        : Promise.resolve({ data: [], error: null }),
-      // Samme samlingsutvalg som DB-porten og studentens egen flate.
-      loadAttendanceGate(
-        admin,
-        enrollmentRows.map((enrollment) => ({
-          id: enrollment.id,
-          courseRunId,
-        })),
-      ),
-      admin
-        .from("role_assignments")
-        .select("id")
-        .eq("course_run_id", courseRunId)
-        .in("role", ["course_lead", "course_teacher"])
-        .is("revoked_at", null)
-        .limit(1),
-      profileIds.length
-        ? admin
-            .from("user_accounts")
-            .select("profile_id")
-            .in("profile_id", profileIds)
-        : Promise.resolve({ data: [], error: null }),
-    ]);
+  const [
+    onboarding,
+    profiles,
+    progress,
+    attendanceByEnrollment,
+    teachers,
+    accounts,
+  ] = await Promise.all([
+    loadCourseOnboarding(serverClient, courseRunId),
+    profileIds.length
+      ? admin
+          .from("profiles")
+          .select("id,display_name,club_name,normalized_email")
+          .in("id", profileIds)
+      : Promise.resolve({ data: [], error: null }),
+    enrollmentIds.length
+      ? admin
+          .from("enrollment_progress")
+          .select("enrollment_id,percentage")
+          .in("enrollment_id", enrollmentIds)
+      : Promise.resolve({ data: [], error: null }),
+    // Samme samlingsutvalg som DB-porten og studentens egen flate.
+    loadAttendanceGate(
+      admin,
+      enrollmentRows.map((enrollment) => ({
+        id: enrollment.id,
+        courseRunId,
+      })),
+    ),
+    admin
+      .from("role_assignments")
+      .select("id")
+      .eq("course_run_id", courseRunId)
+      .in("role", ["course_lead", "course_teacher"])
+      .is("revoked_at", null)
+      .limit(1),
+    profileIds.length
+      ? admin
+          .from("user_accounts")
+          .select("profile_id")
+          .in("profile_id", profileIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
   for (const result of [profiles, progress, teachers, accounts]) {
     if (result.error) throw new Error(result.error.message);
   }
@@ -419,9 +457,10 @@ export default async function AdminCourseDetailPage({
               key={participant.id}
             >
               <div className={styles.identity}>
-                {participant.status === "active" ? (
+                {participant.status === "active" ||
+                participant.status === "completed" ? (
                   <Link
-                    href={`/admin/courses/${courseRunId}/frister?deltaker=${participant.id}`}
+                    href={`/admin/courses/${courseRunId}/deltaker/${participant.id}`}
                   >
                     <strong>{participant.name}</strong>
                   </Link>
@@ -429,6 +468,16 @@ export default async function AdminCourseDetailPage({
                   <strong>{participant.name}</strong>
                 )}
                 <small>{participant.club}</small>
+                {participant.status !== "withdrawn" ? (
+                  <ParticipantSignals
+                    onboarding={onboarding.get(participant.id)}
+                    movedFrom={
+                      participant.statusReason?.startsWith("Flyttet fra ")
+                        ? participant.statusReason
+                        : null
+                    }
+                  />
+                ) : null}
               </div>
               <dl>
                 <div>

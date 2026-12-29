@@ -1,8 +1,10 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { osloToday } from "@/features/announcements/announcements";
 import {
   createCourseFromDraft,
   parseCourseDraft,
@@ -14,6 +16,7 @@ import { planCheckinPreview } from "@/features/import/checkin-preview";
 import { loadLocationRegister } from "@/features/locations/register";
 import { readWorkbookRows } from "@/features/import/xlsx-reader";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isDemoMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isAdministrator } from "@/features/access/require-administrator";
 
@@ -38,6 +41,13 @@ export type ImportPreviewState =
       fileName: string;
       counts: Record<string, number>;
       payload: string;
+      /** Klubbkontaktene (JSON), også for dem som er på kurset fra før. */
+      contacts: string;
+      contactCount: number;
+      /** Velkomst-e-post er forhåndsvalgt når kurset ikke er ferdig. */
+      welcomeByDefault: boolean;
+      /** Deltakere som ikke kan meldes på før e-posten er rettet. */
+      withoutEmail: { sheetRow: number; name: string }[];
       rows: {
         sheetRow: number;
         status: string;
@@ -45,6 +55,7 @@ export type ImportPreviewState =
         email: string;
         club: string;
         detail: string;
+        flagged: boolean;
       }[];
     };
 
@@ -97,6 +108,7 @@ export async function previewCheckinImportAction(
 
   let courseTitle: string;
   let courseDraft = "";
+  let courseEndsOn: string;
   if (newCourse) {
     const draft = parseCourseDraft(formData.get("course"));
     if (!draft) {
@@ -110,17 +122,19 @@ export async function previewCheckinImportAction(
       return { status: "error", message: validated.message };
     }
     courseTitle = validated.input.title;
+    courseEndsOn = validated.input.endsOn;
     courseDraft = JSON.stringify(draft);
   } else {
     const course = await adminClient
       .from("course_runs")
-      .select("id,title")
+      .select("id,title,ends_on")
       .eq("id", courseRunId)
       .maybeSingle();
     if (course.error || !course.data) {
       return { status: "error", message: "Fant ikke kurset." };
     }
     courseTitle = course.data.title as string;
+    courseEndsOn = course.data.ends_on as string;
   }
 
   const arrangement = await checkArrangementInDatabase(adminClient, {
@@ -138,6 +152,18 @@ export async function previewCheckinImportAction(
       adminClient,
       courseRunId || null,
       sheet,
+    );
+
+    const contacts = plan.rows.flatMap((row) =>
+      row.person?.contactEmail && row.status !== "mulig_duplikat"
+        ? [
+            {
+              email: row.person.email,
+              contactName: row.person.contactName ?? null,
+              contactEmail: row.person.contactEmail,
+            },
+          ]
+        : [],
     );
 
     return {
@@ -165,15 +191,23 @@ export async function previewCheckinImportAction(
             gender: row.person!.gender ?? null,
           })),
       ),
+      contacts: JSON.stringify(contacts),
+      contactCount: new Set(contacts.map((item) => item.contactEmail)).size,
+      // Demoen skal ikke skrive til noen, og et ferdig kurs trenger det ikke.
+      welcomeByDefault: !isDemoMode() && courseEndsOn >= osloToday(new Date()),
+      withoutEmail: plan.rows
+        .filter((row) => row.problem === "email")
+        .map((row) => ({ sheetRow: row.sheetRow, name: row.name })),
       rows: plan.rows.map((row) => ({
         sheetRow: row.sheetRow,
         status: row.status,
-        name: row.person?.displayName ?? "—",
+        name: row.name || "—",
         email: row.person?.email ?? "—",
         club: row.person?.clubName ?? "—",
         detail:
           row.reason ??
           (row.changes.length > 0 ? `Endres: ${row.changes.join(", ")}` : ""),
+        flagged: row.flagged ?? false,
       })),
     };
   } catch (error) {
@@ -186,6 +220,18 @@ export async function previewCheckinImportAction(
   }
 }
 
+async function enrollmentIds(
+  adminClient: SupabaseClient,
+  courseRunId: string,
+): Promise<Set<string>> {
+  const { data, error } = await adminClient
+    .from("enrollments")
+    .select("id")
+    .eq("course_run_id", courseRunId);
+  if (error) throw new Error("IMPORT_ENROLLMENTS_QUERY_FAILED");
+  return new Set((data ?? []).map((row) => row.id as string));
+}
+
 export type ImportCommitState =
   | { status: "idle" }
   | { status: "error"; message: string; courseRunId?: string }
@@ -196,6 +242,10 @@ export type ImportCommitState =
       enrolled: number;
       courseRunId: string;
       courseCreated: boolean;
+      /** False når kurset ble opprettet uten at kurslærerne fikk tilgang. */
+      teachersGranted: boolean;
+      /** Antall i kø for velkomst-e-post, eller null når det feilet. */
+      welcomed: number | null;
     };
 
 /**
@@ -244,6 +294,7 @@ export async function commitCheckinImportAction(
     normalizeArrangementId(String(formData.get("arrangementId") ?? "")) ?? null;
   let courseRunId = String(formData.get("courseRunId") ?? "").trim();
   let courseCreated = false;
+  let teachersGranted = true;
 
   if (courseRunId === "") {
     const draft = parseCourseDraft(formData.get("course"));
@@ -275,6 +326,7 @@ export async function commitCheckinImportAction(
     }
     courseRunId = created.courseRunId;
     courseCreated = true;
+    teachersGranted = created.teachersGranted;
     revalidatePath("/admin/courses");
   } else {
     if (!GUID.test(courseRunId)) {
@@ -301,6 +353,8 @@ export async function commitCheckinImportAction(
     }
   }
 
+  // Bare dem importen melder på nå, skal få velkomst-e-post.
+  const before = await enrollmentIds(adminClient, courseRunId);
   const { data, error } = await client.rpc("commit_checkin_import", {
     target_course_run_id: courseRunId,
     rows,
@@ -320,6 +374,19 @@ export async function commitCheckinImportAction(
   }
 
   const result = (data ?? {}) as Record<string, number>;
+  const after = await enrollmentIds(adminClient, courseRunId);
+  let contacts: unknown = [];
+  try {
+    contacts = JSON.parse(String(formData.get("contacts") ?? "[]"));
+  } catch {
+    // Uten kontaktene går velkomst-e-posten bare til deltakerne.
+  }
+  const signups = await client.rpc("register_signups", {
+    target_course_run_id: courseRunId,
+    target_contacts: contacts,
+    new_enrollment_ids: [...after].filter((id) => !before.has(id)),
+    send_welcome: formData.get("welcome") === "yes",
+  });
   return {
     status: "done",
     created: result.created ?? 0,
@@ -327,5 +394,7 @@ export async function commitCheckinImportAction(
     enrolled: result.enrolled ?? 0,
     courseRunId,
     courseCreated,
+    teachersGranted,
+    welcomed: signups.error ? null : (signups.data as number),
   };
 }

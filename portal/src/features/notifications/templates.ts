@@ -18,6 +18,8 @@ export type EmailTemplateParams = Readonly<{
   dueOn?: string;
   /** Hva som er endret, for eksempel «Avlyst: Samling 2». */
   detail?: string;
+  /** Ny tid og nytt sted ved endret samling, i eget avsnitt. */
+  info?: string;
   actionUrl?: string;
   /** Hvor påminnelser skrus av; bare for dem studenten kan skru av. */
   settingsUrl?: string;
@@ -106,7 +108,7 @@ const COPY: Record<NotificationTemplate, TemplateCopy> = {
   session_change: {
     subject: (course) => `Endring i samlingene i ${course}`,
     body: (course, _dueOn, detail) =>
-      `det er en endring i samlingene i ${course}.${detail ? ` ${detail}.` : ""} Se tavla i portalen for tid og sted.`,
+      `det er en endring i samlingene i ${course}.${detail ? ` ${detail}.` : ""} Se tavla i portalen.`,
   },
 };
 
@@ -115,14 +117,22 @@ export function renderEmail(
   params: EmailTemplateParams,
 ): RenderedEmail {
   // PII-minimering: kun disse feltene kan nå e-posten, alt annet ignoreres.
-  const { firstName, courseTitle, dueOn, detail, actionUrl, settingsUrl } =
-    params;
+  const {
+    firstName,
+    courseTitle,
+    dueOn,
+    detail,
+    info,
+    actionUrl,
+    settingsUrl,
+  } = params;
   const copy = COPY[template];
   const lines = [
     `Hei ${firstName},`,
     "",
     copy.body(courseTitle, dueOn, detail),
   ];
+  if (info) lines.push("", info);
   if (actionUrl) {
     lines.push("", `Gå til portalen: ${actionUrl}`);
   }
@@ -172,5 +182,65 @@ export function renderAnnouncementEmail(
   return {
     subject: `${params.courseTitle}: ${params.title}`,
     text: lines.join("\n"),
+  };
+}
+
+/** Første e-post til en ny deltaker. `login` er null for den som har logget inn før. */
+export function renderWelcomeEmail(
+  params: Readonly<{
+    firstName: string;
+    courseTitle: string;
+    portalUrl: string;
+    login: Readonly<{ email: string; url: string; expiresOn: string }> | null;
+  }>,
+): RenderedEmail {
+  const { login } = params;
+  const lines = [
+    `Hei ${params.firstName},`,
+    "",
+    `du er påmeldt ${params.courseTitle}. Pensum, samlinger og krav finner du i portalen for trenerutdanningen.`,
+    "",
+  ];
+  if (login) {
+    lines.push(
+      "Lag ditt eget passord her:",
+      login.url,
+      "",
+      `Brukernavnet ditt er ${login.email}.`,
+      `Lenken virker én gang, fram til ${login.expiresOn}. Er den utløpt, får du en ny på ${new URL("/glemt-passord", params.portalUrl)}.`,
+    );
+  } else {
+    lines.push(
+      `Logg inn med samme passord som før: ${new URL("/logg-inn", params.portalUrl)}`,
+    );
+  }
+  lines.push("", "Vennlig hilsen", "Norges Golfforbund");
+  return {
+    subject: `Velkommen til ${params.courseTitle}`,
+    text: lines.join("\n"),
+  };
+}
+
+/** Til den i klubben som meldte på. Lenken til innlogging er aldri med. */
+export function renderWelcomeContactEmail(
+  params: Readonly<{
+    contactName: string | null;
+    courseTitle: string;
+    participants: readonly string[];
+  }>,
+): RenderedEmail {
+  return {
+    subject: `Påmeldt ${params.courseTitle}`,
+    text: [
+      params.contactName ? `Hei ${firstNameOf(params.contactName)},` : "Hei,",
+      "",
+      `disse er påmeldt ${params.courseTitle}:`,
+      ...params.participants.map((name) => `- ${name}`),
+      "",
+      "De har fått hver sin e-post om innlogging. Be dem se i søppelposten hvis den ikke har kommet.",
+      "",
+      "Vennlig hilsen",
+      "Norges Golfforbund",
+    ].join("\n"),
   };
 }

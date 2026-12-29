@@ -21,6 +21,9 @@ export type CheckinPerson = Readonly<{
   birthYear: number | null;
   /** Kjønn slik påmeldingen oppgir det (fritekst, f.eks. «Kvinne»). */
   gender?: string | null;
+  /** Den i klubben som meldte på, når lista oppgir det. */
+  contactName?: string | null;
+  contactEmail?: string | null;
   /** Aktiv påmelding på valgt kursgjennomføring. */
   enrolled: boolean;
   /**
@@ -36,11 +39,17 @@ export type CheckinPlanRow = Readonly<{
   /** Radnummer i regnearket, slik administratoren ser det i Excel. */
   sheetRow: number;
   status: CheckinRowStatus;
+  /** Navnet i fila, også på rader som ikke kan meldes på. */
+  name: string;
   person: CheckinPerson | null;
   /** Felt som endres ved «oppdater». Bare felt lagringen faktisk skriver. */
   changes: readonly string[];
   /** Forklaring ved «avvist», «mulig_duplikat» og informative «uendret». */
   reason: string | null;
+  /** Deltakeren kan ikke meldes på før e-posten er på plass. */
+  problem?: "email";
+  /** Raden importeres, men noe ser feil ut. */
+  flagged?: boolean;
 }>;
 
 export type CheckinPlan = Readonly<{
@@ -66,6 +75,24 @@ export const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
   gender: ["kjønn", "kjonn"],
   phone: ["mobil", "telefon", "mobilnummer"],
   status: ["status", "betalingsstatus", "ordrestatus"],
+  // Klubben melder på, så kontakten er en annen enn deltakeren.
+  contactName: [
+    "kontaktperson",
+    "klubbkontakt",
+    "påmeldt av",
+    "bestiller",
+    "navn kontaktperson",
+  ],
+  contactEmail: [
+    "kontaktperson e-post",
+    "e-post kontaktperson",
+    "kontakt e-post",
+    "klubbkontakt e-post",
+    "e-post klubbkontakt",
+    "bestiller e-post",
+    "e-post bestiller",
+    "påmeldt av e-post",
+  ],
   eventId: ["arrangement", "arrangements-id", "arrangementsid"],
 };
 
@@ -88,6 +115,37 @@ const IGNORED_COLUMNS: readonly string[] = [
 ];
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Skrivefeil i vanlige e-postdomener. Raden importeres, men flagges. */
+const DOMAIN_TYPOS: Readonly<Record<string, string>> = {
+  "gmail.no": "gmail.com",
+  "gmail.co": "gmail.com",
+  "gmail.con": "gmail.com",
+  "gmail.cm": "gmail.com",
+  "gmial.com": "gmail.com",
+  "gmai.com": "gmail.com",
+  "gmal.com": "gmail.com",
+  "gamil.com": "gmail.com",
+  "gmaill.com": "gmail.com",
+  "hotmail.con": "hotmail.com",
+  "hotmial.com": "hotmail.com",
+  "hotmai.com": "hotmail.com",
+  "homail.com": "hotmail.com",
+  "outlok.com": "outlook.com",
+  "outlook.con": "outlook.com",
+  "icloud.con": "icloud.com",
+  "iclod.com": "icloud.com",
+  "yaho.com": "yahoo.com",
+  "yahoo.con": "yahoo.com",
+  "onlin.no": "online.no",
+};
+
+/** «kari@gmial.com» → «kari@gmail.com», eller null når adressen ser bra ut. */
+export function suggestedEmail(email: string): string | null {
+  const [name, domain] = email.split("@");
+  const correct = DOMAIN_TYPOS[domain ?? ""];
+  return correct ? `${name}@${correct}` : null;
+}
 
 export function normalizeHeader(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -169,6 +227,7 @@ function personFromRow(
       ? Number.parseInt(birthYearRaw, 10)
       : (yearFromBirthDate(cell(row, columns.get("birthDate"))) ?? Number.NaN);
   const gender = cell(row, columns.get("gender")).slice(0, 40);
+  const contactEmail = cell(row, columns.get("contactEmail")).toLowerCase();
 
   return {
     email: cell(row, columns.get("email")).toLowerCase(),
@@ -185,6 +244,12 @@ function personFromRow(
         ? parsedYear
         : null,
     gender: gender === "" ? null : gender,
+    contactName:
+      cell(row, columns.get("contactName")).slice(0, 120).trim() || null,
+    contactEmail:
+      contactEmail.length <= 254 && EMAIL_PATTERN.test(contactEmail)
+        ? contactEmail
+        : null,
     enrolled: true,
   };
 }
@@ -220,6 +285,7 @@ export function planCheckinImport(
   // lot siste rad vinne — forhåndsvisning og resultat skal aldri avvike.
   const emailRowInFile = new Map<string, number>();
   const nameClubRowInFile = new Map<string, number>();
+  const nameRowInFile = new Map<string, number>();
 
   dataRows.forEach((row, index) => {
     // Regneark har nesten alltid tomme rader nederst; de er ikke feil.
@@ -234,6 +300,7 @@ export function planCheckinImport(
     if (person.displayName === "") {
       rows.push({
         sheetRow,
+        name: person.displayName,
         status: "avvist",
         person: null,
         changes: [],
@@ -248,6 +315,7 @@ export function planCheckinImport(
     ) {
       rows.push({
         sheetRow,
+        name: person.displayName,
         status: "avvist",
         person: null,
         changes: [],
@@ -259,10 +327,14 @@ export function planCheckinImport(
     if (!EMAIL_PATTERN.test(person.email) || person.email.length > 254) {
       rows.push({
         sheetRow,
+        name: person.displayName,
         status: "avvist",
         person: null,
         changes: [],
-        reason: `Ugyldig e-post: ${person.email || "(tom)"}.`,
+        problem: "email",
+        reason: person.email
+          ? `Ugyldig e-post: ${person.email}. Meldes ikke på før den er rettet.`
+          : "Mangler e-post. Meldes ikke på før den er på plass.",
       });
       return;
     }
@@ -276,10 +348,29 @@ export function planCheckinImport(
         ? `Fødselsår «${birthYearRaw}» er ugyldig og ignoreres.`
         : null;
 
+    const contactRaw = cell(row, columns.get("contactEmail"));
+    const suggestion = suggestedEmail(person.email);
+    const sameNameRow = nameRowInFile.get(comparableName(person.displayName));
+    // Ting å se på. De stopper ikke raden.
+    const note =
+      [
+        suggestion ? `Sjekk e-posten: mente de ${suggestion}?` : null,
+        sameNameRow !== undefined
+          ? `Samme navn som rad ${sameNameRow}, med en annen e-post.`
+          : null,
+        birthYearNote,
+        contactRaw !== "" && !person.contactEmail
+          ? `E-posten til kontaktpersonen er ugyldig: ${contactRaw}.`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" ") || null;
+
     const duplicateOfRow = emailRowInFile.get(person.email);
     if (duplicateOfRow !== undefined) {
       rows.push({
         sheetRow,
+        name: person.displayName,
         status: "avvist",
         person: null,
         changes: [],
@@ -288,6 +379,9 @@ export function planCheckinImport(
       return;
     }
     emailRowInFile.set(person.email, sheetRow);
+    if (sameNameRow === undefined) {
+      nameRowInFile.set(comparableName(person.displayName), sheetRow);
+    }
 
     const match = byEmail.get(person.email);
     const nameClubKey = `${comparableName(person.displayName)}|${comparableName(person.clubName)}`;
@@ -299,6 +393,7 @@ export function planCheckinImport(
       if (nameMatch) {
         rows.push({
           sheetRow,
+          name: person.displayName,
           status: "mulig_duplikat",
           person,
           changes: [],
@@ -309,14 +404,15 @@ export function planCheckinImport(
 
       // Samme sjekk innen filen: to «ny»-rader med likt navn og klubb, men
       // ulik e-post, er sannsynligvis samme menneske to ganger.
-      const nameRowInFile = nameClubRowInFile.get(nameClubKey);
-      if (nameRowInFile !== undefined) {
+      const sameRow = nameClubRowInFile.get(nameClubKey);
+      if (sameRow !== undefined) {
         rows.push({
           sheetRow,
+          name: person.displayName,
           status: "mulig_duplikat",
           person,
           changes: [],
-          reason: `Samme navn og klubb som rad ${nameRowInFile} i filen.`,
+          reason: `Samme navn og klubb som rad ${sameRow} i filen.`,
         });
         return;
       }
@@ -324,10 +420,12 @@ export function planCheckinImport(
 
       rows.push({
         sheetRow,
+        name: person.displayName,
         status: "ny",
         person,
         changes: [],
-        reason: birthYearNote,
+        reason: note,
+        flagged: note !== null,
       });
       return;
     }
@@ -355,15 +453,14 @@ export function planCheckinImport(
     if (!onCourse) {
       rows.push({
         sheetRow,
+        name: person.displayName,
         status: "oppdater",
         person,
         changes,
-        reason: [
-          "Finnes i registeret fra før og meldes på kurset.",
-          birthYearNote,
-        ]
+        reason: ["Finnes i registeret fra før og meldes på kurset.", note]
           .filter(Boolean)
           .join(" "),
+        flagged: note !== null,
       });
       return;
     }
@@ -373,6 +470,7 @@ export function planCheckinImport(
     // informasjon til administratoren — ikke en endring vi kan love.
     rows.push({
       sheetRow,
+      name: person.displayName,
       status: changes.length > 0 ? "oppdater" : "uendret",
       person,
       changes,
@@ -381,10 +479,11 @@ export function planCheckinImport(
           match.enrolled
             ? null
             : "Påmeldingen er ikke aktiv og endres ikke av importen.",
-          birthYearNote,
+          note,
         ]
           .filter(Boolean)
           .join(" ") || null,
+      flagged: note !== null,
     });
   });
 

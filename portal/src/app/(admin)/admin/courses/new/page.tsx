@@ -3,15 +3,19 @@ import { BackIcon } from "@/features/learning/icons";
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
-import { loadLeadOptions } from "@/features/courses/lead-options";
-import { emptyCourseDraft, nextSeasonDraft } from "@/features/courses/season";
+import { loadInstructors } from "@/features/courses/instructors";
+import {
+  instructorsAt,
+  emptyCourseDraft,
+  nextSeasonDraft,
+} from "@/features/courses/season";
 import { loadSeasonSource } from "@/features/courses/season-source";
 import { loadLocationRegister } from "@/features/locations/register";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-import { NewCourseForm } from "./NewCourseForm";
+import { ImportForm } from "../../import/ImportForm";
 import styles from "./page.module.css";
 
 export const metadata = {
@@ -40,8 +44,8 @@ export default async function NewCourseRunPage({
   const parameters = await searchParams;
   const sourceId =
     parameters.fra && GUID.test(parameters.fra) ? parameters.fra : null;
-  const [leads, register, source] = await Promise.all([
-    loadLeadOptions(adminClient),
+  const [instructors, register, source] = await Promise.all([
+    loadInstructors(adminClient),
     loadLocationRegister(adminClient),
     sourceId ? loadSeasonSource(adminClient, sourceId) : null,
   ]);
@@ -49,10 +53,15 @@ export default async function NewCourseRunPage({
   const initialDraft = source
     ? nextSeasonDraft(source, new Set(register.map((place) => place.name)))
     : emptyCourseDraft();
-  // En kursleder som ikke lenger kan velges, skal ikke stå skjult i utkastet.
-  if (!leads.some((lead) => lead.id === initialDraft.leadProfileId)) {
-    initialDraft.leadProfileId = "";
-  }
+  // En kurslærer som ikke lenger står på nivået, skal ikke være valgt skjult.
+  const allowed = new Set(
+    instructorsAt(instructors, initialDraft.templateCode).map(
+      (instructor) => instructor.id,
+    ),
+  );
+  initialDraft.teacherIds = initialDraft.teacherIds.filter((teacher) =>
+    allowed.has(teacher),
+  );
 
   return (
     <main className={styles.shell} id="main-content" tabIndex={-1}>
@@ -72,10 +81,11 @@ export default async function NewCourseRunPage({
         </div>
       </header>
 
-      <NewCourseForm
+      <ImportForm
+        courseRuns={[]}
         currentYear={new Date().getFullYear()}
-        initialDraft={initialDraft}
-        leads={leads}
+        instructors={instructors}
+        newCourse={initialDraft}
         locations={register.map((place) => ({
           name: place.name,
           address: place.address,

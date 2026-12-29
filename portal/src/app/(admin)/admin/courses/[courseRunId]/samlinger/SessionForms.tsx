@@ -122,6 +122,16 @@ export function SessionForm({
             value={draft.location}
           />
         </label>
+        <label htmlFor={id("contact")}>
+          Kontakt i klubben
+          <input
+            id={id("contact")}
+            maxLength={200}
+            onChange={(event) => change({ contact: event.target.value })}
+            placeholder="Navn og telefon"
+            value={draft.contact}
+          />
+        </label>
         <label htmlFor={id("type")}>
           Type
           <select
