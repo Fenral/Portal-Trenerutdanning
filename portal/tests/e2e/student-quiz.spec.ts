@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("a student answers every control question and updates the learning path", async ({
+test("a student retries only the wrong control question and updates the learning path", async ({
   page,
 }) => {
   await page.goto("/test-login?as=student-selma");
@@ -33,6 +33,14 @@ test("a student answers every control question and updates the learning path", a
     .getByLabel("Svingbanen går mer mot høyre enn køllebladet peker")
     .check();
   await page.getByLabel("80 prosent").check();
+  await page.getByLabel("35 timer").check();
+  await page.getByRole("button", { name: "Sjekk svarene" }).click();
+
+  // Bare det som ble feil, tas på nytt.
+  await expect(
+    page.getByRole("heading", { name: "Prøv dette på nytt" }),
+  ).toBeVisible();
+  await expect(page.getByRole("group")).toHaveCount(1);
   await page.getByLabel("45 timer").check();
   await page.getByRole("button", { name: "Sjekk svarene" }).click();
 
