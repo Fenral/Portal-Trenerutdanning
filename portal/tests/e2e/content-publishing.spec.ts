@@ -38,17 +38,16 @@ test("a draft stays private until the editor publishes it to the course", async 
   await expect(studentPage).toHaveURL(/\/student$/);
   await studentPage
     .getByRole("navigation", { name: "Hovedmeny" })
-    .getByRole("link", { name: "Pensum" })
+    .getByRole("link", { name: "Læringsløp" })
     .click();
   await expect(
-    studentPage.getByRole("heading", { name: "Temaer" }),
+    studentPage.getByRole("heading", { name: "Læringsløp" }),
   ).toBeVisible();
   await expect(studentPage.getByText(privateHeading)).toHaveCount(0);
   await studentPage
-    // Aktivitetslenkene på Hjem bærer nå status i navnet («… Pensum Klar» osv.);
-    // «Fortsett aktiviteten»-lenken er den stabile veien inn til leksjonen.
+    // Knappen i «Neste steg» er den stabile veien inn til leksjonen.
     .getByRole("link", {
-      name: "Fortsett aktiviteten: Ballfluktslover og balltreff",
+      name: "Start: Ballfluktslover og balltreff",
     })
     .click();
   await expect(

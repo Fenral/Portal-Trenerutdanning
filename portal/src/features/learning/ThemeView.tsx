@@ -5,23 +5,19 @@ import { Tick } from "./Tick";
 import {
   activityHref,
   activityNote,
-  lockReason,
   moduleDone,
   opensExternally,
   practiceHref,
   practiceTickAnchor,
-  themeHref,
 } from "./activity-links";
 import { withCourseScope } from "@/features/courses/my-courses";
-import { pensumModule, pensumView } from "./pensum";
-import { BackIcon, ChevronIcon, ExternalIcon } from "./icons";
+import { BackIcon, ExternalIcon } from "./icons";
 import type {
   StudentLearningActivity,
   StudentLearningModule,
   PracticeRequirementTick,
   StudentLearningPathView,
 } from "./student-learning-data";
-import { itemDone, itemLocked, itemsFor } from "./theme-items";
 
 import styles from "./ThemeView.module.css";
 
@@ -49,41 +45,30 @@ function About({ activity }: Readonly<{ activity: StudentLearningActivity }>) {
 }
 
 /**
- * Ett tema i læringsløpet: hva som hører til, med én hake per del. En
- * pensumdel er ferdig når kontrollspørsmålene er bestått, ikke når pensumet
- * er åpnet.
+ * Et tema med bare andre krav enn pensum (praksis, eksamen), med én hake per
+ * del. Pensum står i Læringsløp, se PensumThemes.
  */
 export function ThemeView({
   learningPath,
-  module,
+  module: theme,
 }: Readonly<{
   learningPath: StudentLearningPathView;
   module: StudentLearningModule;
 }>) {
-  // Et tema med pensum viser bare pensumet. Rene krav (praksis, eksamen) er
-  // ikke pensum, så derfra går veien tilbake til Læringsløp.
-  const pensum = pensumModule(module);
-  const theme = pensum ?? module;
-  const items = itemsFor(theme);
+  const { activities } = theme;
   // Den ene sterke knappen går til det første som gjenstår og kan gjøres nå.
-  const current = items.find((item) => !itemDone(item) && !itemLocked(item));
-  const pensumModules = pensumView(learningPath).modules;
-  const index = pensumModules.findIndex(
-    (candidate) => candidate.id === theme.id,
+  const current = activities.find(
+    (activity) => !activity.completed && activity.access.state === "open",
   );
-  const nextModule = pensum ? (pensumModules[index + 1] ?? null) : null;
-  const back = pensum
-    ? { href: `/student/courses/${learningPath.courseRunId}`, label: "Pensum" }
-    : {
-        href: withCourseScope("/student/studieplan", learningPath.courseRunId),
-        label: "Læringsløp",
-      };
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link className={styles.back} href={back.href}>
+      <Link
+        className={styles.back}
+        href={withCourseScope("/student/studieplan", learningPath.courseRunId)}
+      >
         <BackIcon className={styles.backIcon} />
-        {back.label}
+        Læringsløp
       </Link>
 
       <header className={styles.header}>
@@ -99,56 +84,9 @@ export function ThemeView({
       </header>
 
       <ol className={styles.items} aria-label={`Innhold i ${theme.title}`}>
-        {items.map((item) => {
-          const done = itemDone(item);
-          const isCurrent = item === current;
-
-          if (item.kind === "topic") {
-            const { pensum, quiz } = item;
-            const note = lockReason(quiz) ?? lockReason(pensum);
-            return (
-              <li
-                className={styles.item}
-                id={`del-${pensum.id}`}
-                key={pensum.id}
-              >
-                <Tick done={done} />
-                <div className={styles.copy}>
-                  <h2>{pensum.title}</h2>
-
-                  {note ? <p className={styles.note}>{note}</p> : null}
-                  <About activity={pensum} />
-                </div>
-                <div className={styles.actions}>
-                  {opensExternally(pensum) ? (
-                    <PensumLink
-                      ariaLabel={`Åpne pensum: ${pensum.title} (åpnes i ny fane)`}
-                      className="nivaa-button nivaa-button--quiet"
-                      href={activityHref(learningPath, pensum)}
-                    >
-                      Les
-                      <ExternalIcon className={styles.buttonIcon} />
-                    </PensumLink>
-                  ) : null}
-                  <Link
-                    aria-label={`${done ? "Se resultat" : "Kontrollspørsmål"}: ${pensum.title}`}
-                    className={`nivaa-button ${
-                      done
-                        ? "nivaa-button--quiet"
-                        : isCurrent
-                          ? "nivaa-button--primary"
-                          : "nivaa-button--secondary"
-                    }`}
-                    href={activityHref(learningPath, quiz)}
-                  >
-                    {done ? "Resultat" : "Spørsmål"}
-                  </Link>
-                </div>
-              </li>
-            );
-          }
-
-          const { activity } = item;
+        {activities.map((activity) => {
+          const done = activity.completed;
+          const isCurrent = activity === current;
           const note = activityNote(activity);
           const external = opensExternally(activity);
           const href = activityHref(learningPath, activity);
@@ -209,17 +147,6 @@ export function ThemeView({
           );
         })}
       </ol>
-
-      {nextModule ? (
-        <Link
-          className={`nivaa-row-button ${styles.nextTheme}`}
-          href={themeHref(learningPath.courseRunId, nextModule.id)}
-        >
-          <span>Neste tema</span>
-          <strong>{nextModule.title}</strong>
-          <ChevronIcon className={styles.nextIcon} />
-        </Link>
-      ) : null}
     </main>
   );
 }

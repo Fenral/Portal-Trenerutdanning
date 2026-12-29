@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
-import type { DiplomaCardData } from "./DiplomaCard";
+import type { DiplomaCardData } from "./diploma-card-data";
 import { diplomaTemplateForCourse } from "./generate-diploma";
 
 import styles from "./DiplomaPreview.module.css";

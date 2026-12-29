@@ -6,27 +6,29 @@ test("a student retries only the wrong control question and updates the learning
 }) => {
   await page.goto("/test-login?as=student-selma");
 
-  // Hjem er et dashbord; temalista og totalprogresjonen ligger på Pensum.
-  const pensum = page
+  await page
     .getByRole("navigation", { name: "Hovedmeny" })
-    .getByRole("link", { name: "Pensum" });
-  await pensum.click();
+    .getByRole("link", { name: "Læringsløp" })
+    .click();
 
-  // Andre tester bruker også Selma, så tallet sammenlignes med seg selv.
-  const progress = page.getByRole("progressbar", {
-    name: "Fremdrift i pensum",
-  });
-  const before = Number(await progress.getAttribute("aria-valuenow"));
+  const pensum = page.locator("#krav-pensum summary").first();
 
   // Prøven åpnes inne i temaet sitt.
-  await page
-    .getByRole("region", { name: "Temaer" })
-    .getByRole("link", { name: /Avslutning/ })
-    .click();
-  await page.getByRole("link", { name: "Åpne: Kunnskapsprøve" }).click();
+  await pensum.click();
+  const theme = page
+    .getByRole("list", { name: "Temaer" })
+    .locator("details", { hasText: "Avslutning" });
+  // Temaets eget tall: en annen test kan ha gitt Selma diplom, og da står hele
+  // pensumet som «Fullført».
+  await expect(theme.locator("summary")).toContainText("0 av 1");
+  // Er prøven neste steg, er temaet alt åpent.
+  if ((await theme.getAttribute("open")) === null) {
+    await theme.locator("summary").click();
+  }
+  await theme.getByRole("link", { name: "Start: Kunnskapsprøve" }).click();
 
   await expect(
-    page.getByRole("heading", { name: "Kunnskapsprøve" }),
+    page.getByRole("heading", { level: 1, name: "Kunnskapsprøve" }),
   ).toBeVisible();
   await page.getByLabel("Køllebladets retning i treffet").check();
   await page
@@ -53,14 +55,11 @@ test("a student retries only the wrong control question and updates the learning
     ),
   ).toEqual([]);
 
-  await page.getByRole("link", { name: "Temaet" }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Avslutning" }),
-  ).toBeVisible();
-
-  await pensum.click();
-  // Bestått prøve skal flytte progresjonen i pensumet.
-  await expect
-    .poll(async () => Number(await progress.getAttribute("aria-valuenow")))
-    .toBeGreaterThan(before);
+  // Tilbake til Læringsløp med temaet åpent, og prøven teller i pensumet.
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Læringsløp" })
+    .click();
+  await expect(theme).toHaveAttribute("open", "");
+  await expect(theme.locator("summary")).toContainText("1 av 1");
 });

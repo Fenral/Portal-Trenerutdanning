@@ -4,19 +4,16 @@ test("a student can complete a reach-end lesson and sees updated progress", asyn
   page,
 }) => {
   await page.goto("/test-login?as=student-emil");
-  // Hjem er et dashbord; temalista og totalprogresjonen ligger på Pensum.
   await page
     .getByRole("navigation", { name: "Hovedmeny" })
-    .getByRole("link", { name: "Pensum" })
+    .getByRole("link", { name: "Læringsløp" })
     .click();
 
-  const progress = page.getByRole("progressbar", {
-    name: "Fremdrift i pensum",
-  });
-  await expect(progress).toHaveAttribute("aria-valuenow", "25");
+  const progress = page.locator("#krav-pensum summary").first();
+  await expect(progress).toContainText("1 av 4");
   await page
     .getByRole("link", {
-      name: "Fortsett aktiviteten: Planlegging av treningsøkt",
+      name: "Start: Planlegging av treningsøkt",
     })
     .click();
   await expect(
@@ -30,8 +27,10 @@ test("a student can complete a reach-end lesson and sees updated progress", asyn
     page.getByRole("heading", { name: "Fullført", exact: true }),
   ).toBeVisible();
 
-  // Tilbake går via temaet aktiviteten hører til.
+  // Tilbake går til temaet aktiviteten hører til, åpnet i Læringsløp.
   await page.getByRole("link", { name: "Temaet" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Pensum" }).click();
-  await expect(progress).toHaveAttribute("aria-valuenow", "50");
+  await expect(progress).toContainText("2 av 4");
+  await expect(
+    page.getByRole("list", { name: "Temaer" }).locator("details[open]"),
+  ).toHaveCount(1);
 });

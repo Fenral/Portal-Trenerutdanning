@@ -1,8 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { CourseNotPublished } from "@/features/courses/MyCourses";
-import { LearningOverview } from "@/features/learning/LearningOverview";
-import { loadCourseSchedule } from "@/features/learning/course-timeline-data";
+import { pensumHref } from "@/features/learning/activity-links";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { pageTitle } from "@/lib/brand";
@@ -60,8 +59,6 @@ export default async function StudentCoursePage({ params }: PageProps) {
     );
   }
 
-  // Bare pensum her: de andre kravene står på Læringsløp.
-  const schedule = await loadCourseSchedule(client, learningPath);
-
-  return <LearningOverview learningPath={learningPath} schedule={schedule} />;
+  // Pensum er en del av Læringsløp (Sivert 29.12.2026).
+  redirect(pensumHref(learningPath.courseRunId));
 }

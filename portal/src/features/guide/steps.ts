@@ -53,9 +53,9 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
         body: "Hjem viser de neste fristene øverst, og hvor langt du har kommet. Læringsløp viser alle krav, og Tidslinje viser frister og samlinger i rekkefølge.",
       },
       {
-        target: "Pensum",
-        title: "Pensum, modul for modul",
-        body: "Hver modul åpner pensumsiden i en ny fane. Når du har svart riktig på kontrollspørsmålene, får modulen hake.",
+        target: "Læringsløp",
+        title: "Alt du må gjøre, på én side",
+        body: "Læringsløp viser neste steg og alle kravene, også pensum. Hver modul åpner pensumsiden i en ny fane. Når du har svart riktig på kontrollspørsmålene, får modulen hake.",
       },
       {
         target: "Samlinger",

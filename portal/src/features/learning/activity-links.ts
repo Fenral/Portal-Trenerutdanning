@@ -6,7 +6,21 @@ import type {
 import { submissionOutcome } from "./submission-state";
 import { withCourseScope } from "@/features/courses/my-courses";
 
-/** Siden for ett tema (en modul) i læringsløpet. */
+/**
+ * Pensum er en del av Læringsløp (Sivert 29.12.2026). Lenken åpner raden
+ * Pensum, og temaet når det er oppgitt.
+ */
+export function pensumHref(courseRunId: string, moduleId?: string): string {
+  const base = withCourseScope("/student/studieplan", courseRunId);
+  return moduleId
+    ? `${base}&tema=${encodeURIComponent(moduleId)}#tema-${moduleId}`
+    : `${base}&krav=pensum#krav-pensum`;
+}
+
+/**
+ * Siden for ett tema (en modul) når det kan være annet enn pensum. Er det
+ * pensum, sender siden videre til Læringsløp.
+ */
 export function themeHref(courseRunId: string, moduleId: string): string {
   return `/student/courses/${courseRunId}/temaer/${moduleId}`;
 }

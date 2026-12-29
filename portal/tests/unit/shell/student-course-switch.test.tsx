@@ -38,10 +38,10 @@ describe("switchCourseHref", () => {
 
   it("går til læringsløpet fra sider uten kurskontekst", () => {
     expect(switchCourseHref("/student/courses/t2", "t1")).toBe(
-      "/student/courses/t1",
+      "/student/studieplan?kurs=t1",
     );
     expect(switchCourseHref("/student/messages", "t3")).toBe(
-      "/student/courses/t3",
+      "/student/studieplan?kurs=t3",
     );
   });
 });

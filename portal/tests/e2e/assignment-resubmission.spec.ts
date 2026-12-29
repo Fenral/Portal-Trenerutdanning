@@ -13,14 +13,13 @@ test("student improves an assignment after teacher feedback", async ({
   // nytt forsøk starter med den første innleveringen alt sendt.
   test.slow();
   await page.goto("/test-login?as=student-selma");
-  // Innleveringene ligger på Eksamen; Pensum har bare det som skal leses.
+  // Innleveringene ligger under Eksamen; Pensum har bare det som skal leses.
   const menu = page.getByRole("navigation", { name: "Hovedmeny" });
-  await menu.getByRole("link", { name: "Pensum" }).click();
-  const themes = page.getByRole("region", { name: "Temaer" });
+  await menu.getByRole("link", { name: "Læringsløp" }).click();
+  await page.locator("#krav-pensum summary").first().click();
+  const themes = page.getByRole("list", { name: "Temaer" });
   await expect(themes).toBeVisible();
-  await expect(
-    themes.getByRole("link", { name: /Innlevering|Praksis/ }),
-  ).toHaveCount(0);
+  await expect(themes.getByText(/Innlevering|Praksis/)).toHaveCount(0);
   await menu.getByRole("link", { name: "Eksamen" }).click();
   await page.getByRole("link", { name: assignmentTitle }).click();
 

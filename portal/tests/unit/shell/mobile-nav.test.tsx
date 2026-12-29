@@ -70,7 +70,7 @@ describe("mobilnavigasjonen", () => {
     );
     expect(tabLabels()).toEqual([
       "Hjem",
-      "Pensum",
+      "Læringsløp",
       "Praksis",
       "Eksamen",
       "Mer, du er på Samlinger",
@@ -117,6 +117,27 @@ describe("mobilnavigasjonen", () => {
     );
     expect(links[index].getAttribute("aria-current")).toBe("page");
     expect(links[index - 1].getAttribute("aria-current")).toBeNull();
+    // Pensum er en del av Læringsløp, ikke et eget punkt (Sivert 29.12.2026).
+    expect(labels).not.toContain("Pensum");
+  });
+
+  it.each([
+    "/student/studieplan",
+    "/student/quiz/q1",
+    "/student/courses/t2/activities/a1",
+  ])("student: Læringsløp er aktivt på %s", (path) => {
+    pathname = path;
+    search = "";
+    render(
+      <StudentShell courses={courses} userName="Henrik Aas">
+        <p>innhold</p>
+      </StudentShell>,
+    );
+    expect(
+      within(tabBar())
+        .getByRole("link", { name: "Læringsløp" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
   });
 
   it("student: kursbytteren i toppfeltet er et mål for velkomstguiden", () => {

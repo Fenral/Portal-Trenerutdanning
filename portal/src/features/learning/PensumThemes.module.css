@@ -1,0 +1,249 @@
+.themes,
+.way,
+.pane ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.themes > li {
+  border-top: 1px solid var(--nivaa-border);
+  scroll-margin-top: 5rem;
+}
+
+.themes > li:first-child {
+  border-top: 0;
+}
+
+.theme {
+  display: grid;
+  min-height: 3.25rem;
+  align-items: center;
+  padding: var(--nivaa-space-tight);
+  cursor: pointer;
+  font-weight: 600;
+  gap: var(--nivaa-space-compact);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  list-style: none;
+}
+
+.theme::-webkit-details-marker {
+  display: none;
+}
+
+.theme:hover {
+  background: var(--nivaa-surface-subtle);
+}
+
+.theme:focus-visible,
+.way button:focus-visible,
+.chapter:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: -3px;
+}
+
+.themeName small,
+.way small {
+  display: block;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.count {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.chevron {
+  width: 1.25rem;
+  height: 1.25rem;
+  transition: transform var(--nivaa-transition-fast);
+}
+
+details[open] > .theme .chevron {
+  transform: rotate(90deg);
+}
+
+/* Modulene langs linja: sirkel til venstre, så til høyre, med punktet midt på.
+   Radene overlapper, så linja blir tett uten at teksten på samme side møtes. */
+.way {
+  max-width: 32.5rem;
+  margin: 0 auto;
+  padding: 1.375rem 0 0.625rem;
+}
+
+.way li {
+  position: relative;
+  display: grid;
+  column-gap: 0.875rem;
+  grid-template-columns: minmax(0, 1fr) 1.75rem minmax(0, 1fr);
+}
+
+.way li + li {
+  margin-top: -2.125rem;
+}
+
+.way button {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: var(--nivaa-radius-surface);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  gap: var(--nivaa-space-tight);
+  grid-column: 1;
+  grid-row: 1;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.way li:nth-child(even) button {
+  grid-column: 3;
+}
+
+.way button:hover,
+.way button[aria-expanded="true"] {
+  background: var(--nivaa-surface-subtle);
+}
+
+.number {
+  display: grid;
+  width: 3.75rem;
+  height: 3.75rem;
+  place-items: center;
+  border: 3px solid var(--nivaa-border-control);
+  border-radius: 50%;
+  background: var(--nivaa-surface);
+  font-size: 1.5625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  position: relative;
+  display: block;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.line::before,
+.line::after {
+  position: absolute;
+  box-sizing: border-box;
+  content: "";
+}
+
+.line::before {
+  top: 2.25rem;
+  left: 0.5625rem;
+  width: 0.625rem;
+  height: calc(100% - 2.125rem);
+  background: var(--nivaa-border);
+}
+
+.way li:last-child .line::before {
+  display: none;
+}
+
+.line::after {
+  top: 1.375rem;
+  left: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 3px solid var(--nivaa-border-control);
+  border-radius: 50%;
+  background: var(--nivaa-surface);
+}
+
+.way [data-state="done"] .number {
+  border-color: var(--nivaa-primary);
+  background: var(--nivaa-primary);
+  color: var(--nivaa-on-primary);
+}
+
+.way [data-state="next"] .number {
+  border-width: 4px;
+  border-color: var(--nivaa-primary);
+}
+
+.way [data-state="done"] .line::before {
+  background: var(--nivaa-primary);
+}
+
+.way [data-state="done"] .line::after {
+  border-color: var(--nivaa-surface);
+  background: var(--nivaa-primary);
+  box-shadow: 0 0 0 2px var(--nivaa-primary);
+}
+
+.way [data-state="next"] .line::after {
+  border-color: var(--nivaa-primary);
+}
+
+.paneSlot {
+  scroll-margin-bottom: 6rem;
+}
+
+.pane {
+  padding: var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  margin: var(--nivaa-space-compact) 0 var(--nivaa-space-default);
+}
+
+.pane h3 {
+  margin: 0;
+  font-size: var(--nivaa-font-size-body-lg);
+  font-weight: 700;
+}
+
+.meta {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+}
+
+.pane ol {
+  margin-top: var(--nivaa-space-tight);
+}
+
+.pane li + li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.chapter {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  color: inherit;
+  gap: var(--nivaa-space-compact);
+  text-decoration: none;
+}
+
+.chapter:hover {
+  text-decoration: underline;
+}
+
+.icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  color: var(--nivaa-text-muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--nivaa-space-compact);
+  gap: var(--nivaa-space-tight);
+}

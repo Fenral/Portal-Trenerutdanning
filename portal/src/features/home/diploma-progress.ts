@@ -1,6 +1,6 @@
 import type { StudentAttendanceOverview } from "@/features/attendance/student-overview";
 import { withCourseScope } from "@/features/courses/my-courses";
-import { practiceHref } from "@/features/learning/activity-links";
+import { pensumHref, practiceHref } from "@/features/learning/activity-links";
 import { pensumView } from "@/features/learning/pensum";
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
 import type { StudyPlanView } from "@/features/studieplan/requirements";
@@ -87,7 +87,7 @@ export function buildDiplomaProgress(
         value: `${tiles.filter(Boolean).length} av ${tiles.length}`,
         done: issued || tiles.every((tile) => tile === 1),
         tiles,
-        href: `/student/courses/${courseRunId}`,
+        href: pensumHref(courseRunId),
       }),
     );
   }

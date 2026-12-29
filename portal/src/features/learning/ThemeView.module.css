@@ -172,31 +172,6 @@
   gap: var(--nivaa-space-micro);
 }
 
-/* ---- Neste tema ---- */
-.nextTheme {
-  display: flex;
-  width: fit-content;
-  max-width: 100%;
-  align-items: center;
-  justify-content: flex-end;
-  margin-top: var(--nivaa-space-comfortable);
-  margin-left: auto;
-  color: var(--nivaa-on-surface);
-  gap: var(--nivaa-space-tight);
-  text-decoration: none;
-}
-
-.nextTheme span {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.nextIcon {
-  width: 1.25rem;
-  height: 1.25rem;
-  color: var(--nivaa-primary);
-}
-
 @media (max-width: 40rem) {
   .item {
     gap: var(--nivaa-space-compact);
