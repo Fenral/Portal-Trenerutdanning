@@ -48,12 +48,10 @@ export type TrackFlag = Readonly<{
   /** Indeks på noden flagget henger etter; -1 = før første samling. */
   afterNodeIndex: number;
   /**
-   * Hvor langt mellom noden og den neste flagget står, 0–1. Holdes mellom
-   * 0,36 og 0,64 så stilken går klar av teksten under samlingene.
+   * Hvor langt mellom noden og den neste datoen ligger, 0–1. Hvor flagget
+   * faktisk tegnes, bestemmes i study-track-layout.ts.
    */
   position: number;
-  /** Rad under linjen, valgt slik at ingen stilk går gjennom en tekst. */
-  lane: number;
 }>;
 
 export type StudyTrackView = Readonly<{
@@ -126,15 +124,6 @@ function calendarDaysBetween(from: Date, to: Date): number {
   const day = (date: Date) => Date.parse(`${ISO_DAY.format(date)}T00:00:00Z`);
   return Math.round((day(to) - day(from)) / 86_400_000);
 }
-
-/** Flagg holdes så langt fra samlingene at stilken går klar av teksten der. */
-const FLAG_MIN = 0.36;
-const FLAG_MAX = 0.64;
-/**
- * Bredden på et flagg, i kolonner. Teksten står til høyre for stilken.
- * Samme tall som i StudyTrack.module.css (.placed).
- */
-const FLAG_WIDTH = 0.7;
 
 export function buildStudyTrack(
   input: Readonly<{
@@ -241,54 +230,9 @@ export function buildStudyTrack(
       href: requirement.href,
       state: requirement.state,
       afterNodeIndex,
-      position: Math.min(FLAG_MAX, Math.max(FLAG_MIN, raw)),
-      lane: 0,
+      position: Math.min(1, Math.max(0, raw)),
     };
   });
-
-  // Flagg som havner (nesten) på samme sted i et mellomrom spres utover i
-  // datorekkefølge, så stilkene kan skilles fra hverandre.
-  const byGap = new Map<number, number[]>();
-  flags.forEach((flag, index) => {
-    byGap.set(flag.afterNodeIndex, [
-      ...(byGap.get(flag.afterNodeIndex) ?? []),
-      index,
-    ]);
-  });
-  for (const indexes of byGap.values()) {
-    if (indexes.length < 2) continue;
-    const crowded = indexes.some((index, i) =>
-      indexes
-        .slice(i + 1)
-        .some(
-          (other) =>
-            Math.abs(flags[index].position - flags[other].position) < 0.09,
-        ),
-    );
-    if (!crowded) continue;
-    indexes.forEach((index, i) => {
-      flags[index] = {
-        ...flags[index],
-        position: FLAG_MIN + ((FLAG_MAX - FLAG_MIN) * i) / (indexes.length - 1),
-      };
-    });
-  }
-
-  // Stilkene går fra linja og helt ned til flagget, og teksten står til høyre
-  // for stilken. Et flagg må derfor ligge dypere enn alle flagg teksten rekker
-  // bort til på høyre side; da krysser ingen stilk en tekst. Radene fordeles
-  // over hele løpet, fra høyre mot venstre.
-  const placed: { x: number; lane: number }[] = [];
-  flags
-    .map((flag, index) => ({ index, x: flag.afterNodeIndex + flag.position }))
-    .sort((a, b) => b.x - a.x || b.index - a.index)
-    .forEach(({ index, x }) => {
-      const lane = placed
-        .filter((other) => other.x - x < FLAG_WIDTH)
-        .reduce((deepest, other) => Math.max(deepest, other.lane + 1), 0);
-      placed.push({ x, lane });
-      flags[index] = { ...flags[index], lane };
-    });
 
   const undated: TrackFlag[] = requirements
     .filter((requirement) => requirement.date === null)
@@ -303,7 +247,6 @@ export function buildStudyTrack(
       state: requirement.state,
       afterNodeIndex: -1,
       position: 0.5,
-      lane: 0,
     }));
 
   // «Neste» må se på hele løpet. En frist 10. september blir borte hvis vi
