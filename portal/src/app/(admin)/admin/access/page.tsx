@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { safeSearchTerm } from "@/features/access/accounts/list-people";
@@ -5,7 +6,10 @@ import { isAdministrator } from "@/features/access/require-administrator";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { loadInstructors } from "@/features/courses/instructors";
+
 import { grantCourseRoleAction, revokeCourseRoleAction } from "./actions";
+import { InstructorList } from "./InstructorList";
 
 import styles from "./page.module.css";
 import { pageTitle } from "@/lib/brand";
@@ -32,7 +36,17 @@ type ProfileRow = Readonly<{
   normalized_email: string;
 }>;
 
-type RunRow = Readonly<{ id: string; title: string; start_year: number }>;
+type RunRow = Readonly<{
+  id: string;
+  title: string;
+  start_year: number;
+  course_templates: { level: number } | { level: number }[] | null;
+}>;
+
+function levelOf(run: RunRow | undefined): number | null {
+  const template = run?.course_templates;
+  return (Array.isArray(template) ? template[0] : template)?.level ?? null;
+}
 
 const roleLabels: Readonly<Record<AssignmentRow["role"], string>> = {
   course_lead: "Kursleder",
@@ -63,6 +77,19 @@ const notices: Readonly<
     text: "Fant ikke personen, eller personen er anonymisert.",
   },
   "grant-error": { ok: false, text: "Tilgangen ble ikke tildelt. Prøv igjen." },
+  "instructor-ok": { ok: true, text: "Kurslærerlista er oppdatert." },
+  "instructor-removed": {
+    ok: true,
+    text: "Personen er tatt av kurslærerlista. Tilgang til kurs er uendret.",
+  },
+  "instructor-incomplete": {
+    ok: false,
+    text: "Velg en person og minst ett nivå.",
+  },
+  "instructor-error": {
+    ok: false,
+    text: "Kurslærerlista ble ikke endret. Prøv igjen.",
+  },
   "revoke-ok": { ok: true, text: "Tilgangen er fjernet." },
   "revoke-confirm": {
     ok: false,
@@ -77,7 +104,12 @@ const notices: Readonly<
 export default async function AdminAccessPage({
   searchParams,
 }: Readonly<{
-  searchParams: Promise<{ notice?: string; kurs?: string; person?: string }>;
+  searchParams: Promise<{
+    notice?: string;
+    kurs?: string;
+    person?: string;
+    larer?: string;
+  }>;
 }>) {
   const [serverClient, query] = await Promise.all([
     createSupabaseServerClient(),
@@ -95,7 +127,7 @@ export default async function AdminAccessPage({
   const personQuery = (query.person ?? "").trim().slice(0, 80);
   const personTerm = safeSearchTerm(personQuery);
 
-  const [assignmentsResult, runsResult] = await Promise.all([
+  const [assignmentsResult, runsResult, instructors] = await Promise.all([
     adminClient
       .from("role_assignments")
       .select("id,role,course_run_id,profile_id")
@@ -103,9 +135,10 @@ export default async function AdminAccessPage({
       .is("revoked_at", null),
     adminClient
       .from("course_runs")
-      .select("id,title,start_year")
+      .select("id,title,start_year,course_templates(level)")
       .order("start_year")
       .order("title"),
+    loadInstructors(adminClient),
   ]);
 
   for (const result of [assignmentsResult, runsResult]) {
@@ -148,17 +181,24 @@ export default async function AdminAccessPage({
   const searchRows = candidatesResult.data as ProfileRow[] | null;
   const tooManyCandidates =
     searchRows !== null && searchRows.length > PERSON_SEARCH_LIMIT;
-  const candidates: ProfileRow[] =
+  // Uten søk velges det fra kurslærerlista, på kursets nivå når det er valgt.
+  const chosenLevel = levelOf(runs.find((run) => run.id === query.kurs));
+  const candidates: readonly Pick<
+    ProfileRow,
+    "id" | "display_name" | "club_name"
+  >[] =
     searchRows !== null
       ? searchRows.slice(0, PERSON_SEARCH_LIMIT)
-      : staffRows
+      : instructors
           .filter(
-            (profile) =>
-              !profile.normalized_email.endsWith("@anonymisert.invalid"),
+            (instructor) =>
+              chosenLevel === null || instructor.levels.includes(chosenLevel),
           )
-          .toSorted((a, b) =>
-            a.display_name.localeCompare(b.display_name, "nb"),
-          );
+          .map((instructor) => ({
+            id: instructor.id,
+            display_name: instructor.name,
+            club_name: instructor.club,
+          }));
 
   const courseRoles = ["course_lead", "course_teacher"] as const;
   const systemRoles = ["administrator", "editor"] as const;
@@ -206,6 +246,11 @@ export default async function AdminAccessPage({
         </p>
       ) : null}
 
+      <InstructorList
+        instructors={instructors}
+        personQuery={(query.larer ?? "").trim().slice(0, 80)}
+      />
+
       <details
         className="nivaa-fold"
         open={Boolean(query.kurs) || personQuery !== ""}
@@ -242,7 +287,9 @@ export default async function AdminAccessPage({
         </form>
         <p className={styles.searchHint}>
           {searchRows === null
-            ? null
+            ? chosenLevel
+              ? `Personene under står på kurslærerlista for Trener ${chosenLevel}.`
+              : null
             : candidates.length === 0
               ? `Ingen personer passer til «${personQuery}». Personen må finnes under Brukere først.`
               : tooManyCandidates
@@ -320,14 +367,16 @@ export default async function AdminAccessPage({
       ) : null}
 
       <section aria-labelledby="course-access-title" className={styles.card}>
-        <h2 id="course-access-title">Kurslærere</h2>
+        <h2 id="course-access-title">Kurslærere per kurs</h2>
         {staffedRuns.length === 0 ? (
           <p className={styles.empty}>Ingen ennå.</p>
         ) : (
           <ul className={styles.runList}>
             {staffedRuns.map(({ run, assignments: runAssignments }) => (
               <li key={run.id}>
-                <h3>{run.title}</h3>
+                <h3>
+                  <Link href={`/admin/courses/${run.id}`}>{run.title}</Link>
+                </h3>
                 <ul className={styles.personList}>
                   {runAssignments.map((assignment) => {
                     const profile = profiles.get(assignment.profile_id);

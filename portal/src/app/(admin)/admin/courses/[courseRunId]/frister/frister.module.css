@@ -1,0 +1,72 @@
+.form {
+  display: grid;
+  margin-bottom: var(--nivaa-space-default);
+  justify-items: start;
+  gap: var(--nivaa-space-default);
+}
+
+.row {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-compact);
+  grid-template-columns: repeat(3, minmax(0, 14rem));
+}
+
+/* Float tar tittelen ut av kanten, så den står inne i ruta. */
+.row legend {
+  float: left;
+  padding: 0;
+  font-weight: 700;
+  grid-column: 1 / -1;
+}
+
+.row label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.row label span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.row input[type="date"] {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.error {
+  margin: 0;
+  color: var(--nivaa-error);
+  font-weight: 600;
+}
+
+.people {
+  display: grid;
+  margin: var(--nivaa-space-tight) 0 var(--nivaa-space-default);
+  padding: 0;
+  list-style: none;
+  gap: var(--nivaa-space-tight);
+}
+
+.about {
+  max-width: 38rem;
+}
+
+@media (max-width: 44rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

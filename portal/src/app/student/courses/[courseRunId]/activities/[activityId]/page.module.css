@@ -67,11 +67,7 @@
 .lesson,
 .verifiedActivity,
 .completion {
-  padding: clamp(1.5rem, 5vw, 3.5rem);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
 }
 
 .verifiedActivity h2,

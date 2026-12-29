@@ -47,11 +47,13 @@ export async function createCourseRunAction(
   revalidatePath("/admin/courses");
   redirect(
     `/admin/courses/${result.courseRunId}?notice=${
-      result.learningPath === "copied"
-        ? "created-with-path"
-        : result.learningPath === "missing"
-          ? "path-missing"
-          : "created"
+      !result.teachersGranted
+        ? "teachers-missing"
+        : result.learningPath === "copied"
+          ? "created-with-path"
+          : result.learningPath === "missing"
+            ? "path-missing"
+            : "created"
     }`,
   );
 }

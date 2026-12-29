@@ -44,6 +44,7 @@ function track(flags: TrackFlag[]): StudyTrackView {
     nowIndex: 0,
     todayLabel: "",
     nextLabel: null,
+    nextHref: null,
   };
 }
 
@@ -165,7 +166,7 @@ describe("buildNextSession", () => {
 describe("buildStats", () => {
   it("teller steg og lar praksis være null uten timekrav", () => {
     const stats = buildStats(learningPath);
-    expect(stats.steps).toEqual({ done: 1, total: 13 });
+    expect(stats.pensum).toMatchObject({ percentage: 0 });
     expect(stats.practice).toBeNull();
   });
 });
@@ -234,6 +235,6 @@ describe("buildHomeFeed", () => {
     ]);
     expect(feed[0].detail).toBe("Ny");
     expect(feed[2].detail).toBeNull();
-    expect(feed[0].href).toBe("/student/tavle?kurs=run-1");
+    expect(feed[0].href).toBe("/student/tavle?kurs=run-1#b1");
   });
 });

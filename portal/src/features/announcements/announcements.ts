@@ -93,12 +93,19 @@ export type AnnouncementInput = Readonly<{
   visibleUntil: string | null;
 }>;
 
+/** Samme grenser som databasen. Står i e-posten, som ikke kan besvares. */
+export function parseContactInfo(value: string): string | null {
+  const contact = value.trim();
+  return contact.length >= 3 && contact.length <= 200 ? contact : null;
+}
+
 export type AnnouncementInputError =
   | "title-missing"
   | "title-too-long"
   | "body-too-long"
   | "link-invalid"
-  | "date-invalid";
+  | "date-invalid"
+  | "contact-missing";
 
 /** Leser og sjekker skjemaet. Samme grenser som databasen. */
 export function parseAnnouncementInput(
@@ -139,4 +146,5 @@ export const INPUT_ERROR_TEXT: Record<AnnouncementInputError, string> = {
   "body-too-long": "Teksten kan være på høyst 4000 tegn.",
   "link-invalid": "Lenken må begynne med https://.",
   "date-invalid": "Velg en gyldig dato.",
+  "contact-missing": "Skriv hvordan deltakerne når deg, høyst 200 tegn.",
 };

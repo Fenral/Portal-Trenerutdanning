@@ -1,12 +1,13 @@
 import Link from "next/link";
 
 import { Tick } from "./Tick";
-import { activityNote, themeHref } from "./activity-links";
+import { activityNote, moduleDone, themeHref } from "./activity-links";
 import type {
   CourseScheduleView,
   CourseSessionInfo,
 } from "./course-timeline-data";
 import { ChevronIcon } from "./icons";
+import { sessionPageHref } from "./session-pages";
 import type {
   StudentLearningModule,
   StudentLearningPathView,
@@ -27,70 +28,89 @@ function Group({
   heading,
   learningPath,
   module,
+  open,
 }: Readonly<{
   deadlineLabels: ReadonlyMap<string, string>;
   heading: string;
   learningPath: StudentLearningPathView;
   module: StudentLearningModule;
+  /** Bare temaet du er ved, står åpent. De andre er ett klikk inn. */
+  open: boolean;
 }>) {
   const headingId = `rute-${module.id}`;
+  // En frist skal ses også når temaet er lukket.
+  const firstDeadline = itemsFor(module)
+    .filter((item) => !itemDone(item))
+    .map((item) => deadlineLabels.get(itemAnchor(item).id))
+    .find(Boolean);
 
   return (
-    <section aria-labelledby={headingId} className={styles.group}>
-      <header className={styles.groupHead}>
-        <h3 id={headingId}>
-          {heading}
-          <span> · {module.title}</span>
-        </h3>
-        <span className={styles.count}>
-          {module.completedCount} av {module.totalCount}
-        </span>
-      </header>
-      <ol className={styles.rows}>
-        {itemsFor(module).map((item) => {
-          const anchor = itemAnchor(item);
-          const deadline = deadlineLabels.get(anchor.id);
-          const note = item.kind === "activity" ? activityNote(anchor) : null;
-          const meta = [note, deadline ? `Frist ${deadline}` : null]
-            .filter(Boolean)
-            .join(" · ");
-          return (
-            <li key={anchor.id}>
-              <Link
-                className={styles.row}
-                href={`${themeHref(learningPath.courseRunId, module.id)}#del-${anchor.id}`}
-              >
-                <Tick done={itemDone(item)} />
-                <span className={styles.rowTitle}>{anchor.title}</span>
-                {meta ? <span className={styles.rowMeta}>{meta}</span> : null}
-                <ChevronIcon className={styles.chevron} />
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
+    <section aria-labelledby={headingId}>
+      <details className={styles.group} open={open}>
+        <summary className={styles.groupHead}>
+          <h3 id={headingId}>
+            {heading}
+            <span> · {module.title}</span>
+          </h3>
+          {firstDeadline ? (
+            <span className={styles.headDeadline}>Frist {firstDeadline}</span>
+          ) : null}
+          <span className={styles.count}>
+            {module.completedCount} av {module.totalCount}
+          </span>
+          <ChevronIcon className={styles.chevron} />
+        </summary>
+        <ol className={styles.rows}>
+          {itemsFor(module).map((item) => {
+            const anchor = itemAnchor(item);
+            const deadline = deadlineLabels.get(anchor.id);
+            const note = item.kind === "activity" ? activityNote(anchor) : null;
+            const meta = [note, deadline ? `Frist ${deadline}` : null]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <li key={anchor.id}>
+                <Link
+                  className={styles.row}
+                  href={`${themeHref(learningPath.courseRunId, module.id)}#del-${anchor.id}`}
+                >
+                  <Tick done={itemDone(item)} />
+                  <span className={styles.rowTitle}>{anchor.title}</span>
+                  {meta ? <span className={styles.rowMeta}>{meta}</span> : null}
+                  <ChevronIcon className={styles.chevron} />
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </details>
     </section>
   );
 }
 
 function SessionBar({
+  courseRunId,
   number,
   session,
-}: Readonly<{ number: number; session: CourseSessionInfo }>) {
+}: Readonly<{
+  courseRunId: string;
+  number: number;
+  session: CourseSessionInfo;
+}>) {
   return (
-    <div className={styles.session}>
+    <Link
+      className={styles.session}
+      href={sessionPageHref(session.id, courseRunId)}
+    >
       <span className={styles.sessionNumber} aria-hidden="true">
         {number}
       </span>
       <span className={styles.sessionCopy}>
         <strong>{session.title}</strong>
-        <span>
-          {[session.dateLabel, session.locationText]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
+        <span>{session.dateLabel}</span>
       </span>
-    </div>
+      <ChevronIcon className={styles.chevron} />
+    </Link>
   );
 }
 
@@ -117,6 +137,14 @@ export function SessionRoute({
   const anytime = modules.filter(
     (module) => (module.beforeSessionNumber ?? null) === null,
   );
+  const current =
+    [...routed]
+      .sort(
+        (left, right) =>
+          (left.beforeSessionNumber ?? 0) - (right.beforeSessionNumber ?? 0),
+      )
+      .find((module) => !moduleDone(module)) ??
+    anytime.find((module) => !moduleDone(module));
   const lastNumber = Math.max(
     sessions.length,
     ...routed.map((module) => module.beforeSessionNumber ?? 0),
@@ -150,10 +178,15 @@ export function SessionRoute({
                     key={module.id}
                     learningPath={learningPath}
                     module={module}
+                    open={module === current}
                   />
                 ))}
               {session ? (
-                <SessionBar number={number} session={session} />
+                <SessionBar
+                  courseRunId={learningPath.courseRunId}
+                  number={number}
+                  session={session}
+                />
               ) : null}
             </div>
           );
@@ -168,6 +201,7 @@ export function SessionRoute({
               key={module.id}
               learningPath={learningPath}
               module={module}
+              open={module === current}
             />
           ))}
         </div>

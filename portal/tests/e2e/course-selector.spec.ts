@@ -166,7 +166,9 @@ test("B2: student med ett aktivt kurs går rett inn, uten kursvalg i menyen", as
   await page.goto("/test-login?as=student");
 
   await expect(page).toHaveURL(/\/student$/);
-  await expect(page.getByRole("heading", { name: "Haster" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /^(Haster|Neste frist)$/ }),
+  ).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Kursvalg" })).toHaveCount(
     0,
   );

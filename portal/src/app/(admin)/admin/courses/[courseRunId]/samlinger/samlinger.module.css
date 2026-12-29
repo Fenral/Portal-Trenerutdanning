@@ -1,0 +1,92 @@
+.list {
+  display: grid;
+  margin: 0 0 var(--nivaa-space-default);
+  padding: 0;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  background: var(--nivaa-surface);
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.row > summary {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
+  cursor: pointer;
+  gap: 0 var(--nivaa-space-default);
+}
+
+.row > summary:hover {
+  background: var(--nivaa-canvas);
+}
+
+.row > summary span {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.body,
+.form {
+  padding: var(--nivaa-space-default);
+}
+
+.body > .form {
+  padding: 0;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.error {
+  margin: 0;
+  color: var(--nivaa-error);
+  font-weight: 600;
+}
+
+.cancel {
+  margin-top: var(--nivaa-space-default);
+  padding-top: var(--nivaa-space-default);
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.cancel summary {
+  width: fit-content;
+  color: var(--nivaa-error);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.cancel form {
+  display: grid;
+  max-width: 34rem;
+  padding-top: var(--nivaa-space-compact);
+  justify-items: start;
+  gap: var(--nivaa-space-tight);
+}
+
+.cancel p {
+  margin: 0;
+}
+
+.cancel label {
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 700;
+}
+
+.cancel textarea {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  color: var(--nivaa-on-surface);
+  font: inherit;
+}

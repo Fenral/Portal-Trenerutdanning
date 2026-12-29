@@ -35,8 +35,10 @@ import pageStyles from "@/app/student/sessions/page.module.css";
 
 import { NoteEditor, ProgramAddForm, ProgramItemEditor } from "../editors";
 import editorStyles from "../editors.module.css";
+import { CATCH_UP_NOTICES } from "../catch-up-notices";
 import { SessionAttendance } from "../session-attendance";
-import { loadTeacherAttendance } from "../teacher-session-data";
+import { SessionCatchUps } from "../session-catch-ups";
+import { loadTeacherAttendance, withCatchUps } from "../teacher-session-data";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +52,7 @@ type PageProps = Readonly<{
 }>;
 
 const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
+  ...CATCH_UP_NOTICES,
   "note-saved": { text: "✓ Teksten er lagret." },
   "note-error": { text: "✕ Teksten kunne ikke lagres.", error: true },
   "program-saved": { text: "✓ Programmet er lagret." },
@@ -169,7 +172,7 @@ export default async function TeacherSessionPage({
   const session = sessions[index];
   const isTracked = tracked.some((entry) => entry.id === session.id);
 
-  const [program, attendance, template] = await Promise.all([
+  const [program, attendance, template, contact] = await Promise.all([
     loadSessionProgram(client, session.id),
     isTracked ? loadTeacherAttendance(client, run.id, [session.id]) : null,
     client
@@ -177,7 +180,19 @@ export default async function TeacherSessionPage({
       .select("code")
       .eq("id", run.templateId)
       .maybeSingle(),
+    client
+      .from("course_session_contacts")
+      .select("contact")
+      .eq("session_id", session.id)
+      .maybeSingle(),
   ]);
+  const sheet = attendance
+    ? await withCatchUps(
+        client,
+        session.id,
+        attendance.participantsFor(session.id),
+      )
+    : null;
   const files =
     grouped.sessions.find((entry) => entry.session.id === session.id)
       ?.resources ?? [];
@@ -187,7 +202,7 @@ export default async function TeacherSessionPage({
       : [];
   const numbers = sessionNumbers(sessions);
   const number = numbers.get(session.id) ?? null;
-  // Presentasjonen er bare for kurslærere; deltakernes samlingsside har den ikke.
+  // Samme presentasjon som deltakerne finner på sin samlingsside.
   const presentationUrl = sessionPresentationUrl(
     courseLevelOf(template.data?.code),
     number,
@@ -213,6 +228,7 @@ export default async function TeacherSessionPage({
     info: {
       scheduleLabel: session.scheduleLabel,
       locationText: session.locationText,
+      contact: (contact.data?.contact as string | undefined) ?? null,
       countsTowardAttendance: isTracked,
       attendance: null,
       note: program.note,
@@ -263,29 +279,49 @@ export default async function TeacherSessionPage({
           programAdd: days.length ? (
             <ProgramAddForm days={days} files={files} sessionId={session.id} />
           ) : null,
-          attendance: attendance ? (
-            <section
-              aria-labelledby="attendance-title"
-              className={editorStyles.attendancePanel}
-            >
-              <h2 id="attendance-title">Oppmøte</h2>
-              <p>
-                {summary?.registered ?? 0} av {attendance.participants.length}
-                <span className="nivaa-sr-only"> ført</span>
-              </p>
-              <SessionAttendance
-                collapsible
-                participants={attendance.participantsFor(session.id)}
-                returnPath={withTeacherScope(
-                  `/teacher/sessions/${session.id}`,
-                  run.id,
-                )}
-                sessionId={session.id}
-                sessionStartsAt={session.startsAt}
-                sessionTitle={session.title}
-              />
-            </section>
-          ) : null,
+          attendance:
+            attendance && sheet ? (
+              <section
+                aria-labelledby="attendance-title"
+                className={editorStyles.attendancePanel}
+              >
+                <h2 id="attendance-title">Oppmøte</h2>
+                <p>
+                  {summary?.registered ?? 0} av {attendance.participants.length}
+                  <span className="nivaa-sr-only"> ført</span>
+                </p>
+                <SessionAttendance
+                  collapsible
+                  participants={sheet.participants}
+                  returnPath={withTeacherScope(
+                    `/teacher/sessions/${session.id}`,
+                    run.id,
+                  )}
+                  sessionId={session.id}
+                  sessionStartsAt={session.startsAt}
+                  sessionTitle={session.title}
+                />
+                <SessionCatchUps
+                  hosts={sheet.hosts}
+                  missing={sheet.participants
+                    .filter(
+                      (participant) =>
+                        !participant.hostSessionId &&
+                        !(
+                          participant.recorded &&
+                          participant.presentMinutes >=
+                            participant.plannedMinutes
+                        ),
+                    )
+                    .map(({ enrollmentId, name }) => ({ enrollmentId, name }))}
+                  returnPath={withTeacherScope(
+                    `/teacher/sessions/${session.id}`,
+                    run.id,
+                  )}
+                  sessionId={session.id}
+                />
+              </section>
+            ) : null,
         }}
         view={view}
       />

@@ -11,6 +11,8 @@ import {
 const ALL_TEMPLATES: readonly NotificationTemplate[] = [
   "invitation",
   "due_reminder",
+  "deadline_reminder",
+  "session_reminder",
   "review_result",
   "new_deadline",
   "recommended_before_session",
@@ -18,6 +20,8 @@ const ALL_TEMPLATES: readonly NotificationTemplate[] = [
   "access_reopened",
   "completion",
   "message_received",
+  "session_change",
+  "missing_reminder",
 ];
 
 const FORBIDDEN_VALUES = {
@@ -119,5 +123,16 @@ describe("firstNameOf", () => {
   it("uses only the first given name", () => {
     expect(firstNameOf("Nora K Vik")).toBe("Nora");
     expect(firstNameOf("  ")).toBe("deltaker");
+  });
+
+  it("tells a participant the new time and place of a moved session", () => {
+    const mail = renderEmail("session_change", {
+      firstName: "Eva",
+      courseTitle: "Trener 1",
+      detail: "Endret: Samling 2",
+      info: "Ny tid: 3. juni kl. 10. Nytt sted: Oslo GK.",
+      settingsUrl: "https://example.no",
+    });
+    expect(mail.text).toContain("Nytt sted: Oslo GK.");
   });
 });

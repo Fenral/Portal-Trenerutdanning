@@ -23,7 +23,11 @@ const PROFILE_COLUMNS =
 
 function personFrom(
   profile: ProfileRow,
-  options: Readonly<{ enrolled: boolean; onCourse: boolean }>,
+  options: Readonly<{
+    enrolled: boolean;
+    onCourse: boolean;
+    mentor?: { full_name: string; email: string | null };
+  }>,
 ): CheckinPerson {
   return {
     email: profile.normalized_email ?? "",
@@ -33,6 +37,8 @@ function personFrom(
     gender: profile.gender ?? null,
     enrolled: options.enrolled,
     onCourse: options.onCourse,
+    mentorName: options.mentor?.full_name ?? null,
+    mentorEmail: options.mentor?.email ?? null,
   };
 }
 
@@ -56,9 +62,12 @@ export async function planCheckinPreview(
   const enrollments = courseRunId
     ? await adminClient
         .from("enrollments")
-        .select("profile_id,status")
+        .select("id,profile_id,status")
         .eq("course_run_id", courseRunId)
-    : { data: [] as { profile_id: string; status: string }[], error: null };
+    : {
+        data: [] as { id: string; profile_id: string; status: string }[],
+        error: null,
+      };
   if (enrollments.error) {
     throw new Error("Fikk ikke lest dagens deltakere.");
   }
@@ -74,6 +83,25 @@ export async function planCheckinPreview(
     throw new Error("Fikk ikke lest deltakerprofilene.");
   }
 
+  const mentors = courseRunId
+    ? await adminClient
+        .from("practice_supervisors")
+        .select(
+          "enrollment_id,full_name,email,enrollments!inner(course_run_id)",
+        )
+        .eq("enrollments.course_run_id", courseRunId)
+    : { data: [], error: null };
+  if (mentors.error) throw new Error("Fikk ikke lest mentorene.");
+  const mentorByEnrollment = new Map(
+    (mentors.data ?? []).map((row) => [row.enrollment_id as string, row]),
+  );
+  const mentorByProfile = new Map(
+    (enrollments.data ?? []).map((row) => [
+      row.profile_id,
+      mentorByEnrollment.get(row.id),
+    ]),
+  );
+
   const statusByProfile = new Map(
     (enrollments.data ?? []).map((row) => [row.profile_id, row.status]),
   );
@@ -82,6 +110,7 @@ export async function planCheckinPreview(
       personFrom(profile, {
         enrolled: statusByProfile.get(profile.id) === "active",
         onCourse: true,
+        mentor: mentorByProfile.get(profile.id),
       }),
   );
 

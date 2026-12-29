@@ -80,12 +80,12 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
       summary:
         "Av 45 praksistimer er 25 timer styrt gjennom arbeidskrav, og 20 timer er fri praksis som logges.",
       supervisor:
-        "Klubben oppgir en veileder eller kontaktperson ved påmelding. Veilederen bekrefter praksisloggen og vurderer den observerte økten.",
+        "Mentoren oppgis ved påmelding. Mentoren vurderer den observerte økten og må godkjenne praksisen.",
     },
     exams: [],
     authorization: {
       attendance: "Minst 80 % oppmøte på samlingene",
-      pensum: "Lest alt pensum og bestått kontrollspørsmålene",
+      pensum: "Lest alt pensum og svart riktig på kontrollspørsmålene",
       practice:
         "45 timer praksis, med de obligatoriske og minst 2 valgfrie arbeidskrav godkjent",
       exams: null,
@@ -123,7 +123,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
       summary:
         "Av 75 praksistimer er 30 timer styrt gjennom arbeidskrav, og 45 timer er fri praksis som logges.",
       supervisor:
-        "Klubben oppgir en veileder eller kontaktperson ved påmelding. Veilederen går gjennom sesongplanen, bekrefter praksisloggen og vurderer den observerte økten.",
+        "Mentoren oppgis ved påmelding. Mentoren går gjennom sesongplanen, vurderer den observerte økten og må godkjenne praksisen.",
     },
     exams: [
       {
@@ -139,7 +139,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
     ],
     authorization: {
       attendance: "Minst 80 % oppmøte på samlinger og webinarer",
-      pensum: "Lest alt pensum og bestått kontrollspørsmålene",
+      pensum: "Lest alt pensum og svart riktig på kontrollspørsmålene",
       practice:
         "75 timer praksis, med de obligatoriske og minst 2 valgfrie arbeidskrav godkjent",
       exams: "D-plane og geometri og periodeplan bestått",
@@ -174,7 +174,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
       summary:
         "Av 90 praksistimer er 45 timer styrt gjennom arbeidskrav, og 45 timer er fri praksis som logges.",
       supervisor:
-        "Klubben oppgir en veileder eller kontaktperson ved påmelding, helst en PGA-trener. Veilederen bekrefter praksisloggen og observerer to leksjoner.",
+        "Mentoren oppgis ved påmelding, helst en PGA-trener. Mentoren observerer to leksjoner og må godkjenne praksisen.",
     },
     exams: [
       {
@@ -196,7 +196,7 @@ export const STUDY_PLANS: Readonly<Record<StudyPlanLevel, StudyPlan>> = {
     ],
     authorization: {
       attendance: "Minst 80 % oppmøte på samlinger og webinarer",
-      pensum: "Lest alt pensum og bestått kontrollspørsmålene",
+      pensum: "Lest alt pensum og svart riktig på kontrollspørsmålene",
       practice:
         "90 timer praksis, med de obligatoriske og minst 3 valgfrie arbeidskrav godkjent",
       exams: "DAT, årsplan del 1 og årsplan del 2 bestått",

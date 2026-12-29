@@ -63,6 +63,8 @@ export type StudyTrackView = Readonly<{
   nowIndex: number;
   todayLabel: string;
   nextLabel: string | null;
+  /** Rett til samlingen eller kravet «Neste» gjelder. */
+  nextHref: string | null;
 }>;
 
 export type TrackSessionInput = Readonly<{
@@ -286,12 +288,13 @@ export function buildStudyTrack(
 
   // «Neste» må se på hele løpet. En frist 10. september blir borte hvis vi
   // bare ser på samlinger og neste samling er 20. september.
-  const upcomingDated: { at: number; label: string }[] = [];
+  const upcomingDated: { at: number; label: string; href: string }[] = [];
   ordered.forEach((session, index) => {
     if (nodes[index].state !== "done") {
       upcomingDated.push({
         at: session.startsAt.getTime(),
         label: `${nodes[index].title} ${nodes[index].dateLabel}`,
+        href: nodes[index].href,
       });
     }
   });
@@ -311,6 +314,7 @@ export function buildStudyTrack(
     upcomingDated.push({
       at: (requirement.date as Date).getTime(),
       label: `${requirement.title} ${dateLabel(requirement.date as Date, now)}`,
+      href: requirement.href,
     });
   }
   upcomingDated.sort((left, right) => left.at - right.at);
@@ -322,5 +326,6 @@ export function buildStudyTrack(
     nowIndex,
     todayLabel: FULL_DATE.format(now),
     nextLabel: upcomingDated[0]?.label ?? null,
+    nextHref: upcomingDated[0]?.href ?? null,
   };
 }

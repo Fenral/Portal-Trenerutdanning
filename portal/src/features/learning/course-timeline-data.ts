@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { loadEnrollmentAttempts } from "@/features/assessment/attempts";
+
 import { buildRequirementInputs } from "./course-requirements";
 import type { StudentLearningPathView } from "./student-learning-data";
 import {
@@ -17,16 +19,6 @@ type SessionRow = Readonly<{
   location_text: string | null;
   session_type: "regular" | "youth_drive";
   sort_order: number;
-}>;
-
-type DefinitionRow = Readonly<{
-  activity_id: string;
-  default_deadline: string;
-}>;
-
-type OverrideRow = Readonly<{
-  activity_id: string;
-  deadline: string;
 }>;
 
 export type CourseSessionInfo = Readonly<{
@@ -99,62 +91,31 @@ export async function loadCourseSchedule(
   learningPath: StudentLearningPathView,
   now: Date = new Date(),
 ): Promise<CourseScheduleView> {
-  const assignmentActivities = learningPath.activities.filter(
-    (activity) => activity.activityType === "assignment",
-  );
-  const assignmentIds = assignmentActivities.map((activity) => activity.id);
-
-  const [sessionsResult, definitionsResult, overridesResult] =
-    await Promise.all([
-      client
-        .from("course_sessions")
-        .select(
-          "id,title,starts_at,ends_at,location_text,session_type,sort_order",
-        )
-        .eq("course_run_id", learningPath.courseRunId)
-        .order("starts_at"),
-      assignmentIds.length > 0
-        ? client
-            .from("assignment_definitions")
-            .select("activity_id,default_deadline")
-            .in("activity_id", assignmentIds)
-        : Promise.resolve({ data: [], error: null }),
-      assignmentIds.length > 0
-        ? client
-            .from("assignment_deadline_overrides")
-            .select("activity_id,deadline")
-            .eq("enrollment_id", learningPath.enrollmentId)
-            .in("activity_id", assignmentIds)
-            .order("created_at", { ascending: false })
-        : Promise.resolve({ data: [], error: null }),
-    ]);
-
-  for (const result of [sessionsResult, definitionsResult, overridesResult]) {
-    if (result.error) {
-      throw new Error(`COURSE_SCHEDULE_QUERY_FAILED:${result.error.message}`);
-    }
+  const [sessionsResult, attempts] = await Promise.all([
+    client
+      .from("course_sessions")
+      .select(
+        "id,title,starts_at,ends_at,location_text,session_type,sort_order",
+      )
+      .eq("course_run_id", learningPath.courseRunId)
+      .order("starts_at"),
+    loadEnrollmentAttempts(client, [learningPath.enrollmentId]),
+  ]);
+  if (sessionsResult.error) {
+    throw new Error(
+      `COURSE_SCHEDULE_QUERY_FAILED:${sessionsResult.error.message}`,
+    );
   }
 
   const sessionRows = (sessionsResult.data ?? []) as SessionRow[];
-  const definitionRows = (definitionsResult.data ?? []) as DefinitionRow[];
-  const overrideRows = (overridesResult.data ?? []) as OverrideRow[];
 
-  // Nyeste override per aktivitet vinner (radene er sortert synkende).
-  const overrideByActivity = new Map<string, string>();
-  for (const override of overrideRows) {
-    if (!overrideByActivity.has(override.activity_id)) {
-      overrideByActivity.set(override.activity_id, override.deadline);
-    }
-  }
-
-  // Effektiv frist per aktivitet: individuell overstyring slår standardfrist.
+  // Fristen for forsøket deltakeren er på.
   const deadlineByActivity = new Map<string, string>();
-  for (const definition of definitionRows) {
-    deadlineByActivity.set(
-      definition.activity_id,
-      overrideByActivity.get(definition.activity_id) ??
-        definition.default_deadline,
-    );
+  for (const activity of learningPath.activities) {
+    const attempt = attempts.find(learningPath.enrollmentId, activity.id);
+    if (activity.activityType === "assignment" && attempt) {
+      deadlineByActivity.set(activity.id, attempt.deadline);
+    }
   }
 
   // Tidslinja må lese SAMME tilstand som aktivitetslista, ellers viser innsendt

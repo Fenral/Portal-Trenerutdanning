@@ -257,7 +257,7 @@ export function StudentShell({
         path === "/student" || path.startsWith("/student/tavle"),
     },
     {
-      label: "Studieplan",
+      label: "Læringsløp",
       icon: "plan",
       href: withCourseScope("/student/studieplan", courseRunId),
       isCurrent: (path) => path.startsWith("/student/studieplan"),

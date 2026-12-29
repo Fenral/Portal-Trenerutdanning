@@ -338,3 +338,115 @@ describe("planCheckinImport med Checkins deltakereksport", () => {
     expect(plan.rows[1].person?.birthYear).toBe(1990);
   });
 });
+
+describe("mentor i påmeldingslista", () => {
+  const mentorHeader = [...header, "Mentor", "E-post mentor"];
+  const row = (mentor: string, email: string) => [
+    "Kari",
+    "Nordmann",
+    "kari@klubb.no",
+    "Losby GK",
+    "1990",
+    mentor,
+    email,
+  ];
+
+  it("leser navn og e-post", () => {
+    const [planned] = planCheckinImport(
+      [mentorHeader, row("Per  Mentor", "Per@Klubb.no")],
+      [],
+    ).rows;
+    expect(planned.status).toBe("ny");
+    expect(planned.person?.mentorName).toBe("Per Mentor");
+    expect(planned.person?.mentorEmail).toBe("per@klubb.no");
+    expect(planned.reason).toBeNull();
+  });
+
+  it("melder på deltakeren selv om mentoren mangler eller er feil", () => {
+    const reasonFor = (mentor: string, email: string) => {
+      const [planned] = planCheckinImport(
+        [mentorHeader, row(mentor, email)],
+        [],
+      ).rows;
+      expect(planned.status).toBe("ny");
+      expect(planned.person?.mentorEmail).toBeNull();
+      return planned.reason;
+    };
+    expect(reasonFor("", "")).toBe("Mentor mangler.");
+    expect(reasonFor("Per Mentor", "")).toBe("Mentoren mangler e-post.");
+    expect(reasonFor("Per Mentor", "per(at)klubb")).toContain("Ugyldig e-post");
+    expect(reasonFor("Per Mentor", "kari@klubb.no")).toContain(
+      "samme e-post som deltakeren",
+    );
+    expect(reasonFor("", "per@klubb.no")).toContain("mangler navn");
+  });
+
+  it("er idempotent, og viser når mentoren endres", () => {
+    const known = [
+      {
+        ...existing[0],
+        mentorName: "Per Mentor",
+        mentorEmail: "per@klubb.no",
+      },
+    ];
+    const planFor = (mentor: string, email: string) =>
+      planCheckinImport([mentorHeader, row(mentor, email)], known).rows[0];
+    expect(planFor("Per Mentor", "per@klubb.no").status).toBe("uendret");
+    // Uten e-post i fila beholdes adressen som er registrert.
+    expect(planFor("Per Mentor", "")).toMatchObject({
+      status: "uendret",
+      reason: null,
+    });
+    expect(planFor("", "")).toMatchObject({ status: "uendret", reason: null });
+    expect(planFor("Siri Mentor", "siri@klubb.no")).toMatchObject({
+      status: "oppdater",
+      changes: ["mentor"],
+    });
+  });
+
+  it("flagger rad uten e-post, men tar med de andre", () => {
+    const plan = planCheckinImport(
+      [
+        header,
+        ["Uten", "Epost", "", "Oslo GK", "1985"],
+        ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"],
+      ],
+      [],
+    );
+    expect(plan.rows[0]).toMatchObject({
+      status: "avvist",
+      problem: "email",
+      name: "Uten Epost",
+    });
+    expect(plan.rows[0].reason).toMatch(/Mangler e-post/);
+    expect(plan.rows[1].status).toBe("ny");
+  });
+
+  it("flagger skrivefeil i e-posten og samme navn med to adresser", () => {
+    const plan = planCheckinImport(
+      [
+        header,
+        ["Ola", "Hansen", "ola@gmial.com", "Oslo GK", "1985"],
+        ["Ola", "Hansen", "ola@klubb.no", "Fana GK", "1985"],
+      ],
+      [],
+    );
+    expect(plan.rows[0]).toMatchObject({ status: "ny", flagged: true });
+    expect(plan.rows[0].reason).toContain("ola@gmail.com");
+    expect(plan.rows[1].flagged).toBe(true);
+  });
+
+  it("leser den som meldte på", () => {
+    const plan = planCheckinImport(
+      [
+        [...header, "Kontaktperson", "Kontaktperson e-post"],
+        ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "", "Klara", "K@Klubb.no"],
+      ],
+      [],
+    );
+    expect(plan.rows[0].person).toMatchObject({
+      contactName: "Klara",
+      contactEmail: "k@klubb.no",
+    });
+  });
+});

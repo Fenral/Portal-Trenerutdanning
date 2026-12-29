@@ -44,15 +44,9 @@
 /* Deltakerlisten er én tett liste: én linje per deltaker, kolonneoverskrifter
    én gang øverst, og «Trekk» bak en knapp som åpner et lite skjema. */
 .participants {
-  --row-columns: minmax(14rem, 1.8fr) 6.5rem 6.5rem 8rem minmax(13rem, 1.2fr)
-    7rem;
+  --row-columns: minmax(14rem, 1.8fr) 6.5rem 6.5rem 8rem minmax(13rem, 1.2fr);
 
   display: grid;
-  overflow: visible;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
   grid-template-columns: var(--row-columns);
 }
 
@@ -63,7 +57,7 @@
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   column-gap: var(--nivaa-space-default);
-  padding: 0 var(--nivaa-space-default);
+  padding: 0 var(--nivaa-space-tight);
 }
 
 .listHead {
@@ -72,6 +66,7 @@
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 700;
+  padding-inline: var(--nivaa-space-tight);
 }
 
 .participant {
@@ -128,7 +123,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.university form,
 .lifecycle form {
   display: flex;
   align-items: center;
@@ -136,19 +130,6 @@
   gap: var(--nivaa-space-tight);
 }
 
-.university label {
-  display: inline-flex;
-  align-items: center;
-}
-
-.university input[type="checkbox"] {
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: 0;
-  accent-color: var(--nivaa-primary);
-}
-
-.university small,
 .lifecycle small {
   overflow: hidden;
   min-width: 0;
@@ -160,18 +141,11 @@
 
 .lifecycle {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   justify-content: end;
   min-width: 0;
-}
-
-/* En trukket deltaker har ingen universitetsstatus; begrunnelsen og
-   «Gjenåpne» får begge kolonnene. */
-.participant[data-status="withdrawn"] .university {
-  display: none;
-}
-
-.participant[data-status="withdrawn"] .lifecycle {
-  grid-column: span 2;
+  gap: var(--nivaa-space-tight);
 }
 
 /* Liten knapp for handlinger inne i en listerad. */
@@ -250,8 +224,8 @@
     display: none;
   }
 
-  .university {
-    grid-column: 1 / 4;
+  .lifecycle {
+    grid-column: 1 / -1;
   }
 }
 
@@ -290,15 +264,11 @@
 
 .pathCard {
   margin-top: var(--nivaa-space-default);
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-warning);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-warning-soft);
+  padding: 0;
 }
 
 .pathCard h2 {
   margin-bottom: var(--nivaa-space-tight);
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .pathCard p {
@@ -335,15 +305,11 @@
 /* Oppsettlista etter at kurset er opprettet. */
 .setupCard {
   margin-block: var(--nivaa-space-default);
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
 }
 
 .setupCard h2 {
   margin-bottom: var(--nivaa-space-tight);
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .setupList {

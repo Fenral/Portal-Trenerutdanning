@@ -3,298 +3,162 @@
 import { useActionState, useState } from "react";
 
 import {
-  requestSupervisorConfirmationAction,
-  revokeSupervisorLinkAction,
   saveSupervisorAction,
   type SupervisorFormState,
 } from "./supervisor-actions";
-import { SupervisorBadge } from "./SupervisorBadge";
-import {
-  formatConfirmationDate,
-  type SupervisorStatus,
-} from "./supervisor-link";
+import type { Mentor } from "./supervisor-link";
 
 import styles from "./SupervisorPanel.module.css";
 
-type Supervisor = Readonly<{
-  fullName: string;
-  email: string | null;
-  roleTitle: string | null;
-  clubName: string | null;
-}>;
-
 /**
- * Veileder i klubben: hvem det er, lenken som ber om bekreftelse, og siste
- * bekreftelse. Brukes av deltakeren på praksissiden og av kurslæreren i
- * praksisrapporten.
+ * Mentoren i klubben: navn og kontaktinfo. Deltakeren kan fylle inn en mentor
+ * som mangler, men ikke bytte ut den som skal godkjenne. Det gjør kurslærer
+ * eller administrator (canReplace).
  */
 export function SupervisorPanel({
   activityId,
+  canReplace = false,
   enrollmentId,
-  entryCount,
-  status,
-  supervisor,
+  mentor,
+  signoffPending = false,
 }: Readonly<{
   activityId: string;
+  canReplace?: boolean;
   enrollmentId: string;
-  entryCount: number;
-  status: SupervisorStatus;
-  supervisor: Supervisor | null;
+  mentor: Mentor | null;
+  /** Praksisen ligger hos mentoren nå. */
+  signoffPending?: boolean;
 }>) {
-  const [saveState, saveAction, saving] = useActionState(
+  const [state, saveAction, saving] = useActionState(
     saveSupervisorAction,
-    null,
-  );
-  const [linkState, linkAction, linking] = useActionState(
-    requestSupervisorConfirmationAction,
-    null,
-  );
-  const [revokeState, revokeAction, revoking] = useActionState(
-    revokeSupervisorLinkAction,
     null,
   );
   const [editing, setEditing] = useState(false);
   // En feil holder skjemaet åpent til brukeren retter den eller avbryter.
   const [dismissed, setDismissed] = useState<SupervisorFormState>(null);
-  const failed = saveState !== null && !saveState.ok && saveState !== dismissed;
-  // Uten veileder vises en knapp, ikke hele skjemaet: skjemaet tok så mye
-  // plass at føringen av økter havnet under bretten (Sivert 19.12).
+  const failed = state !== null && !state.ok && state !== dismissed;
   const showForm = editing || saving || failed;
+  const complete = Boolean(mentor?.email);
+  // Navnet fra påmeldinga står fast for deltakeren; bare e-posten mangler.
+  const nameLocked = Boolean(mentor) && !canReplace;
 
-  const confirmation = status.confirmation;
-  const revokedAt = revokeState?.kind === "revoked" ? revokeState.at : 0;
-  // Den siste handlingen vinner: en lenke som er trukket tilbake etter at den
-  // ble laget, skal ikke vises lenger.
-  const issued =
-    linkState?.kind === "issued" && linkState.at > revokedAt ? linkState : null;
-  const activeLink = revokedAt && !issued ? null : status.activeLink;
-  const linkError =
-    linkState?.kind === "error"
-      ? linkState.message
-      : revokeState?.kind === "error"
-        ? revokeState.message
-        : null;
-
-  const hidden = (
-    <>
-      <input name="enrollmentId" type="hidden" value={enrollmentId} />
-      <input name="activityId" type="hidden" value={activityId} />
-    </>
-  );
-
-  return (
-    <div className={styles.panel} data-guide="veileder">
-      {supervisor && !showForm ? (
+  if (!showForm) {
+    return (
+      <div className={styles.panel} data-guide="mentor">
         <div className={styles.person}>
-          <strong>{supervisor.fullName}</strong>
-          <span>
-            {[supervisor.roleTitle, supervisor.clubName, supervisor.email]
-              .filter(Boolean)
-              .join(", ")}
-          </span>
-          <button
-            className="nivaa-button nivaa-button--secondary"
-            onClick={() => setEditing(true)}
-            type="button"
-          >
-            Endre<span className="nivaa-sr-only"> veileder</span>
-          </button>
-        </div>
-      ) : null}
-
-      {!supervisor?.email && !showForm ? (
-        <div className={styles.person}>
-          <button
-            className="nivaa-button nivaa-button--secondary"
-            onClick={() => setEditing(true)}
-            type="button"
-          >
-            Legg til veileder
-          </button>
-        </div>
-      ) : null}
-
-      {saveState?.ok && !showForm ? (
-        <p className={styles.ok} role="status">
-          {saveState.message}
-        </p>
-      ) : null}
-
-      {showForm ? (
-        <form
-          action={saveAction}
-          className={styles.form}
-          onSubmit={() => setEditing(false)}
-        >
-          {hidden}
-          <p className={styles.hint}>
-            {supervisor?.email
-              ? "Lenken til forrige veileder slutter å virke."
-              : "Bekrefter praksisen via en lenke, uten å logge inn."}
-          </p>
-          <label>
-            <span>Navn</span>
-            <input
-              aria-invalid={saveState?.field === "fullName" || undefined}
-              autoComplete="off"
-              defaultValue={saveState?.values?.fullName ?? supervisor?.fullName}
-              maxLength={120}
-              name="fullName"
-              required
-            />
-          </label>
-          <label>
-            <span>E-post</span>
-            <input
-              aria-invalid={saveState?.field === "email" || undefined}
-              autoComplete="off"
-              defaultValue={
-                saveState?.values?.email ?? supervisor?.email ?? undefined
-              }
-              inputMode="email"
-              maxLength={254}
-              name="email"
-              required
-              type="email"
-            />
-          </label>
-          {failed && saveState ? (
-            <p className={styles.error} role="alert">
-              {saveState.message}
-            </p>
+          {mentor ? (
+            <>
+              <strong>{mentor.fullName}</strong>
+              {mentor.email ? (
+                <a href={`mailto:${mentor.email}`}>{mentor.email}</a>
+              ) : (
+                <span>E-post mangler</span>
+              )}
+              {canReplace && mentor.addedByStudent ? (
+                <span>Ført opp av deltakeren</span>
+              ) : null}
+            </>
           ) : null}
-          <div className={styles.actions}>
+          {canReplace || !complete ? (
             <button
               className="nivaa-button nivaa-button--secondary"
-              disabled={saving}
-              type="submit"
+              onClick={() => setEditing(true)}
+              type="button"
             >
-              {saving ? "Lagrer …" : "Lagre"}
+              {complete ? (
+                <>
+                  Endre<span className="nivaa-sr-only"> mentor</span>
+                </>
+              ) : mentor ? (
+                <>
+                  Legg til<span className="nivaa-sr-only"> e-post</span>
+                </>
+              ) : (
+                "Legg til mentor"
+              )}
             </button>
-            {supervisor?.email ? (
-              <button
-                className="nivaa-button nivaa-button--quiet"
-                onClick={() => {
-                  setEditing(false);
-                  setDismissed(saveState);
-                }}
-                type="button"
-              >
-                Avbryt
-              </button>
-            ) : null}
-          </div>
-        </form>
-      ) : null}
-
-      {confirmation ? (
-        <>
-          <SupervisorBadge
-            confirmation={confirmation}
-            entryCount={entryCount}
-          />
-          {confirmation.comment ? (
-            <blockquote className={styles.comment}>
-              {confirmation.comment}
-            </blockquote>
-          ) : null}
-        </>
-      ) : null}
-
-      {supervisor?.email && !showForm ? (
-        <div className={styles.link}>
-          {issued ? (
-            <div className={styles.issued} role="status">
-              <p>
-                {issued.emailed
-                  ? `Lenken er sendt til ${issued.supervisorEmail}.`
-                  : `E-posten ble ikke sendt. Kopier lenken og send den til ${issued.supervisorName} selv.`}{" "}
-                Den virker til {formatConfirmationDate(issued.expiresAt)}.
-              </p>
-              {issued.url ? <CopyLink url={issued.url} /> : null}
-            </div>
-          ) : activeLink ? (
-            <p className={styles.meta}>
-              Lenke sendt {formatConfirmationDate(activeLink.createdAt)}
-            </p>
-          ) : null}
-
-          {linkError ? (
-            <p className={styles.error} role="alert">
-              {linkError}
-            </p>
-          ) : null}
-
-          <div className={styles.actions}>
-            <form action={linkAction}>
-              {hidden}
-              {/* Venter «Send hele praksisen» på veilederen, sender en ny
-                  lenke praksisen videre på samme måte. */}
-              {status.signoffPending && !revokedAt ? (
-                <input name="purpose" type="hidden" value="signoff" />
-              ) : null}
-              <button
-                className="nivaa-button nivaa-button--secondary"
-                disabled={linking}
-                type="submit"
-              >
-                {linking
-                  ? "Lager lenke …"
-                  : activeLink || issued
-                    ? "Ny lenke"
-                    : "Be om bekreftelse"}
-              </button>
-            </form>
-            {activeLink || issued ? (
-              <form action={revokeAction}>
-                {hidden}
-                <button
-                  className="nivaa-button nivaa-button--quiet"
-                  disabled={revoking}
-                  type="submit"
-                >
-                  Trekk tilbake
-                </button>
-              </form>
-            ) : null}
-          </div>
-          {revokedAt && !issued ? (
-            <p className={styles.ok} role="status">
-              Lenken virker ikke lenger.
-            </p>
           ) : null}
         </div>
-      ) : null}
-    </div>
-  );
-}
+        {state?.ok ? (
+          <p className={styles.ok} role="status">
+            {state.message}
+            {state.demoUrl ? (
+              <>
+                {" "}
+                Demo uten e-post:{" "}
+                <a href={state.demoUrl}>åpne mentorens side</a>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
 
-export function CopyLink({ url }: Readonly<{ url: string }>) {
-  const [copied, setCopied] = useState(false);
   return (
-    <div className={styles.copy}>
-      <label>
-        <span>Lenke til veilederen</span>
-        <input
-          onFocus={(event) => event.currentTarget.select()}
-          readOnly
-          value={url}
-        />
-      </label>
-      <button
-        className="nivaa-button nivaa-button--secondary"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(url);
-            setCopied(true);
-          } catch {
-            setCopied(false);
-          }
-        }}
-        type="button"
+    <div className={styles.panel} data-guide="mentor">
+      <form
+        action={saveAction}
+        className={styles.form}
+        onSubmit={() => setEditing(false)}
       >
-        {copied ? "Kopiert" : "Kopier"}
-      </button>
+        <input name="enrollmentId" type="hidden" value={enrollmentId} />
+        <input name="activityId" type="hidden" value={activityId} />
+        {signoffPending ? (
+          <p className={styles.hint}>
+            Bytter du mentor, får den nye praksisen til godkjenning.
+          </p>
+        ) : null}
+        <label>
+          <span>Navn</span>
+          <input
+            aria-invalid={state?.field === "fullName" || undefined}
+            autoComplete="off"
+            defaultValue={state?.values?.fullName ?? mentor?.fullName}
+            maxLength={120}
+            name="fullName"
+            readOnly={nameLocked}
+            required
+          />
+        </label>
+        <label>
+          <span>E-post</span>
+          <input
+            aria-invalid={state?.field === "email" || undefined}
+            autoComplete="off"
+            defaultValue={state?.values?.email ?? mentor?.email ?? undefined}
+            inputMode="email"
+            maxLength={254}
+            name="email"
+            required
+            type="email"
+          />
+        </label>
+        {failed && state ? (
+          <p className={styles.error} role="alert">
+            {state.message}
+          </p>
+        ) : null}
+        <div className={styles.actions}>
+          <button
+            className="nivaa-button nivaa-button--secondary"
+            disabled={saving}
+            type="submit"
+          >
+            {saving ? "Lagrer …" : "Lagre"}
+          </button>
+          <button
+            className="nivaa-button nivaa-button--quiet"
+            onClick={() => {
+              setEditing(false);
+              setDismissed(state);
+            }}
+            type="button"
+          >
+            Avbryt
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

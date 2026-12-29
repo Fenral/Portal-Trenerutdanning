@@ -1,23 +1,62 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-
-import { withTeacherScope } from "@/features/access/teacher-scope";
-import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
-import { matchesName } from "@/features/courses/name-search";
-import { ChevronIcon } from "@/features/learning/icons";
-
 import {
-  NO_FOLLOW_UP_SIGNAL,
-  type FollowUpSignal,
-} from "@/features/pace/follow-up";
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 
 import { Status } from "@/components/ui/Status";
+import { withTeacherScope } from "@/features/access/teacher-scope";
+import {
+  NO_FIGURES,
+  type ParticipantFigures,
+} from "@/features/attendance/participant-table-data";
+import type { TeacherParticipantListItem } from "@/features/attendance/teacher-data";
+import { matchesName } from "@/features/courses/name-search";
+import {
+  NO_FOLLOW_UP_SIGNAL,
+  type FollowUpLevel,
+  type FollowUpSignal,
+} from "@/features/pace/follow-up";
+import { formatHours } from "@/features/practice/plan-model";
 
+import { ParticipantPanel } from "./participant-panel";
 import styles from "./participants.module.css";
 
-type SortMode = "recommended" | "progress-desc" | "progress-asc";
+type SortKey =
+  "name" | "status" | "club" | "attendance" | "progress" | "practice" | "exams";
+type Sort = Readonly<{
+  key: SortKey;
+  direction: "ascending" | "descending";
+}>;
+
+/** Første klikk på en kolonne viser det læreren leter etter øverst. */
+const FIRST_DIRECTION: Readonly<Record<SortKey, Sort["direction"]>> = {
+  name: "ascending",
+  status: "descending",
+  club: "ascending",
+  attendance: "ascending",
+  progress: "ascending",
+  practice: "ascending",
+  exams: "ascending",
+};
+
+const LEVELS: ReadonlyArray<{ level: FollowUpLevel; label: string }> = [
+  { level: "followUp", label: "Må følges opp" },
+  { level: "watch", label: "Litt bak" },
+  { level: "ok", label: "I rute" },
+];
+
+/** «Demonstration Ability Test (DAT)» får plass i en smal kolonne som «DAT». */
+export function shortExamTitle(title: string): string {
+  return /\(([^()]{2,8})\)\s*$/.exec(title)?.[1] ?? title;
+}
 
 /**
  * Anbefalt rekkefølge: de alvorligste først. Med kravfilter kommer de som
@@ -55,59 +94,132 @@ export function kravActivityFor(
   return null;
 }
 
-/**
- * UU-03: radens tilgjengelige navn må inneholde det raden faktisk viser.
- *
- * Tidligere sto det bare «Vis profil for Amalie Solberg». Et aria-label
- * OVERSTYRER innholdet, så alt det seende ser — tempo, progresjon, oppmøte —
- * forsvant for skjermleseren. Læreren skanner nettopp de tallene for å finne
- * hvem som trenger oppfølging.
- */
-function rowLabel(
-  row: Readonly<{
-    attendancePercentage: number;
-    kravLabel: string | null;
-    paceLabel: string;
-    reasons: readonly string[];
-    percentage: number;
-    studentName: string;
-  }>,
-): string {
-  const progress =
-    row.kravLabel === null
-      ? `progresjon ${row.percentage} prosent`
-      : `arbeidskrav ${row.kravLabel.toLowerCase()}`;
-  return [
-    row.studentName,
-    row.paceLabel.toLowerCase(),
-    ...row.reasons,
-    progress,
-    `oppmøte ${row.attendancePercentage} prosent`,
-  ].join(", ");
+type Row = Readonly<{
+  participant: TeacherParticipantListItem;
+  figures: ParticipantFigures;
+  kravActivity: Readonly<{ completed: boolean }> | null;
+  /** Valgt modul, ellers pensum; null når deltakeren ikke har noe pensum. */
+  percentage: number | null;
+  signal: FollowUpSignal;
+}>;
+
+function practiceRatio({ practice }: ParticipantFigures): number {
+  return practice ? practice.loggedMinutes / practice.requiredMinutes : -1;
+}
+
+function passedExams({ exams }: ParticipantFigures): number {
+  return exams.filter((exam) => exam.passed).length;
+}
+
+function compare(key: Exclude<SortKey, "status">, left: Row, right: Row) {
+  const byName = left.participant.studentName.localeCompare(
+    right.participant.studentName,
+    "nb-NO",
+  );
+  switch (key) {
+    case "name":
+      return byName;
+    case "club":
+      return left.participant.clubName.localeCompare(
+        right.participant.clubName,
+        "nb-NO",
+      );
+    case "attendance":
+      return (
+        left.participant.attendancePercentage -
+        right.participant.attendancePercentage
+      );
+    case "progress":
+      return left.kravActivity && right.kravActivity
+        ? Number(left.kravActivity.completed) -
+            Number(right.kravActivity.completed)
+        : (left.percentage ?? -1) - (right.percentage ?? -1);
+    case "practice":
+      return practiceRatio(left.figures) - practiceRatio(right.figures);
+    case "exams":
+      return passedExams(left.figures) - passedExams(right.figures);
+  }
+}
+
+function sortRows(rows: readonly Row[], sort: Sort): Row[] {
+  if (sort.key === "status") {
+    const severe = sortBySeverity(rows);
+    return sort.direction === "descending" ? severe : severe.reverse();
+  }
+  const { key } = sort;
+  const sign = sort.direction === "ascending" ? 1 : -1;
+  return [...rows].sort((left, right) => sign * compare(key, left, right));
+}
+
+function SortHeader({
+  children,
+  className,
+  column,
+  onSort,
+  sort,
+}: Readonly<{
+  children: ReactNode;
+  className?: string;
+  column: SortKey;
+  onSort: (column: SortKey) => void;
+  sort: Sort;
+}>) {
+  const active = sort.key === column;
+  return (
+    <th
+      aria-sort={active ? sort.direction : undefined}
+      className={className}
+      scope="col"
+    >
+      <button onClick={() => onSort(column)} type="button">
+        {children}
+        <svg aria-hidden="true" viewBox="0 0 12 12">
+          <path d="M3 5l3-3 3 3M3 8l3 3 3-3" />
+        </svg>
+      </button>
+    </th>
+  );
 }
 
 export function ParticipantList({
-  followUpByEnrollment,
   courseRunId = null,
+  figuresByEnrollment = {},
+  followUpByEnrollment,
+  initialEnrollmentId = null,
   kravId = null,
   participants,
 }: Readonly<{
-  /** Oppfølgingssignal per påmelding, fra `loadFollowUpByEnrollment`. */
-  followUpByEnrollment: Readonly<Record<string, FollowUpSignal>>;
   /** Kurset i ?kurs=, så lenkene beholder kursvalget. */
   courseRunId?: string | null;
+  /** Pensum, praksis og eksamen per påmelding. */
+  figuresByEnrollment?: Readonly<Record<string, ParticipantFigures>>;
+  /** Oppfølgingssignal per påmelding, fra `loadFollowUpByEnrollment`. */
+  followUpByEnrollment: Readonly<Record<string, FollowUpSignal>>;
+  /** Deltakeren i ?deltaker=, åpen i sidefeltet når siden lastes. */
+  initialEnrollmentId?: string | null;
   /** Aktivitets-id fra ?krav= — filtrerer lista til kullet med kravet. */
   kravId?: string | null;
   participants: readonly TeacherParticipantListItem[];
 }>) {
   const [nameQuery, setNameQuery] = useState("");
   const [selectedModuleId, setSelectedModuleId] = useState("all");
-  const [onlyFollowUp, setOnlyFollowUp] = useState(false);
-  const [sortMode, setSortMode] = useState<SortMode>("recommended");
-  const followUpCount = participants.filter(
-    (participant) =>
-      followUpByEnrollment[participant.enrollmentId]?.level === "followUp",
-  ).length;
+  const [level, setLevel] = useState<FollowUpLevel | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sort, setSort] = useState<Sort>({
+    key: "status",
+    direction: "descending",
+  });
+  const [openId, setOpenId] = useState(initialEnrollmentId);
+  const filterId = useId();
+  const panelId = useId();
+  const tableRef = useRef<HTMLTableElement>(null);
+
+  const countByLevel = (wanted: FollowUpLevel) =>
+    participants.filter(
+      (participant) =>
+        (followUpByEnrollment[participant.enrollmentId] ?? NO_FOLLOW_UP_SIGNAL)
+          .level === wanted,
+    ).length;
   const moduleOptions = useMemo(() => {
     const options = new Map<string, string>();
     for (const participant of participants) {
@@ -130,74 +242,90 @@ export function ParticipantList({
     }
   }
 
-  const rows = useMemo(() => {
-    const visible = participants
-      .map((participant) => {
-        const selectedModule =
-          selectedModuleId === "all"
-            ? null
-            : (participant.modules.find(
-                (learningModule) => learningModule.id === selectedModuleId,
-              ) ?? null);
-        return {
-          participant,
-          selectedModule,
-          kravActivity: krav ? kravActivityFor(participant, krav.id) : null,
-          signal:
-            followUpByEnrollment[participant.enrollmentId] ??
-            NO_FOLLOW_UP_SIGNAL,
-          percentage:
-            selectedModule?.percentage ?? participant.progressPercentage,
-        };
-      })
+  const allRows = participants.map((participant) => {
+    const figures = figuresByEnrollment[participant.enrollmentId] ?? NO_FIGURES;
+    const selectedModule = participant.modules.find(
+      (learningModule) => learningModule.id === selectedModuleId,
+    );
+    return {
+      participant,
+      figures,
+      hasModule: selectedModule !== undefined,
+      kravActivity: krav ? kravActivityFor(participant, krav.id) : null,
+      percentage: selectedModule?.percentage ?? figures.pensumPercentage,
+      signal:
+        followUpByEnrollment[participant.enrollmentId] ?? NO_FOLLOW_UP_SIGNAL,
+    };
+  });
+  const rows = sortRows(
+    allRows
       // ?krav= avgrenser til deltakerne som faktisk har kravet i sitt løp.
       .filter((row) => krav === null || row.kravActivity !== null)
-      .filter(
-        (row) => selectedModuleId === "all" || row.selectedModule !== null,
-      )
-      .filter((row) => !onlyFollowUp || row.signal.level === "followUp")
-      .filter((row) => matchesName(row.participant.studentName, nameQuery));
+      .filter((row) => selectedModuleId === "all" || row.hasModule)
+      .filter((row) => level === null || row.signal.level === level)
+      .filter((row) => matchesName(row.participant.studentName, nameQuery)),
+    sort,
+  );
+  const openRow = allRows.find(
+    (row) => row.participant.enrollmentId === openId,
+  );
 
-    if (sortMode === "recommended") return sortBySeverity(visible);
-    return visible.sort((left, right) => {
-      const difference = left.percentage - right.percentage;
-      if (difference !== 0) {
-        return sortMode === "progress-asc" ? difference : -difference;
-      }
-      return left.participant.studentName.localeCompare(
-        right.participant.studentName,
-        "nb-NO",
-      );
-    });
-  }, [
-    krav,
-    followUpByEnrollment,
-    nameQuery,
-    onlyFollowUp,
-    participants,
-    selectedModuleId,
-    sortMode,
-  ]);
+  const progressTitle = krav
+    ? "Arbeidskrav"
+    : (moduleOptions.find((option) => option.id === selectedModuleId)?.title ??
+      "Pensum");
+  const hasPractice = allRows.some((row) => row.figures.practice !== null);
+  const hasExams = allRows.some((row) => row.figures.exams.length > 0);
+  // Eksamener kurslæreren selv registrerer (DAT) får sin egen kolonne.
+  const registerExams =
+    allRows
+      .find((row) => row.figures.exams.length > 0)
+      ?.figures.exams.filter((exam) => exam.registerHere) ?? [];
+  const activeFilters =
+    Number(level !== null) + Number(selectedModuleId !== "all");
+
+  const changeSort = (key: SortKey) =>
+    setSort((current) => ({
+      key,
+      direction:
+        current.key !== key
+          ? FIRST_DIRECTION[key]
+          : current.direction === "ascending"
+            ? "descending"
+            : "ascending",
+    }));
+
+  const close = () => {
+    const button = tableRef.current?.querySelector<HTMLButtonElement>(
+      `[data-open-panel="${openId}"]`,
+    );
+    setOpenId(null);
+    button?.focus();
+  };
+
+  useEffect(() => {
+    if (openId === null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) close();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  });
+
+  /** Hele raden åpner sidefeltet, men lenker og knapper i den gjør sitt. */
+  const openFromRow = (
+    event: MouseEvent<HTMLTableRowElement>,
+    enrollmentId: string,
+  ) => {
+    if ((event.target as Element).closest("a, button")) return;
+    setOpenId(enrollmentId);
+  };
 
   return (
     <>
-      {kravId ? (
-        <p className={styles.kravNotice}>
-          {krav ? (
-            <>
-              <strong>{krav.title}</strong>
-            </>
-          ) : (
-            <>Fant ikke arbeidskravet.</>
-          )}{" "}
-          <Link href={withTeacherScope("/teacher/participants", courseRunId)}>
-            Vis alle
-          </Link>
-        </p>
-      ) : null}
-
-      <section aria-label="Filtrer deltakere" className={styles.listControls}>
-        <label>
+      <header className={styles.toolbar}>
+        <h1>Deltakere</h1>
+        <label className={styles.search}>
           <span className="nivaa-sr-only">Søk på navn</span>
           <input
             autoComplete="off"
@@ -207,127 +335,264 @@ export function ParticipantList({
             value={nameQuery}
           />
         </label>
-        <label>
-          <span className="nivaa-sr-only">Vis modul</span>
-          <select
-            onChange={(event) => setSelectedModuleId(event.target.value)}
-            value={selectedModuleId}
-          >
-            <option value="all">Total progresjon</option>
-            {moduleOptions.map((learningModule) => (
-              <option key={learningModule.id} value={learningModule.id}>
-                {learningModule.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.followUpToggle}>
-          <input
-            checked={onlyFollowUp}
-            onChange={(event) => setOnlyFollowUp(event.target.checked)}
-            type="checkbox"
-          />
-          <span>Må følges opp ({followUpCount})</span>
-        </label>
-        <label>
-          <span className="nivaa-sr-only">Sorter deltakere</span>
-          <select
-            onChange={(event) => setSortMode(event.target.value as SortMode)}
-            value={sortMode}
-          >
-            <option value="recommended">Mest alvorlig</option>
-            <option value="progress-desc">Mest gjennomført</option>
-            <option value="progress-asc">Minst gjennomført</option>
-          </select>
-        </label>
+        <button
+          aria-controls={filterId}
+          aria-expanded={filtersOpen}
+          className="nivaa-button nivaa-button--secondary"
+          onClick={() => setFiltersOpen((open) => !open)}
+          type="button"
+        >
+          Filter{activeFilters > 0 ? ` (${activeFilters})` : ""}
+        </button>
+        <Link
+          className={`nivaa-button nivaa-button--primary ${styles.main}`}
+          href={withTeacherScope("/teacher/attendance", courseRunId)}
+        >
+          Før oppmøte
+        </Link>
         {/* UU-06: filtrering uten tilbakemelding er usynlig for den som
             ikke ser lista endre seg. Telleren er derfor en live-region. */}
         <span aria-live="polite" className="nivaa-sr-only" role="status">
           {rows.length} deltakere vist
         </span>
+      </header>
+
+      <section
+        aria-label="Filtrer deltakere"
+        className={styles.filters}
+        hidden={!filtersOpen}
+        id={filterId}
+      >
+        {LEVELS.map((option) => (
+          <button
+            aria-pressed={level === option.level}
+            className={styles.chip}
+            key={option.level}
+            onClick={() =>
+              setLevel((current) =>
+                current === option.level ? null : option.level,
+              )
+            }
+            type="button"
+          >
+            {option.label} ({countByLevel(option.level)})
+          </button>
+        ))}
+        {krav === null ? (
+          <label>
+            <span className="nivaa-sr-only">Vis modul</span>
+            <select
+              onChange={(event) => setSelectedModuleId(event.target.value)}
+              value={selectedModuleId}
+            >
+              <option value="all">Alle moduler</option>
+              {moduleOptions.map((learningModule) => (
+                <option key={learningModule.id} value={learningModule.id}>
+                  {learningModule.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </section>
 
-      <section aria-label="Deltakerliste" className={styles.participantList}>
-        {rows.map(
-          ({
-            kravActivity,
-            participant,
-            percentage,
-            selectedModule,
-            signal,
-          }) => {
-            return (
-              <Link
-                aria-label={rowLabel({
-                  attendancePercentage: participant.attendancePercentage,
-                  kravLabel: kravActivity
-                    ? `${kravActivity.completed ? "Fullført" : "Gjenstår"}`
-                    : null,
-                  paceLabel: signal.label,
-                  reasons: signal.reasons.map((reason) => reason.detail),
-                  percentage,
-                  studentName: participant.studentName,
-                })}
-                className={styles.participantRow}
-                data-sort-percentage={percentage}
-                href={withTeacherScope(
-                  `/teacher/participants/${participant.enrollmentId}`,
-                  participant.courseRunId,
-                )}
-                key={participant.enrollmentId}
-              >
-                <div className={styles.participantIdentity}>
-                  <strong>{participant.studentName}</strong>
-                  <small>{participant.clubName}</small>
-                </div>
-                {/* Merket alene sier ikke hva læreren skal gjøre. Grunnen
-                    står ved siden av, på samme linje, så raden ikke vokser. */}
-                <div
-                  className={styles.signal}
-                  data-level={signal.level}
-                  title={
-                    signal.reasons.length > 0
-                      ? signal.reasons.map((reason) => reason.detail).join("\n")
-                      : undefined
-                  }
+      {kravId ? (
+        <p className={styles.kravNotice}>
+          {krav ? <strong>{krav.title}</strong> : <>Fant ikke arbeidskravet.</>}{" "}
+          <Link href={withTeacherScope("/teacher/participants", courseRunId)}>
+            Vis alle
+          </Link>
+        </p>
+      ) : null}
+
+      <div className={styles.layout} data-open={openRow ? "true" : undefined}>
+        <section aria-label="Deltakerliste" className={styles.tableArea}>
+          <table className={styles.table} ref={tableRef}>
+            <thead>
+              <tr>
+                <SortHeader column="name" onSort={changeSort} sort={sort}>
+                  Navn
+                </SortHeader>
+                <SortHeader column="status" onSort={changeSort} sort={sort}>
+                  Status
+                </SortHeader>
+                <SortHeader
+                  className={styles.club}
+                  column="club"
+                  onSort={changeSort}
+                  sort={sort}
                 >
-                  {signal.tone === "success" ? null : (
-                    <Status tone={signal.tone}>{signal.label}</Status>
-                  )}
-                </div>
-                {kravActivity ? (
-                  /* Kravfilteret svarer på «hvem mangler dette?», så kolonnen
-                   viser kravstatus i stedet for total progresjon. */
-                  <div className={styles.metric}>
-                    <small>Arbeidskrav</small>
-                    <Status
-                      tone={kravActivity.completed ? "success" : "warning"}
+                  Klubb
+                </SortHeader>
+                <SortHeader column="attendance" onSort={changeSort} sort={sort}>
+                  Oppmøte
+                </SortHeader>
+                <SortHeader
+                  className={
+                    krav || selectedModuleId !== "all"
+                      ? undefined
+                      : styles.pensum
+                  }
+                  column="progress"
+                  onSort={changeSort}
+                  sort={sort}
+                >
+                  {progressTitle}
+                </SortHeader>
+                {hasPractice ? (
+                  <SortHeader
+                    className={styles.practice}
+                    column="practice"
+                    onSort={changeSort}
+                    sort={sort}
+                  >
+                    Praksis
+                  </SortHeader>
+                ) : null}
+                {registerExams.map((exam) => (
+                  <th
+                    className={styles.exam}
+                    key={exam.activityId}
+                    scope="col"
+                    title={exam.title}
+                  >
+                    {shortExamTitle(exam.title)}
+                  </th>
+                ))}
+                {hasExams ? (
+                  <SortHeader
+                    className={styles.exam}
+                    column="exams"
+                    onSort={changeSort}
+                    sort={sort}
+                  >
+                    Eksamen
+                  </SortHeader>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(
+                ({
+                  figures,
+                  kravActivity,
+                  participant,
+                  percentage,
+                  signal,
+                }) => {
+                  const { enrollmentId, studentName } = participant;
+                  const open = enrollmentId === openId;
+                  const reasons = signal.reasons.map((reason) => reason.detail);
+                  return (
+                    <tr
+                      data-open={open ? "true" : undefined}
+                      data-sort-percentage={percentage ?? undefined}
+                      key={enrollmentId}
+                      onClick={(event) => openFromRow(event, enrollmentId)}
                     >
-                      {kravActivity.completed ? "Fullført" : "Gjenstår"}
-                    </Status>
-                  </div>
-                ) : (
-                  <div className={styles.metric}>
-                    <small>{selectedModule?.title ?? "Progresjon"}</small>
-                    <strong>{percentage} %</strong>
-                    {selectedModule ? (
-                      <small>
-                        {selectedModule.completedCount} av{" "}
-                        {selectedModule.totalCount}
-                      </small>
-                    ) : null}
-                  </div>
-                )}
-                <div className={styles.metric}>
-                  <small>Oppmøte</small>
-                  <strong>{participant.attendancePercentage} %</strong>
-                </div>
-                <ChevronIcon className={styles.rowArrow} />
-              </Link>
-            );
-          },
-        )}
-      </section>
+                      <th scope="row">
+                        <button
+                          aria-controls={open ? panelId : undefined}
+                          aria-expanded={open}
+                          data-open-panel={enrollmentId}
+                          onClick={() => setOpenId(open ? null : enrollmentId)}
+                          type="button"
+                        >
+                          {studentName}
+                        </button>
+                      </th>
+                      <td
+                        data-level={signal.level}
+                        title={reasons.join("\n") || undefined}
+                      >
+                        <Status tone={signal.tone}>{signal.label}</Status>
+                        {reasons.length > 0 ? (
+                          <span className="nivaa-sr-only">
+                            {reasons.join(", ")}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className={styles.club}>{participant.clubName}</td>
+                      <td>{participant.attendancePercentage} %</td>
+                      <td
+                        className={
+                          krav || selectedModuleId !== "all"
+                            ? undefined
+                            : styles.pensum
+                        }
+                      >
+                        {kravActivity ? (
+                          <Status
+                            tone={
+                              kravActivity.completed ? "success" : "warning"
+                            }
+                          >
+                            {kravActivity.completed ? "Fullført" : "Gjenstår"}
+                          </Status>
+                        ) : percentage === null ? null : (
+                          `${percentage} %`
+                        )}
+                      </td>
+                      {hasPractice ? (
+                        <td className={styles.practice}>
+                          {figures.practice
+                            ? `${formatHours(figures.practice.loggedMinutes)} av ${formatHours(figures.practice.requiredMinutes)} t`
+                            : null}
+                        </td>
+                      ) : null}
+                      {registerExams.map(({ activityId }) => {
+                        const cell = figures.exams.find(
+                          (exam) => exam.activityId === activityId,
+                        );
+                        return (
+                          <td className={styles.exam} key={activityId}>
+                            {cell ? (
+                              <button
+                                aria-label={`${shortExamTitle(cell.title)} for ${studentName}: ${cell.label}`}
+                                className={styles.examButton}
+                                data-tone={cell.tone}
+                                onClick={() => setOpenId(enrollmentId)}
+                                type="button"
+                              >
+                                {cell.tone === "neutral"
+                                  ? "Registrer"
+                                  : cell.label}
+                              </button>
+                            ) : null}
+                          </td>
+                        );
+                      })}
+                      {hasExams ? (
+                        <td className={styles.exam}>
+                          {passedExams(figures)} av {figures.exams.length}
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                },
+              )}
+            </tbody>
+          </table>
+          {rows.length === 0 ? (
+            <p className={styles.empty}>
+              {participants.length === 0
+                ? "Ingen deltakere ennå."
+                : "Ingen treff."}
+            </p>
+          ) : null}
+        </section>
+
+        {openRow ? (
+          <ParticipantPanel
+            figures={openRow.figures}
+            id={panelId}
+            key={openRow.participant.enrollmentId}
+            onClose={close}
+            participant={openRow.participant}
+            signal={openRow.signal}
+          />
+        ) : null}
+      </div>
     </>
   );
 }

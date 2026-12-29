@@ -8,6 +8,12 @@ import {
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
+import {
+  loadCourseOnboarding,
+  signInLabel,
+  type Onboarding,
+} from "@/features/notifications/undelivered";
+import { loadMoveTargets } from "@/features/courses/move-targets";
 import { loadAttendanceGate } from "@/features/attendance/gate-data";
 import { sortDemoParticipants } from "@/features/demo/participants";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -15,10 +21,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import {
   reopenEnrollmentAction,
-  setUniversityCompletionAction,
   withdrawEnrollmentAction,
   copyLearningPathAction,
 } from "./actions";
+import { MoveTo } from "./MoveTo";
 import { Status, type StatusTone } from "@/components/ui/Status";
 
 import { Button } from "@/components/ui/Button";
@@ -49,14 +55,11 @@ const statusSignals: Readonly<
   withdrawn: { symbol: "⊘", label: "Trukket", tone: "attention" },
 };
 
+const movedSignal = { symbol: "→", label: "Flyttet", tone: "neutral" };
+
 const notices: Readonly<
   Record<string, Readonly<{ text: string; ok: boolean }>>
 > = {
-  "university-saved": { text: "Universitetsstatusen er lagret.", ok: true },
-  "university-error": {
-    text: "Universitetsstatusen kunne ikke lagres.",
-    ok: false,
-  },
   "lifecycle-withdrawn": {
     text: "Deltakeren er trukket fra kurset. Handlingen kan angres med «Gjenåpne».",
     ok: true,
@@ -69,11 +72,28 @@ const notices: Readonly<
     text: "Skriv en begrunnelse før deltakeren trekkes.",
     ok: false,
   },
+  moved: {
+    text: "Deltakeren er flyttet, og alt arbeidet følger med.",
+    ok: true,
+  },
+  "move-already-there": {
+    text: "Deltakeren står allerede på det kurset. Ingenting er endret.",
+    ok: false,
+  },
+  "move-path-mismatch": {
+    text: "Læringsløpet på det nye kurset mangler noe deltakeren har gjort. Ingenting er flyttet, så ikke noe arbeid går tapt.",
+    ok: false,
+  },
+  "move-error": { text: "Deltakeren kunne ikke flyttes.", ok: false },
   "lifecycle-error": { text: "Statusendringen kunne ikke lagres.", ok: false },
   created: { text: "Kurset er opprettet.", ok: true },
   "created-with-path": {
     text: "Kurset er opprettet med læringsløp. Legg til kurslærere og deltakere under «Gjør kurset klart».",
     ok: true,
+  },
+  "teachers-missing": {
+    text: "Kurset er opprettet, men kurslærerne fikk ikke tilgang. Tildel dem under «Gjør kurset klart».",
+    ok: false,
   },
   "path-missing": {
     text: "Kurset er opprettet, men har ikke fått læringsløp. Velg et kurs å kopiere fra under.",
@@ -90,6 +110,28 @@ const sessionDate = new Intl.DateTimeFormat("nb-NO", {
   dateStyle: "medium",
   timeZone: "Europe/Oslo",
 });
+
+/** Bare det noen må se på: ikke kommet fram, aldri inne, eller flyttet hit. */
+function ParticipantSignals({
+  movedFrom,
+  onboarding,
+}: Readonly<{ movedFrom: string | null; onboarding?: Onboarding }>) {
+  const undelivered = ["failed", "bounced", "expired"].includes(
+    onboarding?.welcome?.outcome ?? "",
+  );
+  const notes = [
+    movedFrom,
+    onboarding && !onboarding.lastSignInAt ? signInLabel(null) : null,
+  ].filter(Boolean);
+  return (
+    <>
+      {undelivered ? (
+        <Status tone="error">E-posten kom ikke fram</Status>
+      ) : null}
+      {notes.length > 0 ? <small>{notes.join(" · ")}</small> : null}
+    </>
+  );
+}
 
 type PageProps = Readonly<{
   params: Promise<{ courseRunId: string }>;
@@ -149,22 +191,30 @@ export default async function AdminCourseDetailPage({
         courseRunId,
       );
 
+  // Flytting krever samme nivå. Avsluttede kurs er med, så en feil kan angres.
+  const moveTargets = await loadMoveTargets(
+    admin,
+    course.data.template_id,
+    courseRunId,
+  );
+
   const enrollments = await admin
     .from("enrollments")
-    .select("id,profile_id,status,status_reason")
+    .select("id,profile_id,status,status_reason,moved_to_course_run_id")
     .eq("course_run_id", courseRunId);
   if (enrollments.error) throw new Error(enrollments.error.message);
   const enrollmentRows = enrollments.data ?? [];
   const enrollmentIds = enrollmentRows.map((enrollment) => enrollment.id);
   const profileIds = enrollmentRows.map((enrollment) => enrollment.profile_id);
   const [
+    onboarding,
     profiles,
     progress,
     attendanceByEnrollment,
-    university,
     teachers,
     accounts,
   ] = await Promise.all([
+    loadCourseOnboarding(serverClient, courseRunId),
     profileIds.length
       ? admin
           .from("profiles")
@@ -185,12 +235,6 @@ export default async function AdminCourseDetailPage({
         courseRunId,
       })),
     ),
-    enrollmentIds.length
-      ? admin
-          .from("university_requirements")
-          .select("enrollment_id,completed")
-          .in("enrollment_id", enrollmentIds)
-      : Promise.resolve({ data: [], error: null }),
     admin
       .from("role_assignments")
       .select("id")
@@ -205,7 +249,7 @@ export default async function AdminCourseDetailPage({
           .in("profile_id", profileIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const result of [profiles, progress, university, teachers, accounts]) {
+  for (const result of [profiles, progress, teachers, accounts]) {
     if (result.error) throw new Error(result.error.message);
   }
 
@@ -215,9 +259,6 @@ export default async function AdminCourseDetailPage({
   const progressByEnrollment = new Map(
     (progress.data ?? []).map((row) => [row.enrollment_id, row.percentage]),
   );
-  const universityByEnrollment = new Map(
-    (university.data ?? []).map((row) => [row.enrollment_id, row.completed]),
-  );
   const participants = sortDemoParticipants(
     enrollmentRows.map((enrollment) => {
       const profile = profileById.get(enrollment.profile_id);
@@ -225,12 +266,12 @@ export default async function AdminCourseDetailPage({
       return {
         ...enrollment,
         statusReason: enrollment.status_reason,
+        moved: enrollment.moved_to_course_run_id !== null,
         name: profile?.display_name ?? "Ukjent deltaker",
         club: profile?.club_name ?? "Ukjent klubb",
         email: profile?.normalized_email ?? "",
         progress: progressByEnrollment.get(enrollment.id) ?? 0,
         attendance: attendanceSummary?.displayPercentage ?? 0,
-        universityCompleted: universityByEnrollment.get(enrollment.id) ?? false,
       };
     }),
     (participant) => participant.name,
@@ -283,6 +324,30 @@ export default async function AdminCourseDetailPage({
         <nav aria-label="Kurset" className={styles.actions}>
           <Link
             className="nivaa-button nivaa-button--secondary"
+            href={`/admin/courses/${courseRunId}/samlinger`}
+          >
+            Samlinger
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
+            href={`/admin/courses/${courseRunId}/frister`}
+          >
+            Frister
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
+            href={`/admin/courses/${courseRunId}/eksamen`}
+          >
+            Eksamen
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
+            href={`/admin/courses/${courseRunId}/praksis`}
+          >
+            Praksis
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
             href={`/admin/courses/${courseRunId}/tavle`}
           >
             Tavle
@@ -292,6 +357,12 @@ export default async function AdminCourseDetailPage({
             href={`/admin/brukere?kurs=${courseRunId}`}
           >
             Brukere
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
+            href={`/admin/reports/kurs/${courseRunId}`}
+          >
+            Rapport
           </Link>
           <Link
             aria-label="Dupliser som neste sesong"
@@ -377,30 +448,54 @@ export default async function AdminCourseDetailPage({
           <span>Progresjon</span>
           <span>Oppmøte</span>
           <span>Status</span>
-          <span>{template.data.level >= 2 ? "Universitet" : ""}</span>
           <span />
         </div>
         {participants.map((participant) => {
-          const signal =
-            statusSignals[participant.status] ?? statusSignals.active;
+          const signal = participant.moved
+            ? movedSignal
+            : (statusSignals[participant.status] ?? statusSignals.active);
           return (
             <article
               className={styles.participant}
               data-status={participant.status}
+              id={`deltaker-${participant.id}`}
               key={participant.id}
             >
               <div className={styles.identity}>
-                <strong>{participant.name}</strong>
+                {participant.status === "active" ||
+                participant.status === "completed" ? (
+                  <Link
+                    href={`/admin/courses/${courseRunId}/deltaker/${participant.id}`}
+                  >
+                    <strong>{participant.name}</strong>
+                  </Link>
+                ) : (
+                  <strong>{participant.name}</strong>
+                )}
                 <small>{participant.club}</small>
+                {participant.status !== "withdrawn" ? (
+                  <ParticipantSignals
+                    onboarding={onboarding.get(participant.id)}
+                    movedFrom={
+                      participant.statusReason?.startsWith("Flyttet fra ")
+                        ? participant.statusReason
+                        : null
+                    }
+                  />
+                ) : null}
               </div>
               <dl>
                 <div>
                   <dt>Progresjon</dt>
-                  <dd>{participant.progress} %</dd>
+                  <dd>
+                    {participant.moved ? "–" : `${participant.progress} %`}
+                  </dd>
                 </div>
                 <div>
                   <dt>Oppmøte</dt>
-                  <dd>{participant.attendance} %</dd>
+                  <dd>
+                    {participant.moved ? "–" : `${participant.attendance} %`}
+                  </dd>
                 </div>
                 <div>
                   <dt>Status</dt>
@@ -416,45 +511,15 @@ export default async function AdminCourseDetailPage({
                 </div>
               </dl>
 
-              <div className={styles.university}>
-                {participant.status !== "withdrawn" &&
-                template.data.level >= 2 ? (
-                  <form action={setUniversityCompletionAction}>
-                    <input
-                      name="courseRunId"
-                      type="hidden"
-                      value={courseRunId}
-                    />
-                    <input
-                      name="enrollmentId"
-                      type="hidden"
-                      value={participant.id}
-                    />
-                    <label>
-                      <input
-                        defaultChecked={participant.universityCompleted}
-                        name="completed"
-                        type="checkbox"
-                      />
-                      <span className="nivaa-sr-only">
-                        Universitet fullført for {participant.name}
-                      </span>
-                    </label>
-                    <small>
-                      {participant.universityCompleted ? "Fullført" : "Mangler"}
-                    </small>
-                    <button className={styles.inlineButton} type="submit">
-                      Lagre
-                      <span className="nivaa-sr-only">
-                        {" "}
-                        universitetsstatus for {participant.name}
-                      </span>
-                    </button>
-                  </form>
-                ) : null}
-              </div>
-
               <div className={styles.lifecycle}>
+                {participant.status === "active" ? (
+                  <MoveTo
+                    courseRunId={courseRunId}
+                    enrollmentId={participant.id}
+                    name={participant.name}
+                    targets={moveTargets}
+                  />
+                ) : null}
                 {participant.status === "active" ? (
                   <details className={styles.withdraw}>
                     <summary className={styles.inlineButton}>
@@ -495,7 +560,10 @@ export default async function AdminCourseDetailPage({
                     </form>
                   </details>
                 ) : null}
-                {participant.status === "withdrawn" ? (
+                {participant.moved ? (
+                  <small>{participant.statusReason}</small>
+                ) : null}
+                {participant.status === "withdrawn" && !participant.moved ? (
                   <form action={reopenEnrollmentAction}>
                     <input
                       name="courseRunId"
@@ -528,7 +596,11 @@ export default async function AdminCourseDetailPage({
         <dl className={styles.about}>
           <div>
             <dt>Kurssted</dt>
-            <dd>{course.data.location_name ?? "Ikke satt"}</dd>
+            <dd>
+              <Link href={`/admin/kurssteder#${courseRunId}`}>
+                {course.data.location_name ?? "Ikke satt"}
+              </Link>
+            </dd>
           </div>
           <div>
             <dt>Arrangements-ID</dt>
@@ -536,7 +608,13 @@ export default async function AdminCourseDetailPage({
           </div>
           {(sessions.data ?? []).map((session) => (
             <div key={session.id}>
-              <dt>{session.title}</dt>
+              <dt>
+                <Link
+                  href={`/admin/courses/${courseRunId}/samlinger?samling=${session.id}#${session.id}`}
+                >
+                  {session.title}
+                </Link>
+              </dt>
               <dd>
                 {sessionDate.formatRange(
                   new Date(session.starts_at),

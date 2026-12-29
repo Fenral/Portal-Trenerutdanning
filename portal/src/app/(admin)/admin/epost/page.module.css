@@ -1,0 +1,78 @@
+.page {
+  display: grid;
+  width: min(calc(100% - 2rem), var(--nivaa-content-max));
+  margin: 0 auto;
+  padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
+  gap: var(--nivaa-space-default);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--nivaa-space-tight);
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--nivaa-space-default);
+}
+
+.hero h1 {
+  margin: 0;
+}
+
+.notice {
+  margin: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-success);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-success-soft);
+  color: var(--nivaa-success);
+  font-weight: 600;
+}
+
+.notice[data-error] {
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  align-items: center;
+  padding: var(--nivaa-space-compact) 0;
+  border-bottom: 1px solid var(--nivaa-border);
+  gap: var(--nivaa-space-tight) var(--nivaa-space-default);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+}
+
+.list li > div {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.list small,
+.list div > span {
+  color: var(--nivaa-text-muted);
+}
+
+@media (max-width: 44rem) {
+  .list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list li form {
+    justify-self: start;
+  }
+}

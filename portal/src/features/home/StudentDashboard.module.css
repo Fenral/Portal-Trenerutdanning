@@ -29,7 +29,6 @@
 
 .header h1 {
   margin: 0;
-  font-size: clamp(1.75rem, 3vw, var(--nivaa-font-size-h1));
 }
 
 /* ---- Felles ---- */
@@ -44,10 +43,7 @@
   display: grid;
   align-content: start;
   min-width: 0;
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
   gap: var(--nivaa-space-compact);
 }
 
@@ -60,7 +56,6 @@
 
 .cardHead h2 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .cardHead span {
@@ -176,7 +171,6 @@
 
 .urgentHead h2 {
   margin: 0;
-  font-size: var(--nivaa-font-size-h3);
 }
 
 /* Den viktigste fristen: stor tittel, når, og én hovedknapp. */
@@ -228,10 +222,6 @@
   gap: var(--nivaa-space-default);
 }
 
-.urgent[data-calm] .urgentHead h2 {
-  font-size: var(--nivaa-font-size-body);
-}
-
 /* ---- 1b. Før studiestart: står der Haster ellers står ---- */
 .start {
   display: grid;
@@ -264,7 +254,24 @@
   border: 1px solid var(--nivaa-success);
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-success-soft);
-  gap: var(--nivaa-space-tight);
+  gap: var(--nivaa-space-comfortable);
+}
+
+.doneCopy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--nivaa-space-compact);
+}
+
+.doneCopy p {
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .done {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
 }
 
 .doneTitle {
@@ -339,10 +346,7 @@
 /* ---- 3. Framdrift: to korte linjer ---- */
 .progress {
   margin-top: var(--nivaa-space-default);
-  padding: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
 }
 
 .progressList {
@@ -410,7 +414,6 @@
 
 .news .cardHead h2 {
   color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body);
 }
 
 .headLinks {
@@ -426,10 +429,6 @@
 
   .urgent {
     padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  }
-
-  .progress {
-    padding-inline: var(--nivaa-space-default);
   }
 }
 

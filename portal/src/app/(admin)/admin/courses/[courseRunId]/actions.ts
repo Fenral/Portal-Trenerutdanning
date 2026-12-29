@@ -42,6 +42,35 @@ async function runEnrollmentLifecycleAction(
   redirect(`${detailPath}?notice=${successNotice}`);
 }
 
+const moveNotices: Readonly<Record<string, string>> = {
+  ENROLLMENT_MOVE_ALREADY_THERE: "move-already-there",
+  ENROLLMENT_MOVE_PATH_MISMATCH: "move-path-mismatch",
+};
+
+export async function moveEnrollmentAction(formData: FormData): Promise<never> {
+  const courseRunId = textValue(formData, "courseRunId");
+  const targetCourseRunId = textValue(formData, "targetCourseRunId");
+  const detailPath = `/admin/courses/${courseRunId}`;
+  // Databasefunksjonen avviser alle andre enn utdanningsansvarlig.
+  const client = await createSupabaseServerClient();
+  const result = await client.rpc("move_enrollment", {
+    target_enrollment_id: textValue(formData, "enrollmentId"),
+    target_course_run_id: targetCourseRunId,
+  });
+
+  if (result.error) {
+    redirect(
+      `${detailPath}?notice=${moveNotices[result.error.message] ?? "move-error"}`,
+    );
+  }
+
+  revalidatePath(detailPath);
+  revalidatePath(`/admin/courses/${targetCourseRunId}`);
+  revalidatePath("/teacher", "layout");
+  revalidatePath("/student", "layout");
+  redirect(`${detailPath}?notice=moved`);
+}
+
 export async function withdrawEnrollmentAction(
   formData: FormData,
 ): Promise<never> {
@@ -62,31 +91,6 @@ export async function reopenEnrollmentAction(
     "Gjenåpnet fra administrasjonsbildet",
     "lifecycle-reopened",
   );
-}
-
-export async function setUniversityCompletionAction(
-  formData: FormData,
-): Promise<never> {
-  const courseRunId = textValue(formData, "courseRunId");
-  const enrollmentId = textValue(formData, "enrollmentId");
-  const completed = formData.get("completed") === "on";
-  const detailPath = `/admin/courses/${courseRunId}`;
-  const client = await createSupabaseServerClient();
-  const result = await client.rpc("set_university_completion", {
-    target_enrollment_id: enrollmentId,
-    target_completed: completed,
-    target_note: completed
-      ? "Universitetskravet er kontrollert manuelt"
-      : "Universitetsgodkjenningen er trukket tilbake manuelt",
-  });
-
-  if (result.error) redirect(`${detailPath}?notice=university-error`);
-
-  revalidatePath(detailPath);
-  revalidatePath("/teacher/participants");
-  revalidatePath("/student");
-  revalidatePath("/student/certificates");
-  redirect(`${detailPath}?notice=university-saved`);
 }
 
 export async function copyLearningPathAction(

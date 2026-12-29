@@ -1,41 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/features/assessment/assignments/teacher-data", () => ({
-  loadTeacherAssignmentQueue: vi.fn(async () => []),
-}));
 vi.mock("@/features/practice/teacher-data", () => ({
   loadTeacherPracticeQueue: vi.fn(async () => []),
 }));
 
 import { loadTeacherDashboard } from "@/features/teacher-dashboard/data";
-import {
-  findSessionMissingAttendance,
-  splitAssignmentQueue,
-} from "@/features/teacher-dashboard/queue";
-
-const item = (status: string, id: string) =>
-  ({ submissionId: id, status }) as never;
-
-describe("splitAssignmentQueue", () => {
-  it("teller kun innsendinger som faktisk venter på læreren", () => {
-    const split = splitAssignmentQueue([
-      item("submitted", "a"),
-      item("revision_required", "b"),
-      item("submitted", "c"),
-    ]);
-
-    expect(split.awaitingTeacher).toHaveLength(2);
-    expect(split.awaitingStudent).toHaveLength(1);
-  });
-
-  it("holder rader som venter på studenten i egen gruppe", () => {
-    const split = splitAssignmentQueue([item("revision_required", "b")]);
-
-    expect(split.awaitingTeacher).toHaveLength(0);
-    expect(split.awaitingStudent.map((row) => row.submissionId)).toEqual(["b"]);
-  });
-});
+import { findSessionMissingAttendance } from "@/features/teacher-dashboard/queue";
 
 describe("findSessionMissingAttendance", () => {
   const now = new Date("2026-09-03T10:00:00Z");

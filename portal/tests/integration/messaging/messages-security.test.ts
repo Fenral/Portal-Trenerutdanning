@@ -432,7 +432,9 @@ describe("N4 angrep: lesing, read_at og append-only", () => {
     expect(combined).not.toContain("onerror");
 
     const noraEmails = transport.emails.filter(
-      (e) => e.to === "student.demo@nivaa.invalid",
+      (e) =>
+        e.to === "student.demo@nivaa.invalid" &&
+        e.subject.startsWith("Ny melding i "),
     );
     expect(noraEmails.length).toBe(1);
   });

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
 
+import { loadTeacherAssignmentQueue } from "@/features/assessment/assignments/teacher-data";
+import { loadUndeliveredEmails } from "@/features/notifications/undelivered";
 import { loadAdminDashboard } from "@/features/reporting/admin-dashboard-query";
 import { reportDefinitions } from "@/features/reporting/definitions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -50,11 +52,26 @@ export default async function AdminOverviewPage({
   const admin = createSupabaseAdminClient();
   if (!user || !(await isAdministrator(user.id, admin))) notFound();
 
-  const dashboard = await loadAdminDashboard(admin);
+  const [dashboard, undelivered, queue] = await Promise.all([
+    loadAdminDashboard(admin),
+    loadUndeliveredEmails(serverClient),
+    loadTeacherAssignmentQueue(serverClient),
+  ]);
+  // Én rad per kurs med eksamener som venter på vurdering.
+  const examQueue = new Map<string, { title: string; count: number }>();
+  for (const item of queue) {
+    if (item.status !== "submitted") continue;
+    const entry = examQueue.get(item.courseRunId);
+    examQueue.set(item.courseRunId, {
+      title: item.courseTitle,
+      count: (entry?.count ?? 0) + 1,
+    });
+  }
   const notice = query.notice ? notices[query.notice] : undefined;
   const actionCount =
     dashboard.invoiceTasks.length +
-    dashboard.incidents.length +
+    (undelivered.length > 0 ? 1 : 0) +
+    examQueue.size +
     (dashboard.duplicateSuggestionCount > 0 ? 1 : 0);
 
   const activeRunCount = dashboard.portfolio.reduce(
@@ -90,19 +107,33 @@ export default async function AdminOverviewPage({
           data-attention={actionCount > 0 || undefined}
         >
           <dt>Krever handling</dt>
-          <dd>{actionCount}</dd>
+          <dd>{actionCount > 0 ? <a href="#handling">{actionCount}</a> : 0}</dd>
         </div>
         <div className={styles.kpi}>
           <dt>Kurs</dt>
-          <dd>{activeRunCount}</dd>
+          <dd>
+            <Link href="/admin/courses">{activeRunCount}</Link>
+          </dd>
         </div>
         <div className={styles.kpi}>
           <dt>Deltakere</dt>
-          <dd>{participantCount}</dd>
+          <dd>
+            <Link href="/admin/deltakere">{participantCount}</Link>
+          </dd>
         </div>
       </dl>
 
-      <div className={styles.grid}>
+      <div className={styles.grid} id="handling">
+        {[...examQueue].map(([courseRunId, entry]) => (
+          <Link
+            className={`nivaa-row-button ${styles.spanFull} ${styles.rowLink}`}
+            href={`/admin/courses/${courseRunId}/eksamen`}
+            key={courseRunId}
+          >
+            <strong>Eksamen til vurdering, {entry.title}</strong>
+            <span>{entry.count}</span>
+          </Link>
+        ))}
         {dashboard.invoiceTasks.length > 0 ? (
           <section
             aria-labelledby="tasks-title"
@@ -113,8 +144,16 @@ export default async function AdminOverviewPage({
               {dashboard.invoiceTasks.map((task, index) => (
                 <li className={styles.task} key={task.id}>
                   <div>
-                    <strong>{task.participantName}</strong>
-                    <small>{task.courseTitle}</small>
+                    <Link
+                      href={`/admin/courses/${task.courseRunId}#deltaker-${task.enrollmentId}`}
+                    >
+                      <strong>{task.participantName}</strong>
+                    </Link>
+                    <small>
+                      <Link href={`/admin/courses/${task.courseRunId}`}>
+                        {task.courseTitle}
+                      </Link>
+                    </small>
                   </div>
                   <form action={markAdminTaskHandledAction}>
                     <input name="taskId" type="hidden" value={task.id} />
@@ -160,7 +199,11 @@ export default async function AdminOverviewPage({
             <tbody>
               {dashboard.portfolio.map((level) => (
                 <tr key={level.level}>
-                  <th scope="row">{level.templateTitle}</th>
+                  <th scope="row">
+                    <Link href={`/admin/reports/trener-${level.level}`}>
+                      {level.templateTitle}
+                    </Link>
+                  </th>
                   <td>{level.activeRunCount}</td>
                   <td>{level.activeParticipantCount}</td>
                   <td>
@@ -187,23 +230,14 @@ export default async function AdminOverviewPage({
           </table>
         </section>
 
-        {dashboard.incidents.length > 0 ? (
-          <section
-            aria-labelledby="incidents-title"
-            className={`${styles.card} ${styles.spanThird}`}
+        {undelivered.length > 0 ? (
+          <Link
+            className={`nivaa-row-button ${styles.spanFull} ${styles.rowLink}`}
+            href="/admin/epost"
           >
-            <h2 id="incidents-title">E-post som ikke kom fram</h2>
-            <ul className={styles.incidentList}>
-              {dashboard.incidents.map((incident) => (
-                <li key={incident.id}>
-                  <strong>{incident.lastErrorCode ?? "Ukjent feilkode"}</strong>
-                  <small>
-                    {dateFormatter.format(new Date(incident.createdAt))}
-                  </small>
-                </li>
-              ))}
-            </ul>
-          </section>
+            <strong>E-post som ikke kom fram</strong>
+            <span>{undelivered.length}</span>
+          </Link>
         ) : null}
         {dashboard.duplicateSuggestionCount > 0 ? (
           <Link

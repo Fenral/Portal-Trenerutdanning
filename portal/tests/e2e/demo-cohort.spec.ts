@@ -10,32 +10,36 @@ test("teacher sees a clearly marked 20-person demo cohort", async ({
 
   await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
 
-  // Deltakerlista ble kompakte lenkerader (SIV-02); article-markupen finnes
-  // ikke lenger.
   const rows = page
     .getByRole("region", { name: "Deltakerliste" })
-    .getByRole("link");
+    .locator("tbody tr");
   await expect(rows).toHaveCount(20);
   // Standardrekkefølgen er «Mest alvorlig først»: Jonas må følges opp.
   await expect(rows.nth(0)).toContainText("Jonas «henger etter»");
   await expect(rows.nth(0)).toContainText("Må følges opp");
 
-  await page.getByLabel("Sorter deltakere").selectOption("progress-desc");
+  // Andre klikk snur kolonnen: mest gjennomført øverst.
+  await page.getByRole("button", { name: "Pensum", exact: true }).click();
+  await page.getByRole("button", { name: "Pensum", exact: true }).click();
   await expect(rows.nth(0)).toContainText("Kari Ferdig");
   await expect(rows.nth(0)).toContainText("100 %");
 
   await page.goto("/teacher");
+  // Eksamen vurderes av administrator og står ikke i kurslærerens kø.
+  await expect(
+    page.getByRole("heading", { name: "Krever din handling" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: /^Til vurdering/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Jonas «henger etter»", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Trond «50%»", { exact: true })).toBeVisible();
+  ).toHaveCount(0);
 });
 
 test("administrator sees the same demo stories first", async ({ page }) => {
   await page.goto("/test-login?as=admin");
+  await page.goto("/admin");
+  await expect(
+    page.getByRole("link", { name: /^Eksamen til vurdering/ }).first(),
+  ).toBeVisible();
   await page.goto(`/admin/courses/${courseRunId}`);
 
   const rows = page.getByRole("article");

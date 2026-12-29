@@ -5,7 +5,11 @@ import { redirect } from "next/navigation";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-import { parseAnnouncementInput, senderName } from "./announcements";
+import {
+  parseAnnouncementInput,
+  parseContactInfo,
+  senderName,
+} from "./announcements";
 
 /**
  * Skriving på tavla. Tilgangen avgjøres av RLS i databasen (kurslærer eller
@@ -80,6 +84,14 @@ export async function createAnnouncementAction(
     pinned: text(formData, "pinned"),
   });
   if (!parsed.ok) back(returnPath, parsed.error);
+  // Med kontaktinfo går beskjeden også på e-post (utløst i databasen).
+  const contactInfo =
+    roleLabel === "kurslærer"
+      ? parseContactInfo(text(formData, "contactInfo"))
+      : null;
+  if (roleLabel === "kurslærer" && !contactInfo) {
+    back(returnPath, "contact-missing");
+  }
 
   const client = await createSupabaseServerClient();
   const profile = await author(client);
@@ -99,11 +111,13 @@ export async function createAnnouncementAction(
     link_url: parsed.value.linkUrl,
     pinned: parsed.value.pinned,
     visible_until: parsed.value.visibleUntil,
+    // Bare med når den er satt, så administrators tavle virker som før.
+    ...(contactInfo ? { contact_info: contactInfo } : {}),
   });
   if (error) back(returnPath, "save-error");
 
   refresh(returnPath);
-  back(returnPath, "posted");
+  back(returnPath, contactInfo ? "posted-email" : "posted");
 }
 
 export async function updateAnnouncementAction(

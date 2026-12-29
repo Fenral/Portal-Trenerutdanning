@@ -5,7 +5,8 @@ test("teacher records absence in whole hours and sees live attendance", async ({
 }) => {
   await page.goto("/test-login?as=teacher-t3");
   await page.getByRole("link", { name: "Deltakere" }).click();
-  await page.getByRole("link", { name: /^Kari Ferdig,/ }).click();
+  await page.getByRole("button", { name: "Kari Ferdig", exact: true }).click();
+  await page.getByRole("link", { name: "Profil", exact: true }).click();
 
   await expect(
     page.getByText("100 %, krav oppfylt", { exact: true }),
@@ -17,8 +18,8 @@ test("teacher records absence in whole hours and sees live attendance", async ({
   const firstSession = page.getByRole("article").filter({
     hasText: "Samling 1",
   });
+  // «Fravær» uten markerte timer gjelder hele samlingen (7 t).
   await firstSession.getByLabel("Fravær", { exact: true }).check();
-  await firstSession.getByLabel("Timer fravær").fill("7");
 
   await expect(
     page.getByText("83 %, krav oppfylt", { exact: true }),

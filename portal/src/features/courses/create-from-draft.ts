@@ -26,7 +26,7 @@ export const CourseDraftSchema = z.object({
   locationName: z.string().max(200),
   startsOn: date,
   endsOn: date,
-  leadProfileId: z.union([z.literal(""), z.guid()]),
+  teacherIds: z.array(z.guid()).max(20),
   copyLearningPath: z.boolean(),
   sessions: z
     .array(
@@ -37,6 +37,7 @@ export const CourseDraftSchema = z.object({
         endsOn: date,
         endsAt: z.union([z.literal(""), time]),
         location: z.string().max(200),
+        contact: z.string().max(200),
         type: z.enum(["regular", "youth_drive"]),
         required: z.boolean(),
       }),
@@ -92,6 +93,8 @@ export type DraftValidation =
       ok: true;
       input: Omit<CreateCourseRunInput, "templateId" | "correlationId">;
       location: DraftLocation;
+      /** Kontakten i klubben, i samme rekkefølge som samlingene. */
+      contacts: readonly string[];
     }>
   | Readonly<{ ok: false; message: string }>;
 
@@ -134,6 +137,7 @@ export function validateCourseDraft(
   }
 
   const sessionPlan: CreateCourseRunInput["sessionPlan"] = [];
+  const contacts: string[] = [];
   for (const [index, session] of draft.sessions.entries()) {
     const position = index + 1;
     if (!session.startsOn && !session.endsOn) continue;
@@ -155,6 +159,11 @@ export function validateCourseDraft(
         message: `${sessionTitle} slutter før den starter.`,
       };
     }
+    const contact = session.contact.trim();
+    if (contact.length === 1) {
+      return { ok: false, message: `${sessionTitle}: skriv hele kontakten.` };
+    }
+    contacts.push(contact);
     const sessionLocation = session.location.trim();
     sessionPlan.push({
       title: sessionTitle,
@@ -182,7 +191,6 @@ export function validateCourseDraft(
       endsOn,
       locationName: locationText.length >= 2 ? locationText : undefined,
       sessions: sessionPlan.length,
-      leadProfileId: draft.leadProfileId || undefined,
       sessionPlan,
     },
     location: {
@@ -191,6 +199,7 @@ export function validateCourseDraft(
       lat: registered?.lat ?? null,
       lng: registered?.lng ?? null,
     },
+    contacts,
   };
 }
 
@@ -199,13 +208,15 @@ export type CreateFromDraftResult =
       ok: true;
       courseRunId: string;
       learningPath: "copied" | "missing" | "skipped";
+      /** False når kurset finnes, men kurslærerne ikke fikk tilgang. */
+      teachersGranted: boolean;
     }>
   | Readonly<{ ok: false; message: string }>;
 
 /**
- * Oppretter kurset fra et godkjent utkast: kurs, samlinger og kursleder i én
- * transaksjon, deretter adressen fra kursstedregisteret, arrangements-ID og
- * læringsløpet. De siste stegene er etterarbeid: feiler de, finnes kurset
+ * Oppretter kurset fra et godkjent utkast: kurs og samlinger i én transaksjon,
+ * deretter kurslærernes tilgang, adressen fra kursstedregisteret,
+ * arrangements-ID og læringsløpet. De siste stegene er etterarbeid: feiler de, finnes kurset
  * likevel, og kurssiden viser hva som mangler.
  */
 export async function createCourseFromDraft(
@@ -239,13 +250,6 @@ export async function createCourseFromDraft(
     courseRunId = created.courseRunId;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (!validated.input.leadProfileId && /23502|null value/.test(message)) {
-      return {
-        ok: false,
-        message:
-          "Kurs uten kursleder kan ikke opprettes før databasen er oppdatert. Velg en kursleder.",
-      };
-    }
     if (/23505/.test(message)) {
       return { ok: false, message: "Et kurs med disse opplysningene finnes." };
     }
@@ -253,6 +257,32 @@ export async function createCourseFromDraft(
       ok: false,
       message: "Kurset ble ikke opprettet. Kontroller datoene og prøv igjen.",
     };
+  }
+
+  const teachersGranted =
+    draft.teacherIds.length === 0 ||
+    !(
+      await clients.server.rpc("grant_course_teachers", {
+        target_course_run_id: courseRunId,
+        target_profile_ids: draft.teacherIds,
+      })
+    ).error;
+
+  if (validated.contacts.some(Boolean)) {
+    // Feiler stille: kontakten kan settes under Samlinger på kurset.
+    const saved = await clients.admin
+      .from("course_sessions")
+      .select("id")
+      .eq("course_run_id", courseRunId)
+      .order("sort_order");
+    for (const [index, session] of (saved.data ?? []).entries()) {
+      const contact = validated.contacts[index];
+      if (!contact) continue;
+      await clients.server.rpc("set_session_contact", {
+        target_session_id: session.id,
+        target_contact: contact,
+      });
+    }
   }
 
   const extra: Record<string, unknown> = {};
@@ -291,5 +321,5 @@ export async function createCourseFromDraft(
     }
   }
 
-  return { ok: true, courseRunId, learningPath };
+  return { ok: true, courseRunId, learningPath, teachersGranted };
 }

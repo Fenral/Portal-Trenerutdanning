@@ -45,9 +45,11 @@ export default async function CourseReportsPage({
       <header className={styles.subHero}>
         <div>
           <h1>
-            {course.templateCode === "T1" && course.locationName
-              ? course.locationName
-              : course.title}
+            <Link href={`/admin/courses/${course.id}`}>
+              {course.templateCode === "T1" && course.locationName
+                ? course.locationName
+                : course.title}
+            </Link>
           </h1>
         </div>
       </header>

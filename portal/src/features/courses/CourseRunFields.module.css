@@ -7,10 +7,7 @@
   display: grid;
   min-width: 0;
   margin: 0;
-  padding: var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
+  padding: 0;
   gap: var(--nivaa-space-default);
 }
 
@@ -90,6 +87,20 @@
 .checkbox input {
   width: 1.125rem;
   height: 1.125rem;
+}
+
+.teachers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  column-gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  list-style: none;
+}
+
+.teachers small {
+  color: var(--nivaa-text-muted);
+  font-weight: 400;
 }
 
 .sessions {

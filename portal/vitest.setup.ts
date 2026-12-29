@@ -1,4 +1,5 @@
-import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { afterAll, afterEach, vi } from "vitest";
 
 import "@testing-library/jest-dom/vitest";
 
@@ -17,3 +18,15 @@ const mockFont = () => ({
 vi.mock("next/font/google", () => ({
   Manrope: mockFont,
 }));
+
+/**
+ * Riv ned det testen tegnet, og tøm Reacts kø mens jsdom ennå finnes.
+ * next/link starter en tidtaker etter tegning, og oppdateringen derfra kunne
+ * ellers kjøre etter at vinduet er borte: «window is not defined», tilfeldig.
+ */
+afterEach(cleanup);
+afterAll(async () => {
+  for (let turn = 0; turn < 5; turn += 1) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+});

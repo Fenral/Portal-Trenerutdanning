@@ -16,7 +16,8 @@ export const REPORT_TYPES = [
 export type ReportType = (typeof REPORT_TYPES)[number];
 
 export type ReportDefinition = Readonly<{
-  id: ReportType | "t1_statistics";
+  id:
+    ReportType | "t1_statistics" | "completion_matrix" | "participant_archive";
   label: string;
   description: string;
   formula: string;
@@ -112,14 +113,13 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
       label: "Fullføring",
       description: "Fullføringsstatus per deltaker med manglende krav.",
       formula:
-        "Fullført = progresjon 100 prosent, oppmøte minst 80 prosent, godkjent praksis og registrert universitetsemne der nivået krever det.",
+        "Fullført = progresjon 100 prosent, oppmøte minst 80 prosent og godkjent praksis.",
       sourceTables: [
         "enrollments",
         "profiles",
         "enrollment_progress",
         "attendance_records",
         "practice_submissions",
-        "university_requirements",
       ],
     }),
     t1_location_distribution: definition({
@@ -149,10 +149,35 @@ export const trainerOneStatisticsDefinition: ReportDefinition = definition({
     "enrollment_progress",
     "attendance_records",
     "activity_completions",
-    "university_requirements",
+  ],
+});
+
+/** Hva hver deltaker har fullført og mangler, på tvers av kurs. */
+export const completionMatrixDefinition: ReportDefinition = definition({
+  id: "completion_matrix",
+  label: "Fullført og mangler",
+  description: "Én rad per deltaker og én kolonne per krav.",
+  formula:
+    "Et pensumtema er fullført når alle obligatoriske moduler i temaet er fullført. Oppmøte, praksis og eksamen følger samme regler som diplomet. Trukne deltakere er ikke med.",
+  sourceTables: [
+    "enrollments",
+    "profiles",
+    "activities",
+    "activity_completions",
+    "attendance_records",
   ],
 });
 
 export function isReportType(value: string): value is ReportType {
   return (REPORT_TYPES as readonly string[]).includes(value);
 }
+
+/** Arkivet: alle påmeldinger på alle kurs og år, med kontaktinfo. */
+export const participantArchiveDefinition: ReportDefinition = definition({
+  id: "participant_archive",
+  label: "Deltakerarkiv",
+  description: "Hvem som har fullført hva, også tidligere år.",
+  formula:
+    "Fullført betyr at deltakeren har diplom, eller at alle krav på kurset er oppfylt. Fullført dato er datoen på diplomet.",
+  sourceTables: ["enrollments", "profiles", "course_runs", "certificates"],
+});

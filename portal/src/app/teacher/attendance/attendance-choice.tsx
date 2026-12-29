@@ -23,7 +23,9 @@ export type AttendanceChoiceRow = Readonly<{
   presentMinutes: number;
   recorded: boolean;
   absenceNote: string | null;
-  /** Samlingens start (ISO); gir timeplanen i «Legg til når». */
+  /** Kurset og samlingen der samlingen tas igjen. */
+  caughtUpAt: string | null;
+  /** Samlingens start (ISO); gir timeplanen som vises ved «Fravær». */
   startsAt: string | null;
 }>;
 
@@ -93,7 +95,7 @@ export function AttendanceChoice({
         </label>
       </div>
 
-      {draft.status === "absent" && !disabled ? (
+      {draft.status === "absent" && !disabled && !row.startsAt ? (
         <div className={styles.hours}>
           <button
             aria-label={`Én time mindre fravær for ${label}`}
@@ -143,6 +145,9 @@ export function AttendanceChoice({
         </div>
       ) : null}
 
+      {row.caughtUpAt ? (
+        <p className={styles.disabledReason}>Tar igjen på {row.caughtUpAt}</p>
+      ) : null}
       {disabledReason ? (
         <p className={styles.disabledReason}>{disabledReason}</p>
       ) : null}
@@ -193,6 +198,7 @@ export function AttendanceChoice({
                 ? {
                     startsAt: row.startsAt,
                     plannedHours,
+                    absenceHours: draft.absenceHours,
                     onHoursChange: (hours) =>
                       onChange(setAbsenceHours(draft, hours, plannedHours)),
                   }

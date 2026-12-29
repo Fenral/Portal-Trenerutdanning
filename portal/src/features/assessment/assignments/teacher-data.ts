@@ -1,6 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { loadEffectiveDeadlines } from "./effective-deadlines";
+import {
+  loadEnrollmentAttempts,
+  type ActivityAttempt,
+} from "@/features/assessment/attempts";
 
 type SubmissionRow = Readonly<{
   id: string;
@@ -32,6 +35,7 @@ type ReviewRow = Readonly<{
 
 export type TeacherAssignmentQueueItem = Readonly<{
   submissionId: string;
+  courseRunId: string;
   studentName: string;
   clubName: string;
   courseTitle: string;
@@ -47,12 +51,14 @@ export type TeacherAssignmentQueueItem = Readonly<{
 export type TeacherAssignmentView = Readonly<{
   submissionId: string;
   courseRunId: string;
+  enrollmentId: string;
   studentName: string;
   clubName: string;
   courseTitle: string;
   activityTitle: string;
   assessmentScale: "pass_fail" | "letter";
-  effectiveDeadline: string;
+  /** Forsøket som er levert, eller det neste når det er sendt tilbake. */
+  attempt: ActivityAttempt;
   status: SubmissionRow["status"];
   versions: readonly Readonly<{
     id: string;
@@ -87,19 +93,22 @@ function assertNoQueryError(error: { message: string } | null): void {
 
 export async function loadTeacherAssignmentQueue(
   client: SupabaseClient,
+  courseRunId?: string,
 ): Promise<TeacherAssignmentQueueItem[]> {
-  const submissionsResult = await client
+  let query = client
     .from("assignment_submissions")
     .select(
       "id,enrollment_id,course_run_id,activity_id,status,current_version_number,updated_at",
     )
     .in("status", ["submitted", "revision_required"])
     .order("updated_at", { ascending: false });
+  if (courseRunId) query = query.eq("course_run_id", courseRunId);
+  const submissionsResult = await query;
   assertNoQueryError(submissionsResult.error);
   const submissions = (submissionsResult.data ?? []) as SubmissionRow[];
   if (submissions.length === 0) return [];
 
-  const [enrollmentsResult, activitiesResult, coursesResult, deadlines] =
+  const [enrollmentsResult, activitiesResult, coursesResult, attempts] =
     await Promise.all([
       client
         .from("enrollments")
@@ -122,7 +131,7 @@ export async function loadTeacherAssignmentQueue(
           "id",
           submissions.map((submission) => submission.course_run_id),
         ),
-      loadEffectiveDeadlines(
+      loadEnrollmentAttempts(
         client,
         submissions.map((submission) => submission.enrollment_id),
       ),
@@ -161,13 +170,13 @@ export async function loadTeacherAssignmentQueue(
     const profile = enrollment
       ? profileById.get(enrollment.profile_id)
       : undefined;
-    const deadline = deadlines.effectiveDeadline(
-      submission.enrollment_id,
-      submission.activity_id,
-    );
+    const deadline =
+      attempts.find(submission.enrollment_id, submission.activity_id)
+        ?.deadline ?? null;
     const isOverdue = deadline !== null && new Date(deadline).getTime() < now;
     const item: TeacherAssignmentQueueItem = {
       submissionId: submission.id,
+      courseRunId: submission.course_run_id,
       studentName: profile?.display_name ?? "Ukjent deltaker",
       clubName: profile?.club_name ?? "Ukjent klubb",
       courseTitle:
@@ -209,7 +218,7 @@ export async function loadTeacherAssignment(
     definitionResult,
     versionsResult,
     reviewsResult,
-    deadlineResult,
+    attempts,
   ] = await Promise.all([
     client
       .from("enrollments")
@@ -228,7 +237,7 @@ export async function loadTeacherAssignment(
       .single(),
     client
       .from("assignment_definitions")
-      .select("assessment_scale,default_deadline")
+      .select("assessment_scale")
       .eq("activity_id", submission.activity_id)
       .single(),
     client
@@ -243,14 +252,7 @@ export async function loadTeacherAssignment(
       )
       .eq("submission_id", submission.id)
       .order("reviewed_at", { ascending: false }),
-    client
-      .from("assignment_deadline_overrides")
-      .select("deadline")
-      .eq("enrollment_id", submission.enrollment_id)
-      .eq("activity_id", submission.activity_id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    loadEnrollmentAttempts(client, [submission.enrollment_id]),
   ]);
   for (const result of [
     enrollmentResult,
@@ -259,7 +261,6 @@ export async function loadTeacherAssignment(
     definitionResult,
     versionsResult,
     reviewsResult,
-    deadlineResult,
   ]) {
     assertNoQueryError(result.error);
   }
@@ -272,6 +273,11 @@ export async function loadTeacherAssignment(
   ) {
     throw new Error("TEACHER_ASSIGNMENT_RELATED_DATA_MISSING");
   }
+  const attempt = attempts.find(
+    submission.enrollment_id,
+    submission.activity_id,
+  );
+  if (!attempt) throw new Error("TEACHER_ASSIGNMENT_ATTEMPT_MISSING");
 
   const profileResult = await client
     .from("profiles")
@@ -315,13 +321,13 @@ export async function loadTeacherAssignment(
   return {
     submissionId: submission.id,
     courseRunId: submission.course_run_id,
+    enrollmentId: submission.enrollment_id,
     studentName: profileResult.data.display_name,
     clubName: profileResult.data.club_name,
     courseTitle: courseResult.data.title,
     activityTitle: activityResult.data.title,
     assessmentScale: definitionResult.data.assessment_scale,
-    effectiveDeadline:
-      deadlineResult.data?.deadline ?? definitionResult.data.default_deadline,
+    attempt,
     status: submission.status,
     versions: versions.map((version) => ({
       id: version.id,

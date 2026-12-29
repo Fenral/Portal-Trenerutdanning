@@ -12,7 +12,7 @@
 -- læringsløpet er kopiert fra 2026–2027-kullet og flyttet 364 dager bakover.
 -- Alle deltakerne har gjort alt: hvert tema og hver aktivitet, godkjente
 -- innleveringer, bestått kunnskapsprøve og eksamener, 90 timer praksis med
--- alle arbeidskrav godkjent, fullt oppmøte og universitetskravet. Diplomet
+-- alle arbeidskrav godkjent og fullt oppmøte. Diplomet
 -- utstedes av databasens egen fullføringsregel (private.try_complete_enrollment)
 -- og PDF-en lages første gang den åpnes.
 --
@@ -412,17 +412,6 @@ begin
         select 1 from public.activity_completions as c
         where c.enrollment_id = enrollment.id and c.activity_id = activity.id
       );
-
-    insert into public.university_requirements (
-      enrollment_id, course_run_id, completed, note, verified_by, verified_at,
-      updated_at
-    )
-    values (
-      enrollment.id, done_run, true,
-      'Fiktivt universitetskrav kontrollert for demonstrasjon', admin_id,
-      '2026-03-23 10:00+01', '2026-03-23 10:00+01'
-    )
-    on conflict (enrollment_id) do nothing;
 
     perform private.refresh_enrollment_progress(enrollment.id, done_path);
     -- Databasens egen regel utsteder diplomet og setter påmeldingen fullført.

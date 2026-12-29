@@ -2,10 +2,10 @@
  * Hjelpesidene: korte forklaringer og ordliste per rolle.
  *
  * Teksten skal stemme med koden. Tallene her er hentet fra:
- *  - 80 % oppmøte: oppmøtekravet i studieplanen og oppmøtematrisen.
+ *  - 80 % oppmøte: oppmøtekravet i læringsløpet og oppmøtematrisen.
  *  - 20 % planlegging: practice_requirements.max_planning_percent (standard 20).
  *  - Praksistimer: practice_definitions.required_minutes (45 t på Trener 1,
- *    75 t på Trener 2). Studieplanen viser tallet for kurset deltakeren går på.
+ *    75 t på Trener 2). Læringsløpet viser tallet for kurset deltakeren går på.
  *  - Personlig lenke: LOGIN_LINK_DAYS i admin-accounts.ts.
  * Endres reglene, endres teksten her.
  */
@@ -30,6 +30,8 @@ export type HelpSection = Readonly<{
 export type HelpContent = Readonly<{
   title: string;
   lead: string;
+  /** Sidene teksten nevner. Navnet blir lenke der det står. */
+  pages: Readonly<Record<string, string>>;
   sections: readonly HelpSection[];
 }>;
 
@@ -42,12 +44,8 @@ const sharedGlossary: HelpSection = {
   title: "Ordliste",
   entries: [
     {
-      term: "Læringsløpet",
-      text: "Totalen deltakeren skal gjennom for å bli godkjent: praksis, pensum, eksamen og oppmøte.",
-    },
-    {
-      term: "Studieplan",
-      text: "Deltakerens sjekkliste for å bli godkjent: oppmøte, pensum, praksis og eksamen, med lenke til der hvert krav gjøres.",
+      term: "Læringsløp",
+      text: "Alt deltakeren må fullføre: oppmøte, pensum, praksis og, på Trener 2 og 3, eksamen. Siden er deltakerens sjekkliste, med lenke til der hvert krav gjøres.",
     },
     {
       term: "Tidslinje",
@@ -79,7 +77,7 @@ const sharedGlossary: HelpSection = {
     },
     {
       term: "Diplom",
-      text: "Lages automatisk som PDF når alle krav i studieplanen er godkjent.",
+      text: "Lages automatisk som PDF når alle krav i læringsløpet er godkjent.",
     },
     {
       term: "Tavle",
@@ -96,18 +94,28 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
   student: {
     title: "Hjelp",
     lead: "Kort forklart: hva ordene i portalen betyr, og hva som skal til for å bli godkjent.",
+    pages: {
+      Hjem: "/student",
+      Læringsløp: "/student/studieplan",
+      Læringsløpet: "/student/studieplan",
+      Tidslinje: "/student/studielop",
+      Pensum: "/student/content",
+      Praksis: "/student/practice",
+      Eksamen: "/student/assignments",
+      Oppmøte: "/student/sessions",
+      "Mine diplomer": "/student/certificates",
+      Diplom: "/student/certificates",
+      Tavle: "/student/tavle",
+      Meldinger: "/student/messages",
+    },
     sections: [
       {
         id: "studieplan",
-        title: "Læringsløpet, Studieplan, Tidslinje og Pensum",
+        title: "Læringsløp, Tidslinje og Pensum",
         entries: [
           {
-            term: "Læringsløpet",
-            text: "Alt du skal gjennom for å bli godkjent: praksis, pensum, eksamen og oppmøte.",
-          },
-          {
-            term: "Studieplan",
-            text: "Sjekklisten for å bli godkjent. Her står alle kravene: oppmøte, pensum, praksis og eksamen. Hvert krav lenker til siden der du gjør det.",
+            term: "Læringsløp",
+            text: "Alt du må fullføre: oppmøte, pensum, praksis og, på Trener 2 og 3, eksamen. Hvert krav lenker til siden der du gjør det.",
           },
           {
             term: "Tidslinje",
@@ -129,7 +137,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Valgfritt",
-            text: "Du velger selv hvilke du tar. «Velg 2» betyr at du velger minst to av dem, og at de må godkjennes. Du kan bytte så lenge kravet ikke er sendt inn eller godkjent.",
+            text: "Du velger selv hvilke du tar. «Velg 2» betyr at du velger minst to av dem. Du kan bytte så lenge kravet ikke er merket som ferdig.",
           },
         ],
       },
@@ -138,7 +146,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Praksistimer",
         entries: [
           {
-            text: "Før hver økt du holder i klubben under Praksis, med dato, målgruppe, varighet og tema. Alle timer du fører teller mot totalen. Studieplanen viser hvor mange timer som gjelder for ditt kurs, for eksempel 45 timer på Trener 1 og 75 timer på Trener 2.",
+            text: "Før hver økt du holder i klubben under Praksis, med dato, målgruppe, varighet og tema. Alle timer du fører teller mot totalen. Læringsløpet viser hvor mange timer som gjelder for ditt kurs, for eksempel 45 timer på Trener 1 og 75 timer på Trener 2.",
           },
           {
             term: `${PLANNING_PERCENT} %-regelen`,
@@ -148,15 +156,15 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
       },
       {
         id: "innsending",
-        title: "Send ett krav eller hele praksisen",
+        title: "Send praksisen til mentoren",
         entries: [
           {
-            term: "Send på et krav",
-            text: "Sender ett krav til kurslæreren når det er ferdig. Godkjent krav får hake.",
+            term: "Ferdig på et krav",
+            text: "Når du har gjort det kravet ber om, merker du det som ferdig. Da får det hake.",
           },
           {
             term: "Send praksisen",
-            text: "Når alle obligatoriske og nok valgfrie krav er godkjent og totalen er nådd, sender du hele loggen. Den går først til veilederen din i klubben, som bekrefter den via en lenke på e-post, og deretter til kurslæreren for endelig godkjenning. Loggen er låst så lenge.",
+            text: "Når kravene er ferdige og totalen er nådd, sender du praksisen til mentoren på e-post. Mentoren leser den og svarer «Jeg godkjenner» eller «Jeg godkjenner ikke», med en kommentar. Praksisen teller først når mentoren har godkjent. Loggen er låst så lenge. Svarer ikke mentoren, tar du kontakt med hen.",
           },
         ],
       },
@@ -169,7 +177,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Underkjent",
-            text: "Kurslæreren skriver alltid en tilbakemelding og setter en ny frist. Rett opp og lever på nytt innen den nye fristen.",
+            text: "Du får alltid en tilbakemelding og en ny frist. Rett opp og lever på nytt innen den nye fristen.",
           },
         ],
       },
@@ -178,7 +186,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Oppmøte",
         entries: [
           {
-            text: `Du må ha minst ${ATTENDANCE_PERCENT} % oppmøte på samlingene. Kurslæreren fører oppmøtet, og fravær føres i hele timer. Studieplanen viser hvor du ligger.`,
+            text: `Du må ha minst ${ATTENDANCE_PERCENT} % oppmøte på samlingene. Kurslæreren fører oppmøtet, og fravær føres i hele timer. Læringsløpet viser hvor du ligger.`,
           },
         ],
       },
@@ -187,7 +195,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Haken",
         entries: [
           {
-            text: "Du huker aldri av selv. Haken settes automatisk når du har svart riktig på kontrollspørsmålene, eller når kurslæreren har godkjent et krav eller en innlevering.",
+            text: "Du huker bare av praksiskravene selv. Haken settes automatisk når du har svart riktig på kontrollspørsmålene, når mentoren har godkjent praksisen, eller når eksamenen er bestått.",
           },
         ],
       },
@@ -196,7 +204,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Diplom",
         entries: [
           {
-            text: "Når alle kravene i studieplanen er godkjent, lages diplomet automatisk. Du finner det under Mine diplomer og kan laste det ned så mange ganger du vil.",
+            text: "Når alle kravene i læringsløpet er godkjent, lages diplomet automatisk. Det henger på Hjem med en gang, ligger under Mine diplomer, og du kan laste det ned så mange ganger du vil.",
           },
         ],
       },
@@ -219,13 +227,26 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
   teacher: {
     title: "Hjelp for kurslærere",
     lead: "Kort forklart: arbeidet ditt i portalen, og ordene deltakerne møter.",
+    pages: {
+      Hjem: "/teacher",
+      Læringsløp: "/teacher/studieplan",
+      Deltakere: "/teacher/participants",
+      Eksamen: "/teacher/eksamen",
+      Pensum: "/teacher/course",
+      Samlinger: "/teacher/sessions",
+      Oppmøte: "/teacher/attendance",
+      Oppmøtekrav: "/teacher/attendance",
+      Praksis: "/teacher/practice",
+      Tavle: "/teacher/tavle",
+      Meldinger: "/teacher/inbox",
+    },
     sections: [
       {
         id: "koen",
         title: "Krever din handling",
         entries: [
           {
-            text: "Hjem i menyen er køen din. Den samler innleveringer til vurdering, praksisinnsendinger som venter, uleste meldinger og samlinger der oppmøtet mangler. Start øverst i køen.",
+            text: "Hjem i menyen er køen din. Den samler uleste meldinger og samlinger der oppmøtet mangler. Start øverst i køen.",
           },
         ],
       },
@@ -239,16 +260,28 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         ],
       },
       {
-        id: "vurdering",
-        title: "Godkjenne eller underkjenne",
+        id: "progresjon",
+        title: "Se hvor langt en deltaker er kommet",
         entries: [
           {
-            term: "Godkjenn",
-            text: "Deltakeren får hake automatisk.",
+            text: "Trykk på navnet under Deltakere. Der står oppmøte, pensum, praksis og eksamen med det som mangler og fristen som gjelder, likt det deltakeren selv ser i Læringsløp.",
           },
           {
-            term: "Send tilbake",
-            text: "Du må skrive en tilbakemelding og sette en ny frist. Deltakeren ser begge deler med en gang.",
+            term: "Eksamen",
+            text: "Du ser resultatet og det som er levert. Golfforbundet vurderer eksamen og gir nye frister.",
+          },
+        ],
+      },
+      {
+        id: "vurdering",
+        title: "Hvem godkjenner praksisen?",
+        entries: [
+          {
+            text: "Mentoren i klubben. Deltakeren sender praksisen når den er ferdig, og mentoren svarer på en egen side uten å logge inn. Golfforbundet kan avgjøre selv når mentoren ikke svarer.",
+          },
+          {
+            term: "Mentor",
+            text: "Mentoren kommer med påmeldinga. Mangler hen, eller er adressen feil, retter du det i praksisrapporten.",
           },
         ],
       },
@@ -257,7 +290,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Praksisrapport",
         entries: [
           {
-            text: "Under Praksis har hver deltaker en praksisrapport med økter, timer og krav. Godkjenn kravene ett og ett når de sendes inn. Når deltakeren sender hele praksisen, godkjenner du den til slutt.",
+            text: "Under Praksis har hver deltaker en praksisrapport med mentor, økter, timer og krav, og svaret fra mentoren.",
           },
         ],
       },
@@ -267,7 +300,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         entries: [
           {
             term: "Tavle",
-            text: "Tavla står nederst på Hjem. Det du skriver der, ser alle deltakerne på kurset. Fest det som er viktig, så står det øverst på deres Hjem.",
+            text: "Tavla står nederst på Hjem. Det du skriver der, ser alle deltakerne på kurset. Fest det som er viktig, så står det øverst på deres Hjem. Beskjeden sendes også på e-post fra Golfforbundet, med kontaktinfoen din, siden e-posten ikke kan besvares.",
           },
           {
             term: "Meldinger",
@@ -281,6 +314,14 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
   admin: {
     title: "Hjelp for administrasjon",
     lead: "Kort forklart: oppsett av kurs, tilgang og rapporter, og ordene deltakerne møter.",
+    pages: {
+      Kurs: "/admin/courses",
+      Import: "/admin/import",
+      Brukere: "/admin/brukere",
+      Tilganger: "/admin/access",
+      Deltakere: "/admin/deltakere",
+      Rapporter: "/admin/reports",
+    },
     sections: [
       {
         id: "kurs",
@@ -288,6 +329,15 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         entries: [
           {
             text: "Under Kurs oppretter du et nytt kurs. Læringsløpet kopieres fra det nyeste kurset på samme nivå, og du setter nye frister og samlinger. Læringsløpet redigeres ikke i portalen.",
+          },
+        ],
+      },
+      {
+        id: "eksamen",
+        title: "Eksamen og nye frister",
+        entries: [
+          {
+            text: "Åpne kurset under Kurs og velg Eksamen. Der vurderer du innleveringer, registrerer bestått eller ikke bestått og gir nye frister. Kurslæreren ser resultatet, men kan ikke endre det.",
           },
         ],
       },

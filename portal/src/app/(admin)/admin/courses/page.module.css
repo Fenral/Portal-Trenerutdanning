@@ -21,7 +21,6 @@
 
 .shell h2 {
   margin-bottom: var(--nivaa-space-tight);
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .row {
@@ -48,10 +47,8 @@
   stroke-width: 1.75;
 }
 
-.shared {
+.headerActions {
   display: flex;
-  justify-content: space-between;
-  padding: var(--nivaa-space-tight) 0.875rem;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-tight);
 }

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
 import { StudentShell } from "@/components/shell/StudentShell";
+import { LiveAttendance } from "@/features/attendance/LiveAttendance";
 import { requireSignedInUser } from "@/features/access/session";
 import { loadStudentIdentity } from "@/features/content/student-data";
 import { countUnreadMessages } from "@/features/messaging/data";
@@ -35,6 +36,7 @@ export default async function StudentLayout({
       userName={identity.displayName}
     >
       {children}
+      <LiveAttendance />
     </StudentShell>
   );
 }

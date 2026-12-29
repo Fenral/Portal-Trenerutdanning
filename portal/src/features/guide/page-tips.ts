@@ -40,17 +40,17 @@ export const STUDENT_PAGE_TIPS: readonly PageTip[] = [
   {
     path: "/student/sessions",
     title: "Før hver samling",
-    body: "Se tid, sted og program, og last ned filene kurslæreren legger ut. Oppmøtet føres av kurslæreren, og du trenger minst 80 % for å bli godkjent.",
+    body: "Se tid, sted og program, og åpne presentasjonen og filene. Oppmøtet føres av kurslæreren, og du trenger minst 80 % for å bli godkjent.",
   },
   {
     path: "/student/practice",
     title: "Slik fører du praksis",
-    body: "Trykk «Før en økt» etter hver økt du holder i klubben. Planlegging og evaluering kan utgjøre inntil 20 % av timene. Kurslæreren ser øktene og godkjenner kravene.",
+    body: "Trykk «Før en økt» etter hver økt du holder i klubben. Planlegging og evaluering kan utgjøre inntil 20 % av timene. Når alt er ferdig, sender du praksisen til mentoren, som må godkjenne den.",
   },
   {
     path: "/student/assignments",
     title: "Slik leverer du",
-    body: "Åpne eksamenen og last opp før fristen. Kurslæreren godkjenner, eller ber deg utbedre. Da får du tilbakemelding og ny frist her.",
+    body: "Åpne eksamenen og last opp før fristen. Her ser du om den er bestått. Er den ikke det, får du tilbakemelding og ny frist.",
   },
   {
     path: "/student/messages",
@@ -65,7 +65,7 @@ export const STUDENT_PAGE_TIPS: readonly PageTip[] = [
   {
     path: "/student/certificates",
     title: "Diplomet kommer hit",
-    body: "Når alle kravene i studieplanen er godkjent, lages diplomet automatisk. Du kan laste det ned så mange ganger du vil.",
+    body: "Når alle kravene i læringsløpet er godkjent, lages diplomet automatisk. Du kan laste det ned så mange ganger du vil.",
   },
 ];
 

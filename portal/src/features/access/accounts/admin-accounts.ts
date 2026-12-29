@@ -35,6 +35,7 @@ export type AccountErrorCode =
   | "COURSE_NOT_FOUND"
   | "PROFILE_NOT_FOUND"
   | "EMAIL_HAS_UNLINKED_LOGIN"
+  | "EMAIL_IN_USE"
   | "SELF_DEACTIVATION"
   | "ENROLLMENT_WITHDRAWN"
   | "FAILED";
@@ -279,6 +280,131 @@ export async function addPerson(
   };
 }
 
+const personDetailsSchema = personInputSchema
+  .pick({ displayName: true, email: true, clubName: true })
+  .extend({ profileId: z.guid() });
+
+/** Innloggingen som gjelder: etter en sammenslåing kan en person ha flere. */
+async function currentAccount(
+  adminClient: SupabaseClient,
+  profileId: string,
+): Promise<Readonly<{ user_id: string; normalized_email: string }> | null> {
+  const account = await adminClient
+    .from("user_accounts")
+    .select("user_id,normalized_email")
+    .eq("profile_id", profileId)
+    .order("is_active", { ascending: false })
+    .order("linked_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (account.error) fail("FAILED");
+  return account.data;
+}
+
+/**
+ * Retter navn, e-post og klubb. E-posten er også brukernavnet, så en ny
+ * adresse flytter innloggingen med seg. Passordet er det samme.
+ */
+export async function updatePerson(
+  adminClient: SupabaseClient,
+  actor: Actor,
+  rawInput: unknown,
+): Promise<Readonly<{ displayName: string; loginEmail: string | null }>> {
+  const parsed = personDetailsSchema.safeParse(rawInput);
+  if (!parsed.success) fail("INVALID_INPUT");
+  const { profileId, displayName, email } = parsed.data;
+  const clubName = parsed.data.clubName || null;
+  if (email.endsWith("@anonymisert.invalid")) fail("INVALID_INPUT");
+
+  const profile = await adminClient
+    .from("profiles")
+    .select("display_name,normalized_email,club_name")
+    .eq("id", profileId)
+    .maybeSingle();
+  if (profile.error) fail("FAILED");
+  if (
+    !profile.data ||
+    profile.data.normalized_email.endsWith("@anonymisert.invalid")
+  ) {
+    fail("PROFILE_NOT_FOUND");
+  }
+  const previous = profile.data;
+
+  // Bare feltnavnene logges: revisjonssporet anonymiseres ikke med personen.
+  const changed = [
+    previous.display_name === displayName ? null : "navn",
+    previous.normalized_email === email ? null : "e-post",
+    previous.club_name === clubName ? null : "klubb",
+  ].filter((field) => field !== null);
+  if (changed.length === 0) return { displayName, loginEmail: null };
+
+  let moved: Readonly<{ user_id: string; normalized_email: string }> | null =
+    null;
+  if (previous.normalized_email !== email) {
+    const taken = await adminClient
+      .from("profiles")
+      .select("id")
+      .eq("normalized_email", email)
+      .maybeSingle();
+    if (taken.error) fail("FAILED");
+    if (taken.data) fail("EMAIL_IN_USE");
+
+    const account = await currentAccount(adminClient, profileId);
+    if (account && account.normalized_email !== email) {
+      const login = await adminClient.auth.admin.updateUserById(
+        account.user_id,
+        { email, email_confirm: true },
+      );
+      if (login.error) {
+        fail(
+          login.error.code === "email_exists"
+            ? "EMAIL_HAS_UNLINKED_LOGIN"
+            : "FAILED",
+        );
+      }
+      moved = account;
+    }
+  }
+
+  const undoLogin = async (): Promise<never> => {
+    if (moved) {
+      await adminClient.auth.admin.updateUserById(moved.user_id, {
+        email: moved.normalized_email,
+        email_confirm: true,
+      });
+      await adminClient
+        .from("user_accounts")
+        .update({ normalized_email: moved.normalized_email })
+        .eq("user_id", moved.user_id);
+    }
+    return fail("FAILED");
+  };
+
+  if (moved) {
+    const linked = await adminClient
+      .from("user_accounts")
+      .update({ normalized_email: email })
+      .eq("user_id", moved.user_id);
+    if (linked.error) await undoLogin();
+  }
+
+  const saved = await adminClient
+    .from("profiles")
+    .update({
+      display_name: displayName,
+      normalized_email: email,
+      club_name: clubName,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", profileId);
+  if (saved.error) await undoLogin();
+
+  await audit(adminClient, actor, "person.updated", "profile", profileId, {
+    changed,
+  });
+  return { displayName, loginEmail: moved ? email : null };
+}
+
 export const LOGIN_LINK_DAYS = 14;
 
 /** Et passord ingen kjenner: kontoen kan bare åpnes med den personlige lenken. */
@@ -338,23 +464,13 @@ export async function issueLogin(
     fail("PROFILE_NOT_FOUND");
   }
 
-  const account = await adminClient
-    .from("user_accounts")
-    .select("user_id,normalized_email")
-    .eq("profile_id", profileId)
-    // Etter en sammenslåing kan en person ha flere innlogginger: velg den
-    // aktive, og del ut den e-posten som faktisk hører til innloggingen.
-    .order("is_active", { ascending: false })
-    .order("linked_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (account.error) fail("FAILED");
+  const account = await currentAccount(adminClient, profileId);
 
   const email = profile.data.normalized_email;
 
-  if (account.data) {
+  if (account) {
     const updated = await adminClient.auth.admin.updateUserById(
-      account.data.user_id,
+      account.user_id,
       {
         password: unknownPassword(),
         app_metadata: { must_change_password: true },
@@ -365,7 +481,7 @@ export async function issueLogin(
       adminClient,
       actor,
       profileId,
-      account.data.user_id,
+      account.user_id,
     );
 
     await audit(
@@ -379,7 +495,7 @@ export async function issueLogin(
     return {
       profileId,
       displayName: profile.data.display_name,
-      email: account.data.normalized_email,
+      email: account.normalized_email,
       ...link,
       created: false,
     };

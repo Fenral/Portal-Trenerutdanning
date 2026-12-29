@@ -1,8 +1,8 @@
--- Veileder i klubben bekrefter praksis via lenke uten innlogging.
+-- Mentoren i klubben: hvem som fører hen opp, og hvem som får tak i lenken.
 
 begin;
 
-select plan(26);
+select plan(21);
 
 select has_table('public', 'practice_supervisor_links', 'practice_supervisor_links exists');
 select has_table(
@@ -28,16 +28,20 @@ select ok(
 select ok(
   not has_function_privilege(
     'authenticated',
-    'public.confirm_practice_as_supervisor(text, text, boolean, boolean, uuid, text)',
+    'public.answer_practice_as_mentor(text, text, boolean, text)',
     'EXECUTE'
+  ) and not has_function_privilege(
+    'authenticated', 'public.set_practice_link_token(uuid, text)', 'EXECUTE'
   ),
-  'a logged-in user cannot confirm as supervisor'
+  'a logged-in user can neither answer as the mentor nor choose the code'
 );
 select ok(
   not has_function_privilege(
-    'anon', 'public.create_practice_supervisor_link(uuid, uuid, text, timestamptz)', 'EXECUTE'
+    'authenticated', 'public.create_practice_supervisor_link(uuid, uuid, text, timestamptz)', 'EXECUTE'
+  ) and not has_function_privilege(
+    'authenticated', 'public.submit_practice(uuid, uuid)', 'EXECUTE'
   ),
-  'anonymous callers cannot create links'
+  'a student can neither make their own link nor submit past the mentor'
 );
 
 -- Testdata: administrator A, kurslærer T på kurset, deltaker S1 (med praksis)
@@ -127,132 +131,92 @@ values
    current_date - 5, 60, 'delivery', 'Annen deltakers økt', gen_random_uuid(),
    '1c000000-0000-0000-0000-000000000004');
 
+create function pg_temp.set_mentor(mentor_name text, mentor_email text)
+returns void language sql as $$
+  select public.set_practice_supervisor(
+    '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001',
+    mentor_name, mentor_email)
+$$;
+create function pg_temp.act_as(suffix text) returns void language sql as $$
+  select set_config('request.jwt.claim.sub',
+    '2c000000-0000-0000-0000-00000000000' || suffix, true)
+$$;
+
 -- ---------------------------------------------------------------------------
--- Deltakeren fører veilederen og lager lenken.
+-- Deltakeren fyller inn en mentor som mangler, men bytter ikke.
 -- ---------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '2c000000-0000-0000-0000-000000000003', true);
-
+select pg_temp.act_as('3');
 select throws_ok(
-  $$select public.create_practice_supervisor_link(
-      '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001',
-      repeat('a', 64), now() + interval '30 days')$$,
-  '22023', 'PRACTICE_SUPERVISOR_MISSING',
-  'a link needs a supervisor with an email first'
+  $$select pg_temp.set_mentor('Meg Selv', 'SUP-student1@example.invalid')$$,
+  '22023', 'PRACTICE_SUPERVISOR_IS_STUDENT',
+  'the student cannot be their own mentor'
 );
-
+select throws_ok(
+  $$select pg_temp.set_mentor('Kari Mentor', 'kari')$$,
+  '22023', 'PRACTICE_SUPERVISOR_EMAIL_INVALID',
+  'the address must be valid'
+);
 select lives_ok(
-  $$select public.set_practice_supervisor(
-      '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001',
-      '  Kari   Veileder ', 'Kari@Klubb.invalid')$$,
-  'the student can register their supervisor'
+  $$select pg_temp.set_mentor('  Kari   Mentor ', 'Kari@Klubb.invalid')$$,
+  'the student can add a missing mentor'
 );
-
 select throws_ok(
-  $$select public.create_practice_supervisor_link(
-      '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001',
-      repeat('a', 64), now() + interval '90 days')$$,
-  '22023', 'PRACTICE_SUPERVISOR_EXPIRY_INVALID',
-  'a link cannot live longer than 60 days'
+  $$select pg_temp.set_mentor('En Venn', 'venn@klubb.invalid')$$,
+  '42501', 'PRACTICE_SUPERVISOR_LOCKED',
+  'the student cannot replace the mentor who approves'
+);
+select is(
+  public.get_practice_supervisor_status(
+    '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001'
+  ) -> 'mentor',
+  '{"email": "kari@klubb.invalid", "clubName": null, "fullName": "Kari Mentor", "addedByStudent": true}'::jsonb,
+  'the status shows the mentor, and that the student added them'
 );
 
-select lives_ok(
-  $$select public.create_practice_supervisor_link(
-      '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001',
-      repeat('a', 64), now() + interval '30 days')$$,
-  'the student can create a link for their own practice'
-);
-
--- Den andre deltakeren kan verken lage lenke til eller lese status for S1.
-select set_config('request.jwt.claim.sub', '2c000000-0000-0000-0000-000000000004', true);
+-- Den andre deltakeren har ikke tilgang.
+select pg_temp.act_as('4');
 select throws_ok(
-  $$select public.create_practice_supervisor_link(
-      '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001',
-      repeat('b', 64), now() + interval '30 days')$$,
+  $$select pg_temp.set_mentor('Kari Mentor', 'kari@klubb.invalid')$$,
   '42501', 'PRACTICE_SUPERVISOR_FORBIDDEN',
-  'another student cannot create a link to someone else''s practice'
+  'another student cannot set the mentor'
 );
 select throws_ok(
   $$select public.get_practice_supervisor_status(
       '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001')$$,
   '42501', 'PRACTICE_SUPERVISOR_FORBIDDEN',
-  'another student cannot read the supervisor status'
+  'another student cannot read the status'
+);
+select throws_ok(
+  $$select * from public.get_course_practice_status(
+      '4c000000-0000-0000-0000-000000000001')$$,
+  '42501', 'PRACTICE_SUPERVISOR_FORBIDDEN',
+  'a student cannot read the status of the whole course'
 );
 
--- Kurslæreren på kurset ser status med åpen lenke.
-select set_config('request.jwt.claim.sub', '2c000000-0000-0000-0000-000000000002', true);
-select is(
-  public.get_practice_supervisor_status(
-    '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001'
-  ) -> 'activeLink' ->> 'supervisorEmail',
-  'kari@klubb.invalid',
-  'the course teacher sees the open link, with the normalized email'
-);
+-- Kurslæreren retter, og lenken til den forrige slutter å virke.
 reset role;
-
--- ---------------------------------------------------------------------------
--- Den offentlige siden (tjenestenøkkelen).
--- ---------------------------------------------------------------------------
-set local role service_role;
-
+insert into public.practice_supervisor_links (
+  enrollment_id, activity_id, token_hash, supervisor_name, supervisor_email,
+  submits_practice, created_by, expires_at
+)
+values (
+  '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001',
+  repeat('a', 64), 'Kari Mentor', 'kari@klubb.invalid', true,
+  '1c000000-0000-0000-0000-000000000003', now() + interval '30 days'
+);
+set local role authenticated;
+select pg_temp.act_as('2');
 select is(
-  public.get_practice_supervisor_view(repeat('c', 64)) ->> 'state',
-  'invalid',
-  'an unknown code shows nothing'
-);
-select is(
-  jsonb_array_length(public.get_practice_supervisor_view(repeat('a', 64)) -> 'entries'),
-  1,
-  'the view only shows the practice log of the linked enrollment'
-);
-select ok(
-  not (public.get_practice_supervisor_view(repeat('a', 64))::text like '%sup-student1@%'),
-  'the view does not expose the student''s email'
-);
-
-select throws_ok(
-  $$select public.confirm_practice_as_supervisor(
-      repeat('a', 64), 'Kari Veileder', true, true,
-      '9c000000-0000-0000-0000-000000000002', 'Fin økt')$$,
-  '22023', 'PRACTICE_SUPERVISOR_ENTRY_INVALID',
-  'the observed session must belong to the linked practice'
-);
-select throws_ok(
-  $$select public.confirm_practice_as_supervisor(
-      repeat('a', 64), 'Kari Veileder', false, false, null, null)$$,
-  '22023', 'PRACTICE_SUPERVISOR_NOTHING_CONFIRMED',
-  'something must be confirmed'
+  (select status ->> 'signoffPending' from public.get_course_practice_status(
+      '4c000000-0000-0000-0000-000000000001')
+    where enrollment_id = '5c000000-0000-0000-0000-000000000001'),
+  'true',
+  'the course teacher sees that the practice is with the mentor'
 );
 select lives_ok(
-  $$select public.confirm_practice_as_supervisor(
-      repeat('a', 64), 'Kari Veileder', true, true,
-      '9c000000-0000-0000-0000-000000000001', 'Fin økt med god struktur')$$,
-  'the supervisor confirms the log and the observed session'
-);
-select is(
-  (select confirmed_entry_count from public.practice_supervisor_confirmations
-    where enrollment_id = '5c000000-0000-0000-0000-000000000001'),
-  1,
-  'the confirmation records how many sessions were confirmed'
-);
-reset role;
-
--- Deltakeren trekker tilbake lenken: den virker ikke lenger.
-set local role authenticated;
-select set_config('request.jwt.claim.sub', '2c000000-0000-0000-0000-000000000003', true);
-select is(
-  public.get_practice_supervisor_status(
-    '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001'
-  ) -> 'confirmation' ->> 'supervisorName',
-  'Kari Veileder',
-  'the student sees the confirmation'
-);
-select is(
-  public.revoke_practice_supervisor_link(
-    '5c000000-0000-0000-0000-000000000001', '8c000000-0000-0000-0000-000000000001'
-  ),
-  1,
-  'the student can revoke the link'
+  $$select pg_temp.set_mentor('Siri Mentor', 'siri@klubb.invalid')$$,
+  'the course teacher can replace the mentor'
 );
 reset role;
 
@@ -260,13 +224,18 @@ set local role service_role;
 select is(
   public.get_practice_supervisor_view(repeat('a', 64)) ->> 'state',
   'revoked',
-  'a revoked link shows nothing'
+  'the previous mentor no longer has access'
+);
+select is(
+  public.get_practice_supervisor_view(repeat('c', 64)) ->> 'state',
+  'invalid',
+  'an unknown code shows nothing'
 );
 select throws_ok(
-  $$select public.confirm_practice_as_supervisor(
-      repeat('a', 64), 'Kari Veileder', true, false, null, null)$$,
+  $$select public.answer_practice_as_mentor(
+      repeat('a', 64), 'Kari Mentor', true, null)$$,
   '42501', 'PRACTICE_SUPERVISOR_LINK_INVALID',
-  'a revoked link cannot be used to confirm'
+  'a revoked link cannot approve'
 );
 reset role;
 

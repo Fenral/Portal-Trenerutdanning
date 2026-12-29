@@ -212,12 +212,10 @@ export function TeacherShell({
       href: scoped("/teacher"),
       // Tavla står på Hjem (Sivert 21.12), ikke som eget menypunkt.
       isCurrent: (path) =>
-        path === "/teacher" ||
-        path.startsWith("/teacher/assignments") ||
-        path.startsWith("/teacher/tavle"),
+        path === "/teacher" || path.startsWith("/teacher/tavle"),
     },
     {
-      label: "Studieplan",
+      label: "Læringsløp",
       icon: "plan",
       href: scoped("/teacher/studieplan"),
     },
@@ -247,7 +245,9 @@ export function TeacherShell({
             label: "Eksamen",
             icon: "submissions",
             href: scoped("/teacher/eksamen"),
-            isCurrent: (path: string) => path.startsWith("/teacher/eksamen"),
+            isCurrent: (path: string) =>
+              path.startsWith("/teacher/eksamen") ||
+              path.startsWith("/teacher/assignments"),
           } satisfies NavigationItem,
         ]),
     { label: "Meldinger", icon: "inbox", href: scoped("/teacher/inbox") },

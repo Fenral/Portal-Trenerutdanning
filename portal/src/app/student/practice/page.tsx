@@ -9,6 +9,7 @@ import {
   osloIsoDate,
   withCourseScope,
 } from "@/features/courses/my-courses";
+import { loadEnrollmentAttempts } from "@/features/assessment/attempts";
 import { loadPracticePlan } from "@/features/practice/plan-data";
 import type { PracticePlan } from "@/features/practice/plan-model";
 import { PracticePlanView } from "@/features/practice/PracticePlanView";
@@ -17,11 +18,14 @@ import { loadStudentLearningPath } from "@/features/learning/student-learning-da
 import { loadAttestorsByEntry } from "@/features/practice/attestor-data";
 import { loadStudentPractice } from "@/features/practice/data";
 import { PracticeAttestors } from "@/features/practice/PracticeAttestors";
-import { loadSupervisorStatus } from "@/features/practice/supervisor-data";
+import { PracticeDecisionNote } from "@/features/practice/PracticeDecisionNote";
+import { SendWholePractice } from "@/features/practice/SendWholePractice";
+import { SupervisorPanel } from "@/features/practice/SupervisorPanel";
+import { loadSupervisorStatus } from "@/features/practice/supervisor-status";
 import styles from "@/features/practice/practice.module.css";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-import { addPracticeEntryAction, submitPracticeAction } from "./actions";
+import { addPracticeEntryAction } from "./actions";
 import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
@@ -55,17 +59,12 @@ function noticeCopy(notice: string | undefined): string | null {
   if (notice === "attestor-removed") return "Attestanten er fjernet.";
   if (notice === "attestor-error")
     return "Vi fikk ikke lagret attestanten. Prøv igjen.";
-  if (notice === "submitted") return "Praksisen er sendt til godkjenning.";
   if (notice === "planning-limit")
     return "Planlegging kan utgjøre maksimalt 9 av 45 timer.";
   if (notice === "duration") return "Skriv inn en gyldig varighet.";
   if (notice === "date") return "Datoen kan ikke være frem i tid.";
-  if (notice === "incomplete")
-    return "Du må registrere minst 45 timer før du kan sende inn.";
   if (notice === "entry-error")
     return "Timene kunne ikke legges til. Kontroller feltene og prøv igjen.";
-  if (notice === "submit-error")
-    return "Praksisen kunne ikke sendes inn. Prøv igjen.";
   return null;
 }
 
@@ -121,12 +120,16 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
     plan = null;
   }
   if (plan && plan.requirements.length > 0) {
-    const supervisorStatus = await loadSupervisorStatus(client, {
-      enrollmentId: plan.enrollmentId,
-      activityId: plan.activityId,
-    });
+    const [supervisorStatus, attempts] = await Promise.all([
+      loadSupervisorStatus(client, {
+        enrollmentId: plan.enrollmentId,
+        activityId: plan.activityId,
+      }),
+      loadEnrollmentAttempts(client, [plan.enrollmentId]),
+    ]);
     return (
       <PracticePlanView
+        attempt={attempts.find(plan.enrollmentId, plan.activityId)}
         notice={query.notice}
         plan={plan}
         preselectRequirementId={query.krav}
@@ -151,10 +154,18 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
   const progress = clampPercentage(
     (practice.totalMinutes / practice.requiredMinutes) * 100,
   );
-  const canLog =
+  const { decision, mentor, signoffPending, activeLink } =
+    await loadSupervisorStatus(client, {
+      enrollmentId: practice.enrollmentId,
+      activityId: practice.activityId,
+    });
+  const open =
     practice.status === null || practice.status === "revision_required";
-  const latestSubmission = practice.submissions[0];
-  const latestFeedback = latestSubmission?.events.find((event) => event.reason);
+  const canLog = open && !signoffPending;
+  const missingMinutes = Math.max(
+    0,
+    practice.requiredMinutes - practice.totalMinutes,
+  );
   const notice = noticeCopy(query.notice);
   const attestorsByEntry = await loadAttestorsByEntry(
     client,
@@ -169,37 +180,15 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
         </div>
       </header>
 
-      {practice.status ? (
-        <section className={styles.statusCard} data-status={practice.status}>
-          <div>
-            <h2>
-              {practice.status === "submitted"
-                ? "Til godkjenning"
-                : practice.status === "revision_required"
-                  ? "Må utbedres"
-                  : "Godkjent"}
-            </h2>
-            {practice.status === "revision_required" &&
-            latestFeedback?.reason ? (
-              <p>{latestFeedback.reason}</p>
-            ) : null}
-          </div>
-        </section>
+      {decision && !signoffPending ? (
+        <PracticeDecisionNote decision={decision} />
       ) : null}
 
       {notice ? (
         <p
           className={styles.notice}
-          data-success={
-            query.notice === "entry-added" || query.notice === "submitted"
-              ? true
-              : undefined
-          }
-          role={
-            query.notice === "entry-added" || query.notice === "submitted"
-              ? "status"
-              : "alert"
-          }
+          data-success={query.notice === "entry-added" ? true : undefined}
+          role={query.notice === "entry-added" ? "status" : "alert"}
         >
           {notice}
         </p>
@@ -355,48 +344,25 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
         </div>
 
         <aside className={styles.submitCard}>
-          <h2>Send praksisen</h2>
-          {canLog ? (
-            <form action={submitPracticeAction}>
-              <input
-                name="activityId"
-                type="hidden"
-                value={practice.activityId}
-              />
-              <input
-                name="enrollmentId"
-                type="hidden"
-                value={practice.enrollmentId}
-              />
-              <input
-                name="courseRunId"
-                type="hidden"
-                value={learningPath.courseRunId}
-              />
-              <button
-                className="nivaa-button nivaa-button--primary"
-                disabled={!practice.canSubmit}
-                type="submit"
-              >
-                Send
-              </button>
-              {!practice.canSubmit ? (
-                <small>
-                  {formatDuration(
-                    Math.max(
-                      0,
-                      practice.requiredMinutes - practice.totalMinutes,
-                    ),
-                  )}{" "}
-                  igjen
-                </small>
-              ) : null}
-            </form>
-          ) : (
-            <p className={styles.lockedMessage}>
-              Timelisten er låst mens den er til vurdering.
-            </p>
-          )}
+          <h2>Mentor</h2>
+          <SupervisorPanel
+            activityId={practice.activityId}
+            enrollmentId={practice.enrollmentId}
+            mentor={mentor}
+          />
+          {open ? (
+            <SendWholePractice
+              activityId={practice.activityId}
+              enrollmentId={practice.enrollmentId}
+              mentor={mentor}
+              missing={
+                missingMinutes > 0
+                  ? [`${formatDuration(missingMinutes)} til totalen`]
+                  : []
+              }
+              pending={signoffPending ? activeLink : null}
+            />
+          ) : null}
         </aside>
       </div>
     </main>

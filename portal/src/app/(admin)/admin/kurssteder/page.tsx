@@ -89,7 +89,7 @@ export default async function CourseLocationsPage({
 
         <ol className={styles.addressList}>
           {sorted.map((course) => (
-            <li key={course.id}>
+            <li id={course.id} key={course.id}>
               <details>
                 <summary>
                   <span className={styles.levelTag}>{course.level}</span>

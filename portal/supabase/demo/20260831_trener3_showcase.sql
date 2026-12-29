@@ -148,33 +148,6 @@ on conflict (enrollment_id, session_id) do update set
   recorded_by = excluded.recorded_by,
   updated_at = excluded.updated_at;
 
-insert into public.university_requirements (
-  enrollment_id,
-  course_run_id,
-  completed,
-  note,
-  verified_by,
-  verified_at,
-  updated_at
-)
-select
-  enrollment.id,
-  enrollment.course_run_id,
-  true,
-  'Fiktivt universitetskrav kontrollert for demonstrasjon',
-  'c0000000-0000-0000-0000-000000000001',
-  '2026-08-25T12:10:00+02:00',
-  '2026-08-25T12:10:00+02:00'
-from public.enrollments as enrollment
-where enrollment.profile_id = 'c0000000-0000-0000-0000-000000000016'
-  and enrollment.course_run_id = 'b1030000-0000-0000-0000-000000000001'
-on conflict (enrollment_id) do update set
-  completed = excluded.completed,
-  note = excluded.note,
-  verified_by = excluded.verified_by,
-  verified_at = excluded.verified_at,
-  updated_at = excluded.updated_at;
-
 insert into public.assignment_submissions (
   id,
   enrollment_id,

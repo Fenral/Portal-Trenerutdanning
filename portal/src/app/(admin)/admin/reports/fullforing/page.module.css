@@ -1,0 +1,160 @@
+.page {
+  display: grid;
+  width: min(calc(100% - 2rem), var(--nivaa-content-max));
+  margin: 0 auto;
+  padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--nivaa-space-tight);
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--nivaa-space-default);
+}
+
+.hero h1 {
+  margin: 0;
+}
+
+.filters {
+  display: grid;
+  align-items: end;
+  gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+}
+
+.filters label:not(.check) {
+  display: grid;
+  min-width: 0;
+  gap: var(--nivaa-space-micro);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+}
+
+.filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.check {
+  min-height: 2.75rem;
+}
+
+.count {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+}
+
+.scroll {
+  /* Skjult tekst i cellene skal rulle med tabellen. */
+  position: relative;
+  max-height: 80vh;
+  overflow: auto;
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-inner);
+}
+
+/* Egne kanter per celle: border-collapse mister dem på faste celler. */
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
+  border-bottom: 1px solid var(--nivaa-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  min-width: 7rem;
+  background: var(--nivaa-surface-subtle);
+}
+
+.table th:first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  min-width: 11rem;
+  background: var(--nivaa-surface);
+}
+
+.table thead th:first-child {
+  z-index: 2;
+  background: var(--nivaa-surface-subtle);
+}
+
+.table small {
+  display: block;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+  font-weight: 400;
+}
+
+.table td[data-state="done"] {
+  color: var(--nivaa-success);
+  font-weight: 700;
+}
+
+@media (max-width: 40rem) {
+  .table th:first-child {
+    min-width: 8rem;
+    max-width: 9rem;
+  }
+}
+
+.notice {
+  margin: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-success);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-success-soft);
+  color: var(--nivaa-success);
+  font-weight: 600;
+}
+
+.notice[data-error] {
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+}
+
+.reminder {
+  display: grid;
+  max-width: 40rem;
+  gap: var(--nivaa-space-compact);
+  justify-items: start;
+}
+
+.reminder p {
+  margin: 0;
+}

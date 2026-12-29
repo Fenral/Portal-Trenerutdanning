@@ -4,9 +4,6 @@
   padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
 }
 
-.hero {
-}
-
 .hero h1 {
   margin-bottom: var(--nivaa-space-compact);
 }
@@ -33,16 +30,11 @@
 }
 
 .card {
-  padding: var(--nivaa-space-spacious);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  box-shadow: var(--nivaa-shadow-card);
+  padding: 0;
 }
 
 .card h2 {
   margin-bottom: var(--nivaa-space-default);
-  font-size: var(--nivaa-font-size-h3);
 }
 
 .empty {

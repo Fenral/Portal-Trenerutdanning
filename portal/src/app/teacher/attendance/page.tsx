@@ -11,8 +11,13 @@ import { TeacherSessionTabs } from "@/features/teacher-dashboard/SectionTabs";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { CATCH_UP_NOTICES } from "../sessions/catch-up-notices";
 import { SessionAttendance } from "../sessions/session-attendance";
-import { loadTeacherAttendance } from "../sessions/teacher-session-data";
+import { SessionCatchUps } from "../sessions/session-catch-ups";
+import {
+  loadTeacherAttendance,
+  withCatchUps,
+} from "../sessions/teacher-session-data";
 import styles from "../teacher.module.css";
 
 import matrixStyles from "./attendance.module.css";
@@ -24,6 +29,7 @@ export const metadata = {
 };
 
 const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
+  ...CATCH_UP_NOTICES,
   "attendance-saved": { text: "✓ Oppmøtet er lagret." },
   "attendance-partial": {
     text: "✕ Noe av oppmøtet ble ikke lagret. Kontroller radene og lagre på nytt.",
@@ -105,6 +111,13 @@ export default async function TeacherAttendancePage({
       now,
     );
   const selected = sessions.find((session) => session.id === selectedId);
+  const sheet = selected
+    ? await withCatchUps(
+        client,
+        selected.id,
+        attendance?.participantsFor(selected.id) ?? [],
+      )
+    : null;
   const notice = query.notice ? NOTICES[query.notice] : undefined;
 
   const rows = participants.map((participant) => {
@@ -170,7 +183,7 @@ export default async function TeacherAttendancePage({
             </ul>
           </nav>
 
-          {selected ? (
+          {selected && sheet ? (
             <section
               aria-labelledby="registration-title"
               className={matrixStyles.registration}
@@ -181,11 +194,27 @@ export default async function TeacherAttendancePage({
               </h2>
               <SessionAttendance
                 key={selected.id}
-                participants={attendance?.participantsFor(selected.id) ?? []}
+                participants={sheet.participants}
                 returnPath={sessionHref(selected.id)}
                 sessionId={selected.id}
                 sessionStartsAt={selected.startsAt}
                 sessionTitle={selected.title}
+              />
+              <SessionCatchUps
+                hosts={sheet.hosts}
+                missing={sheet.participants
+                  .filter(
+                    (participant) =>
+                      !participant.hostSessionId &&
+                      !(
+                        participant.recorded &&
+                        participant.presentMinutes >= participant.plannedMinutes
+                      ),
+                  )
+                  .map(({ enrollmentId, name }) => ({ enrollmentId, name }))}
+                key={`catch-up-${selected.id}`}
+                returnPath={sessionHref(selected.id)}
+                sessionId={selected.id}
               />
             </section>
           ) : null}
@@ -207,8 +236,16 @@ export default async function TeacherAttendancePage({
                     <th scope="col">Deltaker</th>
                     {sessions.map((session) => (
                       <th key={session.id} scope="col">
-                        {session.title}
-                        <small>{session.dateLabel}</small>
+                        <Link
+                          className={matrixStyles.rowLink}
+                          href={withTeacherScope(
+                            `/teacher/sessions/${session.id}`,
+                            run?.id,
+                          )}
+                        >
+                          {session.title}
+                          <small>{session.dateLabel}</small>
+                        </Link>
                       </th>
                     ))}
                     <th scope="col">Totalt</th>

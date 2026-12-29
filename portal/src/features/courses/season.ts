@@ -13,6 +13,8 @@ export type SessionDraft = {
   endsOn: string;
   endsAt: string;
   location: string;
+  /** Kontakten i klubben. Bare kurslærer og administrator ser den. */
+  contact: string;
   type: "regular" | "youth_drive";
   required: boolean;
 };
@@ -94,6 +96,7 @@ export function emptySession(position: number): SessionDraft {
     endsOn: "",
     endsAt: "16:00",
     location: "",
+    contact: "",
     type: "regular",
     required: true,
   };
@@ -134,6 +137,26 @@ export function withDefaultLocation(
   );
 }
 
+/**
+ * Kontakten i klubben gjelder også for samlingene etter i samme klubb, til
+ * noe annet skrives der.
+ */
+export function withContact(
+  sessions: readonly SessionDraft[],
+  index: number,
+  contact: string,
+): SessionDraft[] {
+  const { contact: previous, location } = sessions[index];
+  return sessions.map((session, position) =>
+    position === index ||
+    (position > index &&
+      session.location === location &&
+      session.contact === previous)
+      ? { ...session, contact }
+      : session,
+  );
+}
+
 export type CourseDraft = {
   templateCode: CourseLevel;
   title: string;
@@ -143,7 +166,8 @@ export type CourseDraft = {
   locationName: string;
   startsOn: string;
   endsOn: string;
-  leadProfileId: string;
+  /** Kurslærerne som får tilgang til kurset. */
+  teacherIds: string[];
   copyLearningPath: boolean;
   sessions: SessionDraft[];
 };
@@ -156,7 +180,7 @@ export function emptyCourseDraft(level: CourseLevel = "T1"): CourseDraft {
     locationName: "",
     startsOn: "",
     endsOn: "",
-    leadProfileId: "",
+    teacherIds: [],
     copyLearningPath: true,
     sessions: defaultSessions(level),
   };
@@ -185,7 +209,7 @@ export type SeasonSource = Readonly<{
   locationName: string | null;
   startsOn: string;
   endsOn: string;
-  leadProfileId: string | null;
+  teacherIds: readonly string[];
   sessions: readonly Readonly<{
     title: string;
     startsOn: string;
@@ -193,13 +217,14 @@ export type SeasonSource = Readonly<{
     endsOn: string;
     endsAt: string;
     location: string | null;
+    contact: string | null;
     type: "regular" | "youth_drive";
     required: boolean;
   }>[];
 }>;
 
 /**
- * «Dupliser som neste sesong»: samme trinn, sted, kursleder og samlinger,
+ * «Dupliser som neste sesong»: samme trinn, sted, kurslærere og samlinger,
  * flyttet ett år fram til samme ukedag. Tittelen får neste årstall.
  */
 export function nextSeasonDraft(
@@ -218,7 +243,7 @@ export function nextSeasonDraft(
     startsOn,
     // Sluttdatoen følger startdatoen, så kurset beholder lengden.
     endsOn: shiftDate(source.endsOn, source.startsOn, startsOn),
-    leadProfileId: source.leadProfileId ?? "",
+    teacherIds: [...source.teacherIds],
     copyLearningPath: true,
     sessions:
       source.sessions.length > 0
@@ -231,10 +256,29 @@ export function nextSeasonDraft(
               endsOn: shiftDate(session.endsOn, session.startsOn, sessionStart),
               endsAt: session.endsAt,
               location: session.location ?? "",
+              contact: session.contact ?? "",
               type: session.type,
               required: session.required,
             };
           })
         : defaultSessions(source.templateCode),
   };
+}
+
+/** En person på kurslærerlista. */
+export type FieldInstructor = Readonly<{
+  id: string;
+  name: string;
+  club: string | null;
+  levels: readonly number[];
+}>;
+
+/** Kurslærerne som kan holde nivået. */
+export function instructorsAt(
+  instructors: readonly FieldInstructor[],
+  level: CourseLevel,
+): FieldInstructor[] {
+  return instructors.filter((instructor) =>
+    instructor.levels.includes(Number(level.slice(1))),
+  );
 }

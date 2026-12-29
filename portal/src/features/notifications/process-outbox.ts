@@ -1,11 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { issueLogin } from "@/features/access/accounts/admin-accounts";
+import { LOGIN_LINK_PATH } from "@/features/access/accounts/login-link";
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import { buildInvitationToken } from "@/features/access/invitations/token";
 
 import {
   firstNameOf,
+  renderAnnouncementEmail,
   renderEmail,
+  renderWelcomeContactEmail,
+  renderWelcomeEmail,
   type NotificationTemplate,
+  type RenderedEmail,
 } from "./templates";
 import type { NotificationTransport } from "./transport";
 
@@ -15,6 +22,50 @@ export const RETRY_DELAYS_MS = [
   60_000, 300_000, 1_800_000, 7_200_000, 43_200_000,
 ] as const;
 
+// Varsler som har ligget lenger enn dette, sendes ikke. Ellers ville alle
+// varsler fra før e-posten ble satt opp, gått ut samtidig den dagen den virker.
+export const MAX_NOTIFICATION_AGE_MS = 3 * 24 * 60 * 60 * 1000;
+
+const deadlineFormat = new Intl.DateTimeFormat("nb-NO", {
+  dateStyle: "long",
+  timeZone: "Europe/Oslo",
+});
+
+function dueOnFrom(payload: Record<string, unknown>): string | undefined {
+  if (typeof payload.deadlineAt === "string") {
+    return deadlineFormat.format(new Date(payload.deadlineAt));
+  }
+  // Ren dato (YYYY-MM-DD): midt på dagen, så tidssonen ikke flytter den.
+  if (typeof payload.dueDate === "string") {
+    return deadlineFormat.format(new Date(`${payload.dueDate}T12:00:00Z`));
+  }
+  return typeof payload.dueOn === "string" ? payload.dueOn : undefined;
+}
+
+/** Påminnelsene studenten kan skru av; valget står på Hjelp-siden. */
+const OPTIONAL_TEMPLATES: ReadonlySet<NotificationTemplate> = new Set([
+  "deadline_reminder",
+  "session_reminder",
+]);
+
+/** Meldingsvarsler går til begge parter, og hver har sin egen innboks. */
+function messagePath(
+  toStudent: boolean,
+  enrollmentId: string,
+  courseRunId: string,
+): string {
+  return toStudent
+    ? "/student/messages"
+    : withTeacherScope(`/teacher/inbox/${enrollmentId}`, courseRunId);
+}
+
+/** Lenken går rett til det e-posten gjelder når hendelsen sier hvor. */
+function actionUrlFrom(portalUrl: string, path: unknown): string {
+  return typeof path === "string" && /^\/[a-z]/.test(path)
+    ? new URL(path, portalUrl).toString()
+    : portalUrl;
+}
+
 const HANDLED_EVENT_TYPES = ["notification.email", "invitation.email"];
 
 type OutboxEventRow = Readonly<{
@@ -22,6 +73,7 @@ type OutboxEventRow = Readonly<{
   event_type: string;
   payload: Record<string, unknown>;
   attempts: number;
+  created_at: string;
 }>;
 
 export type ProcessOutboxResult = Readonly<{
@@ -45,10 +97,195 @@ function throwSupabaseError(error: { message: string; code?: string }): never {
   throw new Error(`${error.message}${suffix}`);
 }
 
-async function sendNotificationEmail(
+function notificationEmail(
+  event: OutboxEventRow,
+  options: WorkerOptions,
+  recipient: Readonly<{
+    firstName: string;
+    courseTitle: string;
+    enrollmentId: string;
+    courseRunId: string;
+    toStudent: boolean;
+  }>,
+): RenderedEmail {
+  const template = String(event.payload.template ?? "") as NotificationTemplate;
+  return renderEmail(template, {
+    firstName: recipient.firstName,
+    courseTitle: recipient.courseTitle,
+    dueOn: dueOnFrom(event.payload),
+    detail:
+      typeof event.payload.detail === "string"
+        ? event.payload.detail
+        : undefined,
+    info:
+      template === "session_change" && typeof event.payload.info === "string"
+        ? event.payload.info
+        : undefined,
+    actionUrl: actionUrlFrom(
+      options.portalUrl,
+      template === "message_received"
+        ? messagePath(
+            recipient.toStudent,
+            recipient.enrollmentId,
+            recipient.courseRunId,
+          )
+        : event.payload.path,
+    ),
+    settingsUrl: OPTIONAL_TEMPLATES.has(template)
+      ? new URL("/student/hjelp#varsler", options.portalUrl).toString()
+      : undefined,
+  });
+}
+
+/** Teksten hentes nå, så en rettet beskjed sendes rettet. null = slettet. */
+async function announcementEmail(
+  event: OutboxEventRow,
+  options: WorkerOptions,
+  recipient: Readonly<{ firstName: string; courseTitle: string }>,
+): Promise<RenderedEmail | null> {
+  const { data, error } = await options.client
+    .from("course_announcements")
+    .select("title,body,link_url,contact_info")
+    .eq("id", String(event.payload.announcementId ?? ""))
+    .maybeSingle();
+  if (error) throwSupabaseError(error);
+  const announcement = data as {
+    title: string;
+    body: string;
+    link_url: string | null;
+    contact_info: string | null;
+  } | null;
+  if (!announcement?.contact_info) return null;
+  return renderAnnouncementEmail({
+    ...recipient,
+    title: announcement.title,
+    body: announcement.body,
+    linkUrl: announcement.link_url,
+    contactInfo: announcement.contact_info,
+    actionUrl: actionUrlFrom(options.portalUrl, event.payload.path),
+  });
+}
+
+/**
+ * Velkomst-e-posten lager innloggingen til deltakeren. Den personlige lenken
+ * finnes bare i minnet her. Den som har logget inn før, beholder passordet
+ * sitt og får en vanlig lenke til portalen.
+ */
+async function welcomeEmail(
+  event: OutboxEventRow,
+  options: WorkerOptions,
+  recipient: Readonly<{
+    firstName: string;
+    courseTitle: string;
+    profileId: string;
+  }>,
+): Promise<RenderedEmail | null> {
+  const accounts = await options.client
+    .from("user_accounts")
+    .select("user_id,is_active")
+    .eq("profile_id", recipient.profileId);
+  if (accounts.error) throwSupabaseError(accounts.error);
+  const rows = accounts.data as { user_id: string; is_active: boolean }[];
+  const active = rows.filter((account) => account.is_active);
+  if (rows.length > 0 && active.length === 0) return null;
+
+  let hasSignedIn = false;
+  for (const account of active) {
+    const { data, error } = await options.client.auth.admin.getUserById(
+      account.user_id,
+    );
+    if (error) throwSupabaseError(error);
+    hasSignedIn ||= Boolean(data.user?.last_sign_in_at);
+  }
+  const reminder = event.payload.template === "login_reminder";
+  if (hasSignedIn) {
+    // Har deltakeren logget inn siden, er påminnelsen unødvendig.
+    if (reminder) return null;
+    return renderWelcomeEmail({
+      ...recipient,
+      portalUrl: options.portalUrl,
+      login: null,
+    });
+  }
+
+  const requestedBy = String(event.payload.requestedBy ?? "");
+  const credential = await issueLogin(
+    options.client,
+    { profileId: requestedBy, userId: "" },
+    recipient.profileId,
+  );
+  const link = new URL(LOGIN_LINK_PATH, options.portalUrl);
+  link.searchParams.set("kode", credential.loginToken);
+  return renderWelcomeEmail({
+    ...recipient,
+    portalUrl: options.portalUrl,
+    reminder,
+    login: {
+      email: credential.email,
+      url: link.toString(),
+      expiresOn: deadlineFormat.format(new Date(credential.expiresAt)),
+    },
+  });
+}
+
+/** Beskjeden til klubbkontakten om hvem som er meldt på og har fått e-post. */
+async function sendWelcomeContactEmail(
   event: OutboxEventRow,
   options: WorkerOptions,
 ): Promise<string> {
+  const ids = Array.isArray(event.payload.enrollmentIds)
+    ? event.payload.enrollmentIds.map(String)
+    : [];
+  const [contact, enrollments] = await Promise.all([
+    options.client
+      .from("enrollment_contacts")
+      .select("contact_name,contact_email")
+      .eq("enrollment_id", String(event.payload.enrollmentId ?? ""))
+      .maybeSingle(),
+    options.client
+      .from("enrollments")
+      .select(
+        "profiles!enrollments_profile_id_fkey(display_name),course_runs!enrollments_course_run_id_fkey(title)",
+      )
+      .in("id", ids)
+      .eq("status", "active"),
+  ]);
+  if (contact.error) throwSupabaseError(contact.error);
+  if (enrollments.error) throwSupabaseError(enrollments.error);
+  const rows = (enrollments.data ?? []) as unknown as Readonly<{
+    profiles: Readonly<{ display_name: string }>;
+    course_runs: Readonly<{ title: string }>;
+  }>[];
+  if (!contact.data || rows.length === 0) return "not-sent:no-recipient";
+
+  const email = renderWelcomeContactEmail({
+    contactName: contact.data.contact_name,
+    courseTitle: rows[0].course_runs.title,
+    participants: rows
+      .map((row) => row.profiles.display_name)
+      .sort((left, right) => left.localeCompare(right, "nb-NO")),
+  });
+  const result = await options.transport.sendEmail({
+    to: contact.data.contact_email,
+    subject: email.subject,
+    text: email.text,
+    correlationId: event.id,
+  });
+  return result.providerMessageId;
+}
+
+async function sendNotificationEmail(
+  event: OutboxEventRow,
+  options: WorkerOptions,
+  now: Date,
+): Promise<string> {
+  if (now.getTime() - Date.parse(event.created_at) > MAX_NOTIFICATION_AGE_MS) {
+    return "not-sent:expired";
+  }
+  if (event.payload.template === "welcome_contact") {
+    return sendWelcomeContactEmail(event, options);
+  }
+
   const enrollmentId = String(event.payload.enrollmentId ?? "");
   const enrollment = await options.client
     .from("enrollments")
@@ -84,16 +321,34 @@ async function sendNotificationEmail(
   if (profile.error) throwSupabaseError(profile.error);
   if (courseRun.error) throwSupabaseError(courseRun.error);
 
-  const template = String(event.payload.template ?? "") as NotificationTemplate;
-  const email = renderEmail(template, {
-    firstName: firstNameOf(
-      (profile.data as { display_name: string }).display_name,
-    ),
-    courseTitle: (courseRun.data as { title: string }).title,
-    dueOn:
-      typeof event.payload.dueOn === "string" ? event.payload.dueOn : undefined,
-    actionUrl: options.portalUrl,
-  });
+  const firstName = firstNameOf(
+    (profile.data as { display_name: string }).display_name,
+  );
+  const courseTitle = (courseRun.data as { title: string }).title;
+  const email =
+    event.payload.template === "announcement"
+      ? await announcementEmail(event, options, { firstName, courseTitle })
+      : event.payload.template === "welcome" ||
+          event.payload.template === "login_reminder"
+        ? await welcomeEmail(event, options, {
+            firstName,
+            courseTitle,
+            profileId: profile_id,
+          })
+        : notificationEmail(event, options, {
+            firstName,
+            courseTitle,
+            enrollmentId,
+            courseRunId: course_run_id,
+            toStudent: recipientProfileId === profile_id,
+          });
+  if (!email) {
+    return event.payload.template === "announcement"
+      ? "not-sent:announcement-deleted"
+      : event.payload.template === "welcome"
+        ? "not-sent:login-blocked"
+        : "not-sent:reminder-not-needed";
+  }
 
   const result = await options.transport.sendEmail({
     to: (profile.data as { normalized_email: string }).normalized_email,
@@ -172,7 +427,7 @@ export async function processOutboxOnce(
       const providerMessageId =
         event.event_type === "invitation.email"
           ? await sendInvitationEmail(event, options)
-          : await sendNotificationEmail(event, options);
+          : await sendNotificationEmail(event, options, now());
 
       const completion = await options.client.rpc(
         "complete_notification_event",

@@ -9,6 +9,7 @@ import {
   issueLogin,
   profilesWithoutLogin,
   setLoginActive,
+  updatePerson,
   type AccountErrorCode,
   type IssuedCredential,
 } from "@/features/access/accounts/admin-accounts";
@@ -35,8 +36,10 @@ const errorText: Readonly<Record<AccountErrorCode, string>> = {
   PROFILE_NOT_FOUND: "Personen finnes ikke lenger. Last siden på nytt.",
   EMAIL_HAS_UNLINKED_LOGIN:
     "E-postadressen har allerede en innlogging som ikke er koblet til personen. Ta kontakt med teknisk ansvarlig.",
+  EMAIL_IN_USE:
+    "En annen person har denne e-postadressen. Er det samme person, slår du dem sammen under Duplikater.",
   ENROLLMENT_WITHDRAWN:
-    "Personen er trukket fra dette kurset. Gjenåpne deltakeren på kurssiden i stedet.",
+    "Personen er trukket eller flyttet fra dette kurset. Gjenåpne eller flytt deltakeren på kurssiden i stedet.",
   SELF_DEACTIVATION: "Du kan ikke sperre din egen innlogging.",
   FAILED: "Noe gikk galt, og ingenting ble lagret. Prøv igjen.",
 };
@@ -101,6 +104,35 @@ export async function addPersonAction(
           : `${person.displayName} fantes fra før og har fått den nye tilgangen.`) +
         deliverySummary(credentials),
       credentials,
+    };
+  } catch (error) {
+    return { ...failure(error), values };
+  }
+}
+
+export async function updatePersonAction(
+  _previous: AccountActionState,
+  formData: FormData,
+): Promise<AccountActionState> {
+  const actor = await requireAdministratorActor();
+  const values = Object.fromEntries(
+    ["profileId", "displayName", "email", "clubName"].map((name) => [
+      name,
+      text(formData, name),
+    ]),
+  );
+
+  try {
+    const person = await updatePerson(actor.adminClient, actor, values);
+    revalidatePath(pagePath);
+    return {
+      status: "ok",
+      message:
+        `${person.displayName} er lagret.` +
+        (person.loginEmail
+          ? ` Brukernavnet er nå ${person.loginEmail}. Passordet er det samme.`
+          : ""),
+      credentials: [],
     };
   } catch (error) {
     return { ...failure(error), values };

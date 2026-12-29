@@ -353,32 +353,32 @@
   }
 }
 
-/* Vimpelen henger i toppen av stilken: venstre kant mot stilken. */
-.placed .pennant {
+/* Merket står i enden av stilken: venstre kant mot stilken. */
+.placed .marker {
   margin-bottom: 0.25rem;
 }
 
-.pennant {
-  width: 0.875rem;
+.marker {
+  width: 0.625rem;
   height: 0.625rem;
   flex: none;
   fill: var(--flag-color, var(--nivaa-text-muted));
 }
 
 /* Farge per type krav. Alltid sammen med tekst (legenden og skjult etikett). */
-.pennant[data-kind="deadline"] {
+.marker[data-kind="deadline"] {
   --flag-color: var(--nivaa-flag-deadline);
 }
 
-.pennant[data-kind="practice"] {
+.marker[data-kind="practice"] {
   --flag-color: var(--nivaa-flag-practice);
 }
 
-.pennant[data-kind="milestone"] {
+.marker[data-kind="milestone"] {
   --flag-color: var(--nivaa-flag-milestone);
 }
 
-.pennant[data-kind="completion"] {
+.marker[data-kind="completion"] {
   --flag-color: var(--nivaa-flag-completion);
 }
 
@@ -563,7 +563,7 @@
     display: none;
   }
 
-  .placed .pennant {
+  .placed .marker {
     margin: 0;
   }
 
@@ -575,7 +575,7 @@
     text-align: left;
   }
 
-  .flag > :not(.pennant) {
+  .flag > :not(.marker) {
     grid-column: 2;
   }
 

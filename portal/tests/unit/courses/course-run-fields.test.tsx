@@ -17,6 +17,12 @@ import { emptyCourseDraft, type CourseDraft } from "@/features/courses/season";
 
 afterEach(cleanup);
 
+const INSTRUCTORS = [
+  { id: "a", name: "Kari Lærer", club: "Oslo GK", levels: [1, 2] },
+  { id: "b", name: "Ola Lærer", club: null, levels: [1] },
+  { id: "c", name: "Per Lærer", club: null, levels: [3] },
+];
+
 const seen: { draft: CourseDraft | null } = { draft: null };
 
 function Harness() {
@@ -24,7 +30,7 @@ function Harness() {
   return (
     <CourseRunFields
       currentYear={2026}
-      leads={[]}
+      instructors={INSTRUCTORS}
       locations={[{ name: "Oslo GK", address: "Bogstadveien 1" }]}
       onChange={(next) => {
         seen.draft = next;
@@ -82,5 +88,17 @@ describe("CourseRunFields", () => {
       locationName: "Ny GK",
     });
     expect(seen.draft?.title).toBe("Trener 1 · Ny GK");
+  });
+
+  it("viser kurslærerne på nivået, og beholder bare dem ved bytte", () => {
+    render(<Harness />);
+    expect(screen.queryByLabelText(/Per Lærer/)).toBeNull();
+    fireEvent.click(screen.getByLabelText(/Kari Lærer/));
+    fireEvent.click(screen.getByLabelText(/Ola Lærer/));
+    expect(seen.draft?.teacherIds).toEqual(["a", "b"]);
+    fireEvent.change(screen.getByLabelText("Trinn"), {
+      target: { value: "T2" },
+    });
+    expect(seen.draft?.teacherIds).toEqual(["a"]);
   });
 });

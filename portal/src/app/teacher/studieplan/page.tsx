@@ -20,7 +20,7 @@ import styles from "../../student/studieplan/page.module.css";
 import { loadTeacherAttendance } from "../sessions/teacher-session-data";
 
 export const metadata = {
-  title: pageTitle("Studieplan for kullet"),
+  title: pageTitle("Læringsløp for kullet"),
 };
 
 export const dynamic = "force-dynamic";
@@ -50,7 +50,7 @@ function ratio(count: number, total: number) {
 }
 
 /**
- * Kurslærerens Studieplan: samme side som deltakerens (krav for godkjenning,
+ * Kurslærerens Læringsløp: samme side som deltakerens (krav for godkjenning,
  * praksis, eksamen, om utdanningen), men tallene gjelder hele kullet, og
  * hvert krav lenker dit kurslæreren fører eller godkjenner det.
  * Sivert 21.12: slik skal det se ut; tidslinja trengs ikke her.
@@ -71,8 +71,8 @@ export default async function TeacherStudyPlanPage({
   if (!run) {
     return (
       <Empty
-        text="Studieplanen vises her når du er kurslærer på et kurs."
-        title="Studieplanen vises her"
+        text="Læringsløpet vises her når du er kurslærer på et kurs."
+        title="Læringsløpet vises her"
       />
     );
   }
@@ -80,8 +80,8 @@ export default async function TeacherStudyPlanPage({
   if (!plan) {
     return (
       <Empty
-        text="Kurset er ikke knyttet til Trener 1, 2 eller 3, så det har ingen studieplan her."
-        title="Ingen studieplan for dette kurset"
+        text="Kurset er ikke knyttet til Trener 1, 2 eller 3, så det har ikke noe læringsløp her."
+        title="Ingen læringsløp for dette kurset"
       />
     );
   }
@@ -197,7 +197,7 @@ export default async function TeacherStudyPlanPage({
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <header className={styles.hero}>
-        <h1>Studieplan</h1>
+        <h1>Læringsløp</h1>
       </header>
 
       <section aria-labelledby="krav-title" className={styles.card}>

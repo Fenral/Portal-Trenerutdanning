@@ -28,16 +28,16 @@ const flagKindLabels: Readonly<Record<TrackFlag["kind"], string>> = {
   completion: "Læringsløp",
 };
 
-/** Vimpelen. Fargen sier hva slags krav det er; tilstanden står i tekst. */
-function Pennant({ kind }: { kind: TrackFlag["kind"] }) {
+/** Merket. Fargen sier hva slags krav det er; tilstanden står i tekst. */
+function Marker({ kind }: { kind: TrackFlag["kind"] }) {
   return (
     <svg
       aria-hidden="true"
-      className={styles.pennant}
+      className={styles.marker}
       data-kind={kind}
-      viewBox="0 0 14 10"
+      viewBox="0 0 10 10"
     >
-      <path d="M0 0h14l-3.5 5L14 10H0z" />
+      <rect height="10" rx="2" width="10" />
     </svg>
   );
 }
@@ -52,10 +52,10 @@ function NodeIcon({ node }: { node: TrackNode }) {
   }
 
   if (node.kind === "goal") {
-    // Målstrek, ikke en pokal: løpet ender i en linje du krysser.
+    // Et diplomark, som er det løpet ender med.
     return (
       <svg aria-hidden="true" viewBox="0 0 20 20">
-        <path d="M6 3v14M6 4.5h9l-2 3 2 3H6" />
+        <path d="M5 3h10v14H5zM8 7h4M8 10h4" />
       </svg>
     );
   }
@@ -100,8 +100,11 @@ function Flag({ flag, now }: { flag: TrackFlag; now: Date }) {
       data-state={flag.state}
       href={flag.href}
     >
-      <Pennant kind={flag.kind} />
-      <span className={styles.flagDate}>{flag.dateLabel}</span>
+      <Marker kind={flag.kind} />
+      {/* «Uten frist» står alt i overskriften over disse. */}
+      {flag.dateIso ? (
+        <span className={styles.flagDate}>{flag.dateLabel}</span>
+      ) : null}
       <strong className={styles.flagTitle}>
         <span className="nivaa-sr-only">{flagKindLabels[flag.kind]}: </span>
         {flag.title}
@@ -165,20 +168,20 @@ export function StudyTrack({
   );
   const kinds = (
     ["deadline", "practice", "milestone", "completion"] as const
-  ).filter((kind) =>
-    [...track.flags, ...track.undated].some((flag) => flag.kind === kind),
-  );
+  ).filter((kind) => track.flags.some((flag) => flag.kind === kind));
 
   return (
     <div className={styles.track}>
       <p className={styles.today}>
-        <span className={styles.todayDot} aria-hidden="true" />I dag er det{" "}
-        {track.todayLabel}.
+        <span className="nivaa-sr-only">I dag er det {track.todayLabel}. </span>
         {track.nextLabel ? (
-          <>
-            {" "}
+          track.nextHref ? (
+            <Link href={track.nextHref}>
+              <strong>Neste: {track.nextLabel}</strong>
+            </Link>
+          ) : (
             <strong>Neste: {track.nextLabel}</strong>
-          </>
+          )
         ) : null}
       </p>
 
@@ -222,9 +225,19 @@ export function StudyTrack({
                   </span>
                   <span className={styles.nodeBody}>
                     <strong>{node.title}</strong>
-                    {node.subtitle ? <small>{node.subtitle}</small> : null}
+                    {/* Stedet står på samlingssiden, og haken i merket sier
+                        «Gjennomført». */}
+                    {node.subtitle ? (
+                      <span className="nivaa-sr-only"> {node.subtitle}. </span>
+                    ) : null}
                     {nodeStateLabel(node) ? (
-                      <small className={styles.nodeState}>
+                      <small
+                        className={
+                          node.state === "done"
+                            ? "nivaa-sr-only"
+                            : styles.nodeState
+                        }
+                      >
                         {node.state === "current" && node.ongoing ? (
                           <span className="nivaa-sr-only">Du er her. </span>
                         ) : null}
@@ -251,7 +264,7 @@ export function StudyTrack({
         <ul aria-label="Fargene på flaggene" className={styles.legend}>
           {kinds.map((kind) => (
             <li key={kind}>
-              <Pennant kind={kind} />
+              <Marker kind={kind} />
               {flagKindLabels[kind]}
             </li>
           ))}

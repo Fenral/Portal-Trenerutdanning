@@ -53,7 +53,9 @@ export function examNote(activity: StudentLearningActivity): string | null {
   if (outcome === "failed" || outcome === "revision_required") {
     return "Ikke bestått";
   }
-  return activity.exam.registeredByTeacher ? "Registreres av kurslærer" : null;
+  return activity.exam.registeredByTeacher
+    ? "Registreres av Golfforbundet"
+    : null;
 }
 
 export function activityNote(activity: StudentLearningActivity): string | null {
@@ -68,7 +70,11 @@ export function activityNote(activity: StudentLearningActivity): string | null {
     activity.submissionState,
   );
   if (outcome === "pending_review") return "Til vurdering";
-  if (outcome === "revision_required") return "Må utbedres";
+  if (outcome === "revision_required") {
+    return activity.activityType === "assignment"
+      ? "Ikke bestått"
+      : "Må utbedres";
+  }
   if (outcome === "failed") return "Ikke bestått";
   if (outcome === "done") return null;
   if (activity.access.state === "locked") return lockReason(activity) ?? "Låst";

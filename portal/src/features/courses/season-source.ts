@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { CourseLevel, SeasonSource } from "./season";
+import { sessionContactOf } from "./session-contact";
 
 const osloParts = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Oslo",
@@ -36,7 +37,7 @@ export async function loadSeasonSource(
   adminClient: SupabaseClient,
   courseRunId: string,
 ): Promise<SeasonSource | null> {
-  const [course, sessions, lead] = await Promise.all([
+  const [course, sessions, teachers] = await Promise.all([
     adminClient
       .from("course_runs")
       .select("id,title,location_name,starts_on,ends_on,course_templates(code)")
@@ -44,18 +45,19 @@ export async function loadSeasonSource(
       .maybeSingle(),
     adminClient
       .from("course_sessions")
-      .select("title,starts_at,ends_at,location_text,session_type,is_required")
+      .select(
+        "title,starts_at,ends_at,location_text,session_type,is_required,course_session_contacts(contact)",
+      )
       .eq("course_run_id", courseRunId)
       .order("sort_order"),
     adminClient
       .from("role_assignments")
       .select("profile_id")
       .eq("course_run_id", courseRunId)
-      .eq("role", "course_lead")
-      .is("revoked_at", null)
-      .limit(1),
+      .in("role", ["course_lead", "course_teacher"])
+      .is("revoked_at", null),
   ]);
-  if (course.error || !course.data || sessions.error || lead.error) {
+  if (course.error || !course.data || sessions.error || teachers.error) {
     return null;
   }
 
@@ -72,9 +74,13 @@ export async function loadSeasonSource(
     locationName: (course.data.location_name as string | null) ?? null,
     startsOn: course.data.starts_on as string,
     endsOn: course.data.ends_on as string,
-    leadProfileId:
-      ((lead.data ?? [])[0] as { profile_id: string } | undefined)
-        ?.profile_id ?? null,
+    teacherIds: [
+      ...new Set(
+        (teachers.data ?? []).map(
+          (row) => (row as { profile_id: string }).profile_id,
+        ),
+      ),
+    ],
     sessions: (sessions.data ?? []).map((row) => {
       const start = osloDateAndTime(row.starts_at as string);
       const end = osloDateAndTime(row.ends_at as string);
@@ -85,6 +91,7 @@ export async function loadSeasonSource(
         endsOn: end.date,
         endsAt: end.time,
         location: (row.location_text as string | null) ?? null,
+        contact: sessionContactOf(row.course_session_contacts),
         type: row.session_type === "youth_drive" ? "youth_drive" : "regular",
         required: Boolean(row.is_required),
       };

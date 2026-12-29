@@ -74,7 +74,7 @@ async function createCleanAsset(
 describe.sequential("versioned assignment flow", () => {
   let adminClient: SupabaseClient;
   let studentClient: SupabaseClient;
-  let teacherClient: SupabaseClient;
+  let administratorClient: SupabaseClient;
   let enrollmentId: string;
   let submissionId: string;
 
@@ -85,9 +85,9 @@ describe.sequential("versioned assignment flow", () => {
       requiredEnvironment("SUPABASE_SECRET_KEY"),
       { auth: { autoRefreshToken: false, persistSession: false } },
     );
-    [studentClient, teacherClient] = await Promise.all([
+    [studentClient, administratorClient] = await Promise.all([
       signedInClient("selma.dahl@nivaa.invalid"),
-      signedInClient("lead.t3@nivaa.invalid"),
+      signedInClient("admin.demo@nivaa.invalid"),
     ]);
 
     const enrollment = await adminClient
@@ -143,14 +143,34 @@ describe.sequential("versioned assignment flow", () => {
     expect(forbiddenReview.error?.message).toBe("ASSIGNMENT_REVIEW_FORBIDDEN");
 
     const newDeadline = "2027-03-01T23:59:00+01:00";
-    const revision = await teacherClient.rpc("review_assignment_submission", {
-      target_submission_id: submissionId,
-      target_action: "request_revision",
-      target_result_value: null,
-      target_comment: "Beskriv tydeligere hvordan økten tilpasses utøverne.",
-      target_new_deadline: newDeadline,
-      target_deadline_reason: "Tid til å utbedre tilbakemeldingen",
-    });
+    // Bare administrator vurderer eksamen; kurslæreren ser resultatet.
+    const teacherClient = await signedInClient("lead.t3@nivaa.invalid");
+    const teacherReview = await teacherClient.rpc(
+      "review_assignment_submission",
+      {
+        target_submission_id: submissionId,
+        target_action: "approve",
+        target_result_value: "approved",
+        target_comment: "Skal avvises.",
+        target_new_deadline: null,
+        target_deadline_reason: null,
+      },
+    );
+    expect(teacherReview.error?.message).toBe(
+      "ASSESSMENT_REQUIRES_ADMINISTRATOR",
+    );
+
+    const revision = await administratorClient.rpc(
+      "review_assignment_submission",
+      {
+        target_submission_id: submissionId,
+        target_action: "request_revision",
+        target_result_value: null,
+        target_comment: "Beskriv tydeligere hvordan økten tilpasses utøverne.",
+        target_new_deadline: newDeadline,
+        target_deadline_reason: "Tid til å utbedre tilbakemeldingen",
+      },
+    );
     assertNoError(revision.error);
     expect(revision.data).toMatchObject({ status: "revision_required" });
 
@@ -178,14 +198,17 @@ describe.sequential("versioned assignment flow", () => {
       versionNumber: 2,
     });
 
-    const approval = await teacherClient.rpc("review_assignment_submission", {
-      target_submission_id: submissionId,
-      target_action: "approve",
-      target_result_value: "approved",
-      target_comment: "Godkjent etter utbedring.",
-      target_new_deadline: null,
-      target_deadline_reason: null,
-    });
+    const approval = await administratorClient.rpc(
+      "review_assignment_submission",
+      {
+        target_submission_id: submissionId,
+        target_action: "approve",
+        target_result_value: "approved",
+        target_comment: "Godkjent etter utbedring.",
+        target_new_deadline: null,
+        target_deadline_reason: null,
+      },
+    );
     assertNoError(approval.error);
     expect(approval.data).toMatchObject({ status: "approved" });
 
@@ -215,14 +238,17 @@ describe.sequential("versioned assignment flow", () => {
     assertNoError(completion.error);
     expect(completion.count).toBe(1);
 
-    const reopened = await teacherClient.rpc("review_assignment_submission", {
-      target_submission_id: submissionId,
-      target_action: "reopen",
-      target_result_value: null,
-      target_comment: "Stikkprøven må utbedres etter godkjenning.",
-      target_new_deadline: null,
-      target_deadline_reason: null,
-    });
+    const reopened = await administratorClient.rpc(
+      "review_assignment_submission",
+      {
+        target_submission_id: submissionId,
+        target_action: "reopen",
+        target_result_value: null,
+        target_comment: "Stikkprøven må utbedres etter godkjenning.",
+        target_new_deadline: null,
+        target_deadline_reason: null,
+      },
+    );
     assertNoError(reopened.error);
     expect(reopened.data).toMatchObject({ status: "revision_required" });
 

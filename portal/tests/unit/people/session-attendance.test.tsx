@@ -22,6 +22,7 @@ const participants = [
     presentMinutes: 420,
     recorded: true,
     absenceNote: null,
+    caughtUpAt: null,
   },
   {
     enrollmentId: "22222222-2222-4222-8222-222222222222",
@@ -30,6 +31,7 @@ const participants = [
     presentMinutes: 420,
     recorded: false,
     absenceNote: null,
+    caughtUpAt: null,
   },
   {
     enrollmentId: "33333333-3333-4333-8333-333333333333",
@@ -38,6 +40,7 @@ const participants = [
     presentMinutes: 420,
     recorded: false,
     absenceNote: null,
+    caughtUpAt: null,
   },
 ];
 
@@ -62,16 +65,20 @@ describe("SessionAttendance", () => {
     expect(screen.getByText("3 av 3")).toBeVisible();
     expect(screen.getByText("2 endringer ikke lagret")).toBeVisible();
 
-    // Fravær starter på hele samlingen og kan justeres i timer.
+    // Fravær starter på hele samlingen; timeplanen vises med en gang, og
+    // markerte timer blir fraværet.
     const nora = rowFor("Nora Nordmann");
     fireEvent.click(within(nora).getByLabelText("Fravær"));
-    expect(within(nora).getByLabelText("Timer fravær")).toHaveValue(7);
-    fireEvent.click(
-      within(nora).getByRole("button", {
-        name: "Én time mindre fravær for Nora Nordmann",
-      }),
-    );
-    expect(within(nora).getByLabelText("Timer fravær")).toHaveValue(6);
+    expect(
+      within(nora).getByText(/Fravær hele samlingen \(7 t\)/),
+    ).toBeVisible();
+    expect(within(nora).queryByLabelText("Timer fravær")).toBeNull();
+    const schedule = within(nora).getByRole("group", {
+      name: "Timeplan: marker timene med fravær",
+    });
+    fireEvent.click(within(schedule).getByRole("button", { name: "09–10" }));
+    fireEvent.click(within(schedule).getByRole("button", { name: "13–14" }));
+    expect(within(nora).getByText("2 av 7 t fravær")).toBeVisible();
 
     const rows = container.querySelectorAll('input[name="rows"]');
     expect(rows).toHaveLength(2);
@@ -79,7 +86,12 @@ describe("SessionAttendance", () => {
       container.querySelector(
         `input[name="absenceHours.${participants[2].enrollmentId}"]`,
       ),
-    ).toHaveValue("6");
+    ).toHaveValue("2");
+    expect(
+      container.querySelector(
+        `input[name="absenceNote.${participants[2].enrollmentId}"]`,
+      ),
+    ).toHaveValue("09–10, 13–14");
     expect(screen.getByRole("button", { name: "Lagre" })).toBeEnabled();
   });
 

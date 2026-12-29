@@ -1,9 +1,9 @@
 import type { CourseLevel } from "@/features/courses/season";
 
 /**
- * Presentasjonene kurslæreren bruker på samlingene, per nivå og
- * samlingsnummer (slik `sessionNumbers` teller: ungdomsdriven har ikke
- * nummer). Vises bare på kurslærerens samlingsside, aldri for deltakerne.
+ * Presentasjonene som brukes på samlingene, per nivå og samlingsnummer
+ * (slik `sessionNumbers` teller: ungdomsdriven har ikke nummer). Både
+ * kurslæreren og deltakerne finner dem på samlingssiden (Sivert 29.12.2026).
  * Trener 3 legges til når presentasjonene er klare.
  */
 const PRESENTATIONS: Readonly<

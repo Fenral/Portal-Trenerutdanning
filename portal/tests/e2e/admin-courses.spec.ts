@@ -40,7 +40,9 @@ test("administrator sees all courses as rows and the two-year T3 plan", async ({
   await expect(
     page.getByRole("heading", { name: "Nytt kurs", exact: true }),
   ).toBeVisible();
-  await expect(page.getByLabel("Kursleder")).toBeVisible();
+  await expect(
+    page.getByText("Kurslærere", { exact: true }).first(),
+  ).toBeVisible();
 
   // Samlinger legges til og fjernes; standardantallet følger trinnet.
   const removeButtons = page.getByRole("button", { name: /^Fjern/ });

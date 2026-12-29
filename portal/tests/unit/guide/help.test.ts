@@ -29,12 +29,12 @@ describe("hjelpesidene", () => {
   it("forklarer deltakerens nøkkelbegreper", () => {
     const text = allText("student");
     for (const term of [
-      "Studieplan",
+      "Læringsløp",
       "Tidslinje",
       "Pensum",
       "Velg 2",
       "20 %",
-      "Send på et krav",
+      "Ferdig på et krav",
       "Send praksisen",
       "ny frist",
       "80 %",
@@ -52,8 +52,7 @@ describe("hjelpesidene", () => {
     for (const term of [
       "Krever din handling",
       "Oppmøte",
-      "Send tilbake",
-      "ny frist",
+      "Mentor",
       "praksisrapport",
     ]) {
       expect(text).toContain(term);

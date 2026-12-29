@@ -127,6 +127,12 @@ export default async function AdminReportsPage({
         <div>
           <h1>Rapporter</h1>
         </div>
+        <Link
+          className="nivaa-button nivaa-button--primary"
+          href="/admin/reports/fullforing"
+        >
+          Fullført og mangler
+        </Link>
       </header>
 
       <section aria-labelledby="reports-t1" className={styles.reports}>

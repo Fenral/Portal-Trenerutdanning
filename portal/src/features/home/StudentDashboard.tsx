@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
 import type { DiplomaCardData } from "@/features/completion/DiplomaCard";
+import { DiplomaPreview } from "@/features/completion/DiplomaPreview";
 import { PinIcon } from "@/features/announcements/PinIcon";
 import type { Announcement } from "@/features/announcements/announcements";
 import type { Pace } from "@/features/courses/pace";
@@ -18,11 +19,12 @@ import type { StudentLearningPathView } from "@/features/learning/student-learni
 import type { StudentNotificationList } from "@/features/notifications/student-notifications";
 import { describePace } from "@/features/pace/describe-pace";
 
+import { ReminderPrompt } from "@/features/notifications/ReminderPrompt";
+
 import { Celebration } from "./Celebration";
 import {
   HOME_LIMITS,
   buildHomeFeed,
-  fractionOf,
   type StudentDashboardView,
   type UrgentItem,
 } from "./student-dashboard";
@@ -113,7 +115,7 @@ function BeforeStartPanel({
   }[] = [
     {
       id: "studieplan",
-      title: "Les studieplanen",
+      title: "Se læringsløpet",
 
       href: `/student/studieplan?${scope}`,
     },
@@ -182,12 +184,12 @@ function BeforeStartPanel({
 function CompletedPanel({ diploma }: Readonly<{ diploma: DiplomaCardData }>) {
   return (
     <section aria-labelledby="done-title" className={styles.done}>
-      <div className={styles.lead}>
-        <span className={styles.rowCopy}>
-          <h2 className={styles.doneTitle} id="done-title">
-            Gratulerer, du har fullført {diploma.courseTitle}
-          </h2>
-        </span>
+      <DiplomaPreview diploma={diploma} />
+      <div className={styles.doneCopy}>
+        <h2 className={styles.doneTitle} id="done-title">
+          Gratulerer, du har fullført {diploma.courseTitle}
+        </h2>
+        <p>Fullført {diploma.completedOnLabel}</p>
         <a
           className={`nivaa-button nivaa-button--primary ${styles.mainButton}`}
           href={diploma.downloadUrl}
@@ -223,8 +225,11 @@ export function StudentDashboard({
   view,
   notifications,
   pace,
+  showReminderPrompt = false,
   userKey,
 }: Readonly<{
+  /** Studenten har ikke valgt om påminnelser på e-post ennå. */
+  showReminderPrompt?: boolean;
   /** Stabil id for brukeren; feiringen huskes per bruker og kurs. */
   userKey: string;
   board: Readonly<{
@@ -259,7 +264,7 @@ export function StudentDashboard({
   // Én hovedknapp på siden: Haster har den når noe haster, ellers Fortsett.
   // Før studiestart har nedtellingen den.
   const continueIsMain = !lead && !beforeStart && !completed;
-  const nothingDone = stats.steps.done === 0;
+  const nothingDone = learningPath.completedRequiredCount === 0;
   const continueButton = continueIsMain
     ? "nivaa-button nivaa-button--primary"
     : "nivaa-button nivaa-button--secondary";
@@ -287,6 +292,8 @@ export function StudentDashboard({
         ) : null}
       </header>
 
+      {showReminderPrompt && !completed ? <ReminderPrompt /> : null}
+
       {diploma ? (
         <>
           <Celebration
@@ -313,7 +320,9 @@ export function StudentDashboard({
           data-overdue={overdueCount > 0 || undefined}
         >
           <header className={styles.urgentHead}>
-            <h2 id="urgent-title">Haster</h2>
+            <h2 id="urgent-title">
+              {lead || !view.nextDeadline ? "Haster" : "Neste frist"}
+            </h2>
           </header>
           {lead ? (
             <>
@@ -366,7 +375,15 @@ export function StudentDashboard({
               ) : null}
             </>
           ) : (
-            <p className={styles.empty}>Ingen frister nå</p>
+            <p className={styles.empty}>
+              {view.nextDeadline ? (
+                <Link href={view.nextDeadline.href}>
+                  {view.nextDeadline.title} {view.nextDeadline.dateLabel}
+                </Link>
+              ) : (
+                "Ingen frister"
+              )}
+            </p>
           )}
         </section>
       )}
@@ -375,7 +392,7 @@ export function StudentDashboard({
         <Link
           aria-label={`Festet beskjed: ${board.pinned.title}`}
           className={`nivaa-row-button ${styles.row} ${styles.pinned}`}
-          href={`/student/tavle?${scope}`}
+          href={`/student/tavle?${scope}#${board.pinned.id}`}
         >
           <PinIcon />
           <span className={styles.rowCopy}>
@@ -469,7 +486,8 @@ export function StudentDashboard({
                   {nextSession.number}
                 </span>
                 <span className={styles.rowCopy}>
-                  <strong>{nextSession.title}</strong>
+                  <strong>{nextSession.scheduleLabel}</strong>
+                  <small>{nextSession.title}</small>
                   {themes.length > 0 ? (
                     <small>
                       {themes.filter((theme) => theme.done).length} av{" "}
@@ -492,11 +510,11 @@ export function StudentDashboard({
         </h2>
         <ul className={`nivaa-row-list ${styles.progressList}`} role="list">
           <ProgressLine
-            fraction={fractionOf(stats.steps.done, stats.steps.total)}
-            href={studyTrackHref}
-            label="Læringsløpet"
-            rest={`av ${stats.steps.total} krav`}
-            value={String(stats.steps.done)}
+            fraction={stats.pensum.percentage / 100}
+            href={`/student/courses/${learningPath.courseRunId}`}
+            label="Pensum"
+            rest="lest"
+            value={`${stats.pensum.percentage} %`}
           />
           {stats.practice ? (
             <ProgressLine

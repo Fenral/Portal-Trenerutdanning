@@ -17,4 +17,15 @@ describe("HelpPage", () => {
       screen.getByRole("button", { name: "Start rundturen" }),
     ).toBeVisible();
   });
+
+  it("lenker sidene som nevnes i teksten", () => {
+    render(<HelpPage role="student" />);
+    expect(
+      screen.getAllByRole("link", { name: "Mine diplomer" })[0],
+    ).toHaveAttribute("href", "/student/certificates");
+    expect(screen.getAllByRole("link", { name: "Praksis" })[0]).toHaveAttribute(
+      "href",
+      "/student/practice",
+    );
+  });
 });

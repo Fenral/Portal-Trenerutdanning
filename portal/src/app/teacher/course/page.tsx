@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import { ContentDocumentDraft } from "@/features/content/document-schema";
 import { ContentRenderer } from "@/features/learning/ContentRenderer";
-import { ChevronIcon } from "@/features/learning/icons";
+import { ChevronIcon, ExternalIcon } from "@/features/learning/icons";
 import { isPensumType } from "@/features/learning/pensum";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -25,13 +25,16 @@ export default async function TeacherCoursePage({
 }: Readonly<{
   searchParams: Promise<Record<string, string | undefined>>;
 }>) {
-  const client = await createSupabaseServerClient();
+  const [client, query] = await Promise.all([
+    createSupabaseServerClient(),
+    searchParams,
+  ]);
   // Server-autorisasjon: kun kurslærer/kursleder ser lesevisningen, og kun
   // for en kjøring de har rolle på (via run eller mal).
   const access = await requireTeacherCourseScope(
     client,
     "/teacher/course",
-    await searchParams,
+    query,
   );
   if (!access.isTeacher || !access.run) notFound();
   const run = access.run;
@@ -55,7 +58,7 @@ export default async function TeacherCoursePage({
         client
           .from("activities")
           .select(
-            "id,module_id,title,activity_type,required,sort_order,content_item_id",
+            "id,module_id,title,activity_type,required,sort_order,content_item_id,external_url",
           )
           .eq("learning_path_id", pathResult.data.id)
           .order("sort_order"),
@@ -143,9 +146,9 @@ export default async function TeacherCoursePage({
                     );
 
                     return (
-                      <li key={activity.id}>
+                      <li id={activity.id} key={activity.id}>
                         {document ? (
-                          <details>
+                          <details open={query.aktivitet === activity.id}>
                             <summary className={styles.activityRow}>
                               {title}
                               <ChevronIcon className={styles.arrow} />
@@ -157,6 +160,20 @@ export default async function TeacherCoursePage({
                               />
                             </div>
                           </details>
+                        ) : activity.external_url ? (
+                          <a
+                            className={styles.activityRow}
+                            href={activity.external_url}
+                            rel="noreferrer"
+                            target="_blank"
+                          >
+                            {title}
+                            <span className="nivaa-sr-only">
+                              {" "}
+                              (åpnes i ny fane)
+                            </span>
+                            <ExternalIcon className={styles.arrow} />
+                          </a>
                         ) : (
                           <div className={styles.activityRow}>{title}</div>
                         )}

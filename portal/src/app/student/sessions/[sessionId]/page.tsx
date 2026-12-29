@@ -14,6 +14,11 @@ import {
   SessionDetail,
   type SessionDetailView,
 } from "@/features/learning/StudentSessions";
+import { ExternalIcon } from "@/features/learning/icons";
+import {
+  courseLevelOf,
+  sessionPresentationUrl,
+} from "@/features/learning/session-presentations";
 import { themeHref } from "@/features/learning/activity-links";
 import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
 import {
@@ -31,6 +36,7 @@ import { loadStudentLearningPath } from "@/features/learning/student-learning-da
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import buttonStyles from "../../../teacher/sessions/editors.module.css";
 import styles from "../page.module.css";
 
 export const metadata = {
@@ -90,7 +96,7 @@ export default async function StudentSessionPage({
   if (index === -1) notFound();
   const session = sessions[index];
 
-  const [attendance, learningPath, program] = await Promise.all([
+  const [attendance, learningPath, program, run] = await Promise.all([
     identity.profileId
       ? loadStudentAttendanceOverview(
           client,
@@ -101,7 +107,16 @@ export default async function StudentSessionPage({
       : null,
     loadStudentLearningPath(client, courseRunId),
     loadSessionProgram(client, session.id),
+    // Nivået leses for seg: presentasjonen skal vises også før pensum er lagt
+    // inn på kurset.
+    client
+      .from("course_runs")
+      .select("course_templates(code)")
+      .eq("id", courseRunId)
+      .maybeSingle(),
   ]);
+  const template = [run.data?.course_templates].flat()[0] as
+    Readonly<{ code?: unknown }> | null | undefined;
 
   const numbers = sessionNumbers(sessions);
   const number = numbers.get(session.id) ?? null;
@@ -160,9 +175,30 @@ export default async function StudentSessionPage({
       : null,
   };
 
+  const presentationUrl = sessionPresentationUrl(
+    courseLevelOf(template?.code),
+    number,
+  );
+
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <SessionDetail view={view} />
+      <SessionDetail
+        slots={{
+          headerActions: presentationUrl ? (
+            <a
+              className={buttonStyles.presentationButton}
+              href={presentationUrl}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Presentasjon
+              <ExternalIcon />
+              <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
+            </a>
+          ) : null,
+        }}
+        view={view}
+      />
     </main>
   );
 }

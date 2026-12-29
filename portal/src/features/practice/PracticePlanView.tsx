@@ -11,12 +11,12 @@ import {
 import {
   canSubmitRequirement,
   countedMinutes,
-  deadlineState,
   electiveRequirements,
   formatHours,
   formatMinutes,
   loggableRequirements,
   mandatoryRequirements,
+  requirementDone,
   requirementState,
   requirementStateLabels,
   sessionRows,
@@ -27,13 +27,18 @@ import {
 
 import { Tick } from "@/features/learning/Tick";
 import { ChevronIcon } from "@/features/learning/icons";
+import {
+  attemptLabel,
+  type ActivityAttempt,
+} from "@/features/assessment/attempts";
 import { countLabel } from "@/lib/plural";
 
-import { OpenOnHash } from "./OpenOnHash";
+import { OpenOnHash } from "@/components/ui/OpenOnHash";
 import { ReflectionFields, SessionReflection } from "./SessionReflection";
 import { SendWholePractice } from "./SendWholePractice";
 import { SupervisorPanel } from "./SupervisorPanel";
-import { wholePracticeRoute, type SupervisorStatus } from "./supervisor-link";
+import { PracticeDecisionNote } from "./PracticeDecisionNote";
+import type { SupervisorStatus } from "./supervisor-link";
 
 import styles from "./PracticePlan.module.css";
 
@@ -69,7 +74,7 @@ const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
     ok: false,
   },
   "log-locked": {
-    text: "Praksisen ligger til godkjenning, og loggen kan ikke endres nå.",
+    text: "Praksisen er sendt, og loggen kan ikke endres nå.",
     ok: false,
   },
   "elective-chosen": {
@@ -78,10 +83,9 @@ const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
   },
   "elective-removed": { text: "Kravet er fjernet fra valgene dine.", ok: true },
   "requirement-submitted": {
-    text: "Kravet er sendt til godkjenning.",
+    text: "Kravet er merket som ferdig.",
     ok: true,
   },
-  submitted: { text: "Hele praksisen er sendt til kurslæreren.", ok: true },
   duration: {
     text: "Skriv inn en varighet mellom 1 minutt og 24 timer.",
     ok: false,
@@ -91,16 +95,12 @@ const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
     text: "Fyll ut dato, målgruppe, varighet og tema.",
     ok: false,
   },
-  "requirement-locked": {
-    text: "Kravet er sendt til godkjenning eller godkjent. Før økta på et annet krav eller som annen praksis.",
-    ok: false,
-  },
   "elective-not-chosen": {
     text: "Velg kravet før du fører økter på det.",
     ok: false,
   },
   "choice-error": {
-    text: "Valget kunne ikke endres. Et krav som er sendt inn eller godkjent kan ikke fjernes.",
+    text: "Valget kunne ikke endres. Et ferdig krav kan ikke fjernes.",
     ok: false,
   },
   "requirement-minutes": {
@@ -108,20 +108,11 @@ const notices: Readonly<Record<string, { text: string; ok: boolean }>> = {
     ok: false,
   },
   "requirement-error": {
-    text: "Kravet kunne ikke sendes inn. Prøv igjen.",
+    text: "Kravet ble ikke merket som ferdig. Prøv igjen.",
     ok: false,
   },
-  "requirements-missing": {
-    text: "Alle obligatoriske krav og nok valgfrie krav må være godkjent først.",
-    ok: false,
-  },
-  incomplete: { text: "Du har ikke nok timer totalt ennå.", ok: false },
   "entry-error": {
     text: "Økta kunne ikke lagres. Kontroller feltene og prøv igjen.",
-    ok: false,
-  },
-  "submit-error": {
-    text: "Praksisen kunne ikke sendes inn. Prøv igjen.",
     ok: false,
   },
 };
@@ -131,7 +122,6 @@ const LOG_ERRORS: ReadonlySet<string> = new Set([
   "duration",
   "date",
   "session-invalid",
-  "requirement-locked",
   "elective-not-chosen",
   "entry-error",
 ]);
@@ -172,7 +162,7 @@ function RequirementCard({
         (requirement.minMinutes * requirement.maxPlanningPercent) / 100,
       )
     : 0;
-  const editable = logOpen && state !== "approved" && state !== "submitted";
+  const done = state === "done";
   const Heading = headingLevel === 4 ? "h4" : "h3";
 
   const progress = requirement.minMinutes
@@ -185,9 +175,9 @@ function RequirementCard({
     <li className={styles.requirement} id={`krav-${requirement.id}`}>
       <details open={state === "revision_required" || undefined}>
         <summary className={styles.requirementHead}>
-          <Tick done={state === "approved"} />
+          <Tick done={done} />
           <Heading>{requirement.title}</Heading>
-          {state === "submitted" || state === "revision_required" ? (
+          {state === "revision_required" ? (
             <span className={styles.pill} data-state={state}>
               {requirementStateLabels[state]}
             </span>
@@ -215,7 +205,7 @@ function RequirementCard({
           ) : logged > 0 ? (
             <p className={styles.hint}>{formatMinutes(logged)} ført</p>
           ) : null}
-          {editable ? (
+          {logOpen ? (
             <div className={styles.requirementActions}>
               <a
                 aria-label={`Før økt: ${requirement.title}`}
@@ -227,10 +217,10 @@ function RequirementCard({
               {canSubmitRequirement(requirement) ? (
                 <details className={styles.submitRequirement}>
                   <summary
-                    aria-label={`Send til godkjenning: ${requirement.title}`}
+                    aria-label={`Merk som ferdig: ${requirement.title}`}
                     className="nivaa-button nivaa-button--secondary"
                   >
-                    Send
+                    Ferdig
                   </summary>
                   <form action={submitRequirementAction}>
                     <Hidden plan={plan} />
@@ -240,7 +230,7 @@ function RequirementCard({
                       value={requirement.id}
                     />
                     <label>
-                      <span>Kommentar (valgfritt)</span>
+                      <span>Kommentar til mentoren (valgfritt)</span>
                       <textarea
                         defaultValue={requirement.submittedNote ?? ""}
                         maxLength={4000}
@@ -252,7 +242,7 @@ function RequirementCard({
                       className="nivaa-button nivaa-button--primary"
                       type="submit"
                     >
-                      Send til godkjenning
+                      Merk som ferdig
                     </button>
                   </form>
                 </details>
@@ -275,8 +265,6 @@ function ElectiveRow({
   requirement: PracticeRequirement;
   logOpen: boolean;
 }>) {
-  const locked =
-    requirement.status === "submitted" || requirement.status === "approved";
   return (
     <li
       className={`${styles.requirement} ${styles.electiveOption}`}
@@ -289,7 +277,7 @@ function ElectiveRow({
         </summary>
         <p className={styles.requirementText}>{requirement.description}</p>
       </details>
-      {logOpen && !locked ? (
+      {logOpen && !requirementDone(requirement) ? (
         <form action={chooseElectiveAction}>
           <Hidden plan={plan} />
           <input name="requirementId" type="hidden" value={requirement.id} />
@@ -311,28 +299,30 @@ export function PracticePlanView({
   plan,
   notice,
   preselectRequirementId,
-  supervisorStatus = null,
+  supervisorStatus,
   today,
+  attempt,
 }: Readonly<{
   plan: PracticePlan;
+  /** Hvilket av de tre forsøkene deltakeren er på, med fristene. */
+  attempt: ActivityAttempt | null;
   notice?: string;
   preselectRequirementId?: string;
-  /** Null når veilederbekreftelse ikke er tilgjengelig (migrasjonen mangler). */
-  supervisorStatus?: SupervisorStatus | null;
+  /** Mentoren, om praksisen ligger hos hen, og det siste svaret. */
+  supervisorStatus: SupervisorStatus;
   today: string;
 }>) {
   const summary = summarizePlan(plan);
-  const deadline = deadlineState(plan, today);
   const mandatory = mandatoryRequirements(plan);
   const electives = electiveRequirements(plan);
   const chosen = electives.filter((requirement) => requirement.chosen);
   const notChosen = electives.filter((requirement) => !requirement.chosen);
-  const withTeacher =
+  const locked =
     plan.submissionStatus !== null &&
     plan.submissionStatus !== "revision_required";
-  // Loggen er også låst mens «Send hele praksisen» venter på veilederen.
-  const signoffPending = supervisorStatus?.signoffPending ?? false;
-  const logOpen = !withTeacher && !signoffPending;
+  // Loggen er også låst mens praksisen ligger hos mentoren.
+  const { mentor, signoffPending, decision } = supervisorStatus;
+  const logOpen = !locked && !signoffPending;
   const finished =
     plan.submissionStatus === "approved_manual" ||
     plan.submissionStatus === "approved_auto";
@@ -344,11 +334,6 @@ export function PracticePlanView({
     plan.requirements.filter((r) => r.chosen).map((r) => r.id),
   );
   const loggable = loggableRequirements(plan);
-  const lockedRequirements = new Set(
-    plan.requirements
-      .filter((r) => r.status === "submitted" || r.status === "approved")
-      .map((r) => r.id),
-  );
   const rows = sessionRows(plan.entries);
   const preselect = loggable.some((r) => r.id === preselectRequirementId)
     ? preselectRequirementId
@@ -373,6 +358,10 @@ export function PracticePlanView({
         >
           {noticeCopy.text}
         </p>
+      ) : null}
+
+      {decision && !signoffPending ? (
+        <PracticeDecisionNote decision={decision} />
       ) : null}
 
       {logOpen ? (
@@ -495,44 +484,32 @@ export function PracticePlanView({
         </div>
 
         <dl className={styles.facts}>
-          {deadline ? (
-            <div data-state={deadline.state}>
-              <dt>
-                {deadline.state === "open" ? "Frist" : "Neste godkjenning"}
-              </dt>
+          {attempt ? (
+            <div data-state={attempt.exhausted ? "passed" : "open"}>
+              <dt>{attemptLabel(attempt)}</dt>
               <dd>
-                <strong>{longDate.format(asDate(deadline.date))}</strong>
-                <span>
-                  {deadline.state === "open"
-                    ? `${countLabel(deadline.daysLeft ?? 0, "dag", "dager")} igjen`
-                    : `Fristen ${longDate.format(asDate(plan.deadlineOn ?? deadline.date))} er passert`}
-                </span>
+                <strong>{longDate.format(new Date(attempt.deadline))}</strong>
+                <details>
+                  <summary>Alle tre fristene</summary>
+                  <ol>
+                    {attempt.deadlines.map((deadline) => (
+                      <li key={deadline}>
+                        {longDate.format(new Date(deadline))}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
               </dd>
             </div>
           ) : null}
           <div>
-            <dt>Veileder</dt>
+            <dt>Mentor</dt>
             <dd>
-              {supervisorStatus ? (
-                <SupervisorPanel
-                  activityId={plan.activityId}
-                  enrollmentId={plan.enrollmentId}
-                  entryCount={plan.entries.length}
-                  status={supervisorStatus}
-                  supervisor={plan.supervisor}
-                />
-              ) : plan.supervisor ? (
-                <>
-                  <strong>{plan.supervisor.fullName}</strong>
-                  <span>
-                    {[plan.supervisor.roleTitle, plan.supervisor.clubName]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </span>
-                </>
-              ) : (
-                <span>Ikke registrert</span>
-              )}
+              <SupervisorPanel
+                activityId={plan.activityId}
+                enrollmentId={plan.enrollmentId}
+                mentor={mentor}
+              />
             </dd>
           </div>
         </dl>
@@ -546,7 +523,7 @@ export function PracticePlanView({
         <header className={styles.groupHead}>
           <h2 id="obligatorisk">Obligatorisk</h2>
           <span className={styles.groupCount}>
-            {summary.mandatoryApproved} av {summary.mandatoryCount}
+            {summary.mandatoryDone} av {summary.mandatoryCount}
           </span>
         </header>
         <ul className={styles.requirements}>
@@ -570,7 +547,7 @@ export function PracticePlanView({
         <header className={styles.groupHead}>
           <h2 id="valgfrie-tittel">Velg {plan.electivesRequired}</h2>
           <span className={styles.groupCount}>
-            {summary.electivesApproved} av {plan.electivesRequired}
+            {summary.electivesDone} av {plan.electivesRequired}
           </span>
         </header>
         {chosen.length === 0 ? null : (
@@ -581,9 +558,7 @@ export function PracticePlanView({
                 <RequirementCard
                   headingLevel={4}
                   footer={
-                    logOpen &&
-                    requirement.status !== "submitted" &&
-                    requirement.status !== "approved" ? (
+                    logOpen && !requirementDone(requirement) ? (
                       <form
                         action={chooseElectiveAction}
                         className={styles.unchoose}
@@ -666,12 +641,6 @@ export function PracticePlanView({
                       ? requirementTitle.get(entry.requirementId)
                       : null;
                   const isSession = entry.category === "delivery";
-                  const editable =
-                    logOpen &&
-                    !(
-                      entry.requirementId &&
-                      lockedRequirements.has(entry.requirementId)
-                    );
                   return (
                     <Fragment key={entry.id}>
                       <tr
@@ -704,7 +673,7 @@ export function PracticePlanView({
                         <tr className={styles.reflectionRow}>
                           <td colSpan={5}>
                             <SessionReflection
-                              editable={editable}
+                              editable={logOpen}
                               entry={entry}
                               plan={plan}
                               planningMinutes={planningMinutes}
@@ -721,33 +690,27 @@ export function PracticePlanView({
         )}
       </section>
 
-      {withTeacher ? (
-        <section
-          aria-labelledby="send-tittel"
-          className={styles.final}
-          data-ready={summary.readyToSubmit ? "true" : "false"}
-        >
+      {finished ? null : locked ? (
+        <section className={styles.final} data-ready="true">
           <div>
-            <h2 id="send-tittel">
-              {finished ? "Godkjent" : "Til godkjenning"}
-            </h2>
-            {finished ? null : <p>Loggen er låst så lenge.</p>}
+            <h2>Til godkjenning</h2>
+            <p>Loggen er låst så lenge.</p>
+          </div>
+        </section>
+      ) : attempt?.exhausted ? (
+        <section className={styles.final} data-ready="false">
+          <div>
+            <h2>Ingen forsøk igjen</h2>
+            <p>Du har brukt alle tre forsøkene på praksisen.</p>
           </div>
         </section>
       ) : (
         <SendWholePractice
           activityId={plan.activityId}
-          courseRunId={plan.courseRunId}
           enrollmentId={plan.enrollmentId}
+          mentor={mentor}
           missing={summary.missing}
-          pending={
-            signoffPending && supervisorStatus?.activeLink
-              ? supervisorStatus.activeLink
-              : null
-          }
-          ready={summary.readyToSubmit}
-          route={wholePracticeRoute(supervisorStatus, plan.entries.length)}
-          supervisor={plan.supervisor}
+          pending={signoffPending ? supervisorStatus.activeLink : null}
         />
       )}
     </main>

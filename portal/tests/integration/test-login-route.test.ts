@@ -15,6 +15,8 @@ const adminClient = vi.hoisted(() => ({
   create: vi.fn(),
 }));
 
+const cookieStore = vi.hoisted(() => ({ set: vi.fn() }));
+
 const environment = vi.hoisted(() => {
   const isE2ETestMode = vi.fn(() => false);
   return {
@@ -27,6 +29,7 @@ const environment = vi.hoisted(() => {
 });
 
 vi.mock("next/navigation", () => navigation);
+vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
 vi.mock("@/lib/supabase/environment", () => environment);
 vi.mock("@/lib/supabase/admin", () => ({
   createSupabaseAdminClient: adminClient.create,
@@ -83,11 +86,14 @@ describe("test-login route in production mode", () => {
       .fn()
       .mockResolvedValue({ data: null, error: new Error("nope") });
     adminClient.create.mockReturnValue({ auth: { admin: { generateLink } } });
+    const verifyOtp = vi.fn();
+    serverClient.create.mockResolvedValue({ auth: { verifyOtp } });
     const { GET } = await import("@/app/test-login/route");
 
     await expect(
       GET(new Request("https://portal.example/test-login?as=admin")),
     ).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(serverClient.create).not.toHaveBeenCalled();
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(navigation.redirect).not.toHaveBeenCalled();
   });
 });

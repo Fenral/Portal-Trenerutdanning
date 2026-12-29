@@ -7,20 +7,18 @@ import {
   type SupervisorView,
 } from "@/features/practice/supervisor-data";
 import {
-  confirmationBadge,
-  confirmationScope,
   formatConfirmationDate,
   looksLikeSupervisorToken,
 } from "@/features/practice/supervisor-link";
 import { BRAND_OWNER, BRAND_WORDMARK, pageTitle } from "@/lib/brand";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
-import { confirmPracticeAction } from "./actions";
+import { MentorAnswerForm } from "./MentorAnswerForm";
 import { SUPERVISOR_PAGE_LIMITS } from "./limits";
 import styles from "./page.module.css";
 
 export const metadata = {
-  title: pageTitle("Bekreft praksis"),
+  title: pageTitle("Godkjenn praksis"),
   // Lenken er personlig: ikke indekser, og ikke lekk den som henviser.
   robots: { index: false, follow: false },
   referrer: "no-referrer" as const,
@@ -30,7 +28,6 @@ export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ melding?: string }>;
 }>;
 
 const shortDate = new Intl.DateTimeFormat("nb-NO", {
@@ -44,50 +41,18 @@ function asDate(value: string): Date {
   return new Date(`${value.slice(0, 10)}T12:00:00Z`);
 }
 
-const messages: Readonly<Record<string, { text: string; ok: boolean }>> = {
-  bekreftet: {
-    text: "Takk! Bekreftelsen er lagret, og kurslæreren ser den.",
-    ok: true,
-  },
-  sendt: {
-    text: "Takk! Bekreftelsen er lagret, og praksisen er sendt til kurslæreren for endelig godkjenning.",
-    ok: true,
-  },
-  ingenting: {
-    text: "Kryss av for loggen, den observerte økta eller begge.",
-    ok: false,
-  },
-  ugyldig: {
-    text: "Skriv navnet ditt (minst to tegn). Kommentaren kan være på inntil 2000 tegn.",
-    ok: false,
-  },
-  lenke: {
-    text: "Lenken virker ikke lenger. Be deltakeren om en ny.",
-    ok: false,
-  },
-  feil: { text: "Bekreftelsen ble ikke lagret. Prøv igjen.", ok: false },
-  "for-mange": {
-    text: "Mange forsøk på kort tid. Vent et kvarter og prøv igjen.",
-    ok: false,
-  },
-};
-
 const problems: Readonly<Record<string, string>> = {
-  expired:
-    "Lenken har gått ut på dato. Be deltakeren eller kurslæreren om en ny.",
+  expired: "Lenken har gått ut på dato. Be deltakeren sende praksisen på nytt.",
   revoked:
-    "Lenken er trukket tilbake. Har du fått en nyere lenke, bruk den. Ellers kan du be deltakeren om en ny.",
+    "Praksisen er tatt tilbake eller avgjort. Har du fått en nyere lenke, bruk den.",
   invalid:
     "Lenken er ikke gyldig. Sjekk at du har åpnet hele lenken fra e-posten.",
   limited: "Mange forsøk på kort tid. Vent et kvarter og prøv igjen.",
   error: "Siden kunne ikke lastes. Prøv igjen om litt.",
 };
 
-export default async function SupervisorPage({
-  params,
-  searchParams,
-}: PageProps) {
-  const [{ token }, query] = await Promise.all([params, searchParams]);
+export default async function SupervisorPage({ params }: PageProps) {
+  const { token } = await params;
 
   let view: SupervisorView | { state: "limited" | "error" };
   if (!looksLikeSupervisorToken(token)) {
@@ -101,8 +66,6 @@ export default async function SupervisorPage({
       view = { state: "error" };
     }
   }
-
-  const message = query.melding ? messages[query.melding] : undefined;
 
   return (
     <main className={styles.shell} id="main-content" tabIndex={-1}>
@@ -123,7 +86,7 @@ export default async function SupervisorPage({
             </p>
           </section>
         ) : (
-          <ValidPage message={message} token={token} view={view} />
+          <ValidPage token={token} view={view} />
         )}
       </div>
     </main>
@@ -131,27 +94,18 @@ export default async function SupervisorPage({
 }
 
 function ValidPage({
-  message,
   token,
   view,
 }: Readonly<{
-  message: { text: string; ok: boolean } | undefined;
   token: string;
   view: Extract<SupervisorView, { state: "valid" }>;
 }>) {
   const total = view.entries.reduce((sum, entry) => sum + entry.minutes, 0);
-  const deliveries = view.entries.filter(
-    (entry) => entry.category === "delivery",
-  );
 
   return (
     <>
       <header className={styles.head}>
-        <h1>Bekreft praksis for {view.studentName}</h1>
-        <p className={styles.lead}>
-          Bekreft det du kan stå inne for. Kurslæreren gjør den endelige
-          godkjenningen.
-        </p>
+        <h1>Praksisen til {view.studentName}</h1>
         <dl className={styles.facts}>
           <div>
             <dt>Klubb</dt>
@@ -174,24 +128,16 @@ function ValidPage({
         </dl>
       </header>
 
-      {message ? (
-        <p
-          className={message.ok ? styles.notice : styles.error}
-          role={message.ok ? "status" : "alert"}
-        >
-          {message.text}
+      {view.answer ? (
+        <p className={styles.notice} role="status">
+          {view.answer === "approved"
+            ? "Takk! Du har godkjent praksisen."
+            : `Takk! Svaret er sendt til ${view.studentName}, som kan rette og sende på nytt.`}
         </p>
-      ) : null}
-
-      {view.confirmation ? (
-        <section className={styles.confirmed}>
-          <p className={styles.badge}>
-            <svg aria-hidden="true" viewBox="0 0 20 20">
-              <path d="M4.5 10.2 8 13.5 15.5 5.8" />
-            </svg>
-            {confirmationBadge(view.confirmation)}
-          </p>
-          <p>{confirmationScope(view.confirmation)}.</p>
+      ) : view.previousComment ? (
+        <section className={styles.card}>
+          <h2>Dette skrev du sist</h2>
+          <p>{view.previousComment}</p>
         </section>
       ) : null}
 
@@ -199,7 +145,8 @@ function ValidPage({
         <h2 id="logg-tittel">
           Praksislogg
           <span>
-            {view.entries.length} økter · {formatHours(total)} t
+            {view.entries.length} {view.entries.length === 1 ? "økt" : "økter"}{" "}
+            · {formatHours(total)} t
           </span>
         </h2>
         {view.entries.length === 0 ? (
@@ -211,8 +158,12 @@ function ValidPage({
                 <tr>
                   <th scope="col">Dato</th>
                   <th scope="col">Tema</th>
-                  <th scope="col">Målgruppe</th>
-                  <th scope="col">Hører til</th>
+                  <th className={styles.wide} scope="col">
+                    Målgruppe
+                  </th>
+                  <th className={styles.wide} scope="col">
+                    Hører til
+                  </th>
                   <th className={styles.num} scope="col">
                     Tid
                   </th>
@@ -226,12 +177,31 @@ function ValidPage({
                     </td>
                     <td>
                       {entry.theme}
+                      <span className={styles.narrow}>
+                        {[
+                          entry.targetGroup,
+                          entry.requirementTitle ?? "Annen praksis",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
                       {entry.category === "planning" ? (
                         <span className={styles.tag}>Planlegging</span>
                       ) : null}
+                      {entry.plan || entry.evaluation ? (
+                        <details>
+                          <summary>Plan og evaluering</summary>
+                          {entry.plan ? <p>Plan: {entry.plan}</p> : null}
+                          {entry.evaluation ? (
+                            <p>Evaluering: {entry.evaluation}</p>
+                          ) : null}
+                        </details>
+                      ) : null}
                     </td>
-                    <td>{entry.targetGroup ?? "–"}</td>
-                    <td>{entry.requirementTitle ?? "Annen praksis"}</td>
+                    <td className={styles.wide}>{entry.targetGroup ?? "–"}</td>
+                    <td className={styles.wide}>
+                      {entry.requirementTitle ?? "Annen praksis"}
+                    </td>
                     <td className={styles.num}>
                       {formatMinutes(entry.minutes)}
                     </td>
@@ -243,72 +213,30 @@ function ValidPage({
         )}
       </section>
 
-      <section aria-labelledby="bekreft" className={styles.card}>
-        <h2 id="bekreft">Din bekreftelse</h2>
-        <form action={confirmPracticeAction} className={styles.form}>
-          <input name="token" type="hidden" value={token} />
-          <fieldset>
-            <legend>Hva kan du bekrefte?</legend>
-            <label className={styles.check}>
-              <input name="logConfirmed" type="checkbox" />
-              <span>
-                Praksisloggen stemmer
-                <small>Øktene over er gjennomført slik de er ført.</small>
-              </span>
-            </label>
-            <label className={styles.check}>
-              <input name="sessionObserved" type="checkbox" />
-              <span>
-                Jeg har observert en økt
-                <small>
-                  Du så {view.studentName} lede en økt og ga tilbakemelding.
-                </small>
-              </span>
-            </label>
-          </fieldset>
-          {deliveries.length > 0 ? (
-            <label className={styles.field}>
-              <span>Hvilken økt? (valgfritt)</span>
-              <select defaultValue="" name="observedEntryId">
-                <option value="">Velg økt</option>
-                {deliveries.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {shortDate.format(asDate(entry.occurredOn))}:{" "}
-                    {entry.theme.slice(0, 60)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <label className={styles.field}>
-            <span>Kommentar (valgfritt)</span>
-            <textarea
-              maxLength={2000}
-              name="comment"
-              placeholder="Kort om hvordan økta gikk, og det du vil kurslæreren skal vite."
-              rows={4}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Ditt navn</span>
-            <input
-              autoComplete="name"
-              defaultValue={view.supervisorName}
-              maxLength={120}
-              minLength={2}
-              name="supervisorName"
-              required
-            />
-          </label>
-          <button className="nivaa-button nivaa-button--primary" type="submit">
-            Bekreft
-          </button>
+      {view.requirements.length > 0 ? (
+        <section aria-labelledby="krav-tittel" className={styles.card}>
+          <h2 id="krav-tittel">Kommentarer fra {view.studentName}</h2>
+          <dl className={styles.notes}>
+            {view.requirements.map((requirement) => (
+              <div key={requirement.title}>
+                <dt>{requirement.title}</dt>
+                <dd>{requirement.note}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
+      {view.answer ? null : (
+        <section aria-labelledby="svar" className={styles.card}>
+          <h2 id="svar">Ditt svar</h2>
+          <MentorAnswerForm mentorName={view.supervisorName} token={token} />
           <p className={styles.help}>
-            Lenken virker til {formatConfirmationDate(view.expiresAt)} og
-            gjelder bare denne praksisloggen. Ikke del den videre.
+            Lenken er personlig og virker til{" "}
+            {formatConfirmationDate(view.expiresAt)}. Ikke del den.
           </p>
-        </form>
-      </section>
+        </section>
+      )}
     </>
   );
 }

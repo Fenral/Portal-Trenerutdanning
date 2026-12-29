@@ -5,6 +5,7 @@ import {
   homeBoard,
   isOnHome,
   parseAnnouncementInput,
+  parseContactInfo,
   SHARED_SENDER,
   senderName,
 } from "@/features/announcements/announcements";
@@ -113,5 +114,13 @@ describe("senderName", () => {
 
   it("viser navn og rolle når avsenderen velger det", () => {
     expect(senderName("personal", "Liv", "kurslærer")).toBe("Liv (kurslærer)");
+  });
+});
+
+describe("parseContactInfo", () => {
+  it("krever kontaktinfo databasen godtar", () => {
+    expect(parseContactInfo("  Lars, 900 00 000 ")).toBe("Lars, 900 00 000");
+    expect(parseContactInfo("  ")).toBeNull();
+    expect(parseContactInfo("x".repeat(201))).toBeNull();
   });
 });

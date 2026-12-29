@@ -274,6 +274,11 @@ begin
     set status = 'draft', published_by = null, published_at = null
     where id = target.path_id;
 
+    -- seed.sql har et ekstra tema på plass 6, som demodatabasen ikke har.
+    update public.modules set sort_order = 9
+    where learning_path_id = target.path_id
+      and sort_order = 6 and title = 'Fordypning';
+
     module_ids := '{}'::jsonb;
     for module_def in select * from jsonb_array_elements(module_defs) loop
       current_module := case when is_main
@@ -323,13 +328,25 @@ begin
       )
       values (
         definition_id, quiz_id, 1, 'Kontrollspørsmål: ' || (theme_def->>'title'),
-        80, null, 0, true, admin_id, now(), now()
+        100, null, 0, true, admin_id, now(), now()
       );
 
       insert into public.quiz_question_links (quiz_definition_id, question_version_id, sort_order)
-      select definition_id, question.id::uuid, question.position
+      select definition_id, question.id::uuid,
+        row_number() over (order by question.position)
       from jsonb_array_elements_text(theme_def->'questions')
-        with ordinality as question(id, position);
+        with ordinality as question(id, position)
+      join public.question_versions as version on version.id = question.id::uuid
+      -- Fire av fem spørsmål brukes per tema (Sivert 29.12.2026).
+      where version.question_key not in (
+        't3-fra-treff-3',
+        't3-treffpunkt-5',
+        't3-lie-5',
+        't3-leddene-5',
+        't3-grepet-5',
+        't3-statistikk-5',
+        't3-belastning-2'
+      );
     end loop;
 
     update public.learning_paths

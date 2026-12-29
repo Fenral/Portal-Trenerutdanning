@@ -45,7 +45,9 @@ export async function loadStudentAttendanceOverview(
     }),
     client
       .from("attendance_records")
-      .select("session_id,planned_minutes,present_minutes,absence_note")
+      .select(
+        "session_id,planned_minutes,present_minutes,absence_note,caught_up_at",
+      )
       .eq("enrollment_id", enrollmentId),
   ]);
   assertNoQueryError(records.error);
@@ -62,7 +64,11 @@ export async function loadStudentAttendanceOverview(
       sessionId: row.session_id as string,
       plannedMinutes: row.planned_minutes as number,
       presentMinutes: row.present_minutes as number,
-      absenceNote: (row.absence_note as string | null) ?? null,
+      // Studenten ser hvor samlingen er tatt igjen, på samme linje som fravær.
+      absenceNote:
+        row.caught_up_at && (row.present_minutes as number) > 0
+          ? `Tatt igjen: ${row.caught_up_at as string}`
+          : ((row.absence_note as string | null) ?? null),
     })),
     now,
   );

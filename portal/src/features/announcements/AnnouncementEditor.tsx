@@ -23,6 +23,10 @@ const DATE = new Intl.DateTimeFormat("nb-NO", {
 
 const NOTICE: Record<string, { text: string; ok: boolean }> = {
   posted: { text: "Beskjeden er lagt ut på tavla.", ok: true },
+  "posted-email": {
+    text: "Beskjeden er lagt ut på tavla og sendes på e-post.",
+    ok: true,
+  },
   updated: { text: "Endringen er lagret.", ok: true },
   pinned: { text: "Beskjeden er festet øverst på Hjem.", ok: true },
   unpinned: { text: "Beskjeden er ikke lenger festet.", ok: true },
@@ -108,12 +112,15 @@ function Fields({
  */
 export function AnnouncementEditor({
   announcements,
+  contactInfo,
   courseRunId,
   notice,
   returnPath,
   roleLabel,
 }: Readonly<{
   announcements: readonly Announcement[];
+  /** Forslag i Kontaktinfo-feltet, som bare kurslæreren har. */
+  contactInfo?: string;
   courseRunId: string;
   notice?: string;
   returnPath: string;
@@ -153,6 +160,23 @@ export function AnnouncementEditor({
         {hidden}
         <input name="roleLabel" type="hidden" value={roleLabel} />
         <Fields idPrefix="new" />
+        {roleLabel === "teacher" ? (
+          <label htmlFor="new-contact">
+            Kontaktinfo
+            <input
+              aria-describedby="new-contact-help"
+              defaultValue={contactInfo}
+              id="new-contact"
+              maxLength={200}
+              minLength={3}
+              name="contactInfo"
+              required
+            />
+            <small id="new-contact-help">
+              Står i e-posten til deltakerne, som ikke kan besvares.
+            </small>
+          </label>
+        ) : null}
         <fieldset className={styles.sender}>
           <legend>Avsender</legend>
           <label className={styles.check} htmlFor="new-sender-shared">
@@ -193,7 +217,7 @@ export function AnnouncementEditor({
             {announcements.map((item) => {
               const onHome = isOnHome(item, now);
               return (
-                <li key={item.id}>
+                <li id={item.id} key={item.id}>
                   <div className={styles.postedHead}>
                     <div className={styles.postedCopy}>
                       <strong>

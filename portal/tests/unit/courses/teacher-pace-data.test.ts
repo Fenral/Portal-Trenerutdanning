@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { loadPaceByEnrollment } from "@/features/courses/pace/teacher-pace-data";
 
+import { attemptsRpc } from "../support/attempts";
+
 type Row = Record<string, unknown>;
 
 /** Minimal in-memory Supabase query stub with honest eq/in/order semantics. */
@@ -30,6 +32,7 @@ function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
   });
   return {
     from: (table: string) => builder(tables[table] ?? []),
+    rpc: attemptsRpc(tables),
   } as unknown as SupabaseClient;
 }
 

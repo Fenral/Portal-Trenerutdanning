@@ -13,39 +13,12 @@ import {
   looksLikeSupervisorToken,
   supervisorLinkExpiry,
   supervisorMailText,
-  type SupervisorStatus,
 } from "./supervisor-link";
 
 const DatabaseId = z
   .string()
   .trim()
   .regex(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
-
-const ConfirmationSchema = z.object({
-  supervisorName: z.string(),
-  logConfirmed: z.boolean(),
-  sessionObserved: z.boolean(),
-  observedEntryId: DatabaseId.nullable(),
-  comment: z.string().nullable(),
-  confirmedEntryCount: z.number().int().nonnegative(),
-  confirmedMinutes: z.number().int().nonnegative(),
-  confirmedAt: z.string(),
-});
-
-const StatusSchema = z.object({
-  activeLink: z
-    .object({
-      supervisorName: z.string(),
-      supervisorEmail: z.string(),
-      createdAt: z.string(),
-      expiresAt: z.string(),
-      // Mangler før migrasjonen 20261220090000 er kjørt.
-      submitsPractice: z.boolean().default(false),
-    })
-    .nullable(),
-  signoffPending: z.boolean().default(false),
-  confirmation: ConfirmationSchema.nullable(),
-});
 
 type PracticeRef = Readonly<{ enrollmentId: string; activityId: string }>;
 
@@ -57,90 +30,99 @@ function refArgs(ref: PracticeRef) {
 }
 
 /**
- * Lenke og siste bekreftelse. Gir null hvis funksjonen ikke finnes ennå
- * (migrasjonen er ikke kjørt) eller kallet feiler: praksissiden skal virke
- * som før uten veilederbekreftelse.
+ * Lagrer mentoren. Lå praksisen hos en annen mentor, er den lenken sperret, og
+ * svaret er innsendingen den nye skal ha.
  */
-export async function loadSupervisorStatus(
-  client: SupabaseClient,
-  ref: PracticeRef,
-): Promise<SupervisorStatus | null> {
-  try {
-    const { data, error } = await client.rpc(
-      "get_practice_supervisor_status",
-      refArgs(ref),
-    );
-    if (error) return null;
-    const parsed = StatusSchema.safeParse(data);
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function saveSupervisor(
   client: SupabaseClient,
   input: PracticeRef & Readonly<{ fullName: string; email: string }>,
-): Promise<void> {
-  const { error } = await client.rpc("set_practice_supervisor", {
+): Promise<PracticeSignoff | null> {
+  const { data, error } = await client.rpc("set_practice_supervisor", {
     ...refArgs(input),
     target_full_name: input.fullName,
     target_email: input.email,
   });
   if (error)
     throw new Error(`PRACTICE_SUPERVISOR_SAVE_FAILED:${error.message}`);
+  return data === null ? null : parseSignoff(data);
 }
 
-export type IssuedSupervisorLink = Readonly<{
-  rawToken: string;
+export type PracticeSignoff = Readonly<{
+  linkId: string;
   supervisorName: string;
   supervisorEmail: string;
   studentName: string;
   expiresAt: string;
+  /** Praksisen lå alt hos mentoren; dette er en ny e-post. */
+  resent: boolean;
 }>;
 
-/**
- * Lager lenken med brukerens egen sesjon: databasen sjekker at det er
- * deltakeren selv eller kurslærer/administrator på kurset.
- *
- * Med submitsPractice er lenken «Send hele praksisen»: databasen sjekker at
- * praksisen kan sendes inn, låser loggen og sender den til kurslæreren når
- * veilederen bekrefter.
- */
-export async function createSupervisorLink(
-  client: SupabaseClient,
-  ref: PracticeRef,
-  options: Readonly<{ submitsPractice?: boolean; now?: Date }> = {},
-): Promise<IssuedSupervisorLink> {
-  const token = buildInvitationToken();
-  const expiresAt = supervisorLinkExpiry(
-    options.now ?? new Date(),
-  ).toISOString();
-  const rpc = options.submitsPractice
-    ? "request_practice_signoff"
-    : "create_practice_supervisor_link";
-  const { data, error } = await client.rpc(rpc, {
-    ...refArgs(ref),
-    target_token_hash: token.tokenHash,
-    target_expires_at: expiresAt,
-  });
-  if (error)
-    throw new Error(`PRACTICE_SUPERVISOR_LINK_FAILED:${error.message}`);
+function parseSignoff(data: unknown): PracticeSignoff {
   const parsed = z
     .object({
+      linkId: DatabaseId,
       supervisorName: z.string(),
       supervisorEmail: z.string(),
       studentName: z.string().nullable(),
+      expiresAt: z.string(),
+      resent: z.boolean(),
     })
     .safeParse(data);
   if (!parsed.success) throw new Error("PRACTICE_SUPERVISOR_LINK_FAILED");
   return {
-    rawToken: token.rawToken,
-    supervisorName: parsed.data.supervisorName,
-    supervisorEmail: parsed.data.supervisorEmail,
+    ...parsed.data,
     studentName: parsed.data.studentName ?? "Deltakeren",
-    expiresAt,
   };
+}
+
+/**
+ * Sender praksisen til mentoren, med deltakerens egen sesjon. Databasen sjekker
+ * at alt er ferdig og låser loggen. Lenken får en kode ingen kjenner, og
+ * activateSupervisorLink setter den ekte: da får deltakeren aldri tak i den.
+ */
+export async function requestPracticeSignoff(
+  client: SupabaseClient,
+  ref: PracticeRef,
+  now: Date = new Date(),
+): Promise<PracticeSignoff> {
+  const { data, error } = await client.rpc("request_practice_signoff", {
+    ...refArgs(ref),
+    target_expires_at: supervisorLinkExpiry(now).toISOString(),
+  });
+  if (error)
+    throw new Error(`PRACTICE_SUPERVISOR_LINK_FAILED:${error.message}`);
+  return parseSignoff(data);
+}
+
+export function newSupervisorToken() {
+  return buildInvitationToken();
+}
+
+/** Gjør lenken gyldig. Krever tjenestenøkkelen. */
+export async function activateSupervisorLink(
+  adminClient: SupabaseClient,
+  linkId: string,
+  tokenHash: string,
+): Promise<void> {
+  const { error } = await adminClient.rpc("set_practice_link_token", {
+    target_link_id: linkId,
+    target_token_hash: tokenHash,
+  });
+  if (error)
+    throw new Error(`PRACTICE_SUPERVISOR_LINK_FAILED:${error.message}`);
+}
+
+/** Administrator godkjenner eller underkjenner praksisen selv. */
+export async function decidePractice(
+  client: SupabaseClient,
+  input: PracticeRef & Readonly<{ approved: boolean; comment: string }>,
+): Promise<void> {
+  const { error } = await client.rpc("decide_practice_as_administrator", {
+    ...refArgs(input),
+    target_approved: input.approved,
+    target_comment: input.comment.slice(0, 4000) || null,
+  });
+  if (error) throw new Error(`PRACTICE_DECISION_FAILED:${error.message}`);
 }
 
 export async function revokeSupervisorLink(
@@ -156,10 +138,7 @@ export async function revokeSupervisorLink(
   }
 }
 
-/**
- * Sender lenken når e-post er satt opp. Feiler sendingen, får brukeren lenken
- * på skjermen i stedet, som for personlige innloggingslenker.
- */
+/** Sender lenken til mentoren. False når e-posten ikke ble sendt. */
 export async function mailSupervisorLink(
   input: Readonly<{
     supervisorName: string;
@@ -167,16 +146,13 @@ export async function mailSupervisorLink(
     studentName: string;
     url: string;
     expiresAt: string;
-    submitsPractice?: boolean;
   }>,
 ): Promise<boolean> {
   if (!isLoginMailConfigured()) return false;
   try {
     await createNotificationTransportFromEnvironment().sendEmail({
       to: input.supervisorEmail,
-      subject: input.submitsPractice
-        ? `${input.studentName} har sendt deg praksisen – ${BRAND_NAME}`
-        : `Bekreft praksis for ${input.studentName} – ${BRAND_NAME}`,
+      subject: `Godkjenn praksisen til ${input.studentName} – ${BRAND_NAME}`,
       text: supervisorMailText(input),
       correlationId: crypto.randomUUID(),
     });
@@ -187,7 +163,7 @@ export async function mailSupervisorLink(
 }
 
 // ---------------------------------------------------------------------------
-// Den offentlige veiledersiden. Disse kallene går med tjenestenøkkelen, og
+// Den åpne mentorsiden. Disse kallene går med tjenestenøkkelen, og
 // databasefunksjonene kan bare kalles av den.
 // ---------------------------------------------------------------------------
 
@@ -199,6 +175,8 @@ const ViewEntrySchema = z.object({
   theme: z.string(),
   targetGroup: z.string().nullable(),
   requirementTitle: z.string().nullable(),
+  plan: z.string().nullable(),
+  evaluation: z.string().nullable(),
 });
 
 const ValidViewSchema = z.object({
@@ -212,8 +190,12 @@ const ValidViewSchema = z.object({
   activityTitle: z.string(),
   requiredMinutes: z.number().int().positive(),
   entries: z.array(ViewEntrySchema),
-  confirmation: ConfirmationSchema.nullable(),
-  submitsPractice: z.boolean().default(false),
+  /** Svaret på denne lenken, når mentoren har svart. */
+  answer: z.enum(["approved", "declined"]).nullable(),
+  /** Det mentoren skrev sist, da praksisen ikke ble godkjent. */
+  previousComment: z.string().nullable(),
+  /** Deltakerens kommentarer til arbeidskravene. */
+  requirements: z.array(z.object({ title: z.string(), note: z.string() })),
 });
 
 export type SupervisorViewEntry = z.infer<typeof ViewEntrySchema>;
@@ -237,45 +219,33 @@ export async function loadSupervisorView(
   return parsed.success ? parsed.data : { state: "invalid" };
 }
 
-export const SupervisorConfirmInput = z
+export const MentorAnswerInput = z
   .object({
-    supervisorName: z.string().trim().min(2).max(120),
-    logConfirmed: z.boolean(),
-    sessionObserved: z.boolean(),
-    observedEntryId: DatabaseId.nullable(),
+    mentorName: z.string().trim().min(2).max(120),
+    approved: z.boolean(),
     comment: z.string().trim().max(2000),
   })
-  .refine((value) => value.logConfirmed || value.sessionObserved, {
-    message: "NOTHING_CONFIRMED",
+  .refine((value) => value.approved || value.comment.length >= 2, {
+    message: "COMMENT_REQUIRED",
   });
 
-export type SupervisorConfirmValue = z.infer<typeof SupervisorConfirmInput>;
+export type MentorAnswerValue = z.infer<typeof MentorAnswerInput>;
 
-export async function confirmAsSupervisor(
+export async function answerAsMentor(
   adminClient: SupabaseClient,
   rawToken: string,
-  value: SupervisorConfirmValue,
-): Promise<{ submitted: boolean }> {
+  value: MentorAnswerValue,
+): Promise<void> {
   if (!looksLikeSupervisorToken(rawToken)) {
     throw new Error("PRACTICE_SUPERVISOR_LINK_INVALID");
   }
-  const { data, error } = await adminClient.rpc(
-    "confirm_practice_as_supervisor",
-    {
-      target_token_hash: hashInvitationToken(rawToken),
-      target_supervisor_name: value.supervisorName,
-      target_log_confirmed: value.logConfirmed,
-      target_session_observed: value.sessionObserved,
-      target_observed_entry_id: value.sessionObserved
-        ? value.observedEntryId
-        : null,
-      target_comment: value.comment === "" ? null : value.comment,
-    },
-  );
+  const { error } = await adminClient.rpc("answer_practice_as_mentor", {
+    target_token_hash: hashInvitationToken(rawToken),
+    target_mentor_name: value.mentorName,
+    target_approved: value.approved,
+    target_comment: value.comment === "" ? null : value.comment,
+  });
   if (error) {
-    throw new Error(`PRACTICE_SUPERVISOR_CONFIRM_FAILED:${error.message}`);
+    throw new Error(`PRACTICE_SUPERVISOR_ANSWER_FAILED:${error.message}`);
   }
-  return {
-    submitted: (data as { submitted?: unknown } | null)?.submitted === true,
-  };
 }

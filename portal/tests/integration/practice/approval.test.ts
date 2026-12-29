@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -92,6 +92,7 @@ describe.sequential("practice approval workflow", () => {
   let teacherClient: SupabaseClient;
   let emilClient: SupabaseClient;
   let selmaClient: SupabaseClient;
+  let administratorClient: SupabaseClient;
   let emilEnrollmentId: string;
   let selmaEnrollmentId: string;
 
@@ -102,18 +103,47 @@ describe.sequential("practice approval workflow", () => {
       requiredEnvironment("SUPABASE_SECRET_KEY"),
       { auth: { autoRefreshToken: false, persistSession: false } },
     );
-    [teacherClient, emilClient, selmaClient] = await Promise.all([
-      signedInClient("lead.t3@nivaa.invalid"),
-      signedInClient("emil.berg@nivaa.invalid"),
-      signedInClient("selma.dahl@nivaa.invalid"),
-    ]);
+    [teacherClient, emilClient, selmaClient, administratorClient] =
+      await Promise.all([
+        signedInClient("lead.t3@nivaa.invalid"),
+        signedInClient("emil.berg@nivaa.invalid"),
+        signedInClient("selma.dahl@nivaa.invalid"),
+        signedInClient("admin.demo@nivaa.invalid"),
+      ]);
     [emilEnrollmentId, selmaEnrollmentId] = await Promise.all([
       enrollmentId(adminClient, emilProfileId),
       enrollmentId(adminClient, selmaProfileId),
     ]);
   });
 
-  it("rejects 44h59m and supports manual approval", async () => {
+  async function sendToMentor(
+    studentClient: SupabaseClient,
+    targetEnrollmentId: string,
+  ): Promise<string> {
+    const signoff = await studentClient.rpc("request_practice_signoff", {
+      target_enrollment_id: targetEnrollmentId,
+      target_activity_id: practiceActivityId,
+      target_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    assertNoError(signoff.error);
+    const tokenHash = randomBytes(32).toString("hex");
+    const forbidden = await studentClient.rpc("set_practice_link_token", {
+      target_link_id: signoff.data.linkId,
+      target_token_hash: tokenHash,
+    });
+    expect(forbidden.error?.code).toBe("42501");
+    assertNoError(
+      (
+        await adminClient.rpc("set_practice_link_token", {
+          target_link_id: signoff.data.linkId,
+          target_token_hash: tokenHash,
+        })
+      ).error,
+    );
+    return tokenHash;
+  }
+
+  it("rejects 44h59m, and only the mentor's yes counts", async () => {
     const definition = await adminClient
       .from("practice_definitions")
       .update({ approval_mode: "manual_review", auto_delay_hours: null })
@@ -143,9 +173,19 @@ describe.sequential("practice approval workflow", () => {
     assertNoError(hiddenFromAnotherStudent.error);
     expect(hiddenFromAnotherStudent.data).toEqual([]);
 
-    const tooEarly = await emilClient.rpc("submit_practice", {
+    const mentor = {
       target_enrollment_id: emilEnrollmentId,
       target_activity_id: practiceActivityId,
+      target_full_name: "Kari Mentor",
+      target_email: "kari.mentor@example.invalid",
+    };
+    assertNoError(
+      (await emilClient.rpc("set_practice_supervisor", mentor)).error,
+    );
+    const tooEarly = await emilClient.rpc("request_practice_signoff", {
+      target_enrollment_id: emilEnrollmentId,
+      target_activity_id: practiceActivityId,
+      target_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
     });
     expect(tooEarly.error?.message).toBe("PRACTICE_MINUTES_MISSING:1");
 
@@ -155,45 +195,50 @@ describe.sequential("practice approval workflow", () => {
     });
     assertNoError(finalMinute.error);
 
-    const submitted = await emilClient.rpc("submit_practice", {
+    // Utenom mentoren finnes det ingen vei inn.
+    const direct = await emilClient.rpc("submit_practice", {
       target_enrollment_id: emilEnrollmentId,
       target_activity_id: practiceActivityId,
     });
-    assertNoError(submitted.error);
-    expect(submitted.data).toMatchObject({
-      status: "submitted",
-      versionNumber: 1,
-      autoApproveAt: null,
-    });
+    expect(direct.error?.code).toBe("42501");
 
-    const forbiddenSelfApproval = await emilClient.rpc(
-      "review_practice_submission",
-      {
-        target_submission_id: submitted.data.submissionId,
-        target_action: "approve",
-        target_comment: "Studenten prøver å godkjenne egne timer.",
-      },
+    const tokenHash = await sendToMentor(emilClient, emilEnrollmentId);
+    const answer = {
+      target_token_hash: tokenHash,
+      target_mentor_name: "Kari Mentor",
+      target_approved: true,
+      target_comment: null,
+    };
+    const selfApproval = await emilClient.rpc(
+      "answer_practice_as_mentor",
+      answer,
     );
-    expect(forbiddenSelfApproval.error?.message).toBe(
-      "PRACTICE_REVIEW_FORBIDDEN",
-    );
+    expect(selfApproval.error?.code).toBe("42501");
 
-    const approved = await teacherClient.rpc("review_practice_submission", {
-      target_submission_id: submitted.data.submissionId,
-      target_action: "approve",
-      target_comment: "Timene er kontrollert og godkjent.",
-    });
+    const approved = await adminClient.rpc("answer_practice_as_mentor", answer);
     assertNoError(approved.error);
     expect(approved.data).toMatchObject({ status: "approved_manual" });
+
+    const submission = await adminClient
+      .from("practice_submissions")
+      .select("id,version_number")
+      .eq("enrollment_id", emilEnrollmentId)
+      .single();
+    assertNoError(submission.error);
+    const teacherReview = await teacherClient.rpc(
+      "review_practice_submission",
+      {
+        target_submission_id: submission.data?.id,
+        target_action: "spot_check_revoke",
+        target_comment: "Kurslæreren avgjør ikke lenger.",
+      },
+    );
+    expect(teacherReview.error?.message).toBe(
+      "ASSESSMENT_REQUIRES_ADMINISTRATOR",
+    );
   });
 
-  it("delays auto approval for 24 hours and supports a reversible spot-check", async () => {
-    const definition = await adminClient
-      .from("practice_definitions")
-      .update({ approval_mode: "auto_approve", auto_delay_hours: 24 })
-      .eq("activity_id", practiceActivityId);
-    assertNoError(definition.error);
-
+  it("lets the administrator approve for a silent mentor, and set it back", async () => {
     assertNoError(
       (
         await addEntry(selmaClient, selmaEnrollmentId, {
@@ -219,74 +264,50 @@ describe.sequential("practice approval workflow", () => {
       "PRACTICE_PLANNING_LIMIT_EXCEEDED:1",
     );
 
-    const submitted = await selmaClient.rpc("submit_practice", {
-      target_enrollment_id: selmaEnrollmentId,
-      target_activity_id: practiceActivityId,
-    });
-    assertNoError(submitted.error);
-    expect(submitted.data).toMatchObject({
-      status: "submitted",
-      versionNumber: 1,
-    });
-
-    const dueAt = new Date(submitted.data.autoApproveAt);
-    const beforeDue = new Date(dueAt.getTime() - 60_000).toISOString();
-    const notYet = await adminClient.rpc("process_due_practice_submissions", {
-      process_at: beforeDue,
-    });
-    assertNoError(notYet.error);
-    expect(notYet.data).toBe(0);
-
-    const afterDue = new Date(dueAt.getTime() + 1_000).toISOString();
-    const due = await adminClient.rpc("process_due_practice_submissions", {
-      process_at: afterDue,
-    });
-    assertNoError(due.error);
-    expect(due.data).toBe(1);
-
-    const duplicateRun = await adminClient.rpc(
-      "process_due_practice_submissions",
-      { process_at: afterDue },
-    );
-    assertNoError(duplicateRun.error);
-    expect(duplicateRun.data).toBe(0);
-
-    const revoked = await teacherClient.rpc("review_practice_submission", {
-      target_submission_id: submitted.data.submissionId,
-      target_action: "spot_check_revoke",
-      target_comment: "En stikkprøve mangler dokumentasjon.",
-    });
-    assertNoError(revoked.error);
-    expect(revoked.data).toMatchObject({ status: "revision_required" });
-
     assertNoError(
       (
-        await addEntry(selmaClient, selmaEnrollmentId, {
-          minutes: 60,
-          category: "delivery",
+        await selmaClient.rpc("set_practice_supervisor", {
+          target_enrollment_id: selmaEnrollmentId,
+          target_activity_id: practiceActivityId,
+          target_full_name: "Ola Mentor",
+          target_email: "ola.mentor@example.invalid",
         })
       ).error,
     );
-    const resubmitted = await selmaClient.rpc("submit_practice", {
-      target_enrollment_id: selmaEnrollmentId,
-      target_activity_id: practiceActivityId,
-    });
-    assertNoError(resubmitted.error);
-    expect(resubmitted.data).toMatchObject({
-      status: "submitted",
-      versionNumber: 2,
-    });
+    const tokenHash = await sendToMentor(selmaClient, selmaEnrollmentId);
 
-    const completion = await adminClient
-      .from("activity_completions")
-      .select("id,activity_completion_states(is_active)")
-      .eq("enrollment_id", selmaEnrollmentId)
-      .eq("activity_id", practiceActivityId)
-      .single();
-    assertNoError(completion.error);
-    if (!completion.data) throw new Error("Practice completion was not found");
-    expect(completion.data.activity_completion_states).toMatchObject({
-      is_active: false,
+    const decide = (
+      client: SupabaseClient,
+      approved: boolean,
+      comment: string,
+    ) =>
+      client.rpc("decide_practice_as_administrator", {
+        target_enrollment_id: selmaEnrollmentId,
+        target_activity_id: practiceActivityId,
+        target_approved: approved,
+        target_comment: comment,
+      });
+    expect((await decide(teacherClient, true, "Ok")).error?.message).toBe(
+      "PRACTICE_REVIEW_FORBIDDEN",
+    );
+    const approved = await decide(administratorClient, true, "Ringte mentor.");
+    assertNoError(approved.error);
+    expect(approved.data).toMatchObject({ status: "approved_manual" });
+
+    const tooLate = await adminClient.rpc("answer_practice_as_mentor", {
+      target_token_hash: tokenHash,
+      target_mentor_name: "Ola Mentor",
+      target_approved: false,
+      target_comment: "For sent.",
     });
+    expect(tooLate.error?.message).toBe("PRACTICE_SUPERVISOR_LINK_INVALID");
+
+    const revoked = await decide(
+      administratorClient,
+      false,
+      "Mentoren tok kontakt.",
+    );
+    assertNoError(revoked.error);
+    expect(revoked.data).toMatchObject({ status: "revision_required" });
   });
 });

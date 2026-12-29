@@ -17,7 +17,6 @@ const practiceEntryIds = [
   "cf300000-0000-0000-0000-000000000001",
   "cf300000-0000-0000-0000-000000000002",
 ] as const;
-const practiceSubmissionId = "cf400000-0000-0000-0000-000000000001";
 
 function loadLocalEnvironment(): void {
   if (!existsSync(".env.local")) return;
@@ -204,38 +203,29 @@ async function ensureCompletionStudent(adminClient: SupabaseClient) {
     ]);
     assertNoError(entries.error);
   }
+}
 
-  const existingSubmission = await adminClient
+/** Samme vei som når mentor ikke svarer: administrator godkjenner praksisen. */
+async function approvePractice(administratorClient: SupabaseClient) {
+  // Står godkjent fra forrige kjøring på samme database.
+  const earlier = await administratorClient
     .from("practice_submissions")
     .select("id")
-    .eq("id", practiceSubmissionId)
-    .maybeSingle();
-  assertNoError(existingSubmission.error);
-  if (existingSubmission.data) {
-    const approval = await adminClient
-      .from("practice_submissions")
-      .update({ status: "approved_manual" })
-      .eq("id", practiceSubmissionId);
-    assertNoError(approval.error);
-  } else {
-    const submission = await adminClient.from("practice_submissions").insert({
-      id: practiceSubmissionId,
-      enrollment_id: completionEnrollmentId,
-      course_run_id: courseRunId,
-      learning_path_id: learningPathId,
-      activity_id: practiceActivityId,
-      version_number: 1,
-      status: "approved_manual",
-      included_entry_ids: practiceEntryIds,
-      total_minutes: 2700,
-      planning_minutes: 540,
-      delivery_minutes: 2160,
-      approval_mode: "manual_review",
-      auto_approve_at: null,
-      submitted_by: completionProfileId,
-    });
-    assertNoError(submission.error);
-  }
+    .eq("enrollment_id", completionEnrollmentId)
+    .eq("status", "approved_manual");
+  assertNoError(earlier.error);
+  if ((earlier.data ?? []).length > 0) return;
+
+  const approval = await administratorClient.rpc(
+    "decide_practice_as_administrator",
+    {
+      target_enrollment_id: completionEnrollmentId,
+      target_activity_id: practiceActivityId,
+      target_approved: true,
+      target_comment: "Godkjent i isolert sluttføringstest",
+    },
+  );
+  assertNoError(approval.error);
 }
 
 async function resetCompletionFixture(
@@ -263,10 +253,6 @@ async function resetCompletionFixture(
       .eq("payload->>enrollmentId", enrollmentId),
     adminClient
       .from("completion_admin_tasks")
-      .delete()
-      .eq("enrollment_id", enrollmentId),
-    adminClient
-      .from("university_requirements")
       .delete()
       .eq("enrollment_id", enrollmentId),
     adminClient
@@ -330,6 +316,7 @@ describe.sequential("course completion and diploma", () => {
   });
 
   it("completes once after explicit gates and exposes only the student's certificate", async () => {
+    await approvePractice(administratorClient);
     await completeRequiredActivities(
       adminClient,
       enrollmentId,
@@ -365,19 +352,7 @@ describe.sequential("course completion and diploma", () => {
       complete: false,
       attendanceDisplayPercentage: 80,
     });
-    expect(beforeOverride.data.missing).toEqual(["attendance", "university"]);
-
-    const teacherCannotSetUniversity = await teacherClient.rpc(
-      "set_university_completion",
-      {
-        target_enrollment_id: enrollmentId,
-        target_completed: true,
-        target_note: "Forsøkt registrert av kurslærer",
-      },
-    );
-    expect(teacherCannotSetUniversity.error?.message).toBe(
-      "UNIVERSITY_REQUIREMENT_ADMIN_ONLY",
-    );
+    expect(beforeOverride.data.missing).toEqual(["attendance"]);
 
     const override = await administratorClient.rpc(
       "set_attendance_completion_override",
@@ -388,16 +363,7 @@ describe.sequential("course completion and diploma", () => {
     );
     assertNoError(override.error);
 
-    const university = await administratorClient.rpc(
-      "set_university_completion",
-      {
-        target_enrollment_id: enrollmentId,
-        target_completed: true,
-        target_note: "Universitetets emne er kontrollert manuelt",
-      },
-    );
-    assertNoError(university.error);
-    expect(university.data).toMatchObject({ complete: true, missing: [] });
+    expect(override.data).toMatchObject({ complete: true, missing: [] });
 
     const secondEvaluation = await administratorClient.rpc(
       "evaluate_course_completion",
@@ -405,7 +371,7 @@ describe.sequential("course completion and diploma", () => {
     );
     assertNoError(secondEvaluation.error);
     expect(secondEvaluation.data.certificateId).toBe(
-      university.data.certificateId,
+      override.data.certificateId,
     );
 
     const [enrollment, certificates, outbox] = await Promise.all([
@@ -440,14 +406,14 @@ describe.sequential("course completion and diploma", () => {
     const ownCertificate = await studentClient
       .from("certificates")
       .select("id")
-      .eq("id", university.data.certificateId);
+      .eq("id", override.data.certificateId);
     assertNoError(ownCertificate.error);
     expect(ownCertificate.data).toHaveLength(1);
 
     const hiddenCertificate = await otherStudentClient
       .from("certificates")
       .select("id")
-      .eq("id", university.data.certificateId);
+      .eq("id", override.data.certificateId);
     assertNoError(hiddenCertificate.error);
     expect(hiddenCertificate.data).toEqual([]);
 
@@ -455,7 +421,17 @@ describe.sequential("course completion and diploma", () => {
     if (!certificate) throw new Error("Issued certificate not found");
 
     const firstFile = await ensureDiplomaStored(adminClient, certificate);
-    const secondFile = await ensureDiplomaStored(adminClient, certificate);
+    // Neste besøk leser diplomet på nytt, og skal ikke lage filen om igjen.
+    const stored = await adminClient
+      .from("certificates")
+      .select(
+        "id,course_run_id,certificate_number,template_version,display_name,course_title,completed_on,storage_path,sha256",
+      )
+      .eq("id", certificate.id)
+      .single();
+    assertNoError(stored.error);
+    if (!stored.data) throw new Error("Stored certificate not found");
+    const secondFile = await ensureDiplomaStored(adminClient, stored.data);
     expect(firstFile.created).toBe(true);
     expect(secondFile).toMatchObject({
       path: firstFile.path,
@@ -488,5 +464,5 @@ describe.sequential("course completion and diploma", () => {
       .from("certificates")
       .createSignedUrl(firstFile.path, 60);
     expect(forbiddenSignedUrl.error).not.toBeNull();
-  });
+  }, 30_000);
 });

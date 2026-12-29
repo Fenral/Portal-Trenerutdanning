@@ -5,6 +5,8 @@ import type { StudentLearningPathView } from "@/features/learning/student-learni
 import { describePace } from "@/features/pace/describe-pace";
 import { loadStudentPace } from "@/features/pace/student-pace";
 
+import { attemptsRpc } from "../support/attempts";
+
 type Row = Record<string, unknown>;
 
 function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
@@ -31,6 +33,7 @@ function fakeClient(tables: Record<string, Row[]>): SupabaseClient {
   });
   return {
     from: (table: string) => builder(tables[table] ?? []),
+    rpc: attemptsRpc(tables),
   } as unknown as SupabaseClient;
 }
 

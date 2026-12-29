@@ -23,7 +23,7 @@ export function describeReviewDecision(
 ): Readonly<{ label: string; tone: StatusTone }> {
   switch (action) {
     case "approve":
-      return { label: "Godkjent", tone: "success" };
+      return { label: "Bestått", tone: "success" };
     case "grade":
       if (scale === "letter" && resultValue) {
         return {
@@ -35,11 +35,9 @@ export function describeReviewDecision(
       // vurdert uten å late som vi vet utfallet.
       return { label: "Vurdert", tone: "info" };
     case "request_revision":
-      // ÉN ordlyd for dette vedtaket i hele portalen. Læringsoversikten,
-      // studieløpet og innleveringssidens sikkerhetsnett sa allerede «Må
-      // utbedres»; «Bedt om utbedring» var en fjerde formulering for samme
-      // tilstand, og STU-08 krever at flatene sier det samme.
-      return { label: "Må utbedres", tone: "warning" };
+      // ÉN ordlyd for dette vedtaket i hele portalen (STU-08): eksamen er
+      // bestått eller ikke bestått (Sivert 29.12.2026).
+      return { label: "Ikke bestått", tone: "error" };
     case "reopen":
       // Læreren har åpnet en allerede godkjent/vurdert innlevering for en ny
       // runde — ikke det samme vedtaket som en ordinær utbedringsbestilling.

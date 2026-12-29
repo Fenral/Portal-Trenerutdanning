@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sortDemoParticipants } from "@/features/demo/participants";
 
-import { DEFAULT_PLANNED_MINUTES } from "./hours";
+import { defaultPlannedMinutes } from "./hours";
 import { loadAttendanceGate } from "./gate-data";
 
 type EnrollmentRow = Readonly<{
@@ -23,6 +23,7 @@ type ActivityProgressRow = Readonly<{
   id: string;
   learning_path_id: string;
   module_id: string;
+  activity_type: string;
   title: string;
   required: boolean;
   sort_order: number;
@@ -52,6 +53,7 @@ export type TeacherParticipantListItem = Readonly<{
 export type TeacherParticipantActivityProgress = Readonly<{
   id: string;
   title: string;
+  kind: string;
   completed: boolean;
   required: boolean;
   sortOrder: number;
@@ -69,7 +71,6 @@ export type TeacherParticipantModuleProgress = Readonly<{
 
 export type TeacherParticipantView = TeacherParticipantListItem &
   Readonly<{
-    universityCompleted: boolean | null;
     sessions: readonly Readonly<{
       id: string;
       title: string;
@@ -78,6 +79,7 @@ export type TeacherParticipantView = TeacherParticipantListItem &
       presentMinutes: number;
       recorded: boolean;
       absenceNote: string | null;
+      caughtUpAt: string | null;
     }>[];
   }>;
 
@@ -148,7 +150,9 @@ async function loadParticipantsForEnrollments(
             .order("sort_order"),
           client
             .from("activities")
-            .select("id,learning_path_id,module_id,title,required,sort_order")
+            .select(
+              "id,learning_path_id,module_id,title,activity_type,required,sort_order",
+            )
             .in("learning_path_id", pathIds),
           client
             .from("activity_completions")
@@ -211,6 +215,7 @@ async function loadParticipantsForEnrollments(
             .map<TeacherParticipantActivityProgress>((activity) => ({
               id: activity.id,
               title: activity.title,
+              kind: activity.activity_type,
               completed: completedIds.has(activity.id),
               required: activity.required,
               sortOrder: activity.sort_order,
@@ -278,6 +283,44 @@ export async function loadTeacherParticipants(
   );
 }
 
+export type MovedParticipant = Readonly<{
+  enrollmentId: string;
+  studentName: string;
+  /** «Flyttet til …» på det gamle kurset, «Flyttet fra …» på det nye. */
+  note: string;
+}>;
+
+/** Deltakere som er flyttet til eller fra kurset, for begge kurslærerne. */
+export async function loadMovedParticipants(
+  client: SupabaseClient,
+  courseRunId: string | null,
+): Promise<MovedParticipant[]> {
+  let query = client
+    .from("enrollments")
+    .select("id,status_reason,profiles(display_name)")
+    .or(
+      "moved_to_course_run_id.not.is.null,and(status.neq.withdrawn,status_reason.like.Flyttet fra *)",
+    );
+  if (courseRunId) query = query.eq("course_run_id", courseRunId);
+  const result = await query;
+  assertNoQueryError(result.error);
+
+  const rows = (result.data ?? []) as unknown as ReadonlyArray<{
+    id: string;
+    status_reason: string | null;
+    profiles: { display_name: string } | null;
+  }>;
+  return rows
+    .map((row) => ({
+      enrollmentId: row.id,
+      studentName: row.profiles?.display_name ?? "Ukjent deltaker",
+      note: row.status_reason ?? "Flyttet",
+    }))
+    .sort((left, right) =>
+      left.studentName.localeCompare(right.studentName, "nb-NO"),
+    );
+}
+
 export async function loadTeacherParticipant(
   client: SupabaseClient,
   enrollmentId: string,
@@ -295,25 +338,22 @@ export async function loadTeacherParticipant(
   ]);
   if (!participant) return null;
 
-  const [sessions, attendance, university] = await Promise.all([
+  const [sessions, attendance] = await Promise.all([
     client
       .from("course_sessions")
-      .select("id,title,starts_at")
+      .select("id,title,starts_at,ends_at")
       .eq("course_run_id", enrollment.course_run_id)
       .eq("session_type", "regular")
       .eq("is_required", true)
       .order("sort_order"),
     client
       .from("attendance_records")
-      .select("session_id,planned_minutes,present_minutes,absence_note")
+      .select(
+        "session_id,planned_minutes,present_minutes,absence_note,caught_up_at",
+      )
       .eq("enrollment_id", enrollment.id),
-    client
-      .from("university_requirements")
-      .select("completed")
-      .eq("enrollment_id", enrollment.id)
-      .maybeSingle(),
   ]);
-  for (const result of [sessions, attendance, university]) {
+  for (const result of [sessions, attendance]) {
     assertNoQueryError(result.error);
   }
   const attendanceBySession = new Map(
@@ -322,17 +362,18 @@ export async function loadTeacherParticipant(
 
   return {
     ...participant,
-    universityCompleted: university.data?.completed ?? null,
     sessions: (sessions.data ?? []).map((session) => {
       const record = attendanceBySession.get(session.id);
+      const planned = defaultPlannedMinutes(session.starts_at, session.ends_at);
       return {
         id: session.id,
         title: session.title,
         startsAt: session.starts_at,
-        plannedMinutes: record?.planned_minutes ?? DEFAULT_PLANNED_MINUTES,
-        presentMinutes: record?.present_minutes ?? DEFAULT_PLANNED_MINUTES,
+        plannedMinutes: record?.planned_minutes ?? planned,
+        presentMinutes: record?.present_minutes ?? planned,
         recorded: Boolean(record),
         absenceNote: record?.absence_note ?? null,
+        caughtUpAt: record?.caught_up_at ?? null,
       };
     }),
   };

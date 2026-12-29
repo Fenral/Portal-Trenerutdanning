@@ -74,12 +74,20 @@ export default async function AdminCoursesPage() {
     <main className={styles.shell} id="main-content" tabIndex={-1}>
       <header className={styles.header}>
         <h1>Kurs</h1>
-        <Link
-          className="nivaa-button nivaa-button--primary"
-          href="/admin/courses/new"
-        >
-          Nytt kurs
-        </Link>
+        <div className={styles.headerActions}>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
+            href="/admin/beskjed"
+          >
+            Send beskjed
+          </Link>
+          <Link
+            className="nivaa-button nivaa-button--primary"
+            href="/admin/courses/new"
+          >
+            Nytt kurs
+          </Link>
+        </div>
       </header>
 
       <section data-testid="t1-course-group">
@@ -87,9 +95,17 @@ export default async function AdminCoursesPage() {
         <ol className="nivaa-row-list">
           {t1Rows.map((row) =>
             row.kind === "youth_drive" ? (
-              <li className={styles.shared} key="youth-drive">
-                <span>Ungdomsdriven</span>
-                <span>{row.dateLabel}</span>
+              <li key="youth-drive">
+                <Link
+                  className={`nivaa-row-button ${styles.row}`}
+                  href="/admin/courses/ungdomsdriven"
+                >
+                  <strong>Ungdomsdriven</strong>
+                  <span>{row.dateLabel}</span>
+                  <svg aria-hidden="true" viewBox="0 0 16 16">
+                    <path d="m6 3.5 4.5 4.5L6 12.5" />
+                  </svg>
+                </Link>
               </li>
             ) : (
               <CourseRow

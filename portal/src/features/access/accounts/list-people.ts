@@ -9,8 +9,15 @@ export type PersonRow = Readonly<{
   clubName: string | null;
   login: "none" | "active" | "blocked";
   isAdministrator: boolean;
-  teaches: readonly string[];
-  attends: readonly string[];
+  teaches: readonly PersonCourse[];
+  attends: readonly PersonCourse[];
+}>;
+
+/** Kurset en person har en rolle på. `anchor` peker på deltakeren. */
+export type PersonCourse = Readonly<{
+  id: string;
+  title: string;
+  anchor: string | null;
 }>;
 
 export type CourseOption = Readonly<{ id: string; title: string }>;
@@ -270,7 +277,7 @@ export async function listPeople(
       .is("revoked_at", null),
     adminClient
       .from("enrollments")
-      .select("profile_id,course_run_id,status")
+      .select("id,profile_id,course_run_id,status")
       .in("profile_id", ids)
       .neq("status", "withdrawn"),
   ]);
@@ -299,13 +306,18 @@ export async function listPeople(
             role.course_run_id &&
             (role.role === "course_teacher" || role.role === "course_lead"),
         )
-        .map((role) => courseTitle.get(role.course_run_id) ?? "Ukjent kurs"),
+        .map((role) => ({
+          id: role.course_run_id,
+          title: courseTitle.get(role.course_run_id) ?? "Ukjent kurs",
+          anchor: null,
+        })),
       attends: (enrollments.data ?? [])
         .filter((enrollment) => enrollment.profile_id === profile.id)
-        .map(
-          (enrollment) =>
-            courseTitle.get(enrollment.course_run_id) ?? "Ukjent kurs",
-        ),
+        .map((enrollment) => ({
+          id: enrollment.course_run_id,
+          title: courseTitle.get(enrollment.course_run_id) ?? "Ukjent kurs",
+          anchor: `deltaker-${enrollment.id}`,
+        })),
     };
   });
 

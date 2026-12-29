@@ -2,50 +2,36 @@
 
 import { useActionState } from "react";
 
-import { submitPracticeAction } from "@/app/student/practice/actions";
-
 import {
-  requestSupervisorConfirmationAction,
   revokeSupervisorLinkAction,
+  sendPracticeToMentorAction,
 } from "./supervisor-actions";
-import { formatConfirmationDate } from "./supervisor-link";
-import { CopyLink } from "./SupervisorPanel";
+import { formatConfirmationDate, type Mentor } from "./supervisor-link";
 
 import panelStyles from "./SupervisorPanel.module.css";
 import styles from "./PracticePlan.module.css";
 
 /**
- * «Send hele praksisen» for deltakeren. Praksisen går først til veilederen i
- * klubben, som bekrefter loggen via en lenke på e-post, og deretter til
- * kurslæreren (besluttet av Sivert 20.12). Har veilederen allerede bekreftet
- * hele loggen, går den rett til kurslæreren.
+ * «Send praksisen» for deltakeren. Praksisen går til mentoren, som godkjenner
+ * den på en egen side (besluttet av Sivert 29.12.2026). Den teller først da.
  */
 export function SendWholePractice({
   activityId,
-  courseRunId,
   enrollmentId,
+  mentor,
   missing,
   pending,
-  ready,
-  route,
-  supervisor,
 }: Readonly<{
   activityId: string;
-  courseRunId: string;
   enrollmentId: string;
+  mentor: Mentor | null;
+  /** Det som gjenstår før praksisen kan sendes. */
   missing: readonly string[];
-  /** Åpen lenke fra «Send hele praksisen» som venter på veilederen. */
-  pending: Readonly<{
-    supervisorName: string;
-    createdAt: string;
-    expiresAt: string;
-  }> | null;
-  ready: boolean;
-  route: "teacher" | "supervisor";
-  supervisor: Readonly<{ fullName: string; email: string | null }> | null;
+  /** Praksisen ligger hos mentoren. */
+  pending: Readonly<{ supervisorName: string; createdAt: string }> | null;
 }>) {
-  const [linkState, linkAction, linking] = useActionState(
-    requestSupervisorConfirmationAction,
+  const [sendState, sendAction, sending] = useActionState(
+    sendPracticeToMentorAction,
     null,
   );
   const [revokeState, revokeAction, revoking] = useActionState(
@@ -54,24 +40,17 @@ export function SendWholePractice({
   );
 
   const revokedAt = revokeState?.kind === "revoked" ? revokeState.at : 0;
-  const issued =
-    linkState?.kind === "issued" &&
-    linkState.submitsPractice &&
-    linkState.at > revokedAt
-      ? linkState
-      : null;
-  const waiting = issued
+  const sent =
+    sendState?.kind === "sent" && sendState.at > revokedAt ? sendState : null;
+  const waiting = sent
     ? {
-        supervisorName: issued.supervisorName,
-        createdAt: new Date(issued.at).toISOString(),
-        expiresAt: issued.expiresAt,
+        supervisorName: sent.supervisorName,
+        createdAt: pending?.createdAt ?? new Date(sent.at).toISOString(),
       }
-    : revokedAt
-      ? null
-      : pending;
+    : pending;
   const error =
-    linkState?.kind === "error"
-      ? linkState.message
+    sendState?.kind === "error"
+      ? sendState.message
       : revokeState?.kind === "error"
         ? revokeState.message
         : null;
@@ -80,9 +59,13 @@ export function SendWholePractice({
     <>
       <input name="activityId" type="hidden" value={activityId} />
       <input name="enrollmentId" type="hidden" value={enrollmentId} />
-      <input name="courseRunId" type="hidden" value={courseRunId} />
     </>
   );
+  const errorNote = error ? (
+    <p className={panelStyles.error} role="alert">
+      {error}
+    </p>
+  ) : null;
 
   if (waiting) {
     return (
@@ -92,36 +75,47 @@ export function SendWholePractice({
         data-ready="true"
       >
         <div className={panelStyles.issued}>
-          <h2 id="send-tittel">Venter på veilederen</h2>
-          <p>
-            {issued && !issued.emailed
-              ? `E-posten ble ikke sendt. Kopier lenken og send den til ${waiting.supervisorName} selv.`
-              : `Sendt til ${waiting.supervisorName} ${formatConfirmationDate(waiting.createdAt)}.`}{" "}
-            Loggen er låst til veilederen har bekreftet.
+          <h2 id="send-tittel">Hos mentor</h2>
+          <p role={sent ? "status" : undefined}>
+            Sendt til {waiting.supervisorName}{" "}
+            {formatConfirmationDate(waiting.createdAt)}. Loggen er låst til
+            mentoren har svart.
           </p>
-          {issued?.url ? <CopyLink url={issued.url} /> : null}
-          {error ? (
-            <p className={panelStyles.error} role="alert">
-              {error}
+          {sent?.demoUrl ? (
+            <p>
+              Demo uten e-post: <a href={sent.demoUrl}>åpne mentorens side</a>
             </p>
           ) : null}
+          {errorNote}
         </div>
-        <form action={revokeAction}>
-          {hidden}
-          <button
-            className="nivaa-button nivaa-button--quiet"
-            disabled={revoking}
-            type="submit"
-          >
-            {revoking ? "Tar tilbake …" : "Ta tilbake"}
-          </button>
-        </form>
+        <div className={panelStyles.actions}>
+          <form action={sendAction}>
+            {hidden}
+            <button
+              className="nivaa-button nivaa-button--secondary"
+              disabled={sending}
+              type="submit"
+            >
+              {sending ? "Sender …" : "Send på nytt"}
+            </button>
+          </form>
+          <form action={revokeAction}>
+            {hidden}
+            <button
+              className="nivaa-button nivaa-button--quiet"
+              disabled={revoking}
+              type="submit"
+            >
+              {revoking ? "Tar tilbake …" : "Ta tilbake"}
+            </button>
+          </form>
+        </div>
       </section>
     );
   }
 
-  const hasSupervisor = Boolean(supervisor?.email);
-  const canSend = ready && (route === "teacher" || hasSupervisor);
+  const ready = missing.length === 0;
+  const canSend = ready && Boolean(mentor?.email);
 
   return (
     <section
@@ -140,43 +134,24 @@ export function SendWholePractice({
               ))}
             </ul>
           </details>
-        ) : route === "teacher" ? (
-          <p>Bekreftet av veilederen. Går til kurslæreren.</p>
-        ) : hasSupervisor && supervisor ? (
-          <p>Går til {supervisor.fullName} først, så til kurslæreren.</p>
+        ) : canSend && mentor ? (
+          <p>Går til {mentor.fullName}, som må godkjenne den.</p>
         ) : (
-          <p>Legg til veileder øverst på siden først.</p>
+          <p>Legg til mentor øverst på siden først.</p>
         )}
-        {error ? (
-          <p className={panelStyles.error} role="alert">
-            {error}
-          </p>
-        ) : null}
+        {errorNote}
       </div>
-      {route === "teacher" ? (
-        <form action={submitPracticeAction}>
-          {hidden}
-          <button
-            className="nivaa-button nivaa-button--primary"
-            disabled={!canSend}
-            type="submit"
-          >
-            Send
-          </button>
-        </form>
-      ) : (
-        <form action={linkAction}>
-          {hidden}
-          <input name="purpose" type="hidden" value="signoff" />
-          <button
-            className="nivaa-button nivaa-button--primary"
-            disabled={!canSend || linking}
-            type="submit"
-          >
-            {linking ? "Sender …" : "Send"}
-          </button>
-        </form>
-      )}
+      <form action={sendAction}>
+        {hidden}
+        <button
+          className="nivaa-button nivaa-button--primary"
+          disabled={!canSend || sending}
+          type="submit"
+        >
+          {sending ? "Sender …" : "Send"}
+          <span className="nivaa-sr-only"> praksisen til mentoren</span>
+        </button>
+      </form>
     </section>
   );
 }

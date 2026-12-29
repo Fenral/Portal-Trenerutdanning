@@ -32,9 +32,9 @@ slår ikke av triggere.
 
 | Nivå     | Kurs-id                                | Tittel                          | Læringsløp               |
 | -------- | -------------------------------------- | ------------------------------- | ------------------------ |
-| Trener 1 | `b1010000-0000-0000-0000-000000000005` | Trener 1 · mal (sted «Malkurs») | 4 temaer, 9 aktiviteter  |
+| Trener 1 | `b1010000-0000-0000-0000-000000000005` | Trener 1 · mal (sted «Malkurs») | 4 temaer, 11 aktiviteter |
 | Trener 2 | `b1020000-0000-0000-0000-000000000001` | Trener 2 · mal                  | 6 temaer, 23 aktiviteter |
-| Trener 3 | `b1030000-0000-0000-0000-000000000001` | Trener 3 · mal                  | 7 temaer, 11 aktiviteter |
+| Trener 3 | `b1030000-0000-0000-0000-000000000001` | Trener 3 · mal                  | 5 temaer, 18 aktiviteter |
 
 Nye kurs får læringsløpet sitt herfra når «Kopier læringsløpet» står avkrysset
 i «Ny kursgjennomføring». Portalen kopierer fra det nyeste kurset på nivået
@@ -43,9 +43,10 @@ meld på deltakere i malkursene, og ikke slett dem.
 
 Med malkursene følger: samlingene (12) og samlingsprogrammet (13 punkter),
 fordi temaene viser til samlingsnummer og sidene viser løpet per samling;
-kontrollspørsmål, arbeidskrav/eksamener, praksiskrav, leksjonsinnhold,
-ressurser og tempoplanen for Trener 3. Samlingene har datoene og stedene fra
-demoen (2026–2027), også «Fana GK» på Trener 1. De kopieres ikke til nye kurs.
+kontrollspørsmål, eksamener med tre frister, praksiskrav og tempoplanen for
+Trener 3. Samlingene har datoene og stedene fra demoen (2026–2027), også «Fana
+GK» på Trener 1. De kopieres ikke til nye kurs, og fristene flyttes med
+kursstarten.
 
 Systemprofilen «Trenerutdanning (system)»
 (`c0000000-0000-0000-0000-00000000aaaa`, `system@trenerutdanning.invalid`)
@@ -57,18 +58,17 @@ står som oppretter av malinnholdet. Den har ingen innlogging og ingen roller.
   fremdrift, oppmøte, innleveringer og vurderinger, praksislogg og veiledere,
   quizforsøk, meldinger, tavleinnlegg, eksamensresultater, kursbevis,
   invitasjoner, revisjonsspor, varsler og sammenslåinger.
-- De ni andre demokursene (åtte Trener 1-kurs og «Trener 2 · 2027»).
+- De andre demokursene.
+- Eksempelinnholdet på Trener 3: tre leksjoner med fordypning, kunnskapsprøven,
+  «Planlegg en inkluderende golføkt», «Analyse av egen treningsøkt» og filene
+  som hører til (besluttet av Sivert 27.12.2026). Demoen beholder dem.
 - Praktisk informasjon til samlingene (`course_session_notes`): teksten gjaldt
   to konkrete demosamlinger.
-- Filer i Storage. Se under.
+- Filer i Storage. Malkursene har ingen egne filer; pensumet er lenker.
 
 ## Kjente svakheter
 
-- **Trener 3-løpet er demoinnhold.** De tre leksjonene er korte eksempeltekster,
-  én har en Trackman-lenke som ender på `/example`, og de seks mediefilene
-  (`demo/…`: video, teksting, PDF, PowerPoint, Excel) finnes ikke i Storage.
-  Portalen leverer en plassholderfil for stier som begynner med `demo/`, så
-  ingenting feiler, men innholdet må byttes før Trener 3-deltakere slipper til.
+- **Kontrollspørsmålene er utkast** og ikke faglig godkjent.
 - **Systemprofilen er synlig** under Brukere og i kurslederlista i «Ny
   kursgjennomføring». Ikke velg den som kursleder.
 - `innhold.sql` legger bare til det som mangler. Den retter ikke rader som er

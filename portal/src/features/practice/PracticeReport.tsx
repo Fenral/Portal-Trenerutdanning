@@ -1,10 +1,14 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
+import {
+  attemptLabel,
+  type ActivityAttempt,
+} from "@/features/assessment/attempts";
 
 import {
   countedMinutes,
-  deadlineState,
   formatHours,
   formatMinutes,
   requirementState,
@@ -15,15 +19,22 @@ import {
   type PracticeRequirement,
   type RequirementState,
 } from "./plan-model";
+import type { PracticeAttestor } from "./attestor-data";
 import { PrintButton } from "./PrintButton";
+import { PracticeDecisionNote } from "./PracticeDecisionNote";
 import { ReflectionText } from "./SessionReflection";
+import {
+  formatConfirmationDate,
+  practiceStage,
+  practiceStageLabels,
+  type SupervisorStatus,
+} from "./supervisor-link";
 
 import styles from "./PracticeReport.module.css";
 
 /**
- * Praksisrapporten: det kurslæreren (og senere veilederen) ser når en
- * deltakers praksis skal vurderes. Én side med status, kravene, øktene og
- * vurderingsskjema for krav som er sendt inn.
+ * Praksisrapporten til kurslærer og administrator: status, mentoren, kravene
+ * og øktene. Mentoren godkjenner; administrator kan avgjøre selv (decision).
  */
 
 const shortDate = new Intl.DateTimeFormat("nb-NO", {
@@ -45,8 +56,7 @@ function asDate(value: string): Date {
 }
 
 const stateTones: Readonly<Record<RequirementState, StatusTone>> = {
-  approved: "success",
-  submitted: "info",
+  done: "success",
   revision_required: "warning",
   in_progress: "neutral",
   not_started: "neutral",
@@ -109,43 +119,40 @@ function requirementAmount(
   };
 }
 
-export type ReviewFormRenderer = (
-  requirement: PracticeRequirement,
-) => ReactNode;
-
 export function PracticeReport({
   plan,
   courseLabel,
-  today,
+  studentHref,
+  attempt,
   notice,
-  reviewForm,
-  supervisorSection,
-  supervisorNote,
-  observedEntryId = null,
+  status,
+  mentorPanel,
+  adminDecision = null,
+  attestorsByEntry,
 }: Readonly<{
   plan: PracticePlan;
   /** For eksempel «Trener 2 · 2026». */
   courseLabel?: string | null;
-  /** YYYY-MM-DD, for fristen. */
-  today: string;
+  /** Deltakersiden navnet lenker til. */
+  studentHref?: string;
+  /** Hvilket av de tre forsøkene deltakeren er på, med fristen. */
+  attempt: ActivityAttempt | null;
   notice?: ReactNode;
-  /** Skjemaet for å godkjenne eller sende tilbake et innsendt krav. */
-  reviewForm?: ReviewFormRenderer;
-  /** Veileder i klubben: hvem, lenke og bekreftelse. */
-  supervisorSection?: ReactNode;
-  /** Kort merke ved hvert krav til vurdering når veilederen har bekreftet. */
-  supervisorNote?: ReactNode;
-  /** Økta veilederen oppga at hun observerte. */
-  observedEntryId?: string | null;
+  /** Mentoren, om praksisen ligger hos hen, og det siste svaret. */
+  status: SupervisorStatus;
+  /** Navn og kontaktinfo, med mulighet til å bytte. */
+  mentorPanel: ReactNode;
+  /** Administrator godkjenner eller underkjenner selv. */
+  adminDecision?: ReactNode;
+  /** Kontaktpersoner deltakeren har ført på øktene. */
+  attestorsByEntry: ReadonlyMap<string, readonly PracticeAttestor[]>;
 }>) {
   const summary = summarizePlan(plan);
-  const deadline = deadlineState(plan, today);
   const requirementById = new Map(plan.requirements.map((r) => [r.id, r]));
   const mandatory = plan.requirements.filter((r) => r.kind === "mandatory");
   const chosen = plan.requirements.filter(
     (r) => r.kind === "elective" && r.chosen,
   );
-  const toReview = plan.requirements.filter((r) => r.status === "submitted");
   const minimum = summary.minimum;
   const total = summary.totalMinutes;
   const deliveryTotal = plan.entries
@@ -159,25 +166,12 @@ export function PracticeReport({
   // Planlegging som hører til en økt vises på økta (Sivert 2026-12-20).
   const logRows = sessionRows(entries);
 
-  const overall = summary.readyToSubmit
-    ? plan.submissionStatus?.startsWith("approved")
-      ? {
-          tone: "done",
-          title: "Godkjent",
-        }
-      : {
-          tone: "ready",
-          title: "Klar til godkjenning",
-        }
-    : toReview.length > 0
-      ? {
-          tone: "review",
-          title: `${toReview.length} til vurdering`,
-        }
-      : {
-          tone: "open",
-          title: "Underveis",
-        };
+  const stage = practiceStage({
+    submissionStatus: plan.submissionStatus,
+    signoffPending: status.signoffPending,
+    ready: summary.readyToSubmit,
+  });
+  const hasRequirements = plan.requirements.length > 0;
 
   const rows = (list: readonly PracticeRequirement[]) =>
     list.map((requirement) => {
@@ -186,11 +180,12 @@ export function PracticeReport({
       return (
         <tr data-state={state} key={requirement.id}>
           <th scope="row">
-            {state === "submitted" ? (
-              <a href={`#krav-${requirement.id}`}>{requirement.title}</a>
-            ) : (
-              requirement.title
-            )}
+            {requirement.title}
+            {requirement.submittedNote ? (
+              <span className={styles.amountSub}>
+                {requirement.submittedNote}
+              </span>
+            ) : null}
           </th>
           <td>
             <span className={styles.amount}>{amount.main}</span>
@@ -220,7 +215,13 @@ export function PracticeReport({
     <article className={styles.report}>
       <header className={styles.head}>
         <div>
-          <h1>{plan.studentName ?? "Deltaker"}</h1>
+          <h1>
+            {studentHref ? (
+              <Link href={studentHref}>{plan.studentName ?? "Deltaker"}</Link>
+            ) : (
+              (plan.studentName ?? "Deltaker")
+            )}
+          </h1>
           <dl className={styles.meta}>
             {courseLabel ? (
               <div>
@@ -228,28 +229,10 @@ export function PracticeReport({
                 <dd>{courseLabel}</dd>
               </div>
             ) : null}
-            {plan.supervisor ? (
-              <div>
-                <dt>Veileder</dt>
-                <dd>
-                  {plan.supervisor.fullName}
-                  {plan.supervisor.roleTitle
-                    ? `, ${plan.supervisor.roleTitle}`
-                    : ""}
-                  {plan.supervisor.clubName
-                    ? `, ${plan.supervisor.clubName}`
-                    : ""}
-                </dd>
-              </div>
-            ) : null}
-            {deadline ? (
-              <div data-state={deadline.state}>
-                <dt>
-                  {deadline.state === "open"
-                    ? "Frist"
-                    : "Fristen er passert, neste godkjenning"}
-                </dt>
-                <dd>{longDate.format(asDate(deadline.date))}</dd>
+            {attempt ? (
+              <div data-state={attempt.exhausted ? "passed" : "open"}>
+                <dt>{attemptLabel(attempt)}</dt>
+                <dd>{longDate.format(new Date(attempt.deadline))}</dd>
               </div>
             ) : null}
           </dl>
@@ -262,13 +245,18 @@ export function PracticeReport({
       <section
         aria-labelledby="status-tittel"
         className={styles.status}
-        data-tone={overall.tone}
+        data-tone={
+          stage === "approved" ? "done" : stage === "open" ? "open" : "review"
+        }
       >
         <div className={styles.statusText}>
-          <h2 id="status-tittel">{overall.title}</h2>
+          <h2 id="status-tittel">{practiceStageLabels[stage]}</h2>
+          {status.signoffPending && status.activeLink ? (
+            <p>Sendt {formatConfirmationDate(status.activeLink.createdAt)}</p>
+          ) : null}
         </div>
         <ul
-          aria-label="Vilkår for å godkjenne hele praksisen"
+          aria-label="Vilkår for å sende praksisen"
           className={styles.conditions}
         >
           <Criterion
@@ -283,125 +271,67 @@ export function PracticeReport({
               value={`${formatHours(summary.minimumCounted)} av ${formatHours(minimum.minMinutes)} t`}
             />
           ) : null}
-          <Criterion
-            label="Obligatorisk"
-            met={summary.mandatoryApproved >= summary.mandatoryCount}
-            value={`${summary.mandatoryApproved} av ${summary.mandatoryCount}`}
-          />
-          <Criterion
-            label="Valgfritt"
-            met={summary.electivesApproved >= summary.electivesRequired}
-            value={`${summary.electivesApproved} av ${summary.electivesRequired}`}
-          />
+          {hasRequirements ? (
+            <>
+              <Criterion
+                label="Obligatorisk"
+                met={summary.mandatoryDone >= summary.mandatoryCount}
+                value={`${summary.mandatoryDone} av ${summary.mandatoryCount}`}
+              />
+              <Criterion
+                label="Valgfritt"
+                met={summary.electivesDone >= summary.electivesRequired}
+                value={`${summary.electivesDone} av ${summary.electivesRequired}`}
+              />
+            </>
+          ) : null}
         </ul>
       </section>
 
-      <section aria-labelledby="krav-tittel" className={styles.block}>
-        <h2 id="krav-tittel">Arbeidskrav</h2>
-        <table className={`${styles.table} ${styles.requirementsTable}`}>
-          <thead>
-            <tr>
-              <th scope="col">Krav</th>
-              <th scope="col">Ført</th>
-              <th scope="col">Status</th>
-              <th scope="col">Dato</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className={styles.groupRow}>
-              <th colSpan={4} scope="rowgroup">
-                Obligatorisk
-              </th>
-            </tr>
-            {rows(mandatory)}
-            <tr className={styles.groupRow}>
-              <th colSpan={4} scope="rowgroup">
-                Valgfritt
-              </th>
-            </tr>
-            {chosen.length > 0 ? (
-              rows(chosen)
-            ) : (
-              <tr>
-                <td className={styles.emptyCell} colSpan={4}>
-                  Ingen valgt ennå
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <section aria-labelledby="mentor-tittel" className={styles.block}>
+        <h2 id="mentor-tittel">Mentor</h2>
+        {status.decision && !status.signoffPending ? (
+          <PracticeDecisionNote decision={status.decision} />
+        ) : null}
+        {mentorPanel}
+        {adminDecision}
       </section>
 
-      {supervisorSection ? (
-        <section aria-labelledby="veileder-tittel" className={styles.block}>
-          <h2 id="veileder-tittel">Veileder</h2>
-          {supervisorSection}
-        </section>
-      ) : null}
-
-      {toReview.length > 0 ? (
-        <section aria-labelledby="vurdering-tittel" className={styles.block}>
-          <h2 id="vurdering-tittel">Til vurdering</h2>
-          {toReview.map((requirement) => {
-            const own = logRows.filter(
-              ({ entry }) => entry.requirementId === requirement.id,
-            );
-            return (
-              <div
-                className={styles.review}
-                id={`krav-${requirement.id}`}
-                key={requirement.id}
-              >
-                <div className={styles.reviewHead}>
-                  <h3>
-                    {requirement.title}
-                    <span className={styles.kind}>
-                      {requirement.kind === "mandatory"
-                        ? "Obligatorisk"
-                        : "Valgfritt"}
-                    </span>
-                  </h3>
-                  {requirement.statusAt ? (
-                    <span className={styles.when}>
-                      Sendt inn{" "}
-                      {shortDate.format(new Date(requirement.statusAt))}
-                    </span>
-                  ) : null}
-                </div>
-                <p className={styles.criteria}>{requirement.description}</p>
-                {requirement.submittedNote ? (
-                  <blockquote className={styles.studentNote}>
-                    {requirement.submittedNote}
-                  </blockquote>
-                ) : null}
-                <ul className={styles.reviewEntries}>
-                  {own.map(({ entry, planningMinutes }) => (
-                    <li key={entry.id}>
-                      <span className={styles.when}>
-                        {shortDate.format(asDate(entry.occurredOn))}
-                      </span>
-                      <span>
-                        {entry.theme}
-                        <small>
-                          {entry.targetGroup ?? "Målgruppe ikke oppgitt"}
-                          {entry.category === "planning"
-                            ? " · Planlegging og evaluering"
-                            : ""}
-                          {planningMinutes > 0
-                            ? ` · + ${formatMinutes(planningMinutes)} planlegging`
-                            : ""}
-                        </small>
-                        <ReflectionText entry={entry} />
-                      </span>
-                      <strong>{formatMinutes(entry.minutes)}</strong>
-                    </li>
-                  ))}
-                </ul>
-                {supervisorNote ?? null}
-                {reviewForm ? reviewForm(requirement) : null}
-              </div>
-            );
-          })}
+      {hasRequirements ? (
+        <section aria-labelledby="krav-tittel" className={styles.block}>
+          <h2 id="krav-tittel">Arbeidskrav</h2>
+          <table className={`${styles.table} ${styles.requirementsTable}`}>
+            <thead>
+              <tr>
+                <th scope="col">Krav</th>
+                <th scope="col">Ført</th>
+                <th scope="col">Status</th>
+                <th scope="col">Dato</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className={styles.groupRow}>
+                <th colSpan={4} scope="rowgroup">
+                  Obligatorisk
+                </th>
+              </tr>
+              {rows(mandatory)}
+              <tr className={styles.groupRow}>
+                <th colSpan={4} scope="rowgroup">
+                  Valgfritt
+                </th>
+              </tr>
+              {chosen.length > 0 ? (
+                rows(chosen)
+              ) : (
+                <tr>
+                  <td className={styles.emptyCell} colSpan={4}>
+                    Ingen valgt ennå
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </section>
       ) : null}
 
@@ -438,12 +368,21 @@ export function PracticeReport({
                       {entry.category === "planning" ? (
                         <span className={styles.planning}>Planlegging</span>
                       ) : null}
-                      {entry.id === observedEntryId ? (
-                        <span className={styles.planning}>
-                          Observert av veileder
-                        </span>
-                      ) : null}
                       <ReflectionText entry={entry} />
+                      {(attestorsByEntry.get(entry.id) ?? []).map(
+                        (attestor) => (
+                          <span className={styles.amountSub} key={attestor.id}>
+                            {attestor.fullName},{" "}
+                            <a href={`tel:${attestor.mobile}`}>
+                              {attestor.mobile}
+                            </a>
+                            ,{" "}
+                            <a href={`mailto:${attestor.email}`}>
+                              {attestor.email}
+                            </a>
+                          </span>
+                        ),
+                      )}
                     </td>
                     <td>{entry.targetGroup ?? "–"}</td>
                     <td>{requirement?.title ?? "Annen praksis"}</td>

@@ -1,12 +1,13 @@
 /**
- * Veileder i klubben bekrefter praksisen via en lenke uten innlogging.
+ * Mentoren i klubben godkjenner praksisen via en lenke uten innlogging
+ * (besluttet av Sivert 29.12.2026). «Supervisor» i koden er mentoren.
  *
- * Her ligger det som ikke trenger database: levetid, lenkeformat, tekstene i
- * e-posten og hva bekreftelsen betyr for kurslæreren. Selve lenken er en
- * 256-bits tilfeldig kode; databasen ser bare sha256-hashen av den.
+ * Her ligger det som ikke trenger database: levetid, lenkeformat, teksten i
+ * e-posten og hvor praksisen står. Selve lenken er en 256-bits tilfeldig kode;
+ * databasen ser bare sha256-hashen av den, og deltakeren ser den aldri.
  */
 
-export const SUPERVISOR_LINK_DAYS = 30;
+export const SUPERVISOR_LINK_DAYS = 60;
 export const SUPERVISOR_PATH = "/veileder";
 
 /** Samme format som buildInvitationToken lager (32 byte, base64url). */
@@ -45,7 +46,7 @@ export function parseSupervisorInput(
   const errors: Partial<Record<keyof SupervisorInput, string>> = {};
 
   if (fullName.length < 2 || fullName.length > 120) {
-    errors.fullName = "Skriv veilederens fulle navn.";
+    errors.fullName = "Skriv mentorens fulle navn.";
   }
   if (!EMAIL_PATTERN.test(email) || email.length > 254) {
     errors.email = "Skriv en gyldig e-postadresse, for eksempel navn@klubb.no.";
@@ -55,15 +56,21 @@ export function parseSupervisorInput(
   return { ok: true, value: { fullName, email } };
 }
 
-export type SupervisorConfirmation = Readonly<{
-  supervisorName: string;
-  logConfirmed: boolean;
-  sessionObserved: boolean;
-  observedEntryId: string | null;
+export type Mentor = Readonly<{
+  fullName: string;
+  /** Mangler når påmeldingslista bare hadde navnet. */
+  email: string | null;
+  clubName: string | null;
+  /** Deltakeren førte opp mentoren selv. */
+  addedByStudent: boolean;
+}>;
+
+export type PracticeDecision = Readonly<{
+  approved: boolean;
+  byMentor: boolean;
+  name: string | null;
   comment: string | null;
-  confirmedEntryCount: number;
-  confirmedMinutes: number;
-  confirmedAt: string;
+  decidedAt: string;
 }>;
 
 export type SupervisorStatus = Readonly<{
@@ -72,12 +79,12 @@ export type SupervisorStatus = Readonly<{
     supervisorEmail: string;
     createdAt: string;
     expiresAt: string;
-    /** Lenken kom fra «Send hele praksisen». */
-    submitsPractice: boolean;
   }> | null;
-  /** «Send hele praksisen» venter på at veilederen bekrefter loggen. */
+  /** Praksisen er sendt, og mentoren har ikke svart. */
   signoffPending: boolean;
-  confirmation: SupervisorConfirmation | null;
+  mentor: Mentor | null;
+  /** Siste svar, fra mentoren eller administrator. */
+  decision: PracticeDecision | null;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -91,56 +98,41 @@ export function formatConfirmationDate(value: string): string {
   return dateFormatter.format(new Date(value));
 }
 
-/** «Bekreftet av veileder Kari Nordmann, 3. mars 2027». */
-export function confirmationBadge(
-  confirmation: Pick<SupervisorConfirmation, "supervisorName" | "confirmedAt">,
-): string {
-  return `Bekreftet av veileder ${confirmation.supervisorName}, ${formatConfirmationDate(confirmation.confirmedAt)}`;
+/** «Godkjent av mentor Kari Nordmann, 3. mars 2027». */
+export function decisionLabel(decision: PracticeDecision): string {
+  const verdict = decision.approved ? "Godkjent" : "Ikke godkjent";
+  const by = decision.name
+    ? ` av ${decision.byMentor ? "mentor " : ""}${decision.name}`
+    : "";
+  return `${verdict}${by}, ${formatConfirmationDate(decision.decidedAt)}`;
 }
 
-/** Hva veilederen bekreftet, i klartekst. */
-export function confirmationScope(
-  confirmation: Pick<
-    SupervisorConfirmation,
-    "logConfirmed" | "sessionObserved"
-  >,
-): string {
-  if (confirmation.logConfirmed && confirmation.sessionObserved) {
-    return "Praksisloggen og den observerte økta";
-  }
-  return confirmation.logConfirmed ? "Praksisloggen" : "Den observerte økta";
-}
+/** Hvor hele praksisen står. */
+export type PracticeStage =
+  "approved" | "with_mentor" | "waiting_admin" | "declined" | "ready" | "open";
 
-/**
- * Økter ført etter bekreftelsen er ikke bekreftet. Antallet økter kan bare
- * øke (øktene kan ikke slettes), så differansen er det som er nytt.
- */
-export function entriesAfterConfirmation(
-  confirmation: Pick<SupervisorConfirmation, "confirmedEntryCount">,
-  currentEntryCount: number,
-): number {
-  return Math.max(0, currentEntryCount - confirmation.confirmedEntryCount);
-}
+export const practiceStageLabels: Readonly<Record<PracticeStage, string>> = {
+  approved: "Godkjent",
+  with_mentor: "Hos mentor",
+  waiting_admin: "Til godkjenning",
+  declined: "Ikke godkjent",
+  ready: "Klar til å sendes",
+  open: "Ikke sendt",
+};
 
-/**
- * «Send hele praksisen»: veilederen bekrefter loggen først, så går den til
- * kurslæreren (besluttet av Sivert 20.12). Har veilederen allerede bekreftet
- * hele loggen, og ingen økter er ført etterpå, går den rett til kurslæreren.
- */
-export function wholePracticeRoute(
-  status: Pick<SupervisorStatus, "confirmation"> | null,
-  entryCount: number,
-): "teacher" | "supervisor" {
-  // Uten veilederfunksjonen i databasen virker innsendingen som før.
-  if (!status) return "teacher";
-  const confirmation = status.confirmation;
-  if (
-    confirmation?.logConfirmed &&
-    entriesAfterConfirmation(confirmation, entryCount) === 0
-  ) {
-    return "teacher";
-  }
-  return "supervisor";
+export function practiceStage(
+  input: Readonly<{
+    submissionStatus: string | null;
+    signoffPending: boolean;
+    ready: boolean;
+  }>,
+): PracticeStage {
+  if (input.submissionStatus?.startsWith("approved")) return "approved";
+  // Sendt inn før mentoren overtok godkjenningen: administrator avgjør.
+  if (input.submissionStatus === "submitted") return "waiting_admin";
+  if (input.signoffPending) return "with_mentor";
+  if (input.submissionStatus === "revision_required") return "declined";
+  return input.ready ? "ready" : "open";
 }
 
 export function supervisorMailText(
@@ -149,28 +141,18 @@ export function supervisorMailText(
     studentName: string;
     url: string;
     expiresAt: string;
-    submitsPractice?: boolean;
   }>,
 ): string {
   return [
     `Hei ${input.supervisorName},`,
     "",
-    `${input.studentName} tar trenerutdanning i Norges Golfforbund og har oppgitt deg som veileder i klubben.`,
-    ...(input.submitsPractice
-      ? [
-          `${input.studentName} har ført ferdig praksisen og sendt den til deg. Vi ber deg se over praksisloggen og bekrefte den, og eventuelt den økta du observerte.`,
-          "Når du har bekreftet loggen, går praksisen videre til kurslæreren for endelig godkjenning.",
-        ]
-      : [
-          "Vi ber deg se over praksisloggen og bekrefte den, og eventuelt den økta du observerte.",
-        ]),
-    "Du trenger ikke logge inn. Åpne lenken:",
+    `${input.studentName} tar trenerutdanning i Norges Golfforbund, og du står som mentor.`,
+    `Praksisen er ferdig ført, og du må godkjenne den før den teller.`,
+    "",
+    "Åpne siden, les praksisrapporten og velg «Jeg godkjenner» eller «Jeg godkjenner ikke». Du trenger ikke logge inn:",
     input.url,
     "",
-    `Lenken virker fram til ${formatConfirmationDate(input.expiresAt)} og gjelder bare denne praksisloggen.`,
-    "Ikke del den videre.",
-    "",
-    "Har du spørsmål, ta kontakt med deltakeren.",
+    `Lenken er personlig og virker fram til ${formatConfirmationDate(input.expiresAt)}. Ikke del den, heller ikke med ${input.studentName}.`,
     "",
     "Vennlig hilsen",
     "Norges Golfforbund",

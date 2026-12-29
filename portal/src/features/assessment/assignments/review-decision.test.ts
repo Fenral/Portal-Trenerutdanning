@@ -18,7 +18,7 @@ const allActions: readonly ReviewDecisionAction[] = [
 describe("describeReviewDecision", () => {
   it("viser godkjent for approve", () => {
     expect(describeReviewDecision("approve", "pass_fail", "approved")).toEqual({
-      label: "Godkjent",
+      label: "Bestått",
       tone: "success",
     });
   });
@@ -52,14 +52,14 @@ describe("describeReviewDecision", () => {
 
   it("viser utbedring som utbedring", () => {
     expect(describeReviewDecision("request_revision", null, null)).toEqual({
-      label: "Må utbedres",
-      tone: "warning",
+      label: "Ikke bestått",
+      tone: "error",
     });
   });
 
   it("skiller reopen fra en ordinær utbedringsbestilling", () => {
     const reopen = describeReviewDecision("reopen", "letter", "B");
-    expect(reopen.label).not.toBe("Må utbedres");
+    expect(reopen.label).not.toBe("Ikke bestått");
     expect(reopen).toEqual({
       label: "Åpnet på nytt for ny vurdering",
       tone: "neutral",

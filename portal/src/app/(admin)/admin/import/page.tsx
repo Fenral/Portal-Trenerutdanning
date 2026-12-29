@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
-import { loadLeadOptions } from "@/features/courses/lead-options";
+import { loadInstructors } from "@/features/courses/instructors";
 import { loadLocationRegister } from "@/features/locations/register";
 import { pageTitle } from "@/lib/brand";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -32,13 +33,13 @@ export default async function AdminImportPage({
     notFound();
   }
 
-  const [withArrangement, leads, register, query] = await Promise.all([
+  const [withArrangement, instructors, register, query] = await Promise.all([
     adminClient
       .from("course_runs")
       .select("id,title,arrangement_id")
       .order("start_year")
       .order("title"),
-    loadLeadOptions(adminClient),
+    loadInstructors(adminClient),
     loadLocationRegister(adminClient),
     searchParams,
   ]);
@@ -72,12 +73,17 @@ export default async function AdminImportPage({
               ? (query.kurs ?? "")
               : ""
           }
-          leads={leads}
+          instructors={instructors}
           locations={register.map((place) => ({
             name: place.name,
             address: place.address,
           }))}
         />
+        <p>
+          <Link href="/admin/courses/ungdomsdriven">
+            Påmelding til Ungdomsdriven
+          </Link>
+        </p>
       </section>
     </main>
   );

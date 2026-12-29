@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
+import { withTeacherScope } from "@/features/access/teacher-scope";
 import {
   initialAttendanceDraft,
   isAttendanceDraftDirty,
@@ -15,7 +17,10 @@ import {
   meetsAttendanceRequirement,
   ATTENDANCE_REQUIREMENT_RATIO,
 } from "@/features/attendance/percentage";
-import { Progress } from "@/components/ui/Progress";
+
+import { Tick } from "@/features/learning/Tick";
+import type { LearningSection } from "@/features/studieplan/participant-learning";
+import { attendanceProgress } from "@/features/studieplan/attendance-progress";
 
 import { AttendanceChoice } from "../../attendance/attendance-choice";
 import { recordAttendanceBatchAction } from "../actions";
@@ -29,6 +34,7 @@ type AttendanceSession = Readonly<{
   presentMinutes: number;
   recorded: boolean;
   absenceNote: string | null;
+  caughtUpAt: string | null;
 }>;
 
 type ParticipantAttendanceViewProps = Readonly<{
@@ -37,26 +43,16 @@ type ParticipantAttendanceViewProps = Readonly<{
     courseTitle: string;
     studentName: string;
     clubName: string;
-    progressPercentage: number;
     sessions: readonly AttendanceSession[];
-    modules: readonly Readonly<{
-      id: string;
-      title: string;
-      completedCount: number;
-      totalCount: number;
-      percentage: number;
-      activities: readonly Readonly<{
-        id: string;
-        title: string;
-        completed: boolean;
-        required: boolean;
-      }>[];
-    }>[];
   }>;
+  /** Pensum, praksis og eksamen, likt deltakerens Læringsløp. */
+  learning: readonly LearningSection[];
   notice?: string;
   actions?: ReactNode;
   /** Hvor lagringen sender læreren tilbake (profilen, med ?kurs=). */
   returnPath?: string;
+  /** Kurset i lenkene til praksis og eksamen (?kurs=). */
+  courseRunId?: string | null;
 }>;
 
 const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
@@ -66,6 +62,36 @@ const dateFormatter = new Intl.DateTimeFormat("nb-NO", {
 
 function remainingAbsenceText(hours: number): string {
   return `${hours} t`;
+}
+
+function GroupHead({
+  deadline,
+  done,
+  percentage,
+  progress,
+  title,
+  tone,
+}: Readonly<{
+  deadline?: string | null;
+  done: boolean;
+  percentage: number;
+  progress: string;
+  title: string;
+  tone?: "success" | "danger";
+}>) {
+  return (
+    <span className={styles.requirementGroupHead} data-tone={tone}>
+      <Tick done={done} />
+      <span className={styles.requirementName}>
+        <strong>{title}</strong>
+        {deadline ? <small>{deadline}</small> : null}
+      </span>
+      <span aria-hidden="true" className={styles.requirementBar}>
+        <span style={{ width: `${percentage}%` }} />
+      </span>
+      <span className={styles.requirementCount}>{progress}</span>
+    </span>
+  );
 }
 
 function SaveButton({ changes }: Readonly<{ changes: number }>) {
@@ -89,10 +115,12 @@ const NOTICE_TEXT: Readonly<Record<string, string>> = {
 
 export function ParticipantAttendanceView({
   enrollmentId,
+  learning,
   participant,
   notice,
   actions,
   returnPath,
+  courseRunId,
 }: ParticipantAttendanceViewProps) {
   const [drafts, setDrafts] = useState<Record<string, AttendanceDraft>>(() =>
     Object.fromEntries(
@@ -161,6 +189,14 @@ export function ParticipantAttendanceView({
     };
   }, [drafts, participant.sessions]);
 
+  const attendanceDone =
+    attendance.meetsRequirement &&
+    attendance.recordedSessionCount === attendance.sessionCount;
+  const requirementCount = learning.length + 1;
+  const doneCount =
+    learning.filter((section) => section.done).length +
+    (attendanceDone ? 1 : 0);
+
   function update(sessionId: string, draft: AttendanceDraft) {
     setDrafts((current) => ({ ...current, [sessionId]: draft }));
   }
@@ -174,8 +210,10 @@ export function ParticipantAttendanceView({
         </div>
         <div className={styles.profileMetrics}>
           <span>
-            <small>Progresjon</small>
-            <strong>{participant.progressPercentage} %</strong>
+            <small>Krav fullført</small>
+            <strong aria-live="polite">
+              {doneCount} av {requirementCount}
+            </strong>
           </span>
           <span data-tone={attendance.meetsRequirement ? "success" : "danger"}>
             <small>Oppmøte</small>
@@ -210,42 +248,61 @@ export function ParticipantAttendanceView({
       ) : null}
 
       <section className={styles.moduleSection}>
-        <h2>Progresjon</h2>
-        <div className={styles.moduleGrid}>
-          {participant.modules.map((module) => (
-            <details className={styles.moduleCard} key={module.id}>
-              <summary>
-                <strong>{module.title}</strong>
-                {/* Den delte komponenten eier klamring, aria og markup — en
-                    kopi her ville før eller siden drevet fra sporet den
-                    etterligner. */}
-                <Progress
-                  ariaLabel={`${module.title}: ${module.completedCount} av ${module.totalCount} gjennomført`}
-                  label={`${module.completedCount} av ${module.totalCount}`}
-                  value={module.percentage}
-                />
-              </summary>
-              <ul className={styles.activityList}>
-                {module.activities.map((activity) => (
-                  <li key={activity.id}>
-                    <span>{activity.title}</span>
-                    <strong data-completed={activity.completed || undefined}>
-                      {activity.completed
-                        ? "Fullført"
-                        : activity.required
-                          ? "Gjenstår"
-                          : "Valgfri"}
-                    </strong>
-                  </li>
-                ))}
-              </ul>
-            </details>
+        <h2>Læringsløp</h2>
+        <ol className={styles.requirementTree}>
+          <li className={styles.requirementGroup}>
+            <a className="nivaa-row-button" href="#oppmote">
+              <GroupHead
+                done={attendanceDone}
+                percentage={attendance.percentage}
+                progress={attendanceProgress(
+                  attendance.recordedSessionCount > 0
+                    ? attendance.percentage
+                    : null,
+                )}
+                title="Oppmøte"
+                tone={attendance.meetsRequirement ? "success" : "danger"}
+              />
+            </a>
+          </li>
+          {learning.map((section) => (
+            <li className={styles.requirementGroup} key={section.id}>
+              <details>
+                <summary className="nivaa-row-button">
+                  <GroupHead {...section} />
+                </summary>
+                <ul className={styles.requirementModules}>
+                  {section.groups.map((group) => (
+                    <li key={group.id}>
+                      {group.title ? (
+                        <strong className={styles.requirementModuleHead}>
+                          {group.title}
+                        </strong>
+                      ) : null}
+                      <ul className={styles.requirementItems}>
+                        {group.items.map((item) => (
+                          <li
+                            data-state={item.done ? "done" : "open"}
+                            key={item.id}
+                          >
+                            <Link href={item.href}>
+                              <span>{item.title}</span>
+                              <small>{item.note}</small>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       <section className={styles.sessionSection}>
-        <h2>Oppmøte</h2>
+        <h2 id="oppmote">Oppmøte</h2>
         <form action={recordAttendanceBatchAction}>
           <input
             name="returnPath"
@@ -271,7 +328,14 @@ export function ParticipantAttendanceView({
                     className={styles.sessionRow}
                   >
                     <span className={styles.sessionName}>
-                      <strong>{session.title}</strong>
+                      <Link
+                        href={withTeacherScope(
+                          `/teacher/sessions/${session.id}`,
+                          courseRunId,
+                        )}
+                      >
+                        <strong>{session.title}</strong>
+                      </Link>
                       <time dateTime={session.startsAt}>
                         {dateFormatter.format(new Date(session.startsAt))}
                       </time>
@@ -307,6 +371,7 @@ export function ParticipantAttendanceView({
                           presentMinutes: session.presentMinutes,
                           recorded: session.recorded,
                           absenceNote: session.absenceNote,
+                          caughtUpAt: session.caughtUpAt,
                           startsAt: session.startsAt,
                         }}
                       />

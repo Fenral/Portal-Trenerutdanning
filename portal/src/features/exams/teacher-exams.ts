@@ -1,12 +1,23 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { loadCoursePracticeStatus } from "@/features/practice/supervisor-status";
+import {
+  practiceStage,
+  practiceStageLabels,
+} from "@/features/practice/supervisor-link";
 import type { StatusTone } from "@/components/ui/Status";
+import {
+  attemptLabel,
+  loadEnrollmentAttempts,
+  type ActivityAttempt,
+} from "@/features/assessment/attempts";
 import { studyPlanExam, studyPlanFor } from "@/features/studieplan/study-plans";
 
 /**
- * Kurslærerens oversikt over eksamen og praksis for kullet: godkjent / ikke
- * godkjent per deltaker (Sivert 18.12.2026). Eksamener med innlevering
- * vurderes på innleveringen; eksamener uten (DAT) registreres her.
+ * Oversikten over eksamen og praksis for kullet, for kurslærer og
+ * administrator. Eksamener med innlevering vurderes på innleveringen;
+ * eksamener uten (DAT) registreres. Bare administrator gjør det
+ * (Sivert 29.12.2026), kurslæreren ser resultatet.
  */
 
 type RawResult = Readonly<{
@@ -36,12 +47,18 @@ export type ExamCell = Readonly<{
   activityId: string;
   label: string;
   tone: StatusTone;
-  /** Kurslæreren registrerer selv (ingen innlevering). */
+  /** Registreres uten innlevering (DAT). */
   registerHere: boolean;
   passed: boolean;
-  /** Lenke til innleveringen som skal vurderes, når den finnes. */
-  reviewHref: string | null;
+  /** Innleveringen, når den finnes. */
+  submissionId: string | null;
   comment: string | null;
+  /** Fristen for forsøket som er i gang, når noe skal leveres. */
+  deadline: string | null;
+  /** «Forsøk 2 av 3», til eksamenen er godkjent. */
+  attempt: string | null;
+  /** Det forsøket «Gyldig fravær» gir tilbake. Null når det ikke går nå. */
+  reopen: Readonly<{ attempt: number; exhausted: boolean }> | null;
 }>;
 
 export type ExamOverviewRow = Readonly<{
@@ -50,7 +67,7 @@ export type ExamOverviewRow = Readonly<{
   practice: Readonly<{
     label: string;
     tone: StatusTone;
-    href: string;
+    activityId: string;
   }> | null;
   exams: readonly ExamCell[];
 }>;
@@ -63,33 +80,63 @@ export type ExamOverview = Readonly<{
 
 function practiceCell(
   practice: { completed: boolean; status: string | null } | null,
+  signoffPending: boolean,
 ): { label: string; tone: StatusTone } {
   if (practice?.completed) return { label: "Godkjent", tone: "success" };
-  if (practice?.status === "submitted") {
-    return { label: "Til vurdering", tone: "info" };
-  }
-  if (practice?.status === "revision_required") {
-    return { label: "Ikke godkjent", tone: "error" };
-  }
-  return { label: "Ikke sendt inn", tone: "neutral" };
+  const stage = practiceStage({
+    submissionStatus: practice?.status ?? null,
+    signoffPending,
+    ready: false,
+  });
+  return {
+    label: practiceStageLabels[stage],
+    tone:
+      stage === "declined" ? "error" : stage === "open" ? "neutral" : "info",
+  };
 }
 
 function examCell(
   exam: RawOverview["students"][number]["exams"][number],
   registerHere: boolean,
+  attempt: ActivityAttempt | null,
 ): ExamCell {
   const base = {
     activityId: exam.activityId,
     registerHere,
     passed: exam.completed,
     comment: exam.result?.comment ?? null,
-    reviewHref: exam.submissionId
-      ? `/teacher/assignments/${exam.submissionId}`
-      : null,
+    attempt: attempt && !exam.completed ? attemptLabel(attempt) : null,
+    deadline:
+      attempt &&
+      !attempt.exhausted &&
+      !exam.completed &&
+      !registerHere &&
+      (exam.submissionStatus === null ||
+        exam.submissionStatus === "draft" ||
+        exam.submissionStatus === "revision_required")
+        ? attempt.deadline
+        : null,
+    submissionId: exam.submissionId,
+    reopen:
+      attempt && !attempt.pending && !exam.completed
+        ? {
+            attempt: attempt.exhausted
+              ? attempt.attempt
+              : Math.max(attempt.attempt - 1, 1),
+            exhausted: attempt.exhausted,
+          }
+        : null,
   };
-  if (exam.completed) return { ...base, label: "Godkjent", tone: "success" };
+  if (exam.completed) return { ...base, label: "Bestått", tone: "success" };
+  if (attempt?.reopened) {
+    return {
+      ...base,
+      label: attempt.reopened === "absence" ? "Gyldig fravær" : "Nytt forsøk",
+      tone: "info",
+    };
+  }
   if (exam.result && !exam.result.passed) {
-    return { ...base, label: "Ikke godkjent", tone: "error" };
+    return { ...base, label: "Ikke bestått", tone: "error" };
   }
   if (exam.submissionStatus === "submitted") {
     return { ...base, label: "Til vurdering", tone: "info" };
@@ -98,7 +145,7 @@ function examCell(
     exam.submissionStatus === "revision_required" ||
     exam.submissionStatus === "graded"
   ) {
-    return { ...base, label: "Ikke godkjent", tone: "error" };
+    return { ...base, label: "Ikke bestått", tone: "error" };
   }
   return {
     ...base,
@@ -136,6 +183,13 @@ export async function loadExamOverview(
     } | null
   )?.course_templates;
   const level = Array.isArray(template) ? template[0]?.level : template?.level;
+  const [attempts, practiceStatus] = await Promise.all([
+    loadEnrollmentAttempts(
+      client,
+      raw.students.map((student) => student.enrollmentId),
+    ),
+    raw.practice ? loadCoursePracticeStatus(client, courseRunId) : null,
+  ]);
   const plan = studyPlanFor(level);
   const exams = raw.exams.map((exam) => ({
     ...exam,
@@ -153,12 +207,20 @@ export async function loadExamOverview(
       name: student.name,
       practice: raw.practice
         ? {
-            ...practiceCell(student.practice),
-            href: `/teacher/practice/krav/${student.enrollmentId}/${raw.practice.id}`,
+            ...practiceCell(
+              student.practice,
+              practiceStatus?.get(student.enrollmentId)?.signoffPending ??
+                false,
+            ),
+            activityId: raw.practice.id,
           }
         : null,
       exams: student.exams.map((exam) =>
-        examCell(exam, registerHere.get(exam.activityId) ?? false),
+        examCell(
+          exam,
+          registerHere.get(exam.activityId) ?? false,
+          attempts.find(student.enrollmentId, exam.activityId),
+        ),
       ),
     })),
   };
@@ -180,4 +242,22 @@ export async function recordExamResult(
     target_comment: input.comment || null,
   });
   if (error) throw new Error(`EXAM_RESULT_FAILED:${error.message}`);
+}
+
+export async function grantExamDeadline(
+  client: SupabaseClient,
+  input: Readonly<{
+    enrollmentId: string;
+    activityId: string;
+    deadline: string;
+    reason: string;
+  }>,
+): Promise<void> {
+  const { error } = await client.rpc("grant_assignment_deadline", {
+    target_enrollment_id: input.enrollmentId,
+    target_activity_id: input.activityId,
+    target_deadline: input.deadline,
+    target_reason: input.reason,
+  });
+  if (error) throw new Error(`EXAM_DEADLINE_FAILED:${error.message}`);
 }

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("a student passes the knowledge test and updates the learning path", async ({
+test("a student retries only the wrong control question and updates the learning path", async ({
   page,
 }) => {
   await page.goto("/test-login?as=student-selma");
@@ -32,13 +32,19 @@ test("a student passes the knowledge test and updates the learning path", async 
   await page
     .getByLabel("Svingbanen går mer mot høyre enn køllebladet peker")
     .check();
-  await page.getByLabel("20 prosent").check();
   await page.getByLabel("80 prosent").check();
-  await page.getByLabel("45 timer").check();
-  await page.getByRole("button", { name: "Lever" }).click();
+  await page.getByLabel("35 timer").check();
+  await page.getByRole("button", { name: "Sjekk svarene" }).click();
 
-  await expect(page.getByRole("heading", { name: "Bestått" })).toBeVisible();
-  await expect(page.getByText(/5 av 5 riktige/)).toBeVisible();
+  // Bare det som ble feil, tas på nytt.
+  await expect(
+    page.getByRole("heading", { name: "Prøv dette på nytt" }),
+  ).toBeVisible();
+  await expect(page.getByRole("group")).toHaveCount(1);
+  await page.getByLabel("45 timer").check();
+  await page.getByRole("button", { name: "Sjekk svarene" }).click();
+
+  await expect(page.getByRole("heading", { name: "Fullført" })).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(

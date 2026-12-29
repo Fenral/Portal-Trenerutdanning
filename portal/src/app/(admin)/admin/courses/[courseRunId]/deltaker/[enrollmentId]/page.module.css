@@ -1,0 +1,208 @@
+.page {
+  display: grid;
+  width: min(calc(100% - 2rem), var(--nivaa-content-max));
+  margin: 0 auto;
+  padding: var(--nivaa-space-spacious) 0 var(--nivaa-space-section);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nivaa-space-tight);
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--nivaa-space-default);
+}
+
+.hero h1 {
+  margin: 0;
+}
+
+.notice {
+  width: 100%;
+  margin: 0;
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-success);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-success-soft);
+  color: var(--nivaa-success);
+  font-weight: 600;
+}
+
+.notice[data-error] {
+  border-color: var(--nivaa-error);
+  background: var(--nivaa-error-soft);
+  color: var(--nivaa-error);
+}
+
+.facts {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  gap: var(--nivaa-space-compact) var(--nivaa-space-default);
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+}
+
+.facts dt {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.textButton {
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nivaa-primary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.requirements,
+.theme ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.requirements > li {
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.requirements > li:last-child {
+  border-bottom: 1px solid var(--nivaa-border);
+}
+
+.row {
+  display: grid;
+  align-items: start;
+  padding: var(--nivaa-space-tight) 0;
+  gap: var(--nivaa-space-tight) var(--nivaa-space-default);
+  grid-template-columns: minmax(0, 1fr) 7rem 15rem;
+}
+
+.row > :first-child {
+  min-width: 0;
+  padding-top: 0.5rem;
+}
+
+.row small {
+  display: block;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 400;
+}
+
+.status {
+  padding-top: 0.5rem;
+}
+
+.theme summary {
+  cursor: pointer;
+}
+
+.theme summary small {
+  display: inline;
+  margin-left: var(--nivaa-space-tight);
+}
+
+/* Modulene under temaet får hele bredden, ikke bare første kolonne. */
+.row:has(> .theme[open]) > .theme {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.decision {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--nivaa-space-tight);
+}
+
+.reason summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--nivaa-space-default);
+  border: 1px solid var(--nivaa-border-strong);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+.reason summary::-webkit-details-marker {
+  display: none;
+}
+
+.reason form {
+  display: grid;
+  width: 15rem;
+  max-width: 100%;
+  padding-top: var(--nivaa-space-tight);
+  gap: var(--nivaa-space-tight);
+  justify-items: start;
+}
+
+.reason label {
+  display: grid;
+  width: 100%;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+  gap: var(--nivaa-space-micro);
+}
+
+.reason input:not([type="hidden"]) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-field);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+@media (max-width: 44rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .row > .decision {
+    grid-column: 1 / -1;
+    justify-content: start;
+  }
+
+  .row > .decision:empty {
+    display: none;
+  }
+}
+
+.deleteContact {
+  display: grid;
+  max-width: 40rem;
+  gap: var(--nivaa-space-compact);
+  justify-items: start;
+}
+
+.deleteContact p {
+  margin: 0;
+}

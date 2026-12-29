@@ -23,31 +23,25 @@ declare
   -- Tabeller som skal ha innhold. Alle andre tabeller i public skal være tomme.
   innholdstabeller constant text[] := array[
     'profiles', 'user_accounts', 'role_assignments',
-    'course_templates', 'course_runs', 'course_sessions', 'media_assets',
-    'content_items', 'content_revisions', 'resource_items',
-    'resource_revisions', 'learning_paths', 'modules', 'activities',
-    'activity_prerequisites', 'question_versions', 'quiz_definitions',
+    'course_templates', 'course_runs', 'course_sessions', 'learning_paths',
+    'modules', 'activities', 'question_versions', 'quiz_definitions',
     'quiz_question_links', 'assignment_definitions', 'practice_definitions',
-    'practice_requirements', 'course_content_bindings',
-    'course_resource_bindings', 'pace_plans', 'pace_milestones',
+    'practice_requirements', 'pace_plans', 'pace_milestones',
     'session_program_items'
   ];
   forventet_antall constant jsonb := '{
     "course_templates": 3, "course_runs": 3, "course_sessions": 12,
-    "media_assets": 6, "content_items": 3, "content_revisions": 6,
-    "resource_items": 4, "resource_revisions": 8, "learning_paths": 3,
-    "modules": 17, "activities": 43, "activity_prerequisites": 5,
-    "question_versions": 75, "quiz_definitions": 15,
-    "quiz_question_links": 75, "assignment_definitions": 7,
+    "learning_paths": 3, "modules": 15, "activities": 52,
+    "question_versions": 88, "quiz_definitions": 22,
+    "quiz_question_links": 88, "assignment_definitions": 5,
     "practice_definitions": 3, "practice_requirements": 26,
-    "course_content_bindings": 3, "course_resource_bindings": 4,
     "pace_plans": 1, "pace_milestones": 4, "session_program_items": 13
   }';
   -- Malkurs per nivå: kode, kurs-id, forventede moduler og aktiviteter.
   malkurs constant jsonb := '[
-    {"kode": "T1", "kurs": "b1010000-0000-0000-0000-000000000005", "moduler": 4, "aktiviteter": 9},
+    {"kode": "T1", "kurs": "b1010000-0000-0000-0000-000000000005", "moduler": 4, "aktiviteter": 11},
     {"kode": "T2", "kurs": "b1020000-0000-0000-0000-000000000001", "moduler": 6, "aktiviteter": 23},
-    {"kode": "T3", "kurs": "b1030000-0000-0000-0000-000000000001", "moduler": 7, "aktiviteter": 11}
+    {"kode": "T3", "kurs": "b1030000-0000-0000-0000-000000000001", "moduler": 5, "aktiviteter": 18}
   ]';
   rad record;
   mal jsonb;
@@ -405,8 +399,8 @@ begin
       and objekt.name = medie.storage_path
   );
   insert into kontroll_resultat (kontroll, forventet, faktisk, ok)
-  values ('info: mediefiler uten fil i Storage (demo/ gir plassholderfil)',
-    '6 plassholdere under demo/', n || ': ' || tekst, null);
+  values ('info: mediefiler uten fil i Storage',
+    '0', n || ': ' || tekst, null);
 end;
 $$;
 

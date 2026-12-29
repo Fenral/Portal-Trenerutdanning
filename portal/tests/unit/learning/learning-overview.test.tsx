@@ -114,12 +114,12 @@ describe("LearningOverview – STU-01", () => {
     expect(within(list).getByText("Til vurdering")).toBeTruthy();
   });
 
-  it("sender deltakeren tilbake til Studieplan fra et rent krav", () => {
+  it("sender deltakeren tilbake til Læringsløp fra et rent krav", () => {
     const path = learningPath();
     render(<ThemeView learningPath={path} module={path.modules[0]} />);
 
     expect(
-      screen.getByRole("link", { name: "Studieplan" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Læringsløp" }).getAttribute("href"),
     ).toBe("/student/studieplan?kurs=run-1");
   });
 });
@@ -301,7 +301,7 @@ describe("LearningOverview – samlingsruta", () => {
       "/student/courses/run-1/temaer/mod-2#del-p2",
     );
     expect(within(row).getByText("Frist 12. des.")).toBeTruthy();
-    expect(screen.getByText("20. mars · Elverum")).toBeTruthy();
+    expect(screen.getByText("20. mars")).toBeTruthy();
   });
 
   it("viser temalisten når ingen temaer er knyttet til en samling", () => {

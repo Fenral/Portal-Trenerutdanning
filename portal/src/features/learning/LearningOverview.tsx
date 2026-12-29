@@ -26,7 +26,7 @@ import styles from "./LearningOverview.module.css";
 
 /**
  * Pensum: kurset, neste pensum og temaene. Bare pensum ligger her; praksis,
- * eksamen og oppmøte har egne sider, og alle kravene står på Studieplan.
+ * eksamen og oppmøte har egne sider, og alle kravene står på Læringsløp.
  * Hvert tema har én hake og åpnes på en egen side med innholdet sitt.
  */
 export function LearningOverview({

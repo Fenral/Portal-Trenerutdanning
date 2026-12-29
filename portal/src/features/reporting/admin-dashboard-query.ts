@@ -17,6 +17,8 @@ import { cohortAverage } from "./report-builders";
 
 export type InvoiceTask = Readonly<{
   id: string;
+  enrollmentId: string;
+  courseRunId: string;
   participantName: string;
   courseTitle: string;
   createdAt: string;
@@ -150,6 +152,8 @@ export async function loadAdminDashboard(
       : undefined;
     return {
       id: task.id,
+      enrollmentId: task.enrollment_id,
+      courseRunId: task.course_run_id,
       participantName: profile?.display_name ?? "Ukjent deltaker",
       courseTitle: runById.get(task.course_run_id)?.title ?? "Ukjent kurs",
       createdAt: task.created_at,

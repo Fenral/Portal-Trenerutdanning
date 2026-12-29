@@ -60,7 +60,7 @@ export default async function StudentCoursePage({ params }: PageProps) {
     );
   }
 
-  // Bare pensum her: de andre kravene står på Studieplan.
+  // Bare pensum her: de andre kravene står på Læringsløp.
   const schedule = await loadCourseSchedule(client, learningPath);
 
   return <LearningOverview learningPath={learningPath} schedule={schedule} />;

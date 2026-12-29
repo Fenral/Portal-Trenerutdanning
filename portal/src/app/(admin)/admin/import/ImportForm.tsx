@@ -6,15 +6,22 @@ import { useActionState, useState } from "react";
 import { Status } from "@/components/ui/Status";
 import {
   CourseRunFields,
-  type FieldLead,
   type FieldLocation,
 } from "@/features/courses/CourseRunFields";
-import { emptyCourseDraft } from "@/features/courses/season";
+import {
+  emptyCourseDraft,
+  type CourseDraft,
+  type FieldInstructor,
+} from "@/features/courses/season";
 import {
   arrangementIdFromFileName,
   normalizeArrangementId,
 } from "@/features/import/arrangement";
 
+import {
+  createCourseRunAction,
+  type CreateCourseState,
+} from "../courses/new/actions";
 import {
   commitCheckinImportAction,
   previewCheckinImportAction,
@@ -54,14 +61,17 @@ export function ImportForm({
   courseRuns,
   currentYear,
   initialCourseRunId = "",
-  leads,
+  newCourse,
+  instructors,
   locations,
 }: Readonly<{
   courseRuns: readonly CourseRunOption[];
   currentYear: number;
   initialCourseRunId?: string;
-  leads: readonly FieldLead[];
+  instructors: readonly FieldInstructor[];
   locations: readonly FieldLocation[];
+  /** «Nytt kurs»: alt i ett steg, og deltakerlista kan komme senere. */
+  newCourse?: CourseDraft;
 }>) {
   const [state, formAction, pending] = useActionState<
     ImportPreviewState,
@@ -72,11 +82,16 @@ export function ImportForm({
     FormData
   >(commitCheckinImportAction, { status: "idle" });
   const [mode, setMode] = useState<"existing" | "new">(
-    courseRuns.length === 0 ? "new" : "existing",
+    newCourse || courseRuns.length === 0 ? "new" : "existing",
   );
   const [courseRunId, setCourseRunId] = useState(initialCourseRunId);
-  const [draft, setDraft] = useState(() => emptyCourseDraft());
+  const [draft, setDraft] = useState(() => newCourse ?? emptyCourseDraft());
   const [arrangementId, setArrangementId] = useState("");
+  const [hasFile, setHasFile] = useState(!newCourse);
+  const [created, createAction, creating] = useActionState<
+    CreateCourseState,
+    FormData
+  >(createCourseRunAction, { message: null });
 
   const selectedRun = courseRuns.find((run) => run.id === courseRunId);
   const normalizedArrangement = normalizeArrangementId(arrangementId);
@@ -95,9 +110,12 @@ export function ImportForm({
 
   return (
     <>
-      <form action={formAction} className={styles.uploadForm}>
+      <form
+        action={hasFile ? formAction : createAction}
+        className={styles.uploadForm}
+      >
         <input name="mode" type="hidden" value={mode} />
-        <fieldset className={styles.modeChoice}>
+        <fieldset className={styles.modeChoice} hidden={Boolean(newCourse)}>
           <legend className="nivaa-sr-only">Hvor skal deltakerne?</legend>
           <label className="nivaa-check">
             <input
@@ -144,36 +162,46 @@ export function ImportForm({
             <input name="course" type="hidden" value={JSON.stringify(draft)} />
             <CourseRunFields
               currentYear={currentYear}
-              idPrefix="import-course"
-              leads={leads}
+              idPrefix={newCourse ? "course" : "import-course"}
+              instructors={instructors}
               locations={locations}
               onChange={setDraft}
               value={draft}
             />
-            <p className={styles.hintText}>
-              Kurset opprettes først når du bekrefter importen.
-            </p>
+            {newCourse ? (
+              <h2 className={styles.stepTitle}>Deltakere</h2>
+            ) : (
+              <p className={styles.hintText}>
+                Kurset opprettes først når du bekrefter importen.
+              </p>
+            )}
           </div>
         )}
 
         <div className={styles.fileRow}>
           <div className={styles.field}>
-            <label htmlFor="import-file">Excel-fil</label>
+            <label htmlFor="import-file">
+              {newCourse ? "Deltakerliste (Excel)" : "Excel-fil"}
+            </label>
             <input
               accept=".xlsx"
               id="import-file"
               name="file"
               onChange={(event) => {
                 const name = event.target.files?.[0]?.name;
+                if (newCourse) setHasFile(Boolean(name));
                 if (name)
                   setArrangementId(arrangementIdFromFileName(name) ?? "");
               }}
-              required
+              required={!newCourse}
               type="file"
             />
           </div>
 
-          <div className={`${styles.field} ${styles.narrowField}`}>
+          <div
+            className={`${styles.field} ${styles.narrowField}`}
+            hidden={!hasFile}
+          >
             <label htmlFor="import-arrangement">Arrangements-ID</label>
             <input
               aria-describedby="import-arrangement-hint"
@@ -188,7 +216,9 @@ export function ImportForm({
           </div>
         </div>
         <p className={styles.hintText} id="import-arrangement-hint">
-          Hentes fra filnavnet.
+          {hasFile
+            ? "Arrangements-ID hentes fra filnavnet."
+            : "Lista kan også lastes opp senere."}
         </p>
 
         {arrangementMismatch ? (
@@ -206,11 +236,24 @@ export function ImportForm({
 
         <button
           className="nivaa-button nivaa-button--primary"
-          disabled={pending}
+          disabled={pending || creating}
           type="submit"
         >
-          {pending ? "Leser filen …" : "Forhåndsvis"}
+          {creating
+            ? "Oppretter …"
+            : pending
+              ? "Leser filen …"
+              : !hasFile
+                ? "Opprett"
+                : newCourse
+                  ? "Se over deltakerne"
+                  : "Forhåndsvis"}
         </button>
+        {created.message ? (
+          <p className={styles.error} role="alert">
+            Kurset ble ikke opprettet. {created.message}
+          </p>
+        ) : null}
       </form>
 
       {/* Inline handlingsstatus uten layoutskift (VIS-07). */}
@@ -246,6 +289,27 @@ export function ImportForm({
             ))}
           </ul>
 
+          {state.withoutEmail.length > 0 ? (
+            <div className={styles.warning} role="alert">
+              <strong>
+                {countLabel(
+                  state.withoutEmail.length,
+                  "deltaker mangler riktig e-post og blir ikke meldt på",
+                  "deltakere mangler riktig e-post og blir ikke meldt på",
+                )}
+              </strong>
+              <ul>
+                {state.withoutEmail.map((row) => (
+                  <li key={row.sheetRow}>
+                    {row.name}, rad {row.sheetRow}
+                  </li>
+                ))}
+              </ul>
+              Rett e-posten i Excel og last opp lista på nytt. De andre kan
+              importeres nå.
+            </div>
+          ) : null}
+
           <div
             className={styles.tableScroll}
             role="region"
@@ -263,6 +327,7 @@ export function ImportForm({
                   <th scope="col">Navn</th>
                   <th scope="col">E-post</th>
                   <th scope="col">Klubb</th>
+                  <th scope="col">Mentor</th>
                   <th scope="col">Merknad</th>
                 </tr>
               </thead>
@@ -278,7 +343,11 @@ export function ImportForm({
                     <td>{row.name}</td>
                     <td>{row.email}</td>
                     <td>{row.club}</td>
-                    <td>{row.detail}</td>
+                    <td>{row.mentor}</td>
+                    <td data-flagged={row.flagged || undefined}>
+                      {row.flagged ? <span aria-hidden="true">⚠ </span> : null}
+                      {row.detail}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -295,6 +364,14 @@ export function ImportForm({
                 Importen er gjennomført:{" "}
                 {countLabel(commit.created, "ny deltaker", "nye deltakere")},{" "}
                 {commit.updated} oppdatert, {commit.enrolled} meldt på kurset.{" "}
+                {commit.welcomed === null
+                  ? "Velkomst-e-posten ble ikke sendt. Send den fra hver deltaker på kurset. "
+                  : commit.welcomed > 0
+                    ? "Velkomst-e-posten er på vei. "
+                    : ""}
+                {commit.teachersGranted
+                  ? ""
+                  : "Kurslærerne fikk ikke tilgang, så legg dem til på kurssiden. "}
                 <Link href={`/admin/courses/${commit.courseRunId}`}>
                   Gå til kurset
                 </Link>
@@ -314,6 +391,7 @@ export function ImportForm({
                 value={state.arrangementId}
               />
               <input name="payload" type="hidden" value={state.payload} />
+              <input name="contacts" type="hidden" value={state.contacts} />
               <p className={styles.pendingNote} role="note">
                 <strong>Ingenting er lagret ennå.</strong> Bare nye og endrede
                 deltakere lagres.
@@ -328,12 +406,30 @@ export function ImportForm({
                 />
                 <span>Jeg har sett gjennom listen.</span>
               </label>
+              <label className={`nivaa-check ${styles.confirmCheck}`}>
+                <input
+                  className="nivaa-checkbox"
+                  defaultChecked={state.welcomeByDefault}
+                  key={state.payload}
+                  name="welcome"
+                  type="checkbox"
+                  value="yes"
+                />
+                <span>
+                  Send velkomst-e-post til de nye
+                  {state.contactCount > 0 ? " og klubbkontakten" : ""}
+                </span>
+              </label>
               <button
                 className="nivaa-button nivaa-button--primary"
                 disabled={committing}
                 type="submit"
               >
-                {committing ? "Importerer …" : "Importer"}
+                {committing
+                  ? "Lagrer …"
+                  : newCourse
+                    ? "Opprett kurset"
+                    : "Importer"}
               </button>
               {commit.status === "error" ? (
                 <p className={styles.error} role="alert">

@@ -12,6 +12,7 @@ import {
   participantFilterOptions,
   participantFilterQuery,
   STATE_LABEL,
+  STATUS_LABEL,
   summarizeParticipants,
   type GroupBy,
   type ParticipantFilters,
@@ -55,12 +56,16 @@ function href(
   return query ? `/admin/deltakere?${query}` : "/admin/deltakere";
 }
 
-const STATUS_LABEL: Readonly<Record<ParticipantFilters["status"], string>> = {
-  "": "Alle unntatt trukket",
-  fullfort: "Fullført",
-  "ikke-fullfort": "Ikke fullført",
-  trukket: "Trukket",
-};
+const dateFormat = new Intl.DateTimeFormat("nb-NO", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function formatDate(day: string): string {
+  return dateFormat.format(new Date(`${day}T00:00:00Z`));
+}
 
 /** Klikk på en gruppe filtrerer på den og viser neste nivå under. */
 function drillDown(
@@ -109,6 +114,8 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
   const listed = selected.slice(0, LIST_LIMIT);
 
   const active: { label: string; clear: Partial<ParticipantFilters> }[] = [];
+  if (filters.search)
+    active.push({ label: `«${filters.search}»`, clear: { search: "" } });
   if (filters.level)
     active.push({ label: LEVEL_LABEL[filters.level], clear: { level: "" } });
   if (filters.area) active.push({ label: filters.area, clear: { area: "" } });
@@ -127,12 +134,21 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
         <div>
           <h1>Deltakere</h1>
         </div>
-        <Link
-          className="nivaa-button nivaa-button--secondary"
-          href="/admin/people/duplicates"
-        >
-          Duplikater
-        </Link>
+        <div className={styles.actions}>
+          <Link
+            className="nivaa-button nivaa-button--secondary"
+            href="/admin/people/duplicates"
+          >
+            Duplikater
+          </Link>
+          <a
+            className="nivaa-button nivaa-button--primary"
+            download
+            href={`/api/reports/arkiv?${participantFilterQuery(filters)}`}
+          >
+            Excel
+          </a>
+        </div>
       </header>
 
       <section
@@ -143,6 +159,16 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
           Filter
         </h2>
         <form action="/admin/deltakere" className={styles.filters} method="get">
+          <label className={styles.field}>
+            Søk
+            <input
+              defaultValue={filters.search}
+              maxLength={80}
+              name="sok"
+              placeholder="Navn, e-post, tlf."
+              type="search"
+            />
+          </label>
           <label className={styles.field}>
             Nivå
             <select defaultValue={filters.level} name="niva">
@@ -220,6 +246,7 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
                   area: "",
                   club: "",
                   status: "",
+                  search: "",
                   year: null,
                 })}
               >
@@ -371,19 +398,27 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
               <thead>
                 <tr>
                   <th scope="col">Navn</th>
-                  <th scope="col">Klubb</th>
-                  <th scope="col">Område</th>
                   <th scope="col">Kurs</th>
                   <th scope="col">År</th>
                   <th scope="col">Status</th>
+                  <th scope="col">Kontakt</th>
+                  <th scope="col">Klubb</th>
                 </tr>
               </thead>
               <tbody>
                 {listed.map((entry) => (
                   <tr key={entry.enrollmentId}>
-                    <th scope="row">{entry.name}</th>
-                    <td>{entry.club || "–"}</td>
-                    <td>{entry.county ?? UNKNOWN_AREA}</td>
+                    <th scope="row">
+                      <Link
+                        href={
+                          entry.state === "withdrawn"
+                            ? `/admin/courses/${entry.courseRunId}#deltaker-${entry.enrollmentId}`
+                            : `/admin/courses/${entry.courseRunId}/deltaker/${entry.enrollmentId}`
+                        }
+                      >
+                        {entry.name}
+                      </Link>
+                    </th>
                     <td>
                       <Link href={`/admin/courses/${entry.courseRunId}`}>
                         {entry.courseLabel.startsWith(LEVEL_LABEL[entry.level])
@@ -399,7 +434,23 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
                       {entry.state === "not_completed"
                         ? ` · ${entry.progress} %`
                         : null}
+                      {entry.completedOn
+                        ? ` · ${formatDate(entry.completedOn)}`
+                        : null}
                     </td>
+                    <td className={styles.contact}>
+                      {entry.email ? (
+                        <a href={`mailto:${entry.email}`}>{entry.email}</a>
+                      ) : (
+                        "Slettet"
+                      )}
+                      {entry.phone ? (
+                        <a href={`tel:${entry.phone.replace(/\s+/g, "")}`}>
+                          {entry.phone}
+                        </a>
+                      ) : null}
+                    </td>
+                    <td>{entry.club || "–"}</td>
                   </tr>
                 ))}
               </tbody>
