@@ -30,7 +30,6 @@ const prerequisiteCompletions = [
 const correctAnswers = [
   { questionId: "a4100000-0000-0000-0000-000000000001", optionId: "b" },
   { questionId: "a4100000-0000-0000-0000-000000000002", optionId: "a" },
-  { questionId: "a4100000-0000-0000-0000-000000000003", optionId: "c" },
   { questionId: "a4100000-0000-0000-0000-000000000004", optionId: "b" },
   { questionId: "a4100000-0000-0000-0000-000000000005", optionId: "a" },
 ] as const;
@@ -178,11 +177,12 @@ describe.sequential("quiz attempts against local Supabase", () => {
 
     assertNoSupabaseError(error);
     expect(data).toMatchObject({
-      passPercent: 80,
-      retryDelayHours: 24,
+      completed: false,
+      passPercent: 100,
+      retryDelayHours: 0,
       title: "Kunnskapsprøve",
     });
-    expect(data.questions).toHaveLength(5);
+    expect(data.questions).toHaveLength(4);
     expect(JSON.stringify(data)).not.toMatch(/correct[_A-Z]?option/i);
 
     const directQuestionRead = await selmaClientA
@@ -225,10 +225,10 @@ describe.sequential("quiz attempts against local Supabase", () => {
     const secondResult = second.data as QuizResult;
 
     expect(firstResult).toMatchObject({
-      earned: 5,
+      earned: 4,
       passed: true,
       percent: 100,
-      possible: 5,
+      possible: 4,
     });
     expect(secondResult.attemptId).toBe(firstResult.attemptId);
     passedAttemptId = firstResult.attemptId;
@@ -284,24 +284,38 @@ describe.sequential("quiz attempts against local Supabase", () => {
     expect(after.data).toEqual(before.data);
   });
 
-  it("blocks a new attempt until a configured retry delay has passed", async () => {
-    const first = await henrikClient.rpc("submit_quiz_attempt", {
-      target_enrollment_id: henrikEnrollmentId,
-      target_activity_id: knowledgeTestId,
-      target_idempotency_key: randomUUID(),
-      target_answers: wrongAnswers,
-    });
+  it("requires every answer to be right, and tells which ones were", async () => {
+    const submit = (answers: readonly (typeof wrongAnswers)[number][]) =>
+      henrikClient.rpc("submit_quiz_attempt", {
+        target_enrollment_id: henrikEnrollmentId,
+        target_activity_id: knowledgeTestId,
+        target_idempotency_key: randomUUID(),
+        target_answers: answers,
+      });
+    const first = await submit([
+      ...correctAnswers.slice(0, 3),
+      ...wrongAnswers.slice(3),
+    ]);
     assertNoSupabaseError(first.error);
-    expect(first.data).toMatchObject({ passed: false, percent: 0 });
-    expect((first.data as QuizResult).nextAttemptAt).not.toBeNull();
-
-    const retry = await henrikClient.rpc("submit_quiz_attempt", {
-      target_enrollment_id: henrikEnrollmentId,
-      target_activity_id: knowledgeTestId,
-      target_idempotency_key: randomUUID(),
-      target_answers: wrongAnswers,
+    expect(first.data).toMatchObject({
+      nextAttemptAt: null,
+      passed: false,
+      percent: 75,
     });
-    expect(retry.data).toBeNull();
-    expect(retry.error?.message).toBe("retry_delayed");
+
+    const quiz = await henrikClient.rpc("get_quiz_for_student", {
+      target_activity_id: knowledgeTestId,
+    });
+    assertNoSupabaseError(quiz.error);
+    expect(quiz.data.completed).toBe(false);
+    expect(
+      quiz.data.questions.map(
+        (question: { answerCorrect: boolean }) => question.answerCorrect,
+      ),
+    ).toEqual([true, true, true, false]);
+
+    const retry = await submit(correctAnswers);
+    assertNoSupabaseError(retry.error);
+    expect(retry.data).toMatchObject({ passed: true, percent: 100 });
   });
 });

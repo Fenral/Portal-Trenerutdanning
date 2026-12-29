@@ -82,6 +82,13 @@ export function SupervisorPanel({
         {state?.ok ? (
           <p className={styles.ok} role="status">
             {state.message}
+            {state.demoUrl ? (
+              <>
+                {" "}
+                Demo uten e-post:{" "}
+                <a href={state.demoUrl}>åpne mentorens side</a>
+              </>
+            ) : null}
           </p>
         ) : null}
       </div>
@@ -99,7 +106,7 @@ export function SupervisorPanel({
         <input name="activityId" type="hidden" value={activityId} />
         {signoffPending ? (
           <p className={styles.hint}>
-            Bytter du mentor, må deltakeren sende praksisen på nytt.
+            Bytter du mentor, får den nye praksisen til godkjenning.
           </p>
         ) : null}
         <label>

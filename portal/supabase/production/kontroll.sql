@@ -32,8 +32,8 @@ declare
   forventet_antall constant jsonb := '{
     "course_templates": 3, "course_runs": 3, "course_sessions": 12,
     "learning_paths": 3, "modules": 15, "activities": 52,
-    "question_versions": 110, "quiz_definitions": 22,
-    "quiz_question_links": 110, "assignment_definitions": 5,
+    "question_versions": 88, "quiz_definitions": 22,
+    "quiz_question_links": 88, "assignment_definitions": 5,
     "practice_definitions": 3, "practice_requirements": 26,
     "pace_plans": 1, "pace_milestones": 4, "session_program_items": 13
   }';

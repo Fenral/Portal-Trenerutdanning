@@ -56,7 +56,7 @@ test("editor, student and staff complete one learning journey through diploma", 
     await expect(page.getByText(/Ny versjon er publisert/)).toBeVisible();
   });
 
-  await test.step("student reads the lesson and passes the five-question quiz", async () => {
+  await test.step("student reads the lesson and answers every question, and retries only the wrong one", async () => {
     await page.goto("/test-login?as=student-selma");
     await page.goto(`/student/content/${contentItemId}`);
     await expect(
@@ -71,11 +71,16 @@ test("editor, student and staff complete one learning journey through diploma", 
     await page
       .getByLabel("Svingbanen går mer mot høyre enn køllebladet peker")
       .check();
-    await page.getByLabel("20 prosent").check();
     await page.getByLabel("80 prosent").check();
+    await page.getByLabel("35 timer").check();
+    await page.getByRole("button", { name: "Sjekk svarene" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Prøv dette på nytt" }),
+    ).toBeVisible();
+    await expect(page.getByRole("group")).toHaveCount(1);
     await page.getByLabel("45 timer").check();
-    await page.getByRole("button", { name: "Lever" }).click();
-    await expect(page.getByRole("heading", { name: "Bestått" })).toBeVisible();
+    await page.getByRole("button", { name: "Sjekk svarene" }).click();
+    await expect(page.getByRole("heading", { name: "Fullført" })).toBeVisible();
   });
 
   await test.step("administrator requests one assignment revision and approves it", async () => {

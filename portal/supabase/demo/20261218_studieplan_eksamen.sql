@@ -185,7 +185,7 @@ begin
   )
   values
     (t3_dat, 'pass_fail', '2027-10-15 23:59:00+02',
-     'DAT gjennomføres på samling. Kurslæreren registrerer om testen er bestått. Du leverer ingenting her.',
+     'DAT gjennomføres på samling. Administrator registrerer om testen er bestått. Du leverer ingenting her.',
      admin_id),
     (t3_arsplan1, 'pass_fail', '2027-03-01 23:59:00+01',
      'Last opp årsplanen du har laget sammen med utøveren etter NGFs årsplanmal.',

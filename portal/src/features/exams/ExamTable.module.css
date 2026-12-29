@@ -164,3 +164,16 @@
   height: 1.125rem;
   color: var(--nivaa-border-control);
 }
+
+/* Et skjema til i samme felt, skilt fra det første. */
+.second {
+  margin-top: var(--nivaa-space-default);
+  padding-top: var(--nivaa-space-default);
+  border-top: 1px solid var(--nivaa-border);
+}
+
+/* Luft mellom kvitteringen, det som venter, og tabellen på administrators side. */
+.notice + section,
+section + .tableWrap {
+  margin-top: var(--nivaa-space-section);
+}

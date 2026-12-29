@@ -62,6 +62,7 @@ const input: ParticipantLearningInput = {
       comment: null,
       deadline: null,
       attempt: null,
+      reopen: null,
     },
     {
       activityId: "dat",
@@ -74,6 +75,7 @@ const input: ParticipantLearningInput = {
       comment: null,
       deadline: null,
       attempt: null,
+      reopen: null,
     },
   ],
   hasExams: true,

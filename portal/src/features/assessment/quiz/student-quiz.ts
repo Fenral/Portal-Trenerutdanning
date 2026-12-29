@@ -17,11 +17,8 @@ const StudentQuizSchema = z.object({
   enrollmentId: DatabaseId,
   quizDefinitionId: DatabaseId,
   title: z.string().trim().min(2).max(180),
-  passPercent: z.number().int().min(1).max(100),
-  maxAttempts: z.number().int().positive().nullable(),
-  retryDelayHours: z.number().int().nonnegative(),
-  attemptsUsed: z.number().int().nonnegative(),
-  nextAttemptAt: z.string().nullable(),
+  /** Temaet er fullført. Det forblir det, også om spørsmålene endres. */
+  completed: z.boolean(),
   questions: z
     .array(
       z.object({
@@ -37,6 +34,9 @@ const StudentQuizSchema = z.object({
           )
           .min(2)
           .max(8),
+        /** Deltakerens siste svar, og om det var riktig. */
+        answer: z.string().nullable(),
+        answerCorrect: z.boolean().nullable(),
       }),
     )
     .min(1),
@@ -62,14 +62,6 @@ export type QuizAnswer = z.infer<typeof QuizAnswerSchema>;
 export type StudentQuiz = z.infer<typeof StudentQuizSchema>;
 export type QuizAttemptResult = z.infer<typeof QuizAttemptResultSchema>;
 export type QuizAttemptInput = z.infer<typeof QuizAttemptInputSchema>;
-
-export type LatestQuizAttempt = Readonly<{
-  earned: number;
-  possible: number;
-  percent: number;
-  passed: boolean;
-  submittedAt: string;
-}>;
 
 export function parseStudentQuiz(payload: unknown): StudentQuiz {
   const parsed = StudentQuizSchema.safeParse(payload);
@@ -119,43 +111,6 @@ export async function loadStudentQuiz(
   }
 
   return parseStudentQuiz(data);
-}
-
-export async function loadLatestStudentQuizAttempt(
-  client: SupabaseClient,
-  enrollmentId: string,
-  quizDefinitionId: string,
-): Promise<LatestQuizAttempt | null> {
-  const identifiers = z
-    .object({ enrollmentId: DatabaseId, quizDefinitionId: DatabaseId })
-    .safeParse({ enrollmentId, quizDefinitionId });
-
-  if (!identifiers.success) {
-    throw new Error("QUIZ_ATTEMPT_SCOPE_INVALID");
-  }
-
-  const { data, error } = await client
-    .from("quiz_attempts")
-    .select("earned_points,possible_points,percent,passed,submitted_at")
-    .eq("enrollment_id", identifiers.data.enrollmentId)
-    .eq("quiz_definition_id", identifiers.data.quizDefinitionId)
-    .order("submitted_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`QUIZ_ATTEMPT_LOAD_FAILED:${error.message}`);
-  }
-
-  if (!data) return null;
-
-  return {
-    earned: data.earned_points,
-    possible: data.possible_points,
-    percent: data.percent,
-    passed: data.passed,
-    submittedAt: data.submitted_at,
-  };
 }
 
 export async function submitStudentQuiz(

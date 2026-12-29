@@ -29,17 +29,22 @@ function refArgs(ref: PracticeRef) {
   };
 }
 
+/**
+ * Lagrer mentoren. Lå praksisen hos en annen mentor, er den lenken sperret, og
+ * svaret er innsendingen den nye skal ha.
+ */
 export async function saveSupervisor(
   client: SupabaseClient,
   input: PracticeRef & Readonly<{ fullName: string; email: string }>,
-): Promise<void> {
-  const { error } = await client.rpc("set_practice_supervisor", {
+): Promise<PracticeSignoff | null> {
+  const { data, error } = await client.rpc("set_practice_supervisor", {
     ...refArgs(input),
     target_full_name: input.fullName,
     target_email: input.email,
   });
   if (error)
     throw new Error(`PRACTICE_SUPERVISOR_SAVE_FAILED:${error.message}`);
+  return data === null ? null : parseSignoff(data);
 }
 
 export type PracticeSignoff = Readonly<{
@@ -51,6 +56,24 @@ export type PracticeSignoff = Readonly<{
   /** Praksisen lå alt hos mentoren; dette er en ny e-post. */
   resent: boolean;
 }>;
+
+function parseSignoff(data: unknown): PracticeSignoff {
+  const parsed = z
+    .object({
+      linkId: DatabaseId,
+      supervisorName: z.string(),
+      supervisorEmail: z.string(),
+      studentName: z.string().nullable(),
+      expiresAt: z.string(),
+      resent: z.boolean(),
+    })
+    .safeParse(data);
+  if (!parsed.success) throw new Error("PRACTICE_SUPERVISOR_LINK_FAILED");
+  return {
+    ...parsed.data,
+    studentName: parsed.data.studentName ?? "Deltakeren",
+  };
+}
 
 /**
  * Sender praksisen til mentoren, med deltakerens egen sesjon. Databasen sjekker
@@ -68,21 +91,7 @@ export async function requestPracticeSignoff(
   });
   if (error)
     throw new Error(`PRACTICE_SUPERVISOR_LINK_FAILED:${error.message}`);
-  const parsed = z
-    .object({
-      linkId: DatabaseId,
-      supervisorName: z.string(),
-      supervisorEmail: z.string(),
-      studentName: z.string().nullable(),
-      expiresAt: z.string(),
-      resent: z.boolean(),
-    })
-    .safeParse(data);
-  if (!parsed.success) throw new Error("PRACTICE_SUPERVISOR_LINK_FAILED");
-  return {
-    ...parsed.data,
-    studentName: parsed.data.studentName ?? "Deltakeren",
-  };
+  return parseSignoff(data);
 }
 
 export function newSupervisorToken() {

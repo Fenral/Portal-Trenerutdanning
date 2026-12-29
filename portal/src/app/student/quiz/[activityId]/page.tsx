@@ -3,10 +3,7 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import {
-  loadLatestStudentQuizAttempt,
-  loadStudentQuiz,
-} from "@/features/assessment/quiz";
+import { loadStudentQuiz } from "@/features/assessment/quiz";
 import { themeHref } from "@/features/learning/activity-links";
 import { BackIcon } from "@/features/learning/icons";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -16,7 +13,7 @@ import styles from "./page.module.css";
 import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
-  title: pageTitle("Kunnskapsprøve"),
+  title: pageTitle("Kontrollspørsmål"),
 };
 
 export const dynamic = "force-dynamic";
@@ -25,12 +22,6 @@ type PageProps = Readonly<{
   params: Promise<{ activityId: string }>;
   searchParams: Promise<{ notice?: string }>;
 }>;
-
-const dateTimeFormatter = new Intl.DateTimeFormat("nb-NO", {
-  dateStyle: "long",
-  timeStyle: "short",
-  timeZone: "Europe/Oslo",
-});
 
 export default async function StudentQuizPage({
   params,
@@ -47,23 +38,18 @@ export default async function StudentQuizPage({
     notFound();
   }
 
-  const latestAttempt = await loadLatestStudentQuizAttempt(
-    client,
-    quiz.enrollmentId,
-    quiz.quizDefinitionId,
-  );
-  const retryAt = quiz.nextAttemptAt ? new Date(quiz.nextAttemptAt) : null;
-  const retryDelayed = Boolean(
-    retryAt && Number.isFinite(retryAt.getTime()) && retryAt > new Date(),
-  );
-  // Kontrollspørsmål til et pensumtema er ikke kursets avsluttende prøve.
-  const activityType = await client
+  // Ingen prøve (Sivert 29.12.2026): alle svarene må være riktige, men bare de
+  // som ble feil, tas på nytt, og det vises ingen poengsum.
+  const correct = quiz.questions.filter((question) => question.answerCorrect);
+  const open = quiz.questions.filter((question) => !question.answerCorrect);
+  const retrying = open.some((question) => question.answer !== null);
+  const activity = await client
     .from("activities")
-    .select("activity_type, module_id")
+    .select("module_id")
     .eq("id", activityId)
     .maybeSingle();
   // Tilbake går til temaet quizen hører til, ikke til toppen av løpet.
-  const moduleId = activityType.data?.module_id as string | undefined;
+  const moduleId = activity.data?.module_id as string | undefined;
   const backHref = moduleId
     ? themeHref(quiz.courseRunId, moduleId)
     : `/student/courses/${quiz.courseRunId}`;
@@ -81,107 +67,90 @@ export default async function StudentQuizPage({
         </div>
       </header>
 
-      {latestAttempt ? (
-        <section
-          className={styles.result}
-          data-passed={latestAttempt.passed}
-          aria-labelledby="result-title"
-        >
-          <div>
-            <h2 id="result-title">
-              {latestAttempt.passed ? "Bestått" : "Ikke bestått"}
-            </h2>
-            <p>
-              {latestAttempt.earned} av {latestAttempt.possible} riktige ·{" "}
-              {latestAttempt.percent} %
-            </p>
-          </div>
+      {quiz.completed ? (
+        <section className={styles.result} data-passed="true" role="status">
+          <h2>Fullført</h2>
+        </section>
+      ) : retrying ? (
+        <section className={styles.result} role="status">
+          <h2>Prøv {open.length === 1 ? "dette" : "disse"} på nytt</h2>
         </section>
       ) : null}
 
       {query.notice === "incomplete" ? (
         <p className={styles.notice} role="alert">
-          Svar på alle spørsmålene før du leverer.
+          Svar på alle spørsmålene.
         </p>
       ) : null}
       {query.notice === "error" ? (
         <p className={styles.notice} role="alert">
-          Forsøket kunne ikke registreres. Last siden på nytt og prøv igjen.
+          Svarene ble ikke lagret. Last siden på nytt og prøv igjen.
         </p>
       ) : null}
 
-      <div className={styles.layout}>
+      {quiz.completed ? null : (
         <form action={submitQuizAction} className={styles.quizForm}>
           <input name="activityId" type="hidden" value={quiz.activityId} />
           <input name="enrollmentId" type="hidden" value={quiz.enrollmentId} />
           <input name="idempotencyKey" type="hidden" value={randomUUID()} />
+          {correct.map((question) => (
+            <input
+              key={question.id}
+              name={`answer:${question.id}`}
+              type="hidden"
+              value={question.answer ?? ""}
+            />
+          ))}
 
           <ol className={styles.questionList}>
-            {quiz.questions.map((question, index) => (
-              <li key={question.id}>
-                <fieldset className={styles.question}>
-                  <legend>
-                    {index + 1}. {question.prompt}
-                  </legend>
-                  <div className={styles.options}>
-                    {question.options.map((option) => (
-                      <label className={styles.option} key={option.id}>
-                        <input
-                          disabled={retryDelayed}
-                          name={`answer:${question.id}`}
-                          required
-                          type="radio"
-                          value={option.id}
-                        />
-                        <span aria-hidden="true" className={styles.radioMark} />
-                        <span>{option.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              </li>
-            ))}
+            {open.map((question) => {
+              const previous = question.options.find(
+                (option) => option.id === question.answer,
+              );
+              return (
+                <li key={question.id}>
+                  <fieldset className={styles.question}>
+                    <legend>
+                      {quiz.questions.indexOf(question) + 1}. {question.prompt}
+                    </legend>
+                    {previous ? (
+                      <p className={styles.previous}>
+                        Ikke riktig: {previous.label}
+                      </p>
+                    ) : null}
+                    <div className={styles.options}>
+                      {question.options.map((option) => (
+                        <label className={styles.option} key={option.id}>
+                          <input
+                            name={`answer:${question.id}`}
+                            required
+                            type="radio"
+                            value={option.id}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className={styles.radioMark}
+                          />
+                          <span>{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </li>
+              );
+            })}
           </ol>
 
           <footer className={styles.submitBar}>
             <button
               className="nivaa-button nivaa-button--primary"
-              disabled={retryDelayed}
               type="submit"
             >
-              Lever
+              Sjekk<span className="nivaa-sr-only"> svarene</span>
             </button>
           </footer>
         </form>
-
-        <aside className={styles.aside} aria-label="Rammer for prøven">
-          <section>
-            <dl>
-              <div>
-                <dt>Bestått</dt>
-                <dd>{quiz.passPercent} %</dd>
-              </div>
-              <div>
-                <dt>Forsøk</dt>
-                <dd>
-                  {quiz.attemptsUsed}
-                  {quiz.maxAttempts === null ? "" : ` av ${quiz.maxAttempts}`}
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          {retryDelayed && retryAt ? (
-            <p className={styles.attemptStatus} role="status">
-              Nytt forsøk {dateTimeFormatter.format(retryAt)}
-            </p>
-          ) : quiz.retryDelayHours > 0 ? (
-            <p className={styles.attemptStatus}>
-              {quiz.retryDelayHours} t ventetid mellom forsøk
-            </p>
-          ) : null}
-        </aside>
-      </div>
+      )}
     </main>
   );
 }

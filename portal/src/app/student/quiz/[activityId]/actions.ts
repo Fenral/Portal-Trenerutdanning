@@ -37,11 +37,7 @@ export async function submitQuizAction(formData: FormData): Promise<never> {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    const notice = message.includes("retry_delayed")
-      ? "retry-delayed"
-      : message.includes("QUIZ_ANSWERS")
-        ? "incomplete"
-        : "error";
+    const notice = message.includes("QUIZ_ANSWERS") ? "incomplete" : "error";
     redirect(`${quizPath}?notice=${notice}`);
   }
 

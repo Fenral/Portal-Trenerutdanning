@@ -3,7 +3,7 @@
 
 begin;
 
-select plan(37);
+select plan(42);
 
 select has_column(
   'public', 'practice_supervisor_links', 'submits_practice',
@@ -331,6 +331,34 @@ select is(
 );
 delete from sent;
 insert into sent select pg_temp.send('2');
+select pg_temp.act_as('1');
+
+-- Mentorbytte mens praksisen ligger til godkjenning.
+create temp table swapped as
+select public.set_practice_supervisor(
+  '5d000000-0000-0000-0000-000000000002', '8d000000-0000-0000-0000-000000000001',
+  'Nina Mentor', 'nina@klubb.invalid') as signoff;
+grant select on swapped to service_role;
+select is((select signoff ->> 'supervisorEmail' from swapped), 'nina@klubb.invalid',
+  'a new mentor gets the practice that was waiting');
+select is(pg_temp.status('2') ->> 'signoffPending', 'true',
+  'the student does not have to send it again');
+select is(
+  public.set_practice_supervisor(
+    '5d000000-0000-0000-0000-000000000002', '8d000000-0000-0000-0000-000000000001',
+    'Nina Mentor', 'nina@klubb.invalid'),
+  null, 'saving the same mentor sends nothing');
+select set_config('request.jwt.claim.sub', '', true);
+set local role service_role;
+select throws_ok(
+  $$select public.set_practice_link_token((select link from sent), repeat('c', 64))$$,
+  '22023', 'PRACTICE_SUPERVISOR_LINK_INVALID', 'the old link is closed');
+select public.set_practice_link_token(
+  (select (signoff ->> 'linkId')::uuid from swapped), repeat('e', 64));
+select is(
+  public.get_practice_supervisor_view(repeat('e', 64)) ->> 'supervisorName',
+  'Nina Mentor', 'the new mentor can open it');
+set local role authenticated;
 select pg_temp.act_as('1');
 select is(pg_temp.decide('2', true, null), 'approved_manual',
   'the administrator can approve when the mentor does not answer');
