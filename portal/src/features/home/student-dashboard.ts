@@ -31,8 +31,8 @@ export const URGENT_WINDOW_DAYS = 14;
  * mindre informasjon og mer veiledning).
  */
 export const HOME_LIMITS = Object.freeze({
-  /** Frister i Haster: den viktigste stort, så to til i kompakte rader. */
-  urgent: 3,
+  /** Rader under «Kommende frister». */
+  deadlines: 3,
   /** Temaer under «Les før samlingen». */
   themes: 3,
   /** Beskjeder og varsler til sammen i «Nytt». */
@@ -106,8 +106,8 @@ export type StudentDashboardView = Readonly<{
   /** Satt når første samling ikke har vært ennå. */
   beforeStart: BeforeStart | null;
   urgent: readonly UrgentItem[];
-  /** Den første fristen som kommer, også når den ikke haster. */
-  nextDeadline: UrgentItem | null;
+  /** Alle frister som gjenstår, også de som ikke haster: passerte først. */
+  deadlines: readonly UrgentItem[];
   /** Levert og venter på kurslæreren; vises som en rolig linje under Haster. */
   awaitingReview: number;
   nextSession: NextSession | null;
@@ -351,7 +351,7 @@ export function buildStudentDashboard(
   return {
     beforeStart: buildBeforeStart(input.sessions, input.now),
     urgent: buildUrgent(input.track, input.now),
-    nextDeadline: buildUrgent(input.track, input.now, Infinity)[0] ?? null,
+    deadlines: buildUrgent(input.track, input.now, Infinity),
     awaitingReview: input.track.flags
       .concat(input.track.undated)
       .filter((flag) => flag.state === "pending_review").length,

@@ -188,13 +188,13 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
           {view.gates.map((gate) => (
             <li key={gate.id}>
               <Link className={styles.gate} href={gate.href}>
-                <Tick done={gate.done} />
-                <span className={styles.gateCopy}>
+                <span className={styles.gateHead}>
+                  <Tick done={gate.done} />
                   <strong>{gate.title}</strong>
-                  {gate.deadline ? <span>{gate.deadline}</span> : null}
+                  <ChevronIcon className={styles.chevron} />
                 </span>
                 <span className={styles.gateProgress}>{gate.progress}</span>
-                <ChevronIcon className={styles.chevron} />
+                <span className={styles.gateDeadline}>{gate.deadline}</span>
               </Link>
             </li>
           ))}

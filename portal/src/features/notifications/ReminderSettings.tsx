@@ -18,7 +18,9 @@ export function ReminderSettings({ enabled }: Readonly<{ enabled: boolean }>) {
     >
       <h2 id="varsler-title">Påminnelser på e-post</h2>
       <p aria-live="polite">
-        {enabled ? "På: før frister og samlinger" : "Av"}
+        {enabled
+          ? "På: du får e-post før frister og samlinger."
+          : "Av: du får ikke e-post før frister og samlinger."}
       </p>
       <form action={action}>
         <button

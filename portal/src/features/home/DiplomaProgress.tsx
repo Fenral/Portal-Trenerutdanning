@@ -14,7 +14,8 @@ const SEAL_POINTS = Array.from({ length: 28 }, (_, index) => {
 }).join(" ");
 
 /**
- * Diplomet som fylles ut: ett krav per rad, ett steg per rute. Raden er
+ * Læringsløpet som fylles ut mot diplomet: ett krav per rad, ett steg per
+ * rute. Praksis er timer og vises som én stolpe med prosent. Raden er
  * lenken til siden der kravet gjøres.
  */
 export function DiplomaProgress({
@@ -37,7 +38,7 @@ export function DiplomaProgress({
       <div className={styles.sheet}>
         <header className={styles.head}>
           <div>
-            <h2 id="diploma-title">Diplom</h2>
+            <h2 id="diploma-title">Læringsløp</h2>
             <p>
               {displayName} · {subtitle}
             </p>
@@ -61,7 +62,11 @@ export function DiplomaProgress({
                   <strong>{row.label}</strong>
                   <span>{row.value}</span>
                 </span>
-                <span aria-hidden="true" className={styles.tiles}>
+                <span
+                  aria-hidden="true"
+                  className={styles.tiles}
+                  data-bar={row.id === "practice" || undefined}
+                >
                   {row.tiles.map((fill, index) => (
                     <span
                       className={styles.tile}

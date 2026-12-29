@@ -99,7 +99,7 @@ Tabellstilen 24.12.2026 (Sivert): hvit, flat arbeidsflate med tynne skillelinjer
 
 **Flagg og nivå deler fargefamilier.** `flag-practice` er grønn som `level-1` og `flag-milestone` oransje som `level-3`. De skilles på form: kategori er alltid et flagg, nivå er alltid et merke med tekst. `level-1` til `level-3` er uendret fordi de deles med pensumsiden.
 
-**Diplomet på deltakerens Hjem (Sivert 29.12.2026).** Figuren på Hjem er deltakerens eget diplom som fylles ut: ett krav per rad (samlinger, pensum, praksis, eksamen), ett steg per rute. Gjort er grønn rute med hake, gjenstår er stiplet. Raden er lenken til kravet. Ved siden av, under på mobil, står én hovedhandling og korte rader til det neste. Flaten bak er `primary-soft` helt ut til kantene.
+**Læringsløpet på deltakerens Hjem (Sivert 29.12.2026).** Figuren på Hjem heter «Læringsløp» og fylles ut fram til diplomet: ett krav per rad (samlinger, pensum, praksis, eksamen), ett steg per rute. Gjort er grønn rute med hake, gjenstår er stiplet. Praksis er timer og vises som én stolpe med prosent. Raden er lenken til kravet. Siden Læringsløp viser de samme kravene som store felt der tallet er det største på siden. Rekkefølgen på Hjem er «Kommende frister» (dato på hver oppgave), «Neste steg» med sidens ene hovedknapp, og så figuren. Alle bruker hele bredden, og figuren har to krav ved siden av hverandre på bred skjerm. Flaten bak er `primary-soft` helt ut til kantene.
 
 ## Typography
 

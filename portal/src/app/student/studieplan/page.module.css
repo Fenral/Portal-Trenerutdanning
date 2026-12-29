@@ -62,12 +62,58 @@
   list-style: none;
 }
 
-.gates > li,
 .reqList > li {
   border-top: 1px solid var(--nivaa-border);
 }
 
-.gate,
+/* Kravene som store felt (Sivert 29.12.2026: «det ser så smått ut»). Tallet er
+   det første man ser; navn og frist er rammen rundt. */
+.gates {
+  display: grid;
+  padding-top: var(--nivaa-space-default);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+
+.gate {
+  display: grid;
+  height: 100%;
+  align-content: start;
+  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
+  border: 1px solid var(--nivaa-border);
+  border-radius: var(--nivaa-radius-surface);
+  color: var(--nivaa-on-surface);
+  gap: var(--nivaa-space-tight);
+  text-decoration: none;
+  transition: background-color var(--nivaa-transition-fast);
+}
+
+.gateHead {
+  display: flex;
+  align-items: center;
+  gap: var(--nivaa-space-compact);
+}
+
+.gateHead strong {
+  flex: 1;
+  font-size: var(--nivaa-font-size-body-lg);
+  font-weight: 600;
+}
+
+.gateProgress {
+  font-size: clamp(2.75rem, 5vw, 4rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+/* Alltid én linje høy, så feltene er like høye også uten frist. */
+.gateDeadline {
+  min-height: 1.5em;
+  color: var(--nivaa-text-muted);
+}
+
 .req {
   display: grid;
   align-items: center;
@@ -77,11 +123,6 @@
   gap: var(--nivaa-space-compact) var(--nivaa-space-default);
   text-decoration: none;
   transition: background-color var(--nivaa-transition-fast);
-}
-
-.gate {
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
-  padding-inline: var(--nivaa-space-tight);
 }
 
 .req {
@@ -99,29 +140,19 @@ a.req:hover {
   outline-offset: -3px;
 }
 
-.gateCopy,
 .reqCopy {
   display: grid;
   gap: 0.125rem;
 }
 
-.gateCopy strong,
 .reqCopy strong {
   font-weight: 700;
 }
 
-.gateCopy > span,
 .reqCopy > span {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
   line-height: 1.45;
-}
-
-.gateProgress {
-  font-size: var(--nivaa-font-size-body-sm);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  text-align: right;
 }
 
 .chevron {
@@ -222,13 +253,8 @@ a:hover .chevron {
 }
 
 @media (max-width: 52rem) {
-  .gate {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .gateProgress {
-    grid-column: 2;
-    text-align: left;
+  .gateDeadline:empty {
+    display: none;
   }
 
   .reqGroups,

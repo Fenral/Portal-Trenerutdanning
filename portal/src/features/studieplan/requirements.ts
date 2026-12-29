@@ -18,7 +18,6 @@ import type {
   StudentLearningPathView,
 } from "@/features/learning/student-learning-data";
 
-import { attendanceProgress } from "./attendance-progress";
 import { studyPlanExam, studyPlanFor, type StudyPlan } from "./study-plans";
 
 /**
@@ -31,7 +30,7 @@ export type RequirementGate = Readonly<{
   id: "attendance" | "pensum" | "practice" | "exams";
   title: string;
   done: boolean;
-  /** «92 %, minst 80 %», «45 % · 5 av 11», «46,5 t av 75 t» osv. */
+  /** «92 %», «5 av 11», «46,5 av 75 t» osv. */
   progress: string;
   /** «Frist 1. nov. 2027», «Ny frist …» eller null når ingen gjelder. */
   deadline: string | null;
@@ -73,10 +72,10 @@ const DEADLINE = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
 });
 
-/** Pensum i prosent og antall, likt for deltaker og kurslærer. */
+/** Pensum i antall, likt for deltaker og kurslærer (Sivert 29.12.2026). */
 export function pensumProgress(done: number, total: number): string {
   if (total === 0) return "Ikke lagt inn";
-  return `${Math.round((done / total) * 100)} % · ${done} av ${total}`;
+  return `${done} av ${total}`;
 }
 
 /** Fristen som gjelder nå. Etter et brukt forsøk er det en ny frist. */
@@ -140,7 +139,7 @@ export function buildStudyPlanView(
   const practiceProgress = !practice
     ? "Ikke lagt inn"
     : totalTick?.note
-      ? `${totalTick.note.replace(/ ført$/, "")} av ${HOURS.format(plan.practice.totalHours)} t`
+      ? `${totalTick.note.replace(/( t)? ført$/, "")} av ${HOURS.format(plan.practice.totalHours)} t`
       : "";
 
   const exams: ExamView[] = examActivities.map((activity) => ({
@@ -166,9 +165,10 @@ export function buildStudyPlanView(
       id: "attendance",
       title: "Oppmøte",
       done: Boolean(attendance?.complete && attendance.meetsRequirement),
-      progress: attendanceProgress(
-        attendance?.recorded ? attendance.percentage : null,
-      ),
+      // Bare prosenten her; kravet på 80 % står på Samlinger.
+      progress: attendance?.recorded
+        ? `${attendance.percentage} %`
+        : "Ikke ført",
       deadline: null,
       href: withCourseScope("/student/sessions", courseRunId),
     },

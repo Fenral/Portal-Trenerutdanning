@@ -135,8 +135,8 @@ describe("studieplan: krav for godkjenning", () => {
     const view = buildStudyPlanView(learningPath, attendance);
     const byId = new Map(view?.gates.map((gate) => [gate.id, gate]));
     expect(byId.get("attendance")?.done).toBe(true);
-    expect(byId.get("pensum")?.progress).toBe("50 % · 1 av 2");
-    expect(byId.get("practice")?.progress).toBe("46,5 t av 75 t");
+    expect(byId.get("pensum")?.progress).toBe("1 av 2");
+    expect(byId.get("practice")?.progress).toBe("46,5 av 75 t");
     expect(byId.get("exams")?.progress).toBe("1 av 2");
     expect(view?.doneCount).toBe(1);
   });
@@ -153,7 +153,7 @@ describe("studieplan: krav for godkjenning", () => {
       attendance,
     );
     const byId = new Map(view?.gates.map((gate) => [gate.id, gate]));
-    expect(byId.get("pensum")?.progress).toBe("50 % · 1 av 2");
+    expect(byId.get("pensum")?.progress).toBe("1 av 2");
     expect(byId.get("exams")?.progress).toBe("1 av 3");
     expect(byId.get("exams")?.href).toBe("/student/assignments?kurs=run-2");
     expect(view?.exams.map((exam) => exam.title)).toContain("Øktplan");
@@ -182,7 +182,7 @@ describe("studieplan: krav for godkjenning", () => {
       attempt("e2", 2, "2027-03-01T22:59:00Z"),
     ]);
     const byId = new Map(view?.gates.map((gate) => [gate.id, gate]));
-    expect(byId.get("attendance")?.progress).toBe("92 %, minst 80 %");
+    expect(byId.get("attendance")?.progress).toBe("92 %");
     expect(byId.get("practice")?.deadline).toBe("Frist 1. feb. 2027");
     // e1 er bestått, så fristen er den nye på e2.
     expect(byId.get("exams")?.deadline).toBe("Ny frist 1. mars 2027");
@@ -192,7 +192,7 @@ describe("studieplan: krav for godkjenning", () => {
     const view = buildStudyPlanView(learningPath, null);
     expect(view?.gates[0]).toMatchObject({
       done: false,
-      progress: "Krav minst 80 %",
+      progress: "Ikke ført",
     });
   });
 

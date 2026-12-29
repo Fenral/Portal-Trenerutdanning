@@ -1,6 +1,6 @@
-/* Hjem for deltakeren (Sivert 29.12.2026): diplomet er figuren, med det som
-   er gjort fylt ut. Ved siden av (under på mobil) står én hovedhandling og
-   korte rader til det neste. Beskjeder står under, på hvit flate. */
+/* Hjem for deltakeren (Sivert 29.12.2026): kommende frister øverst, så neste
+   steg, så læringsløpet med det som er gjort fylt ut. Alt i full bredde.
+   Beskjeder står under, på hvit flate. */
 .page {
   --home-target: 2.75rem; /* 44 px: over WCAG 2.5.8 (24 px), nær 1 cm */
   --page-gutter: 1.75rem;
@@ -18,8 +18,8 @@
       var(--nivaa-primary-soft)
     )
     0 fill / 0 / 0 100vw 0 var(--page-gutter);
-  gap: var(--nivaa-space-default) var(--nivaa-space-spacious);
-  grid-template-columns: minmax(0, 40rem) minmax(17rem, 24rem);
+  gap: var(--nivaa-space-default);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .header {
@@ -35,9 +35,9 @@
   margin: 0;
 }
 
-.side {
+.card {
   min-width: 0;
-  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
+  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
   border-radius: 4px;
   background: var(--nivaa-surface);
 }
@@ -45,6 +45,7 @@
 /* ---- Felles ---- */
 .cardHead {
   display: flex;
+  min-height: var(--home-target);
   align-items: center;
   justify-content: space-between;
   gap: var(--nivaa-space-compact);
@@ -110,9 +111,18 @@
   text-align: right;
 }
 
+.when small {
+  display: block;
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.row[data-soon] .when {
+  color: var(--nivaa-warning);
+  font-weight: 600;
+}
+
 .row[data-overdue] .when {
   color: var(--nivaa-error);
-  font-weight: 600;
 }
 
 .chevron {
@@ -130,15 +140,27 @@
 }
 
 /* Radene står på linje med hovedhandlingen, uten egen innrykk. */
-.side .list .row {
+.card .list .row {
   padding-inline: 0;
 }
 
-.side .list > li:last-child {
+.card .list > li:last-child {
   border-bottom: 0;
 }
 
+/* Neste steg og neste samling side om side når det er plass. */
+.nextRows {
+  display: grid;
+  align-items: center;
+  column-gap: var(--nivaa-space-spacious);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
 /* ---- Hovedhandlingen ---- */
+.nextRows > .list {
+  border-top: 0;
+}
+
 .lead {
   display: flex;
   min-height: 4.5rem;
@@ -150,16 +172,6 @@
 .lead .rowCopy strong {
   font-size: var(--nivaa-font-size-body-lg);
   line-height: 1.3;
-}
-
-.leadWhen {
-  color: var(--nivaa-warning);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 600;
-}
-
-.leadWhen[data-overdue] {
-  color: var(--nivaa-error);
 }
 
 .mainButton {
@@ -206,6 +218,8 @@
 /* ---- Fullført ---- */
 .done {
   display: grid;
+  align-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   padding-block: var(--nivaa-space-tight);
   gap: var(--nivaa-space-default);
 }
@@ -251,16 +265,6 @@
 }
 
 /* ---- Smalt ---- */
-@media (max-width: 68rem) {
-  .hero {
-    grid-template-columns: minmax(0, 40rem);
-  }
-
-  .side {
-    max-width: 40rem;
-  }
-}
-
 /* Samme brytepunkt som sidemargen i skallet. */
 @media (max-width: 48rem) {
   .page {

@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  buildDiplomaProgress,
-  practiceTiles,
-} from "@/features/home/diploma-progress";
+import { buildDiplomaProgress } from "@/features/home/diploma-progress";
 
 type Input = Parameters<typeof buildDiplomaProgress>[0];
 
@@ -71,10 +68,10 @@ describe("buildDiplomaProgress", () => {
       tiles: [1, 0, 1, 0],
     });
     expect(rowOf(input(), "pensum")).toMatchObject({
-      value: "1 av 2",
-      tiles: [1, 0.5],
+      value: "3 av 4",
+      tiles: [1, 1, 1, 0],
     });
-    expect(rowOf(input(), "practice").value).toBe("46,5 av 90 t");
+    expect(rowOf(input(), "practice").value).toBe("52 % · 46,5 av 90 t");
     expect(rowOf(input(), "exams")).toMatchObject({
       value: "1 av 2",
       tiles: [1, 0],
@@ -110,15 +107,39 @@ describe("buildDiplomaProgress", () => {
   });
 });
 
-describe("practiceTiles", () => {
-  it("fyller ti timer per rute og deler den siste", () => {
-    const tiles = practiceTiles(0.5, 90, false);
-    expect(tiles).toHaveLength(9);
-    expect(tiles.slice(0, 5)).toEqual([1, 1, 1, 1, 0.5]);
+describe("praksis som stolpe", () => {
+  const practice = (completed: boolean) => {
+    const base = input();
+    return rowOf(
+      {
+        ...base,
+        stats: {
+          ...base.stats,
+          practice: {
+            logged: "90 t",
+            required: "90 t",
+            done: true,
+            fraction: 1,
+          },
+        },
+        learningPath: {
+          ...base.learningPath,
+          activities: [{ activityType: "practice", required: true, completed }],
+        },
+      } as unknown as Input,
+      "practice",
+    );
+  };
+
+  it("er én stolpe med andelen timer", () => {
+    const { tiles } = rowOf(input(), "practice");
+    expect(tiles).toHaveLength(1);
+    expect(tiles[0]).toBeCloseTo(46.5 / 90);
   });
 
-  it("holder siste rute åpen til praksisen er godkjent", () => {
-    expect(practiceTiles(1, 90, false).at(-1)).toBeLessThan(1);
-    expect(practiceTiles(1, 90, true).at(-1)).toBe(1);
+  it("er ikke helt full før praksisen er godkjent", () => {
+    expect(practice(false).tiles[0]).toBeLessThan(1);
+    expect(practice(false).value).toBe("100 % · 90 av 90 t");
+    expect(practice(true).tiles).toEqual([1]);
   });
 });
