@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** Studentens valg om påminnelser på e-post; null før valget er tatt. */
+/** Studentens valg om påminnelser på e-post; null (= på) til de skrus av. */
 export async function loadReminderPreference(
   client: SupabaseClient,
 ): Promise<boolean | null> {

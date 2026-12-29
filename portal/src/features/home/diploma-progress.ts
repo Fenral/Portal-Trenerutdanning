@@ -8,13 +8,14 @@ import type { StudyPlanView } from "@/features/studieplan/requirements";
 import type { DashboardStats } from "./student-dashboard";
 
 /**
- * Diplomet på Hjem (valgt av Sivert 29.12.2026): deltakeren fyller ut sitt
- * eget diplom, rute for rute. Hver rad er ett krav, og hver rute er ett steg.
+ * Læringsløpet på Hjem (Sivert 29.12.2026): deltakeren fyller det ut rute for
+ * rute fram til diplomet. Hver rad er ett krav, og hver rute er ett steg.
+ * Praksis er timer og har én stolpe.
  */
 export type DiplomaRow = Readonly<{
   id: "attendance" | "pensum" | "practice" | "exams";
   label: string;
-  /** «4 av 6», «40 av 90 t». */
+  /** «4 av 6», «44 % · 40 av 90 t». */
   value: string;
   /** Kravet er oppfylt. Da er alle rutene fylt, også ved ett lovlig fravær. */
   done: boolean;
@@ -28,29 +29,11 @@ export type DiplomaProgress = Readonly<{
   complete: boolean;
 }>;
 
-/** Praksis er timer, ikke steg: omtrent ti timer per rute. */
-const HOURS_PER_TILE = 10;
-/** Kravet er ikke godkjent ennå, så den siste ruta blir ikke helt full. */
-const ALMOST = 0.9;
+/** Timene er ført, men praksisen er ikke godkjent: stolpen blir ikke helt full. */
+const ALMOST = 0.99;
 
 function clamp(value: number): number {
   return Math.min(1, Math.max(0, value));
-}
-
-export function practiceTiles(
-  fraction: number,
-  requiredHours: number,
-  done: boolean,
-): readonly number[] {
-  const count = Math.min(
-    10,
-    Math.max(3, Math.round(requiredHours / HOURS_PER_TILE)),
-  );
-  return Array.from({ length: count }, (_, index) => {
-    if (done) return 1;
-    const filled = clamp(fraction * count - index);
-    return index === count - 1 ? Math.min(ALMOST, filled) : filled;
-  });
 }
 
 function row(
@@ -91,18 +74,17 @@ export function buildDiplomaProgress(
     );
   }
 
-  const themes = pensumView(learningPath).modules.filter(
-    (module) => module.totalCount > 0,
-  );
-  if (themes.length > 0) {
-    const tiles = themes.map((module) =>
-      clamp(module.completedCount / module.totalCount),
-    );
+  // Samme telling som på Læringsløp og Pensum: én rute per modul.
+  const pensum = pensumView(learningPath)
+    .modules.flatMap((module) => module.activities)
+    .filter((activity) => activity.required);
+  if (pensum.length > 0) {
+    const tiles = pensum.map((activity) => (activity.completed ? 1 : 0));
     rows.push(
       row({
         id: "pensum",
         label: "Pensum",
-        value: `${tiles.filter((tile) => tile === 1).length} av ${tiles.length}`,
+        value: `${tiles.filter(Boolean).length} av ${tiles.length}`,
         done: issued || tiles.every((tile) => tile === 1),
         tiles,
         href: `/student/courses/${courseRunId}`,
@@ -124,13 +106,9 @@ export function buildDiplomaProgress(
       row({
         id: "practice",
         label: "Praksis",
-        value: `${logged.replace(/ t$/, "")} av ${required}`,
+        value: `${Math.round(clamp(fraction) * 100)} % · ${logged.replace(/ t$/, "")} av ${required}`,
         done,
-        tiles: practiceTiles(
-          fraction,
-          Number.parseFloat(required.replace(",", ".")) || 0,
-          done,
-        ),
+        tiles: [Math.min(ALMOST, clamp(fraction))],
         href: practiceHref(courseRunId),
       }),
     );

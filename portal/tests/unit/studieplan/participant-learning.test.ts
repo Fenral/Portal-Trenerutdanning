@@ -102,7 +102,7 @@ describe("deltakerens læringsløp hos kurslæreren", () => {
   const [pensum, practice, exams] = buildParticipantLearning(input);
 
   it("teller pensum som deltakeren selv ser det", () => {
-    expect(pensum).toMatchObject({ progress: "50 % · 1 av 2", done: false });
+    expect(pensum).toMatchObject({ progress: "1 av 2", done: false });
     expect(pensum?.groups).toHaveLength(1);
     expect(pensum?.groups[0]?.items.map((item) => item.note)).toEqual([
       "Fullført",

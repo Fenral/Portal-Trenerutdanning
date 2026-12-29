@@ -172,11 +172,11 @@ test("B2: student med ett aktivt kurs går rett inn, uten kursvalg i menyen", as
   await expect(
     page.getByRole("heading", { name: /^(Haster|Neste steg)$/ }),
   ).toBeVisible();
-  // Diplomet på Hjem: hver rad er lenken til kravet.
-  const diploma = page.getByRole("region", { name: "Diplom" });
-  await expect(diploma.getByRole("link", { name: /^Pensum / })).toBeVisible();
+  // Læringsløpet på Hjem: hver rad er lenken til kravet.
+  const progress = page.getByRole("region", { name: "Læringsløp" });
+  await expect(progress.getByRole("link", { name: /^Pensum / })).toBeVisible();
   await expect(
-    diploma.getByRole("link", { name: /^Samlinger \d+ av \d+$/ }),
+    progress.getByRole("link", { name: /^Samlinger \d+ av \d+$/ }),
   ).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Kursvalg" })).toHaveCount(
     0,

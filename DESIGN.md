@@ -83,7 +83,6 @@ Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappen
 | `flag-deadline`     | `#1D6FB8` | `oklch(53.2% 0.137 250)` |
 | `flag-practice`     | `#176B3A` | `oklch(46.7% 0.111 153)` |
 | `flag-milestone`    | `#C4512A` | `oklch(57.9% 0.157 38)`  |
-| `flag-completion`   | `#6B4FA3` | `oklch(49.7% 0.131 297)` |
 | `brand-red`         | `#C40044` | `oklch(52.2% 0.209 14)`  |
 | `brand-gold`        | `#B59E5C` | `oklch(70.5% 0.090 91)`  |
 
@@ -99,7 +98,7 @@ Tabellstilen 24.12.2026 (Sivert): hvit, flat arbeidsflate med tynne skillelinjer
 
 **Flagg og nivå deler fargefamilier.** `flag-practice` er grønn som `level-1` og `flag-milestone` oransje som `level-3`. De skilles på form: kategori er alltid et flagg, nivå er alltid et merke med tekst. `level-1` til `level-3` er uendret fordi de deles med pensumsiden.
 
-**Diplomet på deltakerens Hjem (Sivert 29.12.2026).** Figuren på Hjem er deltakerens eget diplom som fylles ut: ett krav per rad (samlinger, pensum, praksis, eksamen), ett steg per rute. Gjort er grønn rute med hake, gjenstår er stiplet. Raden er lenken til kravet. Ved siden av, under på mobil, står én hovedhandling og korte rader til det neste. Flaten bak er `primary-soft` helt ut til kantene.
+**Læringsløpet på deltakerens Hjem (Sivert 29.12.2026).** Figuren på Hjem heter «Læringsløp» og fylles ut fram til diplomet: ett krav per rad (samlinger, pensum, praksis, eksamen), ett steg per rute. Gjort er grønn rute med hake, gjenstår er stiplet. Praksis er timer og vises som én stolpe med prosent. Raden er lenken til kravet. Siden Læringsløp viser de samme kravene som store felt der tallet er det største på siden. Rekkefølgen på Hjem er «Kommende frister» (dato på hver oppgave), «Neste steg» med sidens ene hovedknapp, og så figuren. Alle bruker hele bredden, og figuren har to krav ved siden av hverandre på bred skjerm. Flaten bak er `primary-soft` helt ut til kantene.
 
 ## Typography
 
@@ -206,9 +205,11 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
   dagens posisjon; skjermlesere får dagens dato som tekst og
   `aria-current="step"` på neste kommende hendelse.
 - Krav vises som flagg med én farge per type: `flag-deadline` (innlevering),
-  `flag-practice` (praksis), `flag-milestone` (prøve) og `flag-completion`
-  (pensum). Fargen står alltid sammen med tekst. Etiketten «Forfalt» vises
+  `flag-practice` (praksis) og `flag-milestone` (prøve). Fargen står alltid sammen med tekst. Etiketten «Forfalt» vises
   ikke på flagg (vedtatt 16.12.2026).
+- Neste samling har et fylt `primary`-skilt over linja med «Neste samling» og
+  datoen. Antall dager igjen står under navnet.
+  Løpet ender i «Fullført kurs» med datoen over, uten eget flagg.
 - Hvert punkt er en lenke: frist går til aktiviteten, samling til
   samlingsraden lenger ned på siden. Overflyt ruller horisontalt med
   bevart fokusring.

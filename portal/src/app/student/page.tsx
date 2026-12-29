@@ -22,7 +22,6 @@ import { buildStudentDashboard } from "@/features/home/student-dashboard";
 import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data";
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
-import { loadReminderPreference } from "@/features/notifications/reminder-preference";
 import { loadStudentNotifications } from "@/features/notifications/student-notifications";
 import { loadStudentPace } from "@/features/pace/student-pace";
 import { buildStudyPlanView } from "@/features/studieplan/requirements";
@@ -121,7 +120,6 @@ export default async function StudentPage({ searchParams }: PageProps) {
       pace,
       notifications,
       announcements,
-      reminders,
       attendance,
     ] = await Promise.all([
       loadDiploma(client, learningPath.courseRunId),
@@ -133,7 +131,6 @@ export default async function StudentPage({ searchParams }: PageProps) {
         viewerProfileId: identity.profileId,
       }),
       loadCourseAnnouncements(client, learningPath.courseRunId),
-      loadReminderPreference(client),
       loadStudentAttendanceOverview(
         client,
         identity.profileId,
@@ -162,7 +159,6 @@ export default async function StudentPage({ searchParams }: PageProps) {
           ),
           issued: diploma !== null,
         })}
-        showReminderPrompt={reminders === null}
         userKey={identity.profileId}
         view={view}
       />

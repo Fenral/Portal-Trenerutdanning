@@ -44,7 +44,6 @@ function track(flags: TrackFlag[]): StudyTrackView {
     nowIndex: 0,
     todayLabel: "",
     nextLabel: null,
-    nextHref: null,
   };
 }
 

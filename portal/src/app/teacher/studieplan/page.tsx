@@ -211,12 +211,12 @@ export default async function TeacherStudyPlanPage({
           {gates.map((gate) => (
             <li key={gate.id}>
               <Link className={styles.gate} href={gate.href}>
-                <Tick done={gate.done} />
-                <span className={styles.gateCopy}>
+                <span className={styles.gateHead}>
+                  <Tick done={gate.done} />
                   <strong>{gate.title}</strong>
+                  <ChevronIcon className={styles.chevron} />
                 </span>
                 <span className={styles.gateProgress}>{gate.progress}</span>
-                <ChevronIcon className={styles.chevron} />
               </Link>
             </li>
           ))}

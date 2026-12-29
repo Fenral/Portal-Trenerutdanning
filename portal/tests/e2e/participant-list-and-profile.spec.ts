@@ -55,6 +55,10 @@ test("teacher filters and sorts the participant table and opens the profile", as
 
   await page.getByRole("button", { name: "Kari Ferdig", exact: true }).click();
   await panel.getByRole("link", { name: "Profil" }).click();
+  // Sidefeltet har samme navn som overskrift, så vent på selve profilsiden.
+  await expect(page).toHaveURL(/\/teacher\/participants\/[0-9a-f-]{36}/, {
+    timeout: 15_000,
+  });
 
   await expect(
     page.getByRole("heading", { name: "Kari Ferdig" }),
