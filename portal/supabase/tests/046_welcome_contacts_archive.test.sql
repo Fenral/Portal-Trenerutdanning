@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(38);
 
 create temp table person as
 select enrollment.id, profile.display_name, enrollment.profile_id, profile.normalized_email
@@ -140,6 +140,43 @@ select is(
    where payload ->> 'template' = 'session_change'
      and payload ->> 'info' = 'Ny tid: 3. juni kl. 10. Nytt sted: Oslo GK.'),
   (select count(*)::integer from person), 'and in an e-mail to every active participant'
+);
+
+-- Påminnelser.
+update public.outbox_events set status = 'delivered', delivered_at = now() - interval '6 days'
+where payload ->> 'template' = 'welcome';
+insert into public.notification_deliveries (outbox_event_id, provider_message_id)
+select id, 'test-' || id from public.outbox_events where payload ->> 'template' = 'welcome';
+update public.course_runs set ends_on = greatest(starts_on, current_date + 30)
+where id = 'b1030000-0000-0000-0000-000000000001';
+update auth.users set last_sign_in_at = null where id in (
+  select user_id from public.user_accounts
+  where profile_id in (select profile_id from person where display_name in ('Eva Lunde', 'Ida Strand')));
+create temp table noon as select (current_date + time '12:00') at time zone 'Europe/Oslo' as at;
+select is(public.enqueue_login_reminders((select at from noon)), 0, 'no reminder before seven days');
+select is(public.enqueue_login_reminders((select at from noon) + interval '2 days'), 2,
+  'after seven days, those who never signed in are reminded');
+select is(public.enqueue_login_reminders((select at from noon) + interval '3 days'), 0, 'once only');
+select is(public.enqueue_login_reminders((select at from noon) + interval '2 days 12 hours'), 0, 'and never at night');
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"d0000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
+select throws_ok($$select public.send_reminders('[]')$$, '42501', 'EMAIL_ADMIN_ONLY',
+  'only the administrator sends reminders');
+select set_config('request.jwt.claims',
+  '{"sub":"d0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select is(
+  public.send_reminders((select jsonb_agg(jsonb_build_object('enrollmentId', id, 'missing', 'Praksis')) from eva)),
+  1, 'the administrator can remind one participant'
+);
+select is(
+  public.send_reminders((select jsonb_agg(jsonb_build_object('enrollmentId', id, 'missing', 'Praksis')) from eva)),
+  0, 'at most once a day'
+);
+reset role;
+select is(
+  (select payload ->> 'template' from public.outbox_events where idempotency_key like 'manual_reminder:%'),
+  'login_reminder', 'who never signed in gets the link instead'
 );
 
 -- Slette kontaktinfo: fullføringen står.

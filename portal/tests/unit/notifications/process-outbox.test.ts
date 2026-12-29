@@ -8,6 +8,7 @@ function setup(
   createdAt: string,
   payload: Record<string, unknown>,
   extraRows: Record<string, unknown> = {},
+  accounts: readonly Record<string, unknown>[] = [],
 ) {
   const rpc = vi.fn(async (name: string) => ({
     data:
@@ -36,21 +37,25 @@ function setup(
   const from = (table: string) => ({
     select: () => ({
       eq: () => ({
+        // user_accounts leses som liste, uten single().
+        data: accounts,
+        error: null,
         single: async () => ({ data: rows[table], error: null }),
         maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),
       }),
     }),
   });
   const sendEmail = vi.fn(async () => ({ providerMessageId: "m1" }));
+  const client = { rpc, from };
   const run = () =>
     processOutboxOnce({
-      client: { rpc, from } as never,
+      client: client as never,
       transport: { sendEmail, sendInvitation: vi.fn() },
       activationBaseUrl: "https://portal.example.invalid/activate",
       portalUrl: "https://portal.example.invalid",
       now: () => NOW,
     });
-  return { rpc, run, sendEmail };
+  return { client, rpc, run, sendEmail };
 }
 
 describe("processOutboxOnce", () => {
@@ -175,6 +180,46 @@ describe("processOutboxOnce", () => {
     expect(rpc).toHaveBeenCalledWith("complete_notification_event", {
       target_event_id: "e1",
       target_provider_message_id: "not-sent:expired",
+    });
+  });
+
+  it("skriver hva som mangler i påminnelsen fra administrator", async () => {
+    const { run, sendEmail } = setup("2026-12-27T09:58:00Z", {
+      template: "missing_reminder",
+      detail: "Oppmøte, Ernæring",
+      path: "/student/studieplan?kurs=c1",
+    });
+    await run();
+    const [message] = sendEmail.mock.calls[0] as unknown as [
+      { subject: string; text: string },
+    ];
+    expect(message.subject).toBe("Dette gjenstår i Trener 2 · 2027");
+    expect(message.text).toContain("Det gjelder: Oppmøte, Ernæring.");
+    expect(message.text).toContain("/student/studieplan?kurs=c1");
+  });
+
+  it("minner ikke om innlogging når deltakeren har logget inn", async () => {
+    const { client, rpc, run, sendEmail } = setup(
+      "2026-12-27T09:58:00Z",
+      { template: "login_reminder", requestedBy: "a1" },
+      {},
+      [{ user_id: "u1", is_active: true }],
+    );
+    Object.assign(client, {
+      auth: {
+        admin: {
+          getUserById: async () => ({
+            data: { user: { last_sign_in_at: "2026-12-26T10:00:00Z" } },
+            error: null,
+          }),
+        },
+      },
+    });
+    await run();
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("complete_notification_event", {
+      target_event_id: "e1",
+      target_provider_message_id: "not-sent:reminder-not-needed",
     });
   });
 });

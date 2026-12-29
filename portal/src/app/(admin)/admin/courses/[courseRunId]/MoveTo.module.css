@@ -17,7 +17,7 @@
   display: none;
 }
 
-.move form {
+details.move form {
   display: block;
   position: absolute;
   z-index: 5;
@@ -32,7 +32,7 @@
   background: var(--nivaa-surface);
 }
 
-.move[data-from="start"] form {
+details.move[data-from="start"] form {
   right: auto;
   left: 0;
 }
@@ -91,7 +91,7 @@
     justify-content: start;
   }
 
-  .move form {
+  details.move form {
     position: static;
     width: 100%;
     max-height: none;

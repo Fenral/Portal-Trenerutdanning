@@ -10,7 +10,8 @@ export type NotificationTemplate =
   | "access_reopened"
   | "completion"
   | "message_received"
-  | "session_change";
+  | "session_change"
+  | "missing_reminder";
 
 export type EmailTemplateParams = Readonly<{
   firstName: string;
@@ -110,6 +111,11 @@ const COPY: Record<NotificationTemplate, TemplateCopy> = {
     body: (course, _dueOn, detail) =>
       `det er en endring i samlingene i ${course}.${detail ? ` ${detail}.` : ""} Se tavla i portalen.`,
   },
+  missing_reminder: {
+    subject: (course) => `Dette gjenstår i ${course}`,
+    body: (course, _dueOn, detail) =>
+      `du mangler fortsatt noe for å fullføre ${course}.${detail ? ` Det gjelder: ${detail}.` : ""}`,
+  },
 };
 
 export function renderEmail(
@@ -185,12 +191,16 @@ export function renderAnnouncementEmail(
   };
 }
 
-/** Første e-post til en ny deltaker. `login` er null for den som har logget inn før. */
+/**
+ * Første e-post til en ny deltaker. `login` er null for den som har logget inn
+ * før. `reminder`: deltakeren har fått den før, men aldri logget inn.
+ */
 export function renderWelcomeEmail(
   params: Readonly<{
     firstName: string;
     courseTitle: string;
     portalUrl: string;
+    reminder?: boolean;
     login: Readonly<{ email: string; url: string; expiresOn: string }> | null;
   }>,
 ): RenderedEmail {
@@ -198,7 +208,9 @@ export function renderWelcomeEmail(
   const lines = [
     `Hei ${params.firstName},`,
     "",
-    `du er påmeldt ${params.courseTitle}. Pensum, samlinger og krav finner du i portalen for trenerutdanningen.`,
+    params.reminder
+      ? `du er påmeldt ${params.courseTitle}, men har ikke logget inn i portalen ennå. Der finner du pensum, samlinger og krav.`
+      : `du er påmeldt ${params.courseTitle}. Pensum, samlinger og krav finner du i portalen for trenerutdanningen.`,
     "",
   ];
   if (login) {
@@ -216,7 +228,9 @@ export function renderWelcomeEmail(
   }
   lines.push("", "Vennlig hilsen", "Norges Golfforbund");
   return {
-    subject: `Velkommen til ${params.courseTitle}`,
+    subject: params.reminder
+      ? `Husk å logge inn: ${params.courseTitle}`
+      : `Velkommen til ${params.courseTitle}`,
     text: lines.join("\n"),
   };
 }

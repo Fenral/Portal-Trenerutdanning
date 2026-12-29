@@ -27,6 +27,7 @@ import {
   approveAttendanceAction,
   deleteContactAction,
   clearAttendanceAction,
+  remindAction,
   sendWelcomeAction,
   setPensumAction,
 } from "./actions";
@@ -50,6 +51,11 @@ const notices: Readonly<
   "oppmote-fjernet": {
     text: "Godkjenningen er fjernet. Det førte oppmøtet gjelder.",
     ok: true,
+  },
+  paminnet: { text: "Påminnelsen er på vei.", ok: true },
+  "alt-paminnet": {
+    text: "Deltakeren har alt fått en påminnelse i dag.",
+    ok: false,
   },
   epost: { text: "Velkomst-e-posten er på vei.", ok: true },
   slettet: {
@@ -311,7 +317,7 @@ export default async function AdminParticipantPage({
                   ? `, godkjent: ${override.data.reason}`
                   : participant.attendancePercentage < 80 &&
                       !participant.attendanceMet
-                    ? ". Under 80 % betyr at kurset må tas på nytt."
+                    ? ". Flyttes deltakeren til neste års kurs, gjenstår bare det som mangler."
                     : ""}
               </small>
             </div>
@@ -410,6 +416,19 @@ export default async function AdminParticipantPage({
         ))}
       </ul>
 
+      {enrollment.data.status === "active" &&
+      !contactDeleted &&
+      !participant.complete ? (
+        <form action={remindAction}>
+          {target}
+          <button
+            className="nivaa-button nivaa-button--secondary"
+            type="submit"
+          >
+            Send påminnelse
+          </button>
+        </form>
+      ) : null}
       {enrollment.data.status === "active" ? (
         <MoveTo
           from="start"

@@ -21,6 +21,7 @@ const ALL_TEMPLATES: readonly NotificationTemplate[] = [
   "completion",
   "message_received",
   "session_change",
+  "missing_reminder",
 ];
 
 const FORBIDDEN_VALUES = {

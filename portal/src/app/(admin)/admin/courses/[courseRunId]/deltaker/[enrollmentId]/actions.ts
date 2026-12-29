@@ -4,6 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import {
+  buildCompletionMatrix,
+  loadMatrixCourses,
+  reminderItems,
+} from "@/features/reporting/completion-matrix";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /* Databasefunksjonene slipper bare inn administrator, og sjekker at temaet
@@ -15,6 +20,7 @@ function text(formData: FormData, name: string): string {
 }
 
 const ERROR_NOTICE: Readonly<Record<string, string>> = {
+  ALREADY_SENT: "alt-paminnet",
   REASON: "begrunnelse",
   CONTACT_COURSE_NOT_ENDED: "pagar",
   CONTACT_HAS_ROLE: "rolle",
@@ -43,9 +49,12 @@ async function run(
     enrollmentId,
   );
   if (!error) revalidatePath("/", "layout");
+  const known = Object.keys(ERROR_NOTICE).find((code) =>
+    error?.message.includes(code),
+  );
   redirect(
     `/admin/courses/${courseRunId}/deltaker/${enrollmentId}?notice=${
-      !error ? notice : /REASON/.test(error.message) ? "begrunnelse" : "feil"
+      !error ? notice : known ? ERROR_NOTICE[known] : "feil"
     }`,
   );
 }
@@ -90,6 +99,25 @@ export async function sendWelcomeAction(formData: FormData): Promise<never> {
   return run(formData, "epost", (client, enrollmentId) =>
     client.rpc("send_welcome_email", { target_enrollment_id: enrollmentId }),
   );
+}
+
+/** Minner deltakeren på det som mangler, eller på å logge inn. */
+export async function remindAction(formData: FormData): Promise<never> {
+  return run(formData, "paminnet", async (client, enrollmentId) => {
+    const matrix = buildCompletionMatrix(
+      await loadMatrixCourses(client, [text(formData, "courseRunId")]),
+      new Map(),
+      { onlyMissing: false },
+    );
+    const { data, error } = await client.rpc("send_reminders", {
+      target_items: reminderItems(matrix).filter(
+        (item) => item.enrollmentId === enrollmentId,
+      ),
+    });
+    return {
+      error: error ?? (data === 0 ? { message: "ALREADY_SENT" } : null),
+    };
+  });
 }
 
 /** Personen har bedt om sletting: kontaktinfoen går, fullføringen står. */

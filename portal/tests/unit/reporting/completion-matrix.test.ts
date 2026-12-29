@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildCompletionMatrix,
+  reminderItems,
   type MatrixCourse,
 } from "@/features/reporting/completion-matrix";
 
@@ -94,5 +95,24 @@ describe("buildCompletionMatrix", () => {
       { onlyMissing: true },
     );
     expect(rows.map((row) => row.courseRunId)).toEqual(["b"]);
+  });
+
+  it("påminner bare dem som mangler noe, om akkurat det", () => {
+    const matrix = buildCompletionMatrix(
+      [
+        course("a", ["g1", "g2", "e", "p"], { complete: true }),
+        course("b", ["e"]),
+      ],
+      labels,
+      { onlyMissing: false },
+    );
+    const items = reminderItems(matrix);
+    expect(items.map((item) => item.enrollmentId)).toEqual(
+      matrix.rows
+        .filter((row) => row.courseRunId === "b")
+        .map((row) => row.enrollmentId),
+    );
+    expect(items[0].missing).toContain("Golfteknikk");
+    expect(items[0].missing).not.toContain("Ernæring");
   });
 });

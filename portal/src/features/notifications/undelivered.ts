@@ -15,6 +15,8 @@ export type UndeliveredEmail = Readonly<{
 const SUBJECT: Readonly<Record<string, string>> = {
   welcome: "Velkomst",
   welcome_contact: "Beskjed til klubbkontakten",
+  login_reminder: "Påminnelse om innlogging",
+  missing_reminder: "Påminnelse om det som mangler",
   announcement: "Beskjed fra tavla",
   invitation: "Invitasjon",
   deadline_reminder: "Påminnelse om frist",

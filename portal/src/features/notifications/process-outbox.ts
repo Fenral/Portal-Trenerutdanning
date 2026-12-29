@@ -197,7 +197,10 @@ async function welcomeEmail(
     if (error) throwSupabaseError(error);
     hasSignedIn ||= Boolean(data.user?.last_sign_in_at);
   }
+  const reminder = event.payload.template === "login_reminder";
   if (hasSignedIn) {
+    // Har deltakeren logget inn siden, er påminnelsen unødvendig.
+    if (reminder) return null;
     return renderWelcomeEmail({
       ...recipient,
       portalUrl: options.portalUrl,
@@ -216,6 +219,7 @@ async function welcomeEmail(
   return renderWelcomeEmail({
     ...recipient,
     portalUrl: options.portalUrl,
+    reminder,
     login: {
       email: credential.email,
       url: link.toString(),
@@ -324,7 +328,8 @@ async function sendNotificationEmail(
   const email =
     event.payload.template === "announcement"
       ? await announcementEmail(event, options, { firstName, courseTitle })
-      : event.payload.template === "welcome"
+      : event.payload.template === "welcome" ||
+          event.payload.template === "login_reminder"
         ? await welcomeEmail(event, options, {
             firstName,
             courseTitle,
@@ -338,9 +343,11 @@ async function sendNotificationEmail(
             toStudent: recipientProfileId === profile_id,
           });
   if (!email) {
-    return event.payload.template === "welcome"
-      ? "not-sent:login-blocked"
-      : "not-sent:announcement-deleted";
+    return event.payload.template === "announcement"
+      ? "not-sent:announcement-deleted"
+      : event.payload.template === "welcome"
+        ? "not-sent:login-blocked"
+        : "not-sent:reminder-not-needed";
   }
 
   const result = await options.transport.sendEmail({

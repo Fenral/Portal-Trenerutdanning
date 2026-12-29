@@ -136,6 +136,18 @@ function groupOf(column: MatrixColumn): number {
   return GROUP_ORDER.indexOf(column.key.split(":")[0]);
 }
 
+/** Hvem som skal ha påminnelse, og om hva. */
+export function reminderItems(
+  matrix: CompletionMatrix,
+): readonly Readonly<{ enrollmentId: string; missing: string }>[] {
+  return matrix.rows
+    .filter((row) => row.missing.length > 0)
+    .map((row) => ({
+      enrollmentId: row.enrollmentId,
+      missing: row.missing.join(", "),
+    }));
+}
+
 /** Nok oppmøte, men en samling er ikke ført ennå, gir ikke fullført. */
 export function attendanceNote(percentage: number): string {
   return percentage >= ATTENDANCE_REQUIREMENT_RATIO * 100

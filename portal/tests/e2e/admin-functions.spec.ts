@@ -68,6 +68,30 @@ test("admin takes out the completion report and the archive", async ({
   await expect(page.getByRole("link", { name: "Eva Lunde" })).toHaveCount(0);
 });
 
+test("admin reminds one participant, then everyone missing something", async ({
+  page,
+}) => {
+  await page.goto("/test-login?as=admin");
+  await page.goto(`/admin/courses/${course}`);
+  await page.getByRole("link", { name: "Line Aasen" }).click();
+  const remind = page.getByRole("button", { name: "Send påminnelse" });
+  await remind.click();
+  await expect(page.getByText("Påminnelsen er på vei.")).toBeVisible();
+  await remind.click();
+  await expect(page.getByText(/alt fått en påminnelse i dag/)).toBeVisible();
+
+  await page.goto("/admin/reports/fullforing?niva=T3");
+  await page.locator("summary", { hasText: "Påminnelse" }).click();
+  await remind.click();
+  await expect(page.getByText(/Påminnelsen er på vei til \d+/)).toBeVisible();
+  await page.goto("/admin/reports/fullforing?niva=T3");
+  await page.locator("summary", { hasText: "Påminnelse" }).click();
+  await remind.click();
+  await expect(
+    page.getByText("Alle har alt fått en påminnelse i dag."),
+  ).toBeVisible();
+});
+
 test("a teacher cannot open the administrator pages", async ({ page }) => {
   await page.goto("/test-login?as=teacher");
   for (const path of [
