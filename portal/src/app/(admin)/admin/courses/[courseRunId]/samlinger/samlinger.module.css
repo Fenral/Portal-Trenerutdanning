@@ -24,7 +24,7 @@
 }
 
 .row > summary:hover {
-  background: var(--nivaa-canvas);
+  background: var(--nivaa-surface-subtle);
 }
 
 .row > summary span {

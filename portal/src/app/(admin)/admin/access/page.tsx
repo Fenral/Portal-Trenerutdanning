@@ -374,8 +374,13 @@ export default async function AdminAccessPage({
           <ul className={styles.runList}>
             {staffedRuns.map(({ run, assignments: runAssignments }) => (
               <li key={run.id}>
-                <h3>
-                  <Link href={`/admin/courses/${run.id}`}>{run.title}</Link>
+                <h3 className="nivaa-click-row">
+                  <Link
+                    className="nivaa-click-link"
+                    href={`/admin/courses/${run.id}`}
+                  >
+                    {run.title}
+                  </Link>
                 </h3>
                 <ul className={styles.personList}>
                   {runAssignments.map((assignment) => {

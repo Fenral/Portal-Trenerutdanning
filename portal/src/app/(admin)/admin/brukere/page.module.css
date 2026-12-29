@@ -389,3 +389,13 @@
     margin-left: 0;
   }
 }
+
+/* Kursnavnene er lenker uten understrek (Sivert 29.12.2026). */
+.roles a {
+  color: var(--nivaa-primary);
+  text-decoration: none;
+}
+
+.roles a:hover {
+  text-decoration: underline;
+}

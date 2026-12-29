@@ -136,5 +136,7 @@
 
 .contact a {
   display: block;
+  width: fit-content;
+  text-decoration: none;
   white-space: nowrap;
 }

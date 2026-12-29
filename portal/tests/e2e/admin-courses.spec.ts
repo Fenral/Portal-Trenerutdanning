@@ -32,7 +32,7 @@ test("administrator sees all courses as rows and the two-year T3 plan", async ({
   // Samlingene ligger ett lag inn, på kurssiden.
   await t3Group.getByRole("link", { name: /^2026–2027/ }).click();
   await page.locator("summary", { hasText: "Om kurset" }).click();
-  await expect(page.getByText("Samling 6", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Samling 6" })).toBeVisible();
   await page.getByRole("link", { name: "Kurs", exact: true }).first().click();
 
   await page.getByRole("link", { name: "Nytt kurs", exact: true }).click();

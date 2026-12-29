@@ -111,7 +111,7 @@
 }
 
 .row:hover {
-  background: var(--nivaa-canvas);
+  background: var(--nivaa-surface-subtle);
 }
 
 .row:focus-visible {

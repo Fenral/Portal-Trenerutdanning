@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 
 import { BackIcon } from "@/features/learning/icons";
 import {
@@ -14,8 +15,9 @@ import {
   type Onboarding,
 } from "@/features/notifications/undelivered";
 import { loadMoveTargets } from "@/features/courses/move-targets";
-import { loadAttendanceGate } from "@/features/attendance/gate-data";
+import { loadRequirementProgress } from "@/features/courses/requirement-progress";
 import { sortDemoParticipants } from "@/features/demo/participants";
+import { loadMatrixCourses } from "@/features/reporting/completion-matrix";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -25,6 +27,7 @@ import {
   copyLearningPathAction,
 } from "./actions";
 import { MoveTo } from "./MoveTo";
+import { RequirementCells } from "./RequirementCells";
 import { Status, type StatusTone } from "@/components/ui/Status";
 
 import { Button } from "@/components/ui/Button";
@@ -204,65 +207,45 @@ export default async function AdminCourseDetailPage({
     .eq("course_run_id", courseRunId);
   if (enrollments.error) throw new Error(enrollments.error.message);
   const enrollmentRows = enrollments.data ?? [];
-  const enrollmentIds = enrollmentRows.map((enrollment) => enrollment.id);
   const profileIds = enrollmentRows.map((enrollment) => enrollment.profile_id);
-  const [
-    onboarding,
-    profiles,
-    progress,
-    attendanceByEnrollment,
-    teachers,
-    accounts,
-  ] = await Promise.all([
-    loadCourseOnboarding(serverClient, courseRunId),
-    profileIds.length
-      ? admin
-          .from("profiles")
-          .select("id,display_name,club_name,normalized_email")
-          .in("id", profileIds)
-      : Promise.resolve({ data: [], error: null }),
-    enrollmentIds.length
-      ? admin
-          .from("enrollment_progress")
-          .select("enrollment_id,percentage")
-          .in("enrollment_id", enrollmentIds)
-      : Promise.resolve({ data: [], error: null }),
-    // Samme samlingsutvalg som DB-porten og studentens egen flate.
-    loadAttendanceGate(
-      admin,
-      enrollmentRows.map((enrollment) => ({
-        id: enrollment.id,
-        courseRunId,
-      })),
-    ),
-    admin
-      .from("role_assignments")
-      .select("id")
-      .eq("course_run_id", courseRunId)
-      .in("role", ["course_lead", "course_teacher"])
-      .is("revoked_at", null)
-      .limit(1),
-    profileIds.length
-      ? admin
-          .from("user_accounts")
-          .select("profile_id")
-          .in("profile_id", profileIds)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  for (const result of [profiles, progress, teachers, accounts]) {
+  const [onboarding, profiles, requirements, teachers, accounts] =
+    await Promise.all([
+      loadCourseOnboarding(serverClient, courseRunId),
+      profileIds.length
+        ? admin
+            .from("profiles")
+            .select("id,display_name,club_name,normalized_email")
+            .in("id", profileIds)
+        : Promise.resolve({ data: [], error: null }),
+      loadMatrixCourses(serverClient, [courseRunId]).then(([matrixCourse]) =>
+        matrixCourse
+          ? loadRequirementProgress(admin, courseRunId, matrixCourse)
+          : null,
+      ),
+      admin
+        .from("role_assignments")
+        .select("id")
+        .eq("course_run_id", courseRunId)
+        .in("role", ["course_lead", "course_teacher"])
+        .is("revoked_at", null)
+        .limit(1),
+      profileIds.length
+        ? admin
+            .from("user_accounts")
+            .select("profile_id")
+            .in("profile_id", profileIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+  for (const result of [profiles, teachers, accounts]) {
     if (result.error) throw new Error(result.error.message);
   }
 
   const profileById = new Map(
     (profiles.data ?? []).map((profile) => [profile.id, profile]),
   );
-  const progressByEnrollment = new Map(
-    (progress.data ?? []).map((row) => [row.enrollment_id, row.percentage]),
-  );
   const participants = sortDemoParticipants(
     enrollmentRows.map((enrollment) => {
       const profile = profileById.get(enrollment.profile_id);
-      const attendanceSummary = attendanceByEnrollment.get(enrollment.id);
       return {
         ...enrollment,
         statusReason: enrollment.status_reason,
@@ -270,8 +253,6 @@ export default async function AdminCourseDetailPage({
         name: profile?.display_name ?? "Ukjent deltaker",
         club: profile?.club_name ?? "Ukjent klubb",
         email: profile?.normalized_email ?? "",
-        progress: progressByEnrollment.get(enrollment.id) ?? 0,
-        attendance: attendanceSummary?.displayPercentage ?? 0,
       };
     }),
     (participant) => participant.name,
@@ -286,6 +267,7 @@ export default async function AdminCourseDetailPage({
   const profilesWithLogin = new Set(
     (accounts.data ?? []).map((account) => account.profile_id),
   );
+  const columns = requirements?.columns ?? [];
   const setupSteps = [
     {
       label: "Kurslærer",
@@ -442,31 +424,46 @@ export default async function AdminCourseDetailPage({
         </section>
       )}
 
-      <section aria-label="Deltakere i kullet" className={styles.participants}>
+      <section
+        aria-label="Deltakere i kullet"
+        className={styles.participants}
+        style={{ "--requirements": columns.length } as CSSProperties}
+      >
         <div aria-hidden="true" className={styles.listHead}>
           <span>Deltaker</span>
-          <span>Progresjon</span>
-          <span>Oppmøte</span>
-          <span>Status</span>
+          {columns.map((column) => (
+            <span key={column.id}>
+              {column.label}
+              <small>
+                {column.doneCount} av {requirements?.rows.size} ferdig
+              </small>
+            </span>
+          ))}
           <span />
         </div>
         {participants.map((participant) => {
           const signal = participant.moved
             ? movedSignal
             : (statusSignals[participant.status] ?? statusSignals.active);
+          const row = requirements?.rows.get(participant.id);
+          const href = `/admin/courses/${courseRunId}/deltaker/${participant.id}`;
+          const open =
+            participant.status === "active" ||
+            participant.status === "completed";
           return (
             <article
-              className={styles.participant}
+              className={
+                open
+                  ? `nivaa-click-row ${styles.participant}`
+                  : styles.participant
+              }
               data-status={participant.status}
               id={`deltaker-${participant.id}`}
               key={participant.id}
             >
               <div className={styles.identity}>
-                {participant.status === "active" ||
-                participant.status === "completed" ? (
-                  <Link
-                    href={`/admin/courses/${courseRunId}/deltaker/${participant.id}`}
-                  >
+                {open ? (
+                  <Link className="nivaa-click-link" href={href}>
                     <strong>{participant.name}</strong>
                   </Link>
                 ) : (
@@ -483,33 +480,17 @@ export default async function AdminCourseDetailPage({
                     }
                   />
                 ) : null}
+                {participant.status === "active" ? (
+                  <span className="nivaa-sr-only">{signal.label}</span>
+                ) : (
+                  <Status tone={statusTone(signal.tone)}>{signal.label}</Status>
+                )}
               </div>
-              <dl>
-                <div>
-                  <dt>Progresjon</dt>
-                  <dd>
-                    {participant.moved ? "–" : `${participant.progress} %`}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Oppmøte</dt>
-                  <dd>
-                    {participant.moved ? "–" : `${participant.attendance} %`}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>
-                    {participant.status === "active" ? (
-                      <span className="nivaa-sr-only">{signal.label}</span>
-                    ) : (
-                      <Status tone={statusTone(signal.tone)}>
-                        {signal.label}
-                      </Status>
-                    )}
-                  </dd>
-                </div>
-              </dl>
+              {open && row && columns.length > 0 ? (
+                <dl>
+                  <RequirementCells columns={columns} href={href} row={row} />
+                </dl>
+              ) : null}
 
               <div className={styles.lifecycle}>
                 {participant.status === "active" ? (

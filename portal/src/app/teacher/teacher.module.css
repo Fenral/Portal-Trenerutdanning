@@ -674,7 +674,7 @@ summary.activityRow {
 }
 
 summary.activityRow:hover {
-  background: var(--nivaa-canvas);
+  background: var(--nivaa-surface-subtle);
 }
 
 summary.activityRow:focus-visible {

@@ -77,9 +77,10 @@ export default async function AdminYouthDrivePage({
               <h2 id="participants-title">Påmeldt</h2>
               <ul className={styles.preview}>
                 {view.participants.map((person) => (
-                  <li key={person.enrollmentId}>
+                  <li className="nivaa-click-row" key={person.enrollmentId}>
                     <span>
                       <Link
+                        className="nivaa-click-link"
                         href={`/admin/courses/${person.courseRunId}#deltaker-${person.enrollmentId}`}
                       >
                         <strong>{person.name}</strong>

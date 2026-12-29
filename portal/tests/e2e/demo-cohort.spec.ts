@@ -47,7 +47,7 @@ test("administrator sees the same demo stories first", async ({ page }) => {
   await expect(rows.nth(0)).toContainText("Kari Ferdig");
   await expect(rows.nth(0)).toContainText("100 %");
   await expect(rows.nth(1)).toContainText("Trond «50%»");
-  await expect(rows.nth(1)).toContainText("50 %");
+  await expect(rows.nth(1)).toContainText("Pensum75 %");
   await expect(rows.nth(2)).toContainText("Jonas «henger etter»");
-  await expect(rows.nth(2)).toContainText("20 %");
+  await expect(rows.nth(2)).toContainText("Pensum25 %");
 });

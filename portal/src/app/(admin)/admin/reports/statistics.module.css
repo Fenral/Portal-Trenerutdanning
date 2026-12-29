@@ -513,10 +513,6 @@
   text-decoration: none;
 }
 
-.table tbody th a:hover {
-  text-decoration: underline;
-}
-
 .table tfoot th,
 .table tfoot td {
   border-bottom: 0;

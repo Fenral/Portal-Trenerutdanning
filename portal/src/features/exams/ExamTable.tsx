@@ -95,9 +95,16 @@ export function ExamTable({
                 <Status tone={row.practice.tone}>{row.practice.label}</Status>
               ) : null;
             return (
-              <tr id={`rad-${row.enrollmentId}`} key={row.enrollmentId}>
+              <tr
+                className="nivaa-click-row"
+                id={`rad-${row.enrollmentId}`}
+                key={row.enrollmentId}
+              >
                 <th scope="row">
-                  <Link href={participantHref(row.enrollmentId)}>
+                  <Link
+                    className="nivaa-click-link"
+                    href={participantHref(row.enrollmentId)}
+                  >
                     {row.name}
                   </Link>
                 </th>

@@ -533,9 +533,10 @@ export async function StatisticsView({
                 </thead>
                 <tbody>
                   {courses.map((course) => (
-                    <tr key={course.courseRunId}>
+                    <tr className="nivaa-click-row" key={course.courseRunId}>
                       <th scope="row">
                         <Link
+                          className="nivaa-click-link"
                           href={`/admin/reports/kurs/${course.courseRunId}`}
                         >
                           {course.place}
