@@ -114,7 +114,8 @@
 .saveBar {
   position: sticky;
   z-index: 5;
-  bottom: 0;
+  /* Over fanelinjen nederst på mobil (MobileNav). */
+  bottom: var(--nivaa-bottom-nav, 0);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -145,11 +146,6 @@
 }
 
 @media (max-width: 48rem) {
-  .saveBar {
-    /* Over fanelinjen nederst (MobileNav). */
-    bottom: var(--nivaa-bottom-nav, 0);
-  }
-
   .save {
     flex: 1 1 12rem;
   }
