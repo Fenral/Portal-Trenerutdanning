@@ -40,7 +40,7 @@ const demoTimeline = buildStudyTrack({
   requirements: [
     {
       id: "demo-a1",
-      title: "Innlevering 1",
+      title: "Eksamen 1",
       kind: "deadline",
       date: new Date("2026-08-20T22:00:00Z"),
       href: "#",
@@ -133,8 +133,8 @@ export default function DesignSystemPage() {
             <div className={styles.copy}>
               <h2 id="timeline-title">Kurstidslinje</h2>
               <p>
-                Samlinger på hovedlinjen, arbeidskrav som flagg under, og «du er
-                her»-markør. Gjennomført, kommende og forfalt vises med form,
+                Samlinger på hovedlinjen, arbeidskrav som flagg under, og «I
+                dag»-markør. Gjennomført, kommende og forfalt vises med form,
                 tekst og farge.
               </p>
             </div>

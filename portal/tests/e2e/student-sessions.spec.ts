@@ -83,65 +83,6 @@ test("student finds session files and shared course files", async ({
   ).toEqual([]);
 });
 
-test("editor moves a shared file to a session and back", async ({
-  browser,
-}) => {
-  const adminPage = await browser.newPage();
-  await adminPage.goto("/test-login?as=admin");
-  await adminPage.goto("/editor/content");
-  await adminPage
-    .getByRole("link")
-    .filter({ hasText: "Ballfluktslover og balltreff" })
-    .click();
-
-  const resourceCard = adminPage
-    .locator("details")
-    .filter({ hasText: "Observasjonsskjema" })
-    .first();
-  await resourceCard.locator("summary").first().click();
-  await resourceCard.getByLabel("Samling").selectOption({ label: "Samling 2" });
-  await resourceCard.getByRole("button", { name: "Lagre" }).click();
-  await expect(adminPage.getByText(/Samlingsvalget er lagret/)).toBeVisible();
-
-  const studentPage = await browser.newPage();
-  await studentPage.goto("/test-login?as=student");
-  await studentPage.goto("/student/sessions");
-  const studentList = studentPage.getByRole("navigation", {
-    name: "Samlingene i kurset",
-  });
-  const sharedHref = await studentList
-    .getByRole("link", { name: /^Felles filer/ })
-    .getAttribute("href");
-  await studentList.getByRole("link", { name: /^Samling 2(?!\d)/ }).click();
-  await expect(
-    studentPage.getByRole("main").getByText("Observasjonsskjema"),
-  ).toBeVisible();
-  await studentPage.goto(sharedHref ?? "/student/sessions/felles");
-  const shared = studentPage.getByRole("main");
-  await expect(shared.getByText("Observasjonsskjema")).toHaveCount(0);
-
-  // Tilbakestill til felles filer så seed-tilstanden består. Raden er lukket
-  // igjen etter lagringen.
-  await resourceCard.locator("summary").first().click();
-  await resourceCard
-    .getByLabel("Samling")
-    .selectOption({ label: "Felles for kurset" });
-  await resourceCard.getByRole("button", { name: "Lagre" }).click();
-  await expect(adminPage.getByText(/Samlingsvalget er lagret/)).toBeVisible();
-
-  // Kvitteringen fra første lagring står fortsatt på skjermen, så den sier
-  // ikke at den andre er ferdig: last studentsiden til fila er tilbake.
-  await expect(async () => {
-    await studentPage.reload();
-    await expect(shared.getByText("Observasjonsskjema")).toBeVisible({
-      timeout: 2_000,
-    });
-  }).toPass({ timeout: 20_000 });
-
-  await adminPage.close();
-  await studentPage.close();
-});
-
 test("timeline session click lands on the session page", async ({ page }) => {
   await page.goto("/test-login?as=student");
   // Tidslinja har sitt eget menypunkt.

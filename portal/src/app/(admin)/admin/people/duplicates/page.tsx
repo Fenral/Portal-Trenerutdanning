@@ -57,7 +57,7 @@ const notices: Readonly<
     ok: false,
   },
   "merge-privileged": {
-    text: "Profiler med administrator- eller redaktørrolle kan ikke slås sammen her.",
+    text: "Profiler med administratorrolle kan ikke slås sammen her.",
     ok: false,
   },
   "merge-anonymized": {
@@ -82,7 +82,7 @@ const notices: Readonly<
     ok: false,
   },
   "anonymize-privileged": {
-    text: "Deltakere med aktiv administrator- eller redaktørrolle kan ikke anonymiseres. Revoker rollene først.",
+    text: "Deltakere med aktiv administratorrolle kan ikke anonymiseres. Fjern rollen først.",
     ok: false,
   },
   "anonymize-self": {

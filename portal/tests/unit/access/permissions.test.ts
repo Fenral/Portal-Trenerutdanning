@@ -8,7 +8,6 @@ describe("permission matrix", () => {
     expect(can("administrator", "admin_query.run")).toBe(true);
     expect(can("administrator", "account.merge")).toBe(true);
     expect(can("course_lead", "admin_query.run")).toBe(false);
-    expect(can("editor", "account.merge")).toBe(false);
   });
 
   it("allows course lead, but not teacher, to withdraw enrollment", () => {
@@ -18,7 +17,7 @@ describe("permission matrix", () => {
 
   it("authorizes when any assigned role grants the permission", () => {
     expect(() =>
-      authorize(["course_teacher", "editor"], "content.publish"),
+      authorize(["course_teacher", "administrator"], "content.publish"),
     ).not.toThrow();
 
     expect(() => authorize(["course_teacher"], "enrollment.withdraw")).toThrow(

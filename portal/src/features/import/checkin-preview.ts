@@ -91,7 +91,7 @@ export async function planCheckinPreview(
         )
         .eq("enrollments.course_run_id", courseRunId)
     : { data: [], error: null };
-  if (mentors.error) throw new Error("Fikk ikke lest mentorene.");
+  if (mentors.error) throw new Error("Fikk ikke lest kontaktpersonene.");
   const mentorByEnrollment = new Map(
     (mentors.data ?? []).map((row) => [row.enrollment_id as string, row]),
   );

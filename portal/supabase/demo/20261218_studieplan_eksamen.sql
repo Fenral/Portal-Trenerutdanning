@@ -143,7 +143,7 @@ begin
     ('a3f50000-0000-0000-0000-000000000003', t3_practice, 'mandatory', 'Årsplan',
      'Lage, følge opp og evaluere en periodisert årsplan, teknisk plan og turneringsplan for en spiller eller gruppe.', null, 3),
     ('a3f50000-0000-0000-0000-000000000004', t3_practice, 'mandatory', 'Leksjonspraksis',
-     'Gi ti individuelle leksjoner til spillere på ulike nivåer, med leksjonsplan og oppfølging. To av leksjonene observeres av veileder eller hovedtrener.', null, 4),
+     'Gi ti individuelle leksjoner til spillere på ulike nivåer, med leksjonsplan og oppfølging. To av leksjonene observeres av kontaktperson eller hovedtrener.', null, 4),
     ('a3f50000-0000-0000-0000-000000000005', t3_practice, 'elective', 'Coaching i konkurranse',
      'Følge spillere i to turneringer: forberedelse, coaching under og utviklingssamtale etter.', null, 5),
     ('a3f50000-0000-0000-0000-000000000006', t3_practice, 'elective', 'Observasjon av trener',

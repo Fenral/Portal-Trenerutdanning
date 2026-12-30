@@ -94,9 +94,10 @@ describe("MyCourses", () => {
       }),
     ).toBeVisible();
     expect(screen.getByText("Trener 2 · 2027")).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: "Tilbake til Mine kurs" }),
-    ).toHaveAttribute("href", "/student/courses");
+    expect(screen.getByRole("link", { name: "Mine kurs" })).toHaveAttribute(
+      "href",
+      "/student/courses",
+    );
   });
 
   it("forklarer tomtilstanden med steg og kontaktvei", () => {

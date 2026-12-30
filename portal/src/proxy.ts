@@ -16,7 +16,7 @@ import {
  *    Dette er bare en snarvei: tilgangen avgjøres fortsatt i hver layout og
  *    av RLS i databasen.
  */
-const PROTECTED_PREFIXES = ["/student", "/teacher", "/admin", "/editor"];
+const PROTECTED_PREFIXES = ["/student", "/teacher", "/admin"];
 const LOGIN_PATH = "/logg-inn";
 const CHANGE_PASSWORD_PATH = "/bytt-passord";
 

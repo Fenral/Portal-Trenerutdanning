@@ -150,19 +150,22 @@ export function ExamTable({
                           </Link>
                         ) : null}
                         {/* Første forsøk er det vanlige og trenger ikke stå. */}
-                        {cell.attempt &&
-                        !cell.attempt.startsWith("Forsøk 1 ") ? (
-                          <small className={styles.comment}>
-                            {cell.attempt}
-                          </small>
-                        ) : null}
-                        {actions ? (
-                          actions({ cell, row, examTitle, commonDeadline })
-                        ) : cell.deadline && !commonDeadline ? (
-                          <small className={styles.comment}>
-                            {examDeadlineLabel(cell.deadline)}
-                          </small>
-                        ) : null}
+                        <span className={styles.notes}>
+                          {cell.attempt &&
+                          !cell.attempt.startsWith("Forsøk 1 ") ? (
+                            <small className={styles.comment}>
+                              {cell.attempt}
+                            </small>
+                          ) : null}
+                          {!actions && cell.deadline && !commonDeadline ? (
+                            <small className={styles.comment}>
+                              {examDeadlineLabel(cell.deadline)}
+                            </small>
+                          ) : null}
+                        </span>
+                        {actions
+                          ? actions({ cell, row, examTitle, commonDeadline })
+                          : null}
                         {cell.comment && cell.tone === "error" ? (
                           <small className={styles.comment}>
                             {cell.comment}

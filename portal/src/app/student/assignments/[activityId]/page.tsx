@@ -27,7 +27,7 @@ import styles from "./page.module.css";
 import { pageTitle } from "@/lib/brand";
 
 export const metadata = {
-  title: pageTitle("Innlevering"),
+  title: pageTitle("Eksamen"),
 };
 
 export const dynamic = "force-dynamic";
@@ -88,8 +88,7 @@ function noticeCopy(notice: string | undefined): ReactNode | null {
     return "Fila er for stor. Se grensen under filvalget.";
   if (notice === "upload-failed")
     return "Opplastingen ble avbrutt. Sjekk nettforbindelsen og prøv igjen.";
-  if (notice === "error")
-    return "Innleveringen kunne ikke registreres. Prøv igjen.";
+  if (notice === "error") return "Besvarelsen ble ikke levert. Prøv igjen.";
   if (notice === "submitted") return "Ny versjon er sendt til vurdering.";
   return null;
 }

@@ -142,7 +142,7 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
             Duplikater
           </Link>
           <a
-            className="nivaa-button nivaa-button--primary"
+            className="nivaa-button nivaa-button--secondary"
             download
             href={`/api/reports/arkiv?${participantFilterQuery(filters)}`}
           >
@@ -436,11 +436,19 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
                     <td>{entry.year}</td>
                     <td>
                       <span className={styles.state} data-state={entry.state}>
-                        {STATE_LABEL[entry.state]}
+                        {/* Prosenten sier at noe gjenstår; ordet ville stått
+                            på nesten hver rad. */}
+                        {entry.state === "not_completed" ? (
+                          <>
+                            <span className="nivaa-sr-only">
+                              {STATE_LABEL[entry.state]}:{" "}
+                            </span>
+                            {entry.progress} %
+                          </>
+                        ) : (
+                          STATE_LABEL[entry.state]
+                        )}
                       </span>
-                      {entry.state === "not_completed"
-                        ? ` · ${entry.progress} %`
-                        : null}
                       {entry.completedOn
                         ? ` · ${formatDate(entry.completedOn)}`
                         : null}

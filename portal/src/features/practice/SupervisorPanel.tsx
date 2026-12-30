@@ -44,7 +44,7 @@ export function SupervisorPanel({
 
   if (!showForm) {
     return (
-      <div className={styles.panel} data-guide="mentor">
+      <div className={styles.panel} data-guide="kontaktperson">
         <div className={styles.person}>
           {mentor ? (
             <>
@@ -67,14 +67,16 @@ export function SupervisorPanel({
             >
               {complete ? (
                 <>
-                  Endre<span className="nivaa-sr-only"> mentor</span>
+                  Endre<span className="nivaa-sr-only"> kontaktperson</span>
                 </>
               ) : mentor ? (
                 <>
                   Legg til<span className="nivaa-sr-only"> e-post</span>
                 </>
               ) : (
-                "Legg til mentor"
+                <>
+                  Legg til<span className="nivaa-sr-only"> kontaktperson</span>
+                </>
               )}
             </button>
           ) : null}
@@ -86,7 +88,7 @@ export function SupervisorPanel({
               <>
                 {" "}
                 Demo uten e-post:{" "}
-                <a href={state.demoUrl}>åpne mentorens side</a>
+                <a href={state.demoUrl}>åpne kontaktpersonens side</a>
               </>
             ) : null}
           </p>
@@ -96,7 +98,7 @@ export function SupervisorPanel({
   }
 
   return (
-    <div className={styles.panel} data-guide="mentor">
+    <div className={styles.panel} data-guide="kontaktperson">
       <form
         action={saveAction}
         className={styles.form}
@@ -106,7 +108,7 @@ export function SupervisorPanel({
         <input name="activityId" type="hidden" value={activityId} />
         {signoffPending ? (
           <p className={styles.hint}>
-            Bytter du mentor, får den nye praksisen til godkjenning.
+            Bytter du kontaktperson, får den nye praksisen til godkjenning.
           </p>
         ) : null}
         <label>

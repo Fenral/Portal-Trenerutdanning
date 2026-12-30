@@ -313,7 +313,6 @@ describe.sequential("admin query security", () => {
     expect(can("administrator", "admin_query.run")).toBe(true);
     expect(can("course_lead", "admin_query.run")).toBe(false);
     expect(can("course_teacher", "admin_query.run")).toBe(false);
-    expect(can("editor", "admin_query.run")).toBe(false);
     expect(can("student", "admin_query.run")).toBe(false);
   });
 });

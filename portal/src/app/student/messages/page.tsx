@@ -135,7 +135,7 @@ export default async function StudentMessagesPage() {
                 </label>
                 <div className={threadStyles.composerFooter}>
                   <button
-                    className="nivaa-button nivaa-button--primary"
+                    className={`nivaa-button ${many ? "nivaa-button--secondary" : "nivaa-button--primary"}`}
                     type="submit"
                   >
                     Send

@@ -135,7 +135,7 @@ export async function loadFollowUpByEnrollment(
       },
       overdueDeadlines: [
         ...context.overdueActivities(participant).map((item) => ({
-          title: titleById.get(item.activityId) ?? "Innlevering",
+          title: titleById.get(item.activityId) ?? "Eksamen",
           deadline: item.deadline,
         })),
         ...overduePracticeDeadlines(openPractice, now),

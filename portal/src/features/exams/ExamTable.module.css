@@ -102,6 +102,28 @@
   background: var(--nivaa-primary-soft);
 }
 
+/* Forsøk og frist står over hverandre ved siden av statusen, så raden holder
+   seg på 56 px. */
+.notes {
+  display: grid;
+  line-height: 1.25;
+}
+
+.notes:empty {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .table tbody th {
+    white-space: nowrap;
+  }
+
+  .table tbody .cell:not(:has(details)) {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+}
+
 .comment {
   max-width: 16rem;
   color: var(--nivaa-text-muted);
@@ -176,4 +198,17 @@
 .notice + section,
 section + .tableWrap {
   margin-top: var(--nivaa-space-section);
+}
+
+@media (max-width: 48rem) {
+  .cell a,
+  .register summary,
+  .table tbody th a {
+    min-height: 2.75rem;
+  }
+
+  .table tbody th a {
+    display: flex;
+    align-items: center;
+  }
 }

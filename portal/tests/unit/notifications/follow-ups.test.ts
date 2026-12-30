@@ -137,7 +137,9 @@ describe("praksisen til mentoren", () => {
     expect(result.delivered).toBe(1);
     const message = sendEmail.mock.calls[0][0];
     expect(message.to).toBe("mona@example.invalid");
-    const token = /\/veileder\/([A-Za-z0-9_-]{43})/.exec(message.text)?.[1];
+    const token = /\/kontaktperson\/([A-Za-z0-9_-]{43})/.exec(
+      message.text,
+    )?.[1];
     expect(token).toBeDefined();
     expect(rpc).toHaveBeenCalledWith("mark_practice_link_emailed", {
       target_link_id: "l1",
@@ -278,7 +280,7 @@ describe("radene under Krever handling", () => {
         count: 1,
       }),
     ).toEqual({
-      label: "Mentor svarer ikke, Emil Berg",
+      label: "Kontaktperson svarer ikke, Emil Berg",
       href: "/admin/courses/c1/praksis/en1",
       count: null,
     });

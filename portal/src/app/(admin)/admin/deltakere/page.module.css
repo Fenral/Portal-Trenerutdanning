@@ -68,6 +68,9 @@
 }
 
 .groupTab {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-pill);

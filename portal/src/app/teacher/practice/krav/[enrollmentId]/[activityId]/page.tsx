@@ -72,7 +72,10 @@ export default async function TeacherPracticeReportPage({
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link href={withTeacherScope("/teacher/practice", plan.courseRunId)}>
+      <Link
+        className="nivaa-text-link"
+        href={withTeacherScope("/teacher/practice", plan.courseRunId)}
+      >
         <BackIcon />
         Praksis
       </Link>

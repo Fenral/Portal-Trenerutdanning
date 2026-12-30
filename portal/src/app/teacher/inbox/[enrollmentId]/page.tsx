@@ -75,6 +75,7 @@ export default async function TeacherThreadPage({
           <h1>{thread.participantName}</h1>
           <p>
             <Link
+              className="nivaa-text-link"
               href={withTeacherScope(
                 `/teacher/participants/${thread.enrollmentId}`,
                 runId,

@@ -169,8 +169,7 @@
   margin-bottom: 0;
 }
 
-.fileField,
-.textField {
+.fileField {
   display: grid;
   gap: var(--nivaa-space-tight);
   font-weight: 700;
@@ -184,7 +183,7 @@
 }
 
 .fileField input,
-.textField textarea {
+.noteFold textarea {
   width: 100%;
   color: var(--nivaa-on-surface);
   font: inherit;
@@ -195,12 +194,17 @@
   font-weight: 400;
 }
 
-.textField textarea {
+.noteFold textarea {
   padding: var(--nivaa-space-default);
   border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-canvas);
   resize: vertical;
+}
+
+/* Merknaden er valgfri og ligger ett klikk inn, så «Send inn» er synlig. */
+.noteFold summary::-webkit-details-marker {
+  display: none;
 }
 
 .uploadForm :global(.nivaa-button) {
@@ -249,7 +253,25 @@
 }
 
 @media (max-width: 42rem) {
+  .page {
+    padding-top: var(--nivaa-space-compact);
+  }
+
+  .backLink {
+    margin-bottom: var(--nivaa-space-tight);
+  }
+
+  .uploadForm {
+    gap: var(--nivaa-space-compact);
+  }
+
+  .fileField {
+    padding: var(--nivaa-space-default);
+  }
+
   .hero {
+    gap: var(--nivaa-space-default);
+    padding-bottom: var(--nivaa-space-default);
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -305,6 +327,8 @@
 }
 
 .more summary {
+  min-height: 2.75rem;
+  align-content: center;
   color: var(--nivaa-text-muted);
   cursor: pointer;
   font-size: var(--nivaa-font-size-body-sm);

@@ -132,11 +132,14 @@
 }
 
 .backLink {
-  display: inline-block;
-  margin-bottom: var(--nivaa-space-comfortable);
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-bottom: var(--nivaa-space-tight);
   color: var(--nivaa-primary);
   font-weight: 700;
   text-decoration: none;
+  gap: var(--nivaa-space-tight);
 }
 
 .subHero {
@@ -310,6 +313,10 @@
   border-bottom: 1px solid var(--nivaa-border);
   text-align: right;
   white-space: nowrap;
+}
+
+.statsTable tbody tr {
+  height: 2.75rem;
 }
 
 .statsTable th:first-child {

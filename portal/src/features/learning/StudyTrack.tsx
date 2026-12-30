@@ -27,7 +27,7 @@ const stateLabels: Readonly<Record<TrackState, string>> = {
 };
 
 const flagKindLabels: Readonly<Record<TrackFlag["kind"], string>> = {
-  deadline: "Innlevering",
+  deadline: "Eksamen",
   practice: "Praksis",
   milestone: "Prøve",
 };

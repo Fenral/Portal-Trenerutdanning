@@ -113,6 +113,16 @@ const resourceFileHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Lenker sendt før 30.12.2026 brukte den gamle adressen.
+  async redirects() {
+    return [
+      {
+        source: "/veileder/:token",
+        destination: "/kontaktperson/:token",
+        permanent: false,
+      },
+    ];
+  },
   // Ikke fortell hvilket rammeverk som kjører.
   poweredByHeader: false,
   // Utviklingsindikatoren («Rendering…») har role="status" og kolliderer med
@@ -149,16 +159,16 @@ const nextConfig: NextConfig = {
         source,
         headers: [...roleSurfaceHeaders, ...sensitivePageHeaders],
       })),
-      // Veilederens lenke uten innlogging: koden står i adressen, så siden
+      // Mentorens lenke uten innlogging: koden står i adressen, så siden
       // skal verken lagres, indekseres eller sendes videre som henviser.
-      {
-        source: "/veileder/:path*",
+      ...["/kontaktperson/:path*", "/veileder/:path*"].map((source) => ({
+        source,
         headers: [
           ...roleSurfaceHeaders,
           ...sensitivePageHeaders,
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         ],
-      },
+      })),
       // Står sist, så den overstyrer rammevernet fra regelen for alle sider.
       { source: "/resources/:path*", headers: resourceFileHeaders },
     ];

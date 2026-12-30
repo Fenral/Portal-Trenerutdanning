@@ -197,8 +197,10 @@
 
 .revoke summary {
   display: inline-flex;
-  min-height: 2rem;
+  min-height: 2.75rem;
   align-items: center;
+  padding: 0 var(--nivaa-space-tight);
+  border-radius: var(--nivaa-radius-control);
   cursor: pointer;
   font-size: var(--nivaa-font-size-body-sm);
   font-weight: 600;
@@ -210,7 +212,7 @@
 }
 
 .revoke summary:hover {
-  text-decoration: underline;
+  background: var(--nivaa-surface-subtle);
 }
 
 .levelForm {

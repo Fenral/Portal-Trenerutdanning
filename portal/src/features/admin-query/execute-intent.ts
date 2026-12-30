@@ -85,7 +85,7 @@ const INTENT_CONFIG: Readonly<Record<AdminQueryIntentName, IntentConfig>> = {
     report: "deadlines",
     listRows: true,
     statusFilterable: false,
-    question: (course) => `Hvem mangler innleveringer i ${course}?`,
+    question: (course) => `Hvem mangler eksamen i ${course}?`,
   },
   attendance_status: {
     report: "attendance",

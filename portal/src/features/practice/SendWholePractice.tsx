@@ -75,15 +75,16 @@ export function SendWholePractice({
         data-ready="true"
       >
         <div className={panelStyles.issued}>
-          <h2 id="send-tittel">Hos mentor</h2>
+          <h2 id="send-tittel">Hos kontaktperson</h2>
           <p role={sent ? "status" : undefined}>
             Sendt til {waiting.supervisorName}{" "}
             {formatConfirmationDate(waiting.createdAt)}. Loggen er låst til
-            mentoren har svart.
+            kontaktpersonen har svart.
           </p>
           {sent?.demoUrl ? (
             <p>
-              Demo uten e-post: <a href={sent.demoUrl}>åpne mentorens side</a>
+              Demo uten e-post:{" "}
+              <a href={sent.demoUrl}>åpne kontaktpersonens side</a>
             </p>
           ) : null}
           {errorNote}
@@ -137,19 +138,19 @@ export function SendWholePractice({
         ) : canSend && mentor ? (
           <p>Går til {mentor.fullName}, som må godkjenne den.</p>
         ) : (
-          <p>Legg til mentor øverst på siden først.</p>
+          <p>Legg til kontaktperson øverst på siden først.</p>
         )}
         {errorNote}
       </div>
       <form action={sendAction}>
         {hidden}
         <button
-          className="nivaa-button nivaa-button--primary"
+          className={`nivaa-button ${canSend ? "nivaa-button--primary" : "nivaa-button--secondary"}`}
           disabled={!canSend || sending}
           type="submit"
         >
           {sending ? "Sender …" : "Send"}
-          <span className="nivaa-sr-only"> praksisen til mentoren</span>
+          <span className="nivaa-sr-only"> praksisen til kontaktpersonen</span>
         </button>
       </form>
     </section>

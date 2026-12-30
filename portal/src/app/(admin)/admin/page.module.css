@@ -130,7 +130,7 @@
   gap: var(--nivaa-space-compact);
   align-items: center;
   justify-content: space-between;
-  padding: var(--nivaa-space-compact) 0;
+  padding: 0.125rem 0;
   border-top: 1px solid var(--nivaa-border);
 }
 
@@ -141,7 +141,7 @@
 }
 
 .taskButton {
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding: var(--nivaa-space-tight) var(--nivaa-space-default);
   font-size: var(--nivaa-font-size-body-sm);
 }
@@ -169,7 +169,8 @@
 
 .portfolioTable th,
 .portfolioTable td {
-  padding: var(--nivaa-space-tight) var(--nivaa-space-tight);
+  height: 2.75rem;
+  padding: 0 var(--nivaa-space-tight);
   border-top: 1px solid var(--nivaa-border);
   text-align: left;
 }
@@ -248,7 +249,10 @@
 }
 
 .about summary {
+  display: flex;
   width: fit-content;
+  min-height: 2.75rem;
+  align-items: center;
   cursor: pointer;
 }
 

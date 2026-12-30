@@ -391,11 +391,14 @@
 }
 
 .backLink {
-  display: inline-block;
-  margin-bottom: var(--nivaa-space-comfortable);
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-bottom: var(--nivaa-space-tight);
   color: var(--nivaa-primary);
   font-weight: 700;
   text-decoration: none;
+  gap: var(--nivaa-space-tight);
 }
 
 .profileHero {
@@ -451,7 +454,10 @@
 .requirementGroupHead {
   display: grid;
   align-items: center;
-  grid-template-columns: auto 11rem minmax(4rem, 12rem) minmax(0, 1fr);
+  grid-template-columns: auto minmax(11rem, 19rem) minmax(4rem, 12rem) minmax(
+      0,
+      1fr
+    );
   gap: var(--nivaa-space-compact);
 }
 
@@ -465,8 +471,12 @@
   display: none;
 }
 
+/* Fristen står etter navnet når det er plass, så raden blir én linje. */
 .requirementName {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--nivaa-space-tight);
 }
 
 .requirementName small {
@@ -631,9 +641,16 @@
 .sessionName {
   display: flex;
   min-width: 0;
-  align-items: baseline;
+  align-items: center;
   gap: var(--nivaa-space-compact);
   grid-column: 1;
+}
+
+.sessionName a {
+  display: block;
+  min-height: 2.75rem;
+  align-content: center;
+  text-decoration: none;
 }
 
 .sessionName time {

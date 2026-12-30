@@ -41,7 +41,7 @@ export function PracticeRoster({
             <th className={styles.num} scope="col">
               Timer
             </th>
-            <th scope="col">Mentor</th>
+            <th scope="col">Kontaktperson</th>
             <th scope="col">Status</th>
           </tr>
         </thead>
@@ -74,7 +74,7 @@ export function PracticeRoster({
                       )}
                     </>
                   ) : (
-                    <span className={styles.amountSub}>Mangler</span>
+                    <span className="nivaa-sr-only">Mangler</span>
                   )}
                 </td>
                 <td>

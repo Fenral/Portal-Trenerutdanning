@@ -55,13 +55,15 @@
 }
 
 .inline summary {
+  display: inline-flex;
   width: fit-content;
+  min-height: 2.75rem;
+  align-items: center;
   list-style: none;
   color: var(--nivaa-text-muted);
   cursor: pointer;
   font-size: var(--nivaa-font-size-caption);
   font-weight: 600;
-  text-decoration: underline;
 }
 
 .inline summary::-webkit-details-marker {
@@ -141,7 +143,6 @@
 
 .presentationButton:hover {
   background: var(--nivaa-primary-hover);
-  text-decoration: underline;
 }
 
 .presentationButton:focus-visible {

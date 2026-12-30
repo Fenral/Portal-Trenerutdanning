@@ -28,6 +28,7 @@ test("student improves an assignment after teacher feedback", async ({
     mimeType: "application/pdf",
     buffer: pdfBytes,
   });
+  await page.locator("summary", { hasText: "Merknad" }).click();
   await page.getByLabel("Merknad").fill("Første versjon");
   await page.getByRole("button", { name: "Send inn" }).click();
   await expect(
@@ -71,6 +72,7 @@ test("student improves an assignment after teacher feedback", async ({
     mimeType: "application/pdf",
     buffer: pdfBytes,
   });
+  await page.locator("summary", { hasText: "Merknad" }).click();
   await page.getByLabel("Merknad").fill("Utbedret etter tilbakemelding");
   await page.getByRole("button", { name: "Send inn" }).click();
   await expect(page.getByText("Versjon 2", { exact: true })).toBeVisible();

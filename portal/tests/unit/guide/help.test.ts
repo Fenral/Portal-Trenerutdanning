@@ -52,7 +52,7 @@ describe("hjelpesidene", () => {
     for (const term of [
       "Krever din handling",
       "Oppmøte",
-      "Mentor",
+      "Kontaktperson",
       "praksisrapport",
     ]) {
       expect(text).toContain(term);

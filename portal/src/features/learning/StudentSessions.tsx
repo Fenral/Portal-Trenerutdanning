@@ -129,7 +129,9 @@ export function SessionsOverview({
                     item.timing?.timing === "ongoing" ? (
                       <TimingChip timing={item.timing} />
                     ) : null}
-                    {item.attendance && item.timing?.timing === "past" ? (
+                    {item.attendance &&
+                    item.attendance.tone !== "neutral" &&
+                    item.timing?.timing === "past" ? (
                       <Status tone={item.attendance.tone}>
                         {item.attendance.label}
                       </Status>

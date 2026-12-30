@@ -56,7 +56,7 @@ export async function GET(request: Request): Promise<Response> {
       uid: `frist-${activity.id}-${learningPath.enrollmentId}@trenerutdanning`,
       title: `Frist: ${activity.title}`,
       start: new Date(attempt.deadline),
-      description: `Innlevering i ${learningPath.courseTitle}`,
+      description: `Eksamen i ${learningPath.courseTitle}`,
       url: scoped(`/student/assignments/${activity.id}`),
     });
   }

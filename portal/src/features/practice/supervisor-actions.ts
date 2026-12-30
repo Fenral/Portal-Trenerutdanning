@@ -114,17 +114,17 @@ export async function saveSupervisorAction(
       ok: false,
       ...(message.includes("IS_STUDENT") ? { field: "email" as const } : {}),
       message: message.includes("IS_STUDENT")
-        ? "Mentoren kan ikke være deltakeren selv."
+        ? "Kontaktpersonen kan ikke være deltakeren selv."
         : message.includes("LOCKED")
-          ? "Mentoren er alt registrert. Kurslæreren kan bytte."
-          : "Vi fikk ikke lagret mentoren. Prøv igjen.",
+          ? "Kontaktpersonen er alt registrert. Kurslæreren kan bytte."
+          : "Vi fikk ikke lagret kontaktpersonen. Prøv igjen.",
       values,
     };
   }
 
   if (!forwarded) {
     refresh();
-    return { ok: true, message: "Mentoren er lagret." };
+    return { ok: true, message: "Kontaktpersonen er lagret." };
   }
 
   // Praksisen lå hos den forrige mentoren, og går videre til den nye.
@@ -134,12 +134,12 @@ export async function saveSupervisorAction(
     return {
       ok: false,
       message:
-        "Mentoren er lagret, men praksisen ble ikke sendt videre. Be deltakeren sende den på nytt.",
+        "Kontaktpersonen er lagret, men praksisen ble ikke sendt videre. Be deltakeren sende den på nytt.",
     };
   }
   return {
     ok: true,
-    message: `Mentoren er lagret, og praksisen er sendt til ${forwarded.supervisorName}.`,
+    message: `Kontaktpersonen er lagret, og praksisen er sendt til ${forwarded.supervisorName}.`,
     demoUrl: delivered.demoUrl,
   };
 }
@@ -162,7 +162,7 @@ const LINK_LIMITS = { perAccount: 5, perIp: 30 } as const;
 /** Feilkoder fra databasen, i klartekst for deltakeren. */
 function linkErrorMessage(message: string): string {
   if (message.includes("PRACTICE_SUPERVISOR_MISSING"))
-    return "Legg til mentor først.";
+    return "Legg til kontaktperson først.";
   if (message.includes("PRACTICE_MINUTES_MISSING"))
     return "Totalen er ikke nådd ennå.";
   if (message.includes("PRACTICE_REQUIREMENTS_MISSING"))
@@ -189,7 +189,9 @@ export async function sendPracticeToMentorAction(
 ): Promise<SupervisorLinkState> {
   const ref = practiceRef(formData);
 
-  if (!(await allowAttempt("veileder-lenke", ref.enrollmentId, LINK_LIMITS))) {
+  if (
+    !(await allowAttempt("kontaktperson-lenke", ref.enrollmentId, LINK_LIMITS))
+  ) {
     return {
       kind: "error",
       message: "Du har sendt mange ganger på kort tid. Vent et kvarter.",

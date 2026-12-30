@@ -382,6 +382,47 @@ input[type="radio"]:not(.nivaa-sr-only) {
   z-index: 6;
 }
 
+/* Lenke eller handling som står alene, utenfor en setning: ingen understrek,
+   og en trykkflate på 44 px. Lenker inne i en setning har understrek. */
+.nivaa-text-link.nivaa-text-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-inline: calc(-1 * var(--nivaa-space-tight));
+  padding: 0 var(--nivaa-space-tight);
+  border: 0;
+  border-radius: var(--nivaa-radius-control);
+  background: none;
+  color: var(--nivaa-primary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  gap: var(--nivaa-space-tight);
+  list-style: none;
+  text-decoration: none;
+}
+
+.nivaa-text-link.nivaa-text-link:hover {
+  background: var(--nivaa-surface-subtle);
+}
+
+.nivaa-text-link.nivaa-text-link:focus-visible {
+  outline: 3px solid var(--nivaa-focus);
+  outline-offset: 2px;
+}
+
+/* Et navn i en overskrift er en lenke uten understrek. */
+main :is(h1, h2) > a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  text-decoration: none;
+}
+
+main :is(h1, h2) > a:hover {
+  color: var(--nivaa-primary-hover);
+}
+
 /* Pil foran «tilbake»-lenker. */
 .nivaa-back-icon {
   width: 1rem;

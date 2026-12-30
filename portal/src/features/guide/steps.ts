@@ -40,7 +40,7 @@ export const GUIDE_CONTENT: Readonly<Record<GuideRole, GuideContent>> = {
   student: {
     welcomeTitle: "Velkommen til trenerutdanningen",
     welcomeBody:
-      "Her finner du pensum, samlinger, praksis og innleveringer for kurset ditt. Vil du ha en rask rundtur? Den tar under ett minutt.",
+      "Her finner du pensum, samlinger, praksis og eksamen for kurset ditt. Vil du ha en rask rundtur? Den tar under ett minutt.",
     steps: [
       {
         target: "kursvalg",

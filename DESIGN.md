@@ -35,6 +35,21 @@ Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappen
 - **Det man sjelden trenger, ligger i `nivaa-fold`,** en lukket flate med tittel og pil.
 - **Dette skal aldri kortes bort:** feilmeldinger med hva man gjør videre, advarsler før noe som ikke kan angres, frister og tilbakemeldinger. Hjelpesidene bærer de lange forklaringene.
 
+### Mål som måles
+
+`node scripts/maal-regler.mjs` (i `portal/`) går gjennom sidene for alle roller mot en lokal kopi og teller brudd. Kjør den før en utrulling som endrer utseendet.
+
+- Knapper har ett eller to ord. Trenger skjermleseren mer, ligger det i `nivaa-sr-only`.
+- Én hovedknapp per side, synlig uten å rulle. I et skjema med flere felt står den etter siste felt.
+- Rader er 44 til 56 px på PC.
+- Lenker som står alene, bruker `nivaa-text-link` og har ikke understrek. Lenker inne i en setning har det.
+- Trykkflater er minst 44 px høye på mobil for deltaker og kurslærer.
+- Er noe i en liste blandet, merkes det som kreves («Krav»), ikke det som er valgfritt.
+
+Den som følger og godkjenner praksisen heter «kontaktperson» på alle nivåer (Sivert 30.12.2026). Klubbens kontakt ved påmelding heter «klubbkontakt».
+
+Gamle ord står i `portal/scripts/gamle-ord.mjs`. Testen `tests/unit/words/old-words.test.ts` feiler hvis et av dem kommer tilbake i tekst, adresser eller demodata.
+
 ## Colors
 
 | Token               | Verdi     | OKLCH                    |
@@ -205,14 +220,14 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 ### `timeline`
 
 - Horisontalt spor øverst i kursvisningen: samlinger (runde punkter) og
-  innleveringsfrister (avrundet kvadrat) sortert på dato.
+  eksamensfrister (avrundet kvadrat) sortert på dato.
 - Gjennomført: fylt `primary` med hake. Kommer: hvit flate med kantlinje.
   Forfalt: `warning-soft` flate, `warning` kant og teksten «Forfalt» — aldri
   farge alene.
 - «Du er her»-markør: 2 px stiplet `primary`-linje med versal etikett på
   dagens posisjon; skjermlesere får dagens dato som tekst og
   `aria-current="step"` på neste kommende hendelse.
-- Krav vises som flagg med én farge per type: `flag-deadline` (innlevering),
+- Krav vises som flagg med én farge per type: `flag-deadline` (eksamen),
   `flag-practice` (praksis) og `flag-milestone` (prøve). Fargen står alltid sammen med tekst. Etiketten «Forfalt» vises
   ikke på flagg (vedtatt 16.12.2026).
 - Neste samling har et fylt `primary`-skilt over linja med «Neste samling» og

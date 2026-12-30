@@ -55,7 +55,7 @@ describe("assignment state", () => {
         activityId: "a3200000-0000-0000-0000-000000000007",
         courseRunId: "b1030000-0000-0000-0000-000000000001",
         enrollmentId: "01000000-0000-0000-0000-000000000001",
-        title: "Innlevering",
+        title: "Eksamen",
         instructions: "Last opp oppgaven.",
         assessmentScale: "pass_fail",
         effectiveDeadline: "2026-12-20T22:59:00+00:00",
