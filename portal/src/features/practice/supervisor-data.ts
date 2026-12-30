@@ -1,18 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-import { isLoginMailConfigured } from "@/features/access/accounts/login-mail";
 import {
   buildInvitationToken,
   hashInvitationToken,
 } from "@/features/access/invitations/token";
-import { createNotificationTransportFromEnvironment } from "@/features/notifications/smtp-transport";
-import { BRAND_NAME } from "@/lib/brand";
 
 import {
   looksLikeSupervisorToken,
   supervisorLinkExpiry,
-  supervisorMailText,
 } from "./supervisor-link";
 
 const DatabaseId = z
@@ -112,6 +108,22 @@ export async function activateSupervisorLink(
     throw new Error(`PRACTICE_SUPERVISOR_LINK_FAILED:${error.message}`);
 }
 
+/**
+ * Legger e-posten til mentoren i køen. E-postjobben sender den og gjør lenken
+ * gyldig. Feiler sendingen, ser administrator det under e-post som ikke kom
+ * fram, og praksisen ligger fortsatt hos mentoren. Krever tjenestenøkkelen.
+ */
+export async function queueMentorEmail(
+  adminClient: SupabaseClient,
+  linkId: string,
+): Promise<void> {
+  const { error } = await adminClient.rpc("queue_practice_mentor_email", {
+    target_link_id: linkId,
+  });
+  if (error)
+    throw new Error(`PRACTICE_SUPERVISOR_LINK_FAILED:${error.message}`);
+}
+
 /** Administrator godkjenner eller underkjenner praksisen selv. */
 export async function decidePractice(
   client: SupabaseClient,
@@ -135,30 +147,6 @@ export async function revokeSupervisorLink(
   );
   if (error) {
     throw new Error(`PRACTICE_SUPERVISOR_REVOKE_FAILED:${error.message}`);
-  }
-}
-
-/** Sender lenken til mentoren. False når e-posten ikke ble sendt. */
-export async function mailSupervisorLink(
-  input: Readonly<{
-    supervisorName: string;
-    supervisorEmail: string;
-    studentName: string;
-    url: string;
-    expiresAt: string;
-  }>,
-): Promise<boolean> {
-  if (!isLoginMailConfigured()) return false;
-  try {
-    await createNotificationTransportFromEnvironment().sendEmail({
-      to: input.supervisorEmail,
-      subject: `Godkjenn praksisen til ${input.studentName} – ${BRAND_NAME}`,
-      text: supervisorMailText(input),
-      correlationId: crypto.randomUUID(),
-    });
-    return true;
-  } catch {
-    return false;
   }
 }
 
