@@ -136,6 +136,8 @@ Source Sans 3 bærer grensesnittet. Fraunces 600 brukes bare i `h1` og `h2` (sid
 
 Alle sider har samme ramme, satt ett sted i skallet: tittelen starter 28 px fra menyen og 24 px under topplinjen (16 px på mobil), og innholdet er høyst 1280 px bredt. En side setter ikke egen bredde eller sidemarg. Lesetekst holdes likevel på høyst 65–75 tegn per linje. Tittel, søk, filter og hovedknapp står på samme linje. Alle interaktive mål er minst 44 × 44 px, og faste flater må reservere plass for safe areas.
 
+På telefon står menyen låst i bunnen på alle sider i skallet, også når telefonen er på tvers: fire faner og «Mer». Valgt fane vises med gull på ikon og tekst, uten egen flate. Ingen side får være bredere enn skjermen, og faste felt på en side (for eksempel lagrefeltet) legges over menyen med `--nivaa-bottom-nav`.
+
 ### Spacing
 
 | Token         | Verdi |

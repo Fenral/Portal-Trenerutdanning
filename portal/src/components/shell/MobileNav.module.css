@@ -1,4 +1,4 @@
-/* Mobilnavigasjonen (≤ 48 rem). Alt her er skjult på større skjermer, så
+/* Mobilnavigasjonen (≤ 48 rem, og telefonen på tvers). Alt her er skjult på større skjermer, så
    skrivebordsoppsettet er uendret. Fanelinjen er mørk grønn som sidefeltet:
    samme ramme, flyttet ned til tommelen. */
 
@@ -9,7 +9,7 @@
   display: none;
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 48rem), (max-height: 30rem) and (pointer: coarse) {
   .brand {
     display: inline-grid;
     width: 2.75rem;
@@ -103,6 +103,18 @@
     color: var(--nivaa-on-sidebar);
   }
 
+  /* Fargen fortsetter under kanten, så siden ikke skinner gjennom under menyen
+     når nettleserlinjen trekker seg inn eller siden dras forbi bunnen. */
+  .tabBar::after {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 6rem;
+    background: inherit;
+    content: "";
+  }
+
   .tabBar ul {
     display: grid;
     margin: 0;
@@ -132,15 +144,22 @@
   gap: 0.125rem;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  user-select: none;
   transition:
     background-color var(--nivaa-transition-fast),
     color var(--nivaa-transition-fast);
 }
 
+/* Bare ikon og tekst skifter farge, så menyen ikke konkurrerer med siden. */
 .tab[data-active] {
-  background: var(--nivaa-accent);
-  color: var(--nivaa-on-accent);
+  color: var(--nivaa-accent);
   font-weight: 700;
+}
+
+.tab:active {
+  background: var(--nivaa-sidebar-raised);
 }
 
 .tab:focus-visible {
@@ -197,11 +216,6 @@
   border: 1.5px solid var(--nivaa-sidebar);
   border-radius: var(--nivaa-radius-pill);
   background: var(--nivaa-accent);
-}
-
-.tab[data-active] .dot {
-  border-color: var(--nivaa-accent);
-  background: var(--nivaa-on-accent);
 }
 
 /* Bunnark. */

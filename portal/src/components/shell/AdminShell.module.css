@@ -236,9 +236,12 @@
 
 /* Mobil: sidefeltet viker for et lavt toppfelt og fanelinjen nederst
    (MobileNav). Menyen og Logg ut ligger der. */
-@media (max-width: 48rem) {
+/* Andre ledd: telefonen på tvers er bredere enn 48 rem, men skal ha samme
+   meny i bunnen. Samme vilkår i MobileNav.module.css. */
+@media (max-width: 48rem), (max-height: 30rem) and (pointer: coarse) {
   .frame {
     display: block;
+    min-height: 100dvh;
     /* Høyden fanelinjen tar; innhold og klebrige elementer holder seg over den. */
     --nivaa-bottom-nav: calc(4.125rem + env(safe-area-inset-bottom));
   }
@@ -259,6 +262,9 @@
   }
 
   .content {
+    /* En for bred del av en side skal aldri dra med seg fanelinjen. «clip» og
+       ikke «hidden», så toppfeltet fortsatt er klebrig. */
+    overflow-x: clip;
     padding-bottom: var(--nivaa-bottom-nav);
   }
 
