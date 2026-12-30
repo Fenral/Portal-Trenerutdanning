@@ -43,9 +43,16 @@ function sheetName(label: string): string {
   return cleaned.slice(0, 31) || "Rapport";
 }
 
-export function generateReportWorkbook(
+/** Stilnumrene tabellarket bruker i stilarket det pakkes sammen med. */
+export type TableStyleIds = Readonly<{ header: number; quote: number }>;
+
+const OWN_STYLE_IDS: TableStyleIds = { header: 1, quote: 2 };
+
+/** Ett tabellark: proveniens øverst, så overskriftsrad og rader. */
+export function buildReportWorksheetXml(
   table: ReportTable,
-): Uint8Array<ArrayBuffer> {
+  styleIds: TableStyleIds = OWN_STYLE_IDS,
+): string {
   const columnCount = table.columns.length;
   const metaLines = reportMetaLines(table);
   const headerRow = metaLines.length + 1;
@@ -56,7 +63,7 @@ export function generateReportWorkbook(
     rowXml(
       headerRow,
       table.columns.map((column, index) =>
-        textCell(index + 1, headerRow, column, 1),
+        textCell(index + 1, headerRow, column, styleIds.header),
       ),
       22,
     ),
@@ -74,7 +81,7 @@ export function generateReportWorkbook(
                 cellIndex + 1,
                 rowNumber,
                 cell,
-                needsQuotePrefix(cell) ? 2 : 0,
+                needsQuotePrefix(cell) ? styleIds.quote : 0,
               ),
         ),
       ),
@@ -83,7 +90,7 @@ export function generateReportWorkbook(
 
   const lastColumn = columnName(Math.max(columnCount, 1));
   const lastRow = headerRow + table.rows.length;
-  const worksheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <dimension ref="A1:${lastColumn}${lastRow}"/>
   <sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRow}" topLeftCell="A${headerRow + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
@@ -93,10 +100,14 @@ export function generateReportWorkbook(
   <autoFilter ref="A${headerRow}:${lastColumn}${lastRow}"/>
   <pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
 </worksheet>`;
+}
 
+export function generateReportWorkbook(
+  table: ReportTable,
+): Uint8Array<ArrayBuffer> {
   return packageWorkbook({
     sheetName: sheetName(table.definition.label),
-    worksheetXml,
+    worksheetXml: buildReportWorksheetXml(table),
     stylesXml: STYLES,
     title: table.definition.label,
   });

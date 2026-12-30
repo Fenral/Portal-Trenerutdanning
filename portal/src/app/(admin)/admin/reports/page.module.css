@@ -439,3 +439,67 @@ svg.chevron {
   stroke-linejoin: round;
   stroke-width: 1.75;
 }
+
+.annual {
+  display: grid;
+  align-items: end;
+  padding: var(--nivaa-space-comfortable) 0 0;
+  gap: var(--nivaa-space-default);
+  grid-template-columns: minmax(8rem, 12rem) auto minmax(0, 1fr);
+}
+
+.annualYear {
+  display: grid;
+  gap: var(--nivaa-space-micro);
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+}
+
+.annualYear select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--nivaa-space-compact);
+  border: 1px solid var(--nivaa-border-control);
+  border-radius: var(--nivaa-radius-control);
+  background: var(--nivaa-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.annualFold {
+  grid-column: 1 / -1;
+}
+
+.annualChoices {
+  display: grid;
+  gap: var(--nivaa-space-default);
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+}
+
+.annualChoices fieldset {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: var(--nivaa-space-micro);
+}
+
+.annualChoices legend {
+  padding: 0;
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+}
+
+.annualNotice {
+  margin: var(--nivaa-space-default) 0 0;
+  color: var(--nivaa-error);
+}
+
+@media (width <= 40rem) {
+  .annual {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

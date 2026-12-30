@@ -11,6 +11,7 @@ import {
   parseCompletionQuery,
   selectCompletionCourses,
 } from "@/features/reporting/completion-matrix";
+import { loadSettledEnrollmentIds } from "@/features/reporting/completed";
 import {
   levelName,
   statisticsLevels,
@@ -64,14 +65,16 @@ export default async function CompletionReportPage({
     await loadCoursePortfolio(admin),
     parseCompletionQuery(toSearchParams(parameters)),
   );
-  const matrix = buildCompletionMatrix(
-    await loadMatrixCourses(
-      client,
-      selection.selected.map((course) => course.id),
-    ),
-    selection.labels,
-    { onlyMissing: selection.onlyMissing },
-  );
+  const courseRunIds = selection.selected.map((course) => course.id);
+  const [matrixCourses, settled] = await Promise.all([
+    loadMatrixCourses(client, courseRunIds),
+    loadSettledEnrollmentIds(admin, courseRunIds),
+  ]);
+  const matrix = buildCompletionMatrix(matrixCourses, selection.labels, {
+    onlyMissing: selection.onlyMissing,
+    detail: selection.detail,
+    settled,
+  });
   const query = completionQueryString(selection);
   const missing = matrix.rows.filter((row) => row.missing.length > 0);
   const result = parameters.sendt;
@@ -164,6 +167,16 @@ export default async function CompletionReportPage({
             value="1"
           />
           <span>Bare dem som mangler noe</span>
+        </label>
+        <label className={`nivaa-check ${styles.check}`}>
+          <input
+            className="nivaa-checkbox"
+            defaultChecked={selection.detail === "del"}
+            name="detalj"
+            type="checkbox"
+            value="del"
+          />
+          <span>Hver pensumdel</span>
         </label>
         <noscript>
           <button

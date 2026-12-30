@@ -141,20 +141,40 @@ export function supervisorMailText(
     studentName: string;
     url: string;
     expiresAt: string;
+    /** Purringen etter sju dager uten svar. */
+    reminder?: boolean;
   }>,
 ): string {
   return [
     `Hei ${input.supervisorName},`,
     "",
-    `${input.studentName} tar trenerutdanning i Norges Golfforbund, og du står som mentor.`,
-    `Praksisen er ferdig ført, og du må godkjenne den før den teller.`,
+    ...(input.reminder
+      ? [
+          `${input.studentName} venter på svaret ditt. Du står som mentor, og praksisen teller ikke før du har godkjent den.`,
+        ]
+      : [
+          `${input.studentName} tar trenerutdanning i Norges Golfforbund, og du står som mentor.`,
+          `Praksisen er ferdig ført, og du må godkjenne den før den teller.`,
+        ]),
     "",
     "Åpne siden, les praksisrapporten og velg «Jeg godkjenner» eller «Jeg godkjenner ikke». Du trenger ikke logge inn:",
     input.url,
     "",
     `Lenken er personlig og virker fram til ${formatConfirmationDate(input.expiresAt)}. Ikke del den, heller ikke med ${input.studentName}.`,
+    ...(input.reminder
+      ? ["Lenken du fikk i forrige e-post, virker ikke lenger."]
+      : []),
     "",
     "Vennlig hilsen",
     "Norges Golfforbund",
   ].join("\n");
+}
+
+export function supervisorMailSubject(
+  studentName: string,
+  reminder = false,
+): string {
+  return reminder
+    ? `Påminnelse: godkjenn praksisen til ${studentName}`
+    : `Godkjenn praksisen til ${studentName} – Trenerutdanning`;
 }

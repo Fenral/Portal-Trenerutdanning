@@ -27,6 +27,7 @@ export async function GET(request: Request): Promise<Response> {
   for (const name of [
     "enqueue_automatic_reminders",
     "enqueue_login_reminders",
+    "enqueue_follow_ups",
   ] as const) {
     const reminders = await client.rpc(name);
     if (reminders.error) {

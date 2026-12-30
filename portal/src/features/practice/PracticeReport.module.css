@@ -409,6 +409,14 @@
     white-space: normal;
   }
 
+  .requirementsTable .amount {
+    white-space: normal;
+  }
+
+  .requirementsTable tbody th {
+    overflow-wrap: anywhere;
+  }
+
   .log td {
     overflow-wrap: anywhere;
   }

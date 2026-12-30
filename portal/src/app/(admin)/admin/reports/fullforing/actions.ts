@@ -12,6 +12,7 @@ import {
   reminderItems,
   selectCompletionCourses,
 } from "@/features/reporting/completion-matrix";
+import { loadSettledEnrollmentIds } from "@/features/reporting/completed";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** Påminnelse til alle i utvalget som mangler noe, regnet ut på nytt nå. */
@@ -25,14 +26,17 @@ export async function sendRemindersAction(formData: FormData): Promise<never> {
     ),
   );
   const client = await createSupabaseServerClient();
-  const matrix = buildCompletionMatrix(
-    await loadMatrixCourses(
-      client,
-      selection.selected.map((course) => course.id),
-    ),
-    selection.labels,
-    { onlyMissing: false },
-  );
+  const courseRunIds = selection.selected.map((course) => course.id);
+  const [matrixCourses, settled] = await Promise.all([
+    loadMatrixCourses(client, courseRunIds),
+    loadSettledEnrollmentIds(adminClient, courseRunIds),
+  ]);
+  // Samme inndeling som siden viser, og ingen påminnelse til dem med diplom.
+  const matrix = buildCompletionMatrix(matrixCourses, selection.labels, {
+    onlyMissing: false,
+    detail: selection.detail,
+    settled,
+  });
   const { data, error } = await client.rpc("send_reminders", {
     target_items: reminderItems(matrix),
   });

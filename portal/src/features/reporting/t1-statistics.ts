@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { CourseRunView } from "@/features/courses/portfolio";
 
-import { trainerOneStatisticsDefinition } from "./definitions";
+import { isCompleted, loadSettledEnrollmentIds } from "./completed";
+import { statisticsDefinition } from "./definitions";
 import {
   loadCompletionFacts,
   type CompletionFact,
@@ -111,6 +112,10 @@ export async function loadTrainerOneStatistics(
   label: (course: CourseRunView) => string = (course) =>
     course.locationName ?? course.title,
 ): Promise<TrainerOneStatistics> {
+  const settled = await loadSettledEnrollmentIds(
+    adminClient,
+    courses.map((course) => course.id),
+  );
   const loaded = await Promise.all(
     courses.map(async (course) => {
       const { facts } = await loadCompletionFacts(adminClient, course.id);
@@ -118,7 +123,13 @@ export async function loadTrainerOneStatistics(
         courseRunId: course.id,
         place: label(course),
         year: course.startYear,
-        facts,
+        facts: facts.map((fact) => ({
+          ...fact,
+          complete: isCompleted({
+            meetsAllRequirements: fact.complete,
+            settled: settled.has(fact.enrollmentId),
+          }),
+        })),
       };
     }),
   );
@@ -213,7 +224,7 @@ export function trainerOneStatisticsTable(
     : statistics.courses.map((course) => course.place).join(", ");
 
   return {
-    definition: trainerOneStatisticsDefinition,
+    definition: statisticsDefinition(input.level ?? "T1"),
     courseTitle: input.isAll
       ? `${name} totalt ${yearLabel}`
       : `${name} ${yearLabel}, ${statistics.courses.length} kurs`,
