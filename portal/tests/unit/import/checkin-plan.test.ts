@@ -339,7 +339,7 @@ describe("planCheckinImport med Checkins deltakereksport", () => {
   });
 });
 
-describe("mentor i påmeldingslista", () => {
+describe("kontaktpersonen for praksisen i påmeldingslista", () => {
   const mentorHeader = [...header, "Mentor", "E-post mentor"];
   const row = (mentor: string, email: string) => [
     "Kari",
@@ -360,6 +360,41 @@ describe("mentor i påmeldingslista", () => {
     expect(planned.person?.mentorName).toBe("Per Mentor");
     expect(planned.person?.mentorEmail).toBe("per@klubb.no");
     expect(planned.reason).toBeNull();
+  });
+
+  it.each([
+    ["Kontaktperson praksis", "Kontaktperson praksis e-post"],
+    ["Kontaktperson praksis", "E-post kontaktperson praksis"],
+    ["Veileder", "E-post veileder"],
+  ])("leser «%s» som den som godkjenner praksisen", (name, email) => {
+    const [planned] = planCheckinImport(
+      [[...header, name, email], row("Per Lie", "per@klubb.no")],
+      [],
+    ).rows;
+    expect(planned.person?.mentorName).toBe("Per Lie");
+    expect(planned.person?.mentorEmail).toBe("per@klubb.no");
+  });
+
+  it("holder klubbkontakten og kontaktpersonen i praksisen fra hverandre", () => {
+    const [planned] = planCheckinImport(
+      [
+        [
+          ...header,
+          "Kontaktperson praksis",
+          "Kontaktperson praksis e-post",
+          "Kontaktperson",
+          "Kontaktperson e-post",
+        ],
+        [...row("Per Lie", "per@klubb.no"), "Klara Moe", "klara@klubb.no"],
+      ],
+      [],
+    ).rows;
+    expect(planned.person).toMatchObject({
+      mentorName: "Per Lie",
+      mentorEmail: "per@klubb.no",
+      contactName: "Klara Moe",
+      contactEmail: "klara@klubb.no",
+    });
   });
 
   it("melder på deltakeren selv om mentoren mangler eller er feil", () => {
