@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 test("en ugyldig mentorlenke viser ingenting og lagres ikke", async ({
   page,
 }) => {
-  const response = await page.goto("/mentor/ikke-en-gyldig-kode");
+  const response = await page.goto("/kontaktperson/ikke-en-gyldig-kode");
   expect(response?.headers()["cache-control"]).toContain("no-store");
   expect(response?.headers()["x-robots-tag"]).toContain("noindex");
 

@@ -49,7 +49,7 @@ const input: ParticipantLearningInput = {
     },
   ],
   practicePlan: null,
-  practiceLabel: "Hos mentor",
+  practiceLabel: "Hos kontaktperson",
   exams: [
     {
       activityId: "e1",
@@ -129,7 +129,7 @@ describe("deltakerens læringsløp hos kurslæreren", () => {
   it("sier hvor praksisrapporten ligger", () => {
     expect(practice?.groups[0]?.items.at(-1)).toMatchObject({
       title: "Praksisrapport",
-      note: "Hos mentor",
+      note: "Hos kontaktperson",
     });
   });
 

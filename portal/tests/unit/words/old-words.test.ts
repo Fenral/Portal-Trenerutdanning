@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { OLD_WORDS } from "../../../scripts/gamle-ord.mjs";
 
 /**
- * Vakt for Siverts ord: innlevering, kursleder, redaktør, veileder og «Du er
+ * Vakt for Siverts ord: innlevering, kursleder, redaktør, veileder, mentor og «Du er
  * her» skal ikke tilbake i noe en bruker kan lese. Den leser all tekst i koden
  * (ikke kommentarer), adressene og testinnholdet i databasen.
  */
@@ -20,7 +20,7 @@ const ALLOWED = [
   // Kolonnenavnet i påmeldingslista fra Checkin.
   {
     file: /^src\/features\/import\/checkin-plan\.ts$/,
-    text: /^((navn på|e-post) )?veileder( e-post)?$/,
+    text: /^((navn på|navn|e-post|epost|e-post til) )?(veileder|mentor(s|ens)?)( (navn|e-post|epost))?$/,
   },
   // Nøkkelen til demolenkene. Endres den, får demoen doble lenker.
   { file: /20261220_fullfort_kull\.sql$/, text: /md5\('demo-veileder-a:'/ },
@@ -108,6 +108,7 @@ describe("gamle ord", () => {
       "<p>Din kursleder svarer</p>",
       "const a = `Redaktør ${1}`;",
       'const b = "Veileder mangler";',
+      "<p>Send til mentoren</p>",
       "<b>Du er her</b>",
     ];
     for (const source of planted)

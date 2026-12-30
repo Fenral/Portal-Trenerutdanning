@@ -37,8 +37,8 @@ export function PrivacyPolicy() {
         <li>Meldinger du sender og mottar i portalen.</li>
         <li>Diplomer du har fått, og hvilke kurs du har fullført.</li>
         <li>
-          Navn og e-post til mentoren din, og til den i klubben som meldte deg
-          på.
+          Navn og e-post til kontaktpersonen din, og til den i klubben som
+          meldte deg på.
         </li>
         <li>
           Tidspunkt for innlogging og en logg over endringer, for sikkerhet og
@@ -80,8 +80,8 @@ export function PrivacyPolicy() {
       </p>
       <p>
         Ber du om det, sletter vi e-posten og telefonnummeret ditt, og
-        kontaktinfoen til mentoren din og klubben. Da kan du ikke lenger logge
-        inn. At du har fullført kurset, blir stående.
+        kontaktinfoen til kontaktpersonen din og klubben. Da kan du ikke lenger
+        logge inn. At du har fullført kurset, blir stående.
       </p>
 
       <h2>Rettighetene dine</h2>

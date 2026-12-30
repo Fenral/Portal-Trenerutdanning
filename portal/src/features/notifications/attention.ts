@@ -62,7 +62,7 @@ export function attentionRow(item: AttentionItem): Readonly<{
   switch (item.kind) {
     case "mentor_silent":
       return {
-        label: `Mentor svarer ikke, ${item.participantName ?? item.courseTitle}`,
+        label: `Kontaktperson svarer ikke, ${item.participantName ?? item.courseTitle}`,
         href: `${course}/praksis/${item.enrollmentId}`,
         count: null,
       };

@@ -230,7 +230,7 @@ function RequirementCard({
                       value={requirement.id}
                     />
                     <label>
-                      <span>Kommentar til mentoren (valgfritt)</span>
+                      <span>Kommentar til kontaktpersonen (valgfritt)</span>
                       <textarea
                         defaultValue={requirement.submittedNote ?? ""}
                         maxLength={4000}
@@ -508,7 +508,7 @@ export function PracticePlanView({
             </div>
           ) : null}
           <div>
-            <dt>Mentor</dt>
+            <dt>Kontaktperson</dt>
             <dd>
               <SupervisorPanel
                 activityId={plan.activityId}

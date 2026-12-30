@@ -41,7 +41,7 @@ export function PracticeRoster({
             <th className={styles.num} scope="col">
               Timer
             </th>
-            <th scope="col">Mentor</th>
+            <th scope="col">Kontaktperson</th>
             <th scope="col">Status</th>
           </tr>
         </thead>

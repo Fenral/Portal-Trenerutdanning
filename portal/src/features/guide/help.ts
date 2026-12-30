@@ -156,7 +156,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
       },
       {
         id: "innsending",
-        title: "Send praksisen til mentoren",
+        title: "Send praksisen til kontaktpersonen",
         entries: [
           {
             term: "Ferdig på et krav",
@@ -164,7 +164,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Send praksisen",
-            text: "Når kravene er ferdige og totalen er nådd, sender du praksisen til mentoren på e-post. Mentoren leser den og svarer «Jeg godkjenner» eller «Jeg godkjenner ikke», med en kommentar. Praksisen teller først når mentoren har godkjent. Loggen er låst så lenge. Svarer ikke mentoren, tar du kontakt med hen.",
+            text: "Når kravene er ferdige og totalen er nådd, sender du praksisen til kontaktpersonen på e-post. Kontaktpersonen leser den og svarer «Jeg godkjenner» eller «Jeg godkjenner ikke», med en kommentar. Praksisen teller først når kontaktpersonen har godkjent. Loggen er låst så lenge. Svarer ikke kontaktpersonen, tar du kontakt med hen.",
           },
         ],
       },
@@ -195,7 +195,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Haken",
         entries: [
           {
-            text: "Du huker bare av praksiskravene selv. Haken settes automatisk når du har svart riktig på kontrollspørsmålene, når mentoren har godkjent praksisen, eller når eksamenen er bestått.",
+            text: "Du huker bare av praksiskravene selv. Haken settes automatisk når du har svart riktig på kontrollspørsmålene, når kontaktpersonen har godkjent praksisen, eller når eksamenen er bestått.",
           },
         ],
       },
@@ -277,11 +277,11 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Hvem godkjenner praksisen?",
         entries: [
           {
-            text: "Mentoren i klubben. Deltakeren sender praksisen når den er ferdig, og mentoren svarer på en egen side uten å logge inn. Golfforbundet kan avgjøre selv når mentoren ikke svarer.",
+            text: "Kontaktpersonen i klubben. Deltakeren sender praksisen når den er ferdig, og kontaktpersonen svarer på en egen side uten å logge inn. Golfforbundet kan avgjøre selv når kontaktpersonen ikke svarer.",
           },
           {
-            term: "Mentor",
-            text: "Mentoren kommer med påmeldinga. Mangler hen, eller er adressen feil, retter du det i praksisrapporten.",
+            term: "Kontaktperson",
+            text: "Kontaktpersonen kommer med påmeldinga. Mangler hen, eller er adressen feil, retter du det i praksisrapporten.",
           },
         ],
       },
@@ -290,7 +290,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Praksisrapport",
         entries: [
           {
-            text: "Under Praksis har hver deltaker en praksisrapport med mentor, økter, timer og krav, og svaret fra mentoren.",
+            text: "Under Praksis har hver deltaker en praksisrapport med kontaktperson, økter, timer og krav, og svaret fra kontaktpersonen.",
           },
         ],
       },

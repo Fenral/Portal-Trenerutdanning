@@ -46,6 +46,8 @@ Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappen
 - Trykkflater er minst 44 px høye på mobil for deltaker og kurslærer.
 - Er noe i en liste blandet, merkes det som kreves («Krav»), ikke det som er valgfritt.
 
+Den som følger og godkjenner praksisen heter «kontaktperson» på alle nivåer (Sivert 30.12.2026). Klubbens kontakt ved påmelding heter «klubbkontakt».
+
 Gamle ord står i `portal/scripts/gamle-ord.mjs`. Testen `tests/unit/words/old-words.test.ts` feiler hvis et av dem kommer tilbake i tekst, adresser eller demodata.
 
 ## Colors

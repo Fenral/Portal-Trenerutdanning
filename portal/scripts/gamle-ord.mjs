@@ -7,6 +7,11 @@ export const OLD_WORDS = [
   { source: "kurs ?leder", use: "kurslærer" },
   { source: "redaktør", use: "rollen er fjernet" },
   // «trenerveileder» er NGFs navn på heftet Impact, og «veileder på» er verbet.
-  { source: "(?<!trener)veileder(?! på )", use: "mentor" },
+  { source: "(?<!trener)veileder(?! på )", use: "kontaktperson" },
+  // Ikke navn i koden, som mentorName og mentor_signoff.
+  {
+    source: "(?<![\\w-])mentor(en|ens|er|ene|enes|s)?(?![\\w-])",
+    use: "kontaktperson",
+  },
   { source: "du er her", use: "i dag" },
 ];

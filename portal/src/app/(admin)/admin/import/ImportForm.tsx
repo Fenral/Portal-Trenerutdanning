@@ -327,7 +327,7 @@ export function ImportForm({
                   <th scope="col">Navn</th>
                   <th scope="col">E-post</th>
                   <th scope="col">Klubb</th>
-                  <th scope="col">Mentor</th>
+                  <th scope="col">Kontaktperson i praksis</th>
                   <th scope="col">Merknad</th>
                 </tr>
               </thead>

@@ -28,8 +28,8 @@ const SUBJECT: Readonly<Record<string, string>> = {
   message_received: "Ny melding",
   deadline_passed: "Frist som er ute",
   attendance_reminder: "Påminnelse om oppmøte",
-  mentor_signoff: "Praksisen til mentor",
-  mentor_reminder: "Påminnelse til mentor",
+  mentor_signoff: "Praksisen til kontaktperson",
+  mentor_reminder: "Påminnelse til kontaktperson",
 };
 
 /** Hvorfor e-posten ikke kom fram, slik administratoren trenger å vite det. */

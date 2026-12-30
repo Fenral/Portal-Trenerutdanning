@@ -9,10 +9,10 @@ export async function sendPracticeToMentor(
   page: Page,
   mentorName: string,
 ): Promise<string> {
-  const panel = page.locator('[data-guide="mentor"]');
-  const add = panel.getByRole("button", { name: "Legg til mentor" });
+  const panel = page.locator('[data-guide="kontaktperson"]');
+  const add = panel.getByRole("button", { name: "Legg til kontaktperson" });
   const send = page.getByRole("button", {
-    name: "Send praksisen til mentoren",
+    name: "Send praksisen til kontaktpersonen",
   });
   await expect(send).toBeVisible();
   if (await add.isVisible()) {
@@ -27,10 +27,12 @@ export async function sendPracticeToMentor(
     ).toBeVisible();
   }
   await send.click();
-  await expect(page.getByRole("heading", { name: "Hos mentor" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Hos kontaktperson" }),
+  ).toBeVisible();
   const href = await page
-    .getByRole("link", { name: "åpne mentorens side" })
+    .getByRole("link", { name: "åpne kontaktpersonens side" })
     .getAttribute("href");
-  expect(href).toContain("/mentor/");
+  expect(href).toContain("/kontaktperson/");
   return new URL(href ?? "").pathname;
 }

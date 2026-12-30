@@ -8,7 +8,7 @@
  */
 
 export const SUPERVISOR_LINK_DAYS = 60;
-export const SUPERVISOR_PATH = "/mentor";
+export const SUPERVISOR_PATH = "/kontaktperson";
 
 /** Samme format som buildInvitationToken lager (32 byte, base64url). */
 export function looksLikeSupervisorToken(value: string): boolean {
@@ -46,7 +46,7 @@ export function parseSupervisorInput(
   const errors: Partial<Record<keyof SupervisorInput, string>> = {};
 
   if (fullName.length < 2 || fullName.length > 120) {
-    errors.fullName = "Skriv mentorens fulle navn.";
+    errors.fullName = "Skriv kontaktpersonens fulle navn.";
   }
   if (!EMAIL_PATTERN.test(email) || email.length > 254) {
     errors.email = "Skriv en gyldig e-postadresse, for eksempel navn@klubb.no.";
@@ -102,7 +102,7 @@ export function formatConfirmationDate(value: string): string {
 export function decisionLabel(decision: PracticeDecision): string {
   const verdict = decision.approved ? "Godkjent" : "Ikke godkjent";
   const by = decision.name
-    ? ` av ${decision.byMentor ? "mentor " : ""}${decision.name}`
+    ? ` av ${decision.byMentor ? "kontaktperson " : ""}${decision.name}`
     : "";
   return `${verdict}${by}, ${formatConfirmationDate(decision.decidedAt)}`;
 }
@@ -113,7 +113,7 @@ export type PracticeStage =
 
 export const practiceStageLabels: Readonly<Record<PracticeStage, string>> = {
   approved: "Godkjent",
-  with_mentor: "Hos mentor",
+  with_mentor: "Hos kontaktperson",
   waiting_admin: "Til godkjenning",
   declined: "Ikke godkjent",
   ready: "Klar til å sendes",
@@ -150,10 +150,10 @@ export function supervisorMailText(
     "",
     ...(input.reminder
       ? [
-          `${input.studentName} venter på svaret ditt. Du står som mentor, og praksisen teller ikke før du har godkjent den.`,
+          `${input.studentName} venter på svaret ditt. Du står som kontaktperson, og praksisen teller ikke før du har godkjent den.`,
         ]
       : [
-          `${input.studentName} tar trenerutdanning i Norges Golfforbund, og du står som mentor.`,
+          `${input.studentName} tar trenerutdanning i Norges Golfforbund, og du står som kontaktperson.`,
           `Praksisen er ferdig ført, og du må godkjenne den før den teller.`,
         ]),
     "",

@@ -454,7 +454,7 @@ export default async function AdminParticipantPage({
           <form action={deleteContactAction} className={styles.deleteContact}>
             {target}
             <p>
-              Sletter e-post og telefon, og kontaktinfoen til mentor og
+              Sletter e-post og telefon, og kontaktinfoen til kontaktperson og
               klubbkontakt. Personen kan ikke logge inn lenger. Navn, klubb,
               kurs og diplom blir stående. Dette kan ikke angres.
             </p>

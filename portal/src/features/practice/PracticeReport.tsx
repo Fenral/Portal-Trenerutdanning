@@ -289,7 +289,7 @@ export function PracticeReport({
       </section>
 
       <section aria-labelledby="mentor-tittel" className={styles.block}>
-        <h2 id="mentor-tittel">Mentor</h2>
+        <h2 id="mentor-tittel">Kontaktperson</h2>
         {status.decision && !status.signoffPending ? (
           <PracticeDecisionNote decision={status.decision} />
         ) : null}

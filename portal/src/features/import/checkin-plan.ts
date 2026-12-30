@@ -300,24 +300,28 @@ function mentorFromRow(
       ...none,
       note:
         columns.has("mentorName") || columns.has("mentorEmail")
-          ? "Mentor mangler."
+          ? "Kontaktperson mangler."
           : null,
     };
   }
   if (name.length < 2 || name.length > 120) {
-    return { ...none, note: "Mentoren mangler navn og ignoreres." };
+    return { ...none, note: "Kontaktpersonen mangler navn og ignoreres." };
   }
   if (email === "") {
-    return { name, email: null, note: "Mentoren mangler e-post." };
+    return { name, email: null, note: "Kontaktpersonen mangler e-post." };
   }
   if (!EMAIL_PATTERN.test(email) || email.length > 254) {
-    return { name, email: null, note: `Ugyldig e-post til mentor: ${email}.` };
+    return {
+      name,
+      email: null,
+      note: `Ugyldig e-post til kontaktperson: ${email}.`,
+    };
   }
   if (email === studentEmail) {
     return {
       name,
       email: null,
-      note: "Mentoren har samme e-post som deltakeren. E-posten ignoreres.",
+      note: "Kontaktpersonen har samme e-post som deltakeren. E-posten ignoreres.",
     };
   }
   return { name, email, note: null };
@@ -438,7 +442,7 @@ export function planCheckinImport(
           : null,
         birthYearNote,
         contactRaw !== "" && !person.contactEmail
-          ? `E-posten til kontaktpersonen er ugyldig: ${contactRaw}.`
+          ? `E-posten til klubbkontakten er ugyldig: ${contactRaw}.`
           : null,
       ]
         .filter(Boolean)
@@ -540,7 +544,7 @@ export function planCheckinImport(
         comparableName(person.mentorName) ||
         (person.mentorEmail && person.mentorEmail !== match.mentorEmail))
     )
-      changes.push("mentor");
+      changes.push("kontaktperson");
 
     // Profilen finnes globalt, men er ikke på dette kurset: lagringen vil
     // oppdatere profilen og opprette påmeldingen. Det skal forhåndsvisningen

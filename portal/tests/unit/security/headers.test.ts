@@ -210,8 +210,8 @@ describe("Rammevern for /resources", () => {
 });
 
 describe("mentorsiden uten innlogging", () => {
-  it("/mentor/<kode> er rammebeskyttet, no-store, no-referrer og noindex", async () => {
-    const headers = await headersFor("/mentor/abc");
+  it("/kontaktperson/<kode> er rammebeskyttet, no-store, no-referrer og noindex", async () => {
+    const headers = await headersFor("/kontaktperson/abc");
     expect(headers.get("Content-Security-Policy")).toContain(
       "frame-ancestors 'none'",
     );

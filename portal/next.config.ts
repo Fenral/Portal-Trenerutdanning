@@ -118,7 +118,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/veileder/:token",
-        destination: "/mentor/:token",
+        destination: "/kontaktperson/:token",
         permanent: false,
       },
     ];
@@ -161,7 +161,7 @@ const nextConfig: NextConfig = {
       })),
       // Mentorens lenke uten innlogging: koden står i adressen, så siden
       // skal verken lagres, indekseres eller sendes videre som henviser.
-      ...["/mentor/:path*", "/veileder/:path*"].map((source) => ({
+      ...["/kontaktperson/:path*", "/veileder/:path*"].map((source) => ({
         source,
         headers: [
           ...roleSurfaceHeaders,

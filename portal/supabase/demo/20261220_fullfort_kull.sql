@@ -257,7 +257,7 @@ begin
       left join public.practice_elective_choices as c
         on c.requirement_id = r.id and c.enrollment_id = enrollment.id
       cross join (values
-        ('submitted', 'Levert med dokumentasjon fra mentor.', enrollment.profile_id, timestamptz '2026-01-10 20:00+01'),
+        ('submitted', 'Levert med dokumentasjon fra kontaktperson.', enrollment.profile_id, timestamptz '2026-01-10 20:00+01'),
         ('approved', null, kim_id, timestamptz '2026-01-20 09:00+01')
       ) as event(status, note, actor, at)
       where r.activity_id = practice_activity
