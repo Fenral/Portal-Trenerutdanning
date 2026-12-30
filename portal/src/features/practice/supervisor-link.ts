@@ -8,7 +8,7 @@
  */
 
 export const SUPERVISOR_LINK_DAYS = 60;
-export const SUPERVISOR_PATH = "/veileder";
+export const SUPERVISOR_PATH = "/mentor";
 
 /** Samme format som buildInvitationToken lager (32 byte, base64url). */
 export function looksLikeSupervisorToken(value: string): boolean {

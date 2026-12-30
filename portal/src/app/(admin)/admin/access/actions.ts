@@ -29,15 +29,14 @@ export async function grantCourseRoleAction(
 ): Promise<never> {
   const profileId = textValue(formData, "profileId");
   const courseRunId = textValue(formData, "courseRunId");
-  const role = textValue(formData, "role");
 
-  if (!profileId || !courseRunId || !role) finish("grant-incomplete");
+  if (!profileId || !courseRunId) finish("grant-incomplete");
 
   const client = await createSupabaseServerClient();
   const { error } = await client.rpc("grant_course_role", {
     target_profile_id: profileId,
     target_course_run_id: courseRunId,
-    target_role: role,
+    target_role: "course_teacher",
   });
 
   if (error) finish(grantNotices[error.message] ?? "grant-error");

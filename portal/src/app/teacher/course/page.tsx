@@ -109,6 +109,17 @@ export default async function TeacherCoursePage({
     activities.some((activity) => activity.module_id === module.id),
   );
 
+  const allOptional = (moduleId: string) =>
+    activities.every(
+      (activity) => activity.module_id !== moduleId || !activity.required,
+    );
+
+  const mixed = (moduleId: string) =>
+    !allOptional(moduleId) &&
+    activities.some(
+      (activity) => activity.module_id === moduleId && !activity.required,
+    );
+
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <h1 className={styles.title}>Pensum</h1>
@@ -125,6 +136,10 @@ export default async function TeacherCoursePage({
             >
               <h2 id={`module-title-${learningModule.id}`}>
                 {learningModule.title}
+                {/* Er hele temaet valgfritt, står det én gang, ikke per rad. */}
+                {allOptional(learningModule.id) ? (
+                  <small> valgfritt</small>
+                ) : null}
               </h2>
               <ol>
                 {activities
@@ -141,7 +156,14 @@ export default async function TeacherCoursePage({
                     const title = (
                       <>
                         <span>{activity.title}</span>
-                        {activity.required ? null : <small>Valgfri</small>}
+                        {/* Bare det som kreves merkes; resten er valgfritt. */}
+                        {mixed(learningModule.id) ? (
+                          activity.required ? (
+                            <small>Krav</small>
+                          ) : (
+                            <span className="nivaa-sr-only"> valgfri</span>
+                          )
+                        ) : null}
                       </>
                     );
 

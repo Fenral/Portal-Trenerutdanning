@@ -86,7 +86,10 @@ export function HelpPage({
                       <div key={entry.term}>
                         <dt>
                           {content.pages[entry.term ?? ""] ? (
-                            <Link href={content.pages[entry.term ?? ""]}>
+                            <Link
+                              className="nivaa-text-link"
+                              href={content.pages[entry.term ?? ""]}
+                            >
                               {entry.term}
                             </Link>
                           ) : (

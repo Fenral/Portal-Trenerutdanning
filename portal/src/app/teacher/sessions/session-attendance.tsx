@@ -136,9 +136,8 @@ export function SessionAttendance({
             onClick={markRestPresent}
             type="button"
           >
-            {unset === participants.length
-              ? "Alle til stede"
-              : `Resten til stede`}
+            {unset === participants.length ? "Alle møtt" : "Resten møtt"}
+            <span className="nivaa-sr-only">: før som til stede</span>
           </button>
         </div>
 

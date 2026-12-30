@@ -69,7 +69,7 @@ describe("CourseRunFields", () => {
       target: { value: "T3" },
     });
     expect(screen.getAllByRole("button", { name: /^Fjern/ })).toHaveLength(6);
-    fireEvent.click(screen.getByRole("button", { name: "Legg til samling" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ny samling" }));
     expect(seen.draft?.sessions).toHaveLength(7);
     fireEvent.click(screen.getAllByRole("button", { name: /^Fjern/ })[0]);
     expect(seen.draft?.sessions).toHaveLength(6);

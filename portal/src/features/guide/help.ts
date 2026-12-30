@@ -49,7 +49,7 @@ const sharedGlossary: HelpSection = {
     },
     {
       term: "Tidslinje",
-      text: "Hele kurset i tidsrekkefølge, med samlinger, frister, praksis og prøver. «Du er her» viser hvor deltakeren er i dag.",
+      text: "Hele kurset i tidsrekkefølge, med samlinger, frister, praksis og prøver. Merket «I dag» viser hvor deltakeren er nå.",
     },
     {
       term: "Pensum",
@@ -119,7 +119,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Tidslinje",
-            text: "Hele kurset i tidsrekkefølge, med samlinger, frister, praksis og prøver. «Du er her» viser hvor du er i dag.",
+            text: "Hele kurset i tidsrekkefølge, med samlinger, frister, praksis og prøver. Merket «I dag» viser hvor du er nå.",
           },
           {
             term: "Pensum",
@@ -337,7 +337,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
         title: "Eksamen og nye frister",
         entries: [
           {
-            text: "Åpne kurset under Kurs og velg Eksamen. Der vurderer du innleveringer, registrerer bestått eller ikke bestått og gir nye frister. Kurslæreren ser resultatet, men kan ikke endre det.",
+            text: "Åpne kurset under Kurs og velg Eksamen. Der vurderer du besvarelser, registrerer bestått eller ikke bestått og gir nye frister. Kurslæreren ser resultatet, men kan ikke endre det.",
           },
         ],
       },
@@ -360,7 +360,7 @@ export const HELP_CONTENT: Readonly<Record<GuideRole, HelpContent>> = {
           },
           {
             term: "Tilganger",
-            text: "Gi kurslærer- eller kursledertilgang per kurs. Kurs uten kurslærer står øverst, fordi deltakerne der ikke har noen å levere til.",
+            text: "Gi kurslærere tilgang til kurs. Kurs uten kurslærer står øverst, fordi deltakerne der ikke har noen å levere til.",
           },
           {
             term: "Deltakere",

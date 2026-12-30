@@ -84,9 +84,9 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
     assessments: definition({
       id: "assessments",
       label: "Vurderinger",
-      description: "Innleveringsstatus per deltaker og arbeidskrav.",
+      description: "Status på eksamen per deltaker og arbeidskrav.",
       formula:
-        "Én rad per innlevering med gjeldende status og versjonsnummer for arbeidskravet.",
+        "Én rad per besvarelse med gjeldende status og versjonsnummer for arbeidskravet.",
       sourceTables: [
         "enrollments",
         "profiles",
@@ -97,8 +97,7 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
     deadlines: definition({
       id: "deadlines",
       label: "Frister",
-      description:
-        "Innleveringsfrister med antall innlevert og antall som mangler.",
+      description: "Eksamensfrister med antall levert og antall som mangler.",
       formula:
         "Mangler = aktive deltakere uten innsendt versjon av arbeidskravet ved genereringstidspunktet.",
       sourceTables: [

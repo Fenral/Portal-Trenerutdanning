@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { getNextActivity } from "@/features/learning/next-activity";
 
 const activities = [
-  { id: "a1", title: "Innlevering 1" },
-  { id: "a2", title: "Innlevering 2" },
-  { id: "a3", title: "Innlevering 3" },
+  { id: "a1", title: "Eksamen 1" },
+  { id: "a2", title: "Eksamen 2" },
+  { id: "a3", title: "Eksamen 3" },
 ];
 
 describe("getNextActivity", () => {

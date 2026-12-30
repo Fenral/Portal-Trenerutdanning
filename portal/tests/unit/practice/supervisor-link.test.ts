@@ -32,7 +32,7 @@ describe("mentorlenken", () => {
 
   it("bygger lenken uten dobbel skråstrek", () => {
     expect(supervisorLinkUrl("https://portal.example/", "abc")).toBe(
-      "https://portal.example/veileder/abc",
+      "https://portal.example/mentor/abc",
     );
   });
 });
@@ -116,13 +116,13 @@ describe("e-posten til mentoren", () => {
   const text = supervisorMailText({
     supervisorName: "Kari",
     studentName: "Ola Trener",
-    url: "https://portal.example/veileder/abc",
+    url: "https://portal.example/mentor/abc",
     expiresAt: "2027-03-31T10:00:00Z",
   });
 
   it("ber om svar på siden, med lenke og utløpsdato", () => {
     expect(text).toContain("«Jeg godkjenner» eller «Jeg godkjenner ikke»");
-    expect(text).toContain("https://portal.example/veileder/abc");
+    expect(text).toContain("https://portal.example/mentor/abc");
     expect(text).toContain("31. mars 2027");
     // Én lenke, som åpner siden. Ingen lenke som svarer i seg selv.
     expect(text.match(/https:/g)).toHaveLength(1);

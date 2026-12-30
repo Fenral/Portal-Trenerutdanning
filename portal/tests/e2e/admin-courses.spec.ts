@@ -49,7 +49,7 @@ test("administrator sees all courses as rows and the two-year T3 plan", async ({
   await expect(removeButtons).toHaveCount(3);
   await page.locator("#course-level").selectOption("T3");
   await expect(removeButtons).toHaveCount(6);
-  await page.getByRole("button", { name: "Legg til samling" }).click();
+  await page.getByRole("button", { name: "Ny samling" }).click();
   await expect(removeButtons).toHaveCount(7);
   await removeButtons.last().click();
   await expect(removeButtons).toHaveCount(6);

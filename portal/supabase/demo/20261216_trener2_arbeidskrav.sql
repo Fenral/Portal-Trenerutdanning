@@ -42,7 +42,7 @@ begin
   insert into public.modules (id, learning_path_id, title, description, sort_order)
   values (
     module_id, path_id, 'Arbeidskrav',
-    'Innleveringene som må være godkjent for å bestå Trener 2.', 5
+    'Eksamenene som må være godkjent for å bestå Trener 2.', 5
   );
 
   insert into public.activities (
@@ -60,10 +60,10 @@ begin
   )
   values
     (ak1_id, 'pass_fail', '2026-06-15 23:59:00+02',
-     'Last opp dokumentasjonen av praksisen din. Kurslæreren vurderer innleveringen til godkjent eller ikke godkjent.',
+     'Last opp dokumentasjonen av praksisen din. Administrator vurderer den til bestått eller ikke bestått.',
      admin_id),
     (ak2_id, 'pass_fail', '2026-09-30 23:59:00+02',
-     'Last opp besvarelsen om D-plane og svinggeometri. Kurslæreren vurderer innleveringen til godkjent eller ikke godkjent.',
+     'Last opp besvarelsen om D-plane og svinggeometri. Administrator vurderer den til bestått eller ikke bestått.',
      admin_id);
 
   update public.learning_paths

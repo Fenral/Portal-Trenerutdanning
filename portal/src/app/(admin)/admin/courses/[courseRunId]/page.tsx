@@ -114,7 +114,10 @@ const sessionDate = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
 });
 
-/** Bare det noen må se på: ikke kommet fram, aldri inne, eller flyttet hit. */
+/**
+ * Bare det noen må se på: ikke kommet fram, eller flyttet hit. Hvor mange som
+ * aldri har logget inn, står i kolonneoverskriften, ikke på hver rad.
+ */
 function ParticipantSignals({
   movedFrom,
   onboarding,
@@ -122,16 +125,15 @@ function ParticipantSignals({
   const undelivered = ["failed", "bounced", "expired"].includes(
     onboarding?.welcome?.outcome ?? "",
   );
-  const notes = [
-    movedFrom,
-    onboarding && !onboarding.lastSignInAt ? signInLabel(null) : null,
-  ].filter(Boolean);
   return (
     <>
       {undelivered ? (
         <Status tone="error">E-posten kom ikke fram</Status>
       ) : null}
-      {notes.length > 0 ? <small>{notes.join(" · ")}</small> : null}
+      {movedFrom ? <small>{movedFrom}</small> : null}
+      {onboarding && !onboarding.lastSignInAt ? (
+        <span className="nivaa-sr-only">{signInLabel(null)}</span>
+      ) : null}
     </>
   );
 }
@@ -293,6 +295,11 @@ export default async function AdminCourseDetailPage({
     },
   ];
 
+  const neverSignedIn = participants.filter((participant) => {
+    const state = onboarding.get(participant.id);
+    return participant.status !== "withdrawn" && state && !state.lastSignInAt;
+  }).length;
+
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
       <Link className={styles.backLink} href="/admin/courses">
@@ -410,7 +417,10 @@ export default async function AdminCourseDetailPage({
                   </span>
                 </span>
                 {step.done ? null : (
-                  <Link href={step.href}>
+                  <Link
+                    className="nivaa-button nivaa-button--secondary"
+                    href={step.href}
+                  >
                     {step.action}
                     <span className="nivaa-sr-only">
                       {" "}
@@ -430,7 +440,12 @@ export default async function AdminCourseDetailPage({
         style={{ "--requirements": columns.length } as CSSProperties}
       >
         <div aria-hidden="true" className={styles.listHead}>
-          <span>Deltaker</span>
+          <span>
+            Deltaker
+            {neverSignedIn > 0 ? (
+              <small>{neverSignedIn} aldri logget inn</small>
+            ) : null}
+          </span>
           {columns.map((column) => (
             <span key={column.id}>
               {column.label}
@@ -483,7 +498,11 @@ export default async function AdminCourseDetailPage({
                 {participant.status === "active" ? (
                   <span className="nivaa-sr-only">{signal.label}</span>
                 ) : (
-                  <Status tone={statusTone(signal.tone)}>{signal.label}</Status>
+                  <span className={styles.badge}>
+                    <Status tone={statusTone(signal.tone)}>
+                      {signal.label}
+                    </Status>
+                  </span>
                 )}
               </div>
               {open && row && columns.length > 0 ? (

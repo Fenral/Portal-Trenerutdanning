@@ -8,6 +8,7 @@
 
 .backLink {
   display: inline-flex;
+  min-height: 2.75rem;
   align-items: center;
   justify-self: start;
   gap: var(--nivaa-space-tight);

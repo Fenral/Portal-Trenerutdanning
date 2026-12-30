@@ -190,7 +190,7 @@ export async function sendPracticeToMentorAction(
 ): Promise<SupervisorLinkState> {
   const ref = practiceRef(formData);
 
-  if (!(await allowAttempt("veileder-lenke", ref.enrollmentId, LINK_LIMITS))) {
+  if (!(await allowAttempt("mentor-lenke", ref.enrollmentId, LINK_LIMITS))) {
     return {
       kind: "error",
       message: "Du har sendt mange ganger på kort tid. Vent et kvarter.",

@@ -17,7 +17,7 @@ export type ContentKind = (typeof CONTENT_KINDS)[number];
 export const CONTENT_KIND_LABEL: Readonly<Record<ContentKind, string>> = {
   lesson: "Pensummodul",
   quiz: "Kontrollspørsmål",
-  assignment: "Innlevering",
+  assignment: "Eksamen",
   practice_requirement: "Praksiskrav",
   attendance_requirement: "Oppmøtekrav",
   knowledge_test: "Kunnskapsprøve",

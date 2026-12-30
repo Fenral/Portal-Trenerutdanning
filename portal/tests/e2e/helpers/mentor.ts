@@ -31,6 +31,6 @@ export async function sendPracticeToMentor(
   const href = await page
     .getByRole("link", { name: "åpne mentorens side" })
     .getAttribute("href");
-  expect(href).toContain("/veileder/");
+  expect(href).toContain("/mentor/");
   return new URL(href ?? "").pathname;
 }

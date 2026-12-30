@@ -6,6 +6,7 @@
   padding: 0.75rem;
   border: 1px solid var(--nivaa-border-strong);
   background: var(--nivaa-surface);
+  text-decoration: none;
 }
 
 .frame:focus-visible {

@@ -43,7 +43,7 @@ const PRIMARY_TAB_COUNT = 4;
 
 /**
  * Deler menyen i faner og «Mer». `isPrimary` gir rekkefølgen for fanene;
- * mangler noen av dem (f.eks. redaktøren, som ser færre sider), fylles
+ * mangler noen av dem fylles
  * linjen opp med de neste punktene i menyens egen rekkefølge.
  */
 export function splitMobileNavigation<T>(

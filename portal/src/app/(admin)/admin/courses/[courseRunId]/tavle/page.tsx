@@ -60,7 +60,7 @@ export default async function AdminCourseBoardPage({
           className="nivaa-button nivaa-button--secondary"
           href={`/admin/beskjed?kurs=${courseRunId}`}
         >
-          Til flere kurs
+          Flere kurs
         </Link>
       </header>
       <AnnouncementEditor

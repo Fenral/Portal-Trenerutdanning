@@ -10,6 +10,14 @@
   gap: 0.125rem;
 }
 
+.person > a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
+
 .person strong {
   font-size: var(--nivaa-font-size-body);
 }

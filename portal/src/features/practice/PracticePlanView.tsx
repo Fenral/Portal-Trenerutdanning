@@ -242,7 +242,7 @@ function RequirementCard({
                       className="nivaa-button nivaa-button--primary"
                       type="submit"
                     >
-                      Merk som ferdig
+                      Merk ferdig
                     </button>
                   </form>
                 </details>
@@ -326,6 +326,9 @@ export function PracticePlanView({
   const finished =
     plan.submissionStatus === "approved_manual" ||
     plan.submissionStatus === "approved_auto";
+  // Én hovedknapp: når alt er ferdig, er det sendingen som er neste steg.
+  const readyToSend =
+    logOpen && summary.missing.length === 0 && Boolean(mentor?.email);
   const noticeCopy = notice ? notices[notice] : undefined;
   const requirementTitle = new Map(
     plan.requirements.map((r) => [r.id, r.title]),
@@ -371,7 +374,9 @@ export function PracticePlanView({
           open={Boolean(preselect) || logError || undefined}
         >
           {/* Sivert 19.12: hovedhandlingen skal synes uten å scrolle. */}
-          <summary className="nivaa-button nivaa-button--primary">
+          <summary
+            className={`nivaa-button ${readyToSend ? "nivaa-button--secondary" : "nivaa-button--primary"}`}
+          >
             Før økt
           </summary>
           <form

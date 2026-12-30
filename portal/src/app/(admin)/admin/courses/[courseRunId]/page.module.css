@@ -5,11 +5,14 @@
 }
 
 .backLink {
-  display: inline-block;
-  margin-bottom: var(--nivaa-space-comfortable);
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-bottom: var(--nivaa-space-tight);
   color: var(--nivaa-primary);
   font-weight: 700;
   text-decoration: none;
+  gap: var(--nivaa-space-tight);
 }
 
 .hero {
@@ -89,8 +92,21 @@
 .identity {
   display: grid;
   min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
   justify-items: start;
+  column-gap: var(--nivaa-space-tight);
   line-height: 1.25;
+}
+
+.identity > * {
+  grid-column: 1;
+}
+
+/* Statusen står ved siden av navnet, så raden ikke blir høyere enn de andre. */
+.identity > .badge {
+  align-self: center;
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 
 .identity strong {
@@ -346,8 +362,6 @@
 
 .setupList a {
   margin-left: auto;
-  color: var(--nivaa-primary);
-  font-weight: 600;
 }
 
 .setupMark {

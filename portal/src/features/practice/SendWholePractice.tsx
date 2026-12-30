@@ -144,7 +144,7 @@ export function SendWholePractice({
       <form action={sendAction}>
         {hidden}
         <button
-          className="nivaa-button nivaa-button--primary"
+          className={`nivaa-button ${canSend ? "nivaa-button--primary" : "nivaa-button--secondary"}`}
           disabled={!canSend || sending}
           type="submit"
         >

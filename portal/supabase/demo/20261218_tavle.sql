@@ -12,7 +12,7 @@ values
    null, true, '2027-02-07', now() - interval '1 day'),
   ('d7a00000-0000-0000-0000-000000000002', 'b1030000-0000-0000-0000-000000000001',
    'c0000000-0000-0000-0000-000000000004', 'Trenerutdanningen',
-   'Husk innleveringen før jul',
+   'Husk eksamen før jul',
    'Planen for en inkluderende golføkt skal leveres senest 20. desember. Si fra i Meldinger om du trenger mer tid.',
    null, false, '2026-12-20', now() - interval '2 days'),
   ('d7a00000-0000-0000-0000-000000000003', 'b1030000-0000-0000-0000-000000000001',

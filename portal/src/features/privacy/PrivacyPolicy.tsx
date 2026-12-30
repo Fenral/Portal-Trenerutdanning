@@ -31,7 +31,7 @@ export function PrivacyPolicy() {
         <li>Hvilke kurs du er påmeldt, og oppmøtet ditt på samlingene.</li>
         <li>
           Det du gjør i portalen: fullførte temaer, svar på kontrollspørsmål,
-          innleveringer med filer du laster opp, praksistimer og eksamen.
+          praksistimer, og eksamen med filer du laster opp.
         </li>
         <li>Vurderinger og tilbakemeldinger fra kurslærerne dine.</li>
         <li>Meldinger du sender og mottar i portalen.</li>

@@ -59,14 +59,14 @@ function demoFile(asset: AssetRow): Uint8Array {
         `Demoteksting: ${asset.original_filename}`,
         "",
         "00:00:04.000 --> 00:00:08.000",
-        "Den endelige tekstingen lastes opp av redaktøren i produksjon.",
+        "Den endelige tekstingen legges inn i produksjon.",
         "",
       ].join("\n"),
     );
   }
 
   return new TextEncoder().encode(
-    `Demoressurs: ${asset.original_filename}\nDen endelige filen lastes opp av redaktøren i produksjon.\n`,
+    `Demoressurs: ${asset.original_filename}\nDen endelige filen legges inn i produksjon.\n`,
   );
 }
 

@@ -659,7 +659,8 @@
     align-items: center;
     grid-template-areas: "mark body date";
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: minmax(1.75rem, auto);
+    /* Hele linja er trykkflaten: 44 px på mobil. */
+    grid-template-rows: minmax(2.75rem, auto);
   }
 
   .node[data-compact] .nodeMark {
@@ -749,6 +750,8 @@
     align-items: baseline;
     justify-items: start;
     gap: 0 var(--nivaa-space-tight);
+    min-height: 2.75rem;
+    align-content: center;
     grid-template-columns: auto minmax(0, 1fr);
     text-align: left;
   }

@@ -8,7 +8,7 @@ import { pageTitle } from "@/lib/brand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata = {
-  title: pageTitle("Innlevering"),
+  title: pageTitle("Eksamen"),
 };
 
 export const dynamic = "force-dynamic";

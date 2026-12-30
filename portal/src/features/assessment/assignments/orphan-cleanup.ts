@@ -165,6 +165,6 @@ export async function cleanupOrphanedUploads(
   }
 
   const result = { folders: folders.length, scanned, deleted, failed };
-  log("Opprydding av uregistrerte innleveringsfiler", result);
+  log("Opprydding av uregistrerte eksamensfiler", result);
   return result;
 }

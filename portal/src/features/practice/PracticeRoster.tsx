@@ -74,7 +74,7 @@ export function PracticeRoster({
                       )}
                     </>
                   ) : (
-                    <span className={styles.amountSub}>Mangler</span>
+                    <span className="nivaa-sr-only">Mangler</span>
                   )}
                 </td>
                 <td>

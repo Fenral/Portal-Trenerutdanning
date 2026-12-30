@@ -88,7 +88,7 @@ const COPY: Record<NotificationTemplate, TemplateCopy> = {
   access_withdrawn: {
     subject: (course) => `Tilgangen din til ${course} er avsluttet`,
     body: (course) =>
-      `tilgangen din til ${course} er avsluttet. Kontakt kurslederen din hvis du mener dette er feil.`,
+      `tilgangen din til ${course} er avsluttet. Kontakt kurslæreren din hvis du mener dette er feil.`,
   },
   access_reopened: {
     subject: (course) => `Tilgangen din til ${course} er gjenåpnet`,

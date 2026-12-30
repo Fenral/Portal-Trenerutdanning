@@ -11,10 +11,8 @@ test("admin adds, moves and cancels a session, and the board tells participants"
   await page.getByRole("link", { name: "Samlinger", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${SESSIONS_URL}$`));
 
-  await page.getByText("Legg til samling").click();
-  const addForm = page
-    .locator("details", { hasText: "Legg til samling" })
-    .last();
+  await page.getByText("Ny samling").click();
+  const addForm = page.locator("details", { hasText: "Ny samling" }).last();
   await addForm.getByLabel("Tittel").fill("Ekstra samling");
   await addForm.getByLabel("Fra", { exact: true }).fill("2089-06-03");
   await addForm.getByLabel("Sted").fill("Losby GK");

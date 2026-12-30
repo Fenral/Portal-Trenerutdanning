@@ -24,7 +24,7 @@ export default async function StudentCoursePage({ params }: PageProps) {
   if (!learningPath) {
     // Skill «ikke mitt kurs» fra «mitt kurs, ikke publisert ennå». Uten
     // skillet lander «Fortsett» fra kursvelgeren på 404 for et kull som bare
-    // venter på redaktøren.
+    // venter på publisering.
     //
     // `enrollments`-policyen gir SELECT også til kursstab og administratorer,
     // så uten profilfilteret får en admin flere rader og maybeSingle() kaster.

@@ -101,7 +101,7 @@ describe("buildCourseTimeline", () => {
       [
         {
           activityId: "a1",
-          title: "Innlevering 1",
+          title: "Eksamen 1",
           deadline: new Date("2026-08-20T22:00:00Z"),
           completed: true,
         },
@@ -124,7 +124,7 @@ describe("buildCourseTimeline", () => {
       [
         {
           activityId: "a1",
-          title: "Innlevering 1",
+          title: "Eksamen 1",
           deadline: new Date("2026-08-20T22:00:00Z"),
           completed: false,
         },
@@ -155,7 +155,7 @@ describe("buildCourseTimeline", () => {
       [
         {
           activityId: "a1",
-          title: "Innlevering 1",
+          title: "Eksamen 1",
           deadline: new Date("2026-11-01T22:00:00Z"),
           completed: false,
         },
@@ -174,7 +174,7 @@ describe("buildCourseTimeline", () => {
 describe("buildCourseTimeline · innsendt arbeid", () => {
   const submittedPastDeadline = {
     activityId: "a1",
-    title: "Innlevering 1",
+    title: "Eksamen 1",
     deadline: new Date("2026-08-20T22:00:00Z"),
     completed: false,
   };

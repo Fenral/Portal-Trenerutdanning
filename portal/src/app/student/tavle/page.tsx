@@ -55,7 +55,7 @@ export default async function StudentBoardPage({ searchParams }: PageProps) {
   return (
     <main className={pageStyles.page} id="main-content" tabIndex={-1}>
       <Link
-        className={pageStyles.back}
+        className="nivaa-text-link"
         href={`/student?${COURSE_SCOPE_PARAM}=${encodeURIComponent(learningPath.courseRunId)}`}
       >
         <BackIcon /> Hjem

@@ -74,7 +74,9 @@ export function SupervisorPanel({
                   Legg til<span className="nivaa-sr-only"> e-post</span>
                 </>
               ) : (
-                "Legg til mentor"
+                <>
+                  Legg til<span className="nivaa-sr-only"> mentor</span>
+                </>
               )}
             </button>
           ) : null}

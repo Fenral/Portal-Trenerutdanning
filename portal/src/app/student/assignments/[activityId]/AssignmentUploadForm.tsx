@@ -177,10 +177,16 @@ export function AssignmentUploadForm({
           PDF, Office, bilde eller video, inntil {formatSize(maxBytes)}
         </small>
       </label>
-      <label className={styles.textField}>
-        <span>Merknad</span>
-        <textarea disabled={busy} maxLength={2000} name="note" rows={4} />
-      </label>
+      <details className={styles.noteFold}>
+        <summary className="nivaa-text-link">Merknad</summary>
+        <textarea
+          aria-label="Merknad"
+          disabled={busy}
+          maxLength={2000}
+          name="note"
+          rows={4}
+        />
+      </details>
       {busy ? (
         <div className={styles.progress} role="status">
           <progress

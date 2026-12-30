@@ -167,9 +167,11 @@
 
 .backLink {
   display: inline-flex;
+  min-height: 2.75rem;
   align-items: center;
-  margin-bottom: var(--nivaa-space-default);
+  margin-bottom: var(--nivaa-space-tight);
   color: inherit;
   font-size: var(--nivaa-font-size-body-sm);
   font-weight: 600;
+  gap: var(--nivaa-space-tight);
 }

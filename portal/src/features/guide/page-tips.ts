@@ -23,7 +23,7 @@ export const STUDENT_PAGE_TIPS: readonly PageTip[] = [
   {
     path: "/student/studielop",
     title: "Hele kurset på én linje",
-    body: "«Du er her» viser hvor du er i kurset i dag. Trykk på en samling, frist eller innlevering for å gå rett dit.",
+    body: "Merket «I dag» viser hvor du er i kurset. Trykk på en samling, frist eller eksamen for å gå rett dit.",
   },
   {
     path: "/student/sessions",

@@ -54,7 +54,7 @@
 
 .rowLink {
   display: grid;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   align-content: center;
   line-height: 1.25;
   color: inherit;

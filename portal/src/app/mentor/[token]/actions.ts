@@ -44,7 +44,7 @@ export async function answerPracticeAction(
   if (!looksLikeSupervisorToken(token)) {
     return fail("Lenken er ikke gyldig. Åpne den fra e-posten på nytt.");
   }
-  if (!(await allowAttempt("veileder", token, SUPERVISOR_PAGE_LIMITS))) {
+  if (!(await allowAttempt("mentor", token, SUPERVISOR_PAGE_LIMITS))) {
     return fail("Mange forsøk på kort tid. Vent et kvarter og prøv igjen.");
   }
 
