@@ -3,6 +3,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { matrixCell } from "@/features/attendance/matrix";
 import { isPensumType } from "@/features/learning/pensum";
 import { formatHours } from "@/features/practice/plan-model";
+import {
+  ANSWER_DONE,
+  attendanceAnswer,
+  examAnswer,
+  pensumAnswer,
+  practiceAnswer,
+} from "@/features/studieplan/answers";
 import type {
   MatrixCourse,
   MatrixParticipant,
@@ -26,7 +33,7 @@ export type RequirementPart = Readonly<{
 }>;
 
 export type RequirementCell = Readonly<{
-  /** «80 %», «1 av 2» eller «–» før noe er ført. */
+  /** «80 %», «1 av 2», «12 av 45 t» eller «Ikke ført». Som deltakeren ser det. */
   value: string;
   done: boolean;
   parts: readonly RequirementPart[];
@@ -86,11 +93,12 @@ function attendanceCell(
   const recorded = sessions.some((session) =>
     records.has(`${participant.enrollmentId}:${session.id}`),
   );
-  return {
-    value: recorded ? `${participant.attendancePercentage} %` : "–",
-    done: participant.attendanceMet,
-    parts,
-  };
+  const answer = attendanceAnswer({
+    recorded,
+    percentage: participant.attendancePercentage,
+    met: participant.attendanceMet,
+  });
+  return { value: answer.text, done: answer.done, parts };
 }
 
 function pensumCell(
@@ -110,11 +118,8 @@ function pensumCell(
     };
   });
   const count = activities.filter(({ id }) => completed.has(id)).length;
-  return {
-    value: `${Math.floor((count / activities.length) * 100)} %`,
-    done: count === activities.length,
-    parts,
-  };
+  const answer = pensumAnswer(count, activities.length);
+  return { value: answer.text, done: answer.done, parts };
 }
 
 function practiceCell(
@@ -124,14 +129,14 @@ function practiceCell(
 ): RequirementCell {
   const fraction = requiredMinutes ? Math.min(1, minutes / requiredMinutes) : 0;
   const hours = requiredMinutes
-    ? `${formatHours(minutes)} av ${formatHours(requiredMinutes)} t`
+    ? practiceAnswer(minutes, requiredMinutes, done).text
     : `${formatHours(minutes)} t`;
   return {
-    value: done ? "Godkjent" : `${Math.floor(fraction * 100)} %`,
+    value: hours,
     done,
     parts: [
       {
-        title: hours,
+        title: `${Math.floor(fraction * 100)} %`,
         note: done ? "Godkjent" : "Ikke godkjent",
         fill: done ? 1 : Math.min(ALMOST, fraction),
         missed: false,
@@ -147,6 +152,8 @@ export function buildRequirementProgress(
     attendance: readonly RequirementAttendance[];
     practiceMinutes: ReadonlyMap<string, number>;
     requiredPracticeMinutes: number | null;
+    /** Påmeldinger med status fullført: alle kravene vises som fullført. */
+    issued?: ReadonlySet<string>;
   }>,
 ): RequirementProgress {
   const { course, sessions } = input;
@@ -183,7 +190,7 @@ export function buildRequirementProgress(
     if (exams.length > 0) {
       const count = exams.filter(({ id }) => completed.has(id)).length;
       cells.set("exams", {
-        value: `${count} av ${exams.length}`,
+        value: examAnswer(count, exams.length).text,
         done: count === exams.length,
         parts: exams.map(({ id, title }) => ({
           title,
@@ -193,8 +200,19 @@ export function buildRequirementProgress(
         })),
       });
     }
+    const issued = input.issued?.has(participant.enrollmentId) ?? false;
+    if (issued) {
+      for (const [id, cell] of cells) {
+        cells.set(id, {
+          // Oppmøtet beholder prosenten; resten sier «Fullført».
+          value: id === "attendance" ? cell.value : ANSWER_DONE,
+          done: true,
+          parts: cell.parts,
+        });
+      }
+    }
     rows.set(participant.enrollmentId, {
-      complete: participant.complete,
+      complete: issued || participant.complete,
       cells,
     });
   }
@@ -246,6 +264,7 @@ export async function loadRequirementProgress(
   admin: SupabaseClient,
   courseRunId: string,
   course: MatrixCourse,
+  issued?: ReadonlySet<string>,
 ): Promise<RequirementProgress> {
   const practiceIds = course.activities
     .filter(({ type }) => type === "practice")
@@ -271,6 +290,7 @@ export async function loadRequirementProgress(
   }
   return buildRequirementProgress({
     course,
+    issued,
     sessions: sessions.data ?? [],
     attendance: (sessions.data ?? []).flatMap((session) =>
       session.attendance_records.map((record) => ({

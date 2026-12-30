@@ -5,18 +5,15 @@ import type { DiplomaCardData } from "@/features/completion/diploma-card-data";
 import { DiplomaPreview } from "@/features/completion/DiplomaPreview";
 import { PinIcon } from "@/features/announcements/PinIcon";
 import type { Announcement } from "@/features/announcements/announcements";
-import type { Pace } from "@/features/courses/pace";
-import { PensumLink } from "@/features/learning/PensumLink";
-import {
-  activityHref,
-  opensExternally,
-  themeHref,
-} from "@/features/learning/activity-links";
+import { themeHref } from "@/features/learning/activity-links";
 import { DEADLINE_STATUS_LABEL } from "@/features/learning/deadline-status";
-import { ChevronIcon, ExternalIcon } from "@/features/learning/icons";
+import { ChevronIcon } from "@/features/learning/icons";
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
 import type { StudentNotificationList } from "@/features/notifications/student-notifications";
-import { describePace } from "@/features/pace/describe-pace";
+import type { ParticipantStatus } from "@/features/pace/participant-status";
+import { NextStepButtons } from "@/features/studieplan/NextStepButtons";
+import { svarProps } from "@/features/studieplan/answers";
+import type { NextStep } from "@/features/studieplan/next-step";
 
 import { Celebration } from "./Celebration";
 import { DiplomaProgress } from "./DiplomaProgress";
@@ -58,13 +55,14 @@ function quietTone(tone: StatusTone): StatusTone {
  */
 function BeforeStartPanel({
   beforeStart,
-  firstThemeHref,
+  first,
   scope,
   sessionHref,
   themes,
 }: Readonly<{
   beforeStart: NonNullable<StudentDashboardView["beforeStart"]>;
-  firstThemeHref: string | null;
+  /** Neste steg i læringsløpet, det samme som Læringsløp viser. */
+  first: Readonly<{ title: string; href: string }> | null;
   scope: string;
   sessionHref: string;
   themes: NonNullable<StudentDashboardView["nextSession"]>["themes"];
@@ -109,10 +107,12 @@ function BeforeStartPanel({
               : `om ${beforeStart.daysUntil} dager`}
           </strong>
         </span>
-        {firstThemeHref ? (
+        {first ? (
           <Link
+            aria-label={`Begynn: ${first.title}`}
             className={`nivaa-button nivaa-button--primary ${styles.mainButton}`}
-            href={firstThemeHref}
+            href={first.href}
+            {...svarProps("neste", { value: first.title })}
           >
             Begynn
           </Link>
@@ -128,8 +128,11 @@ function BeforeStartPanel({
               </span>
               <span className={styles.rowCopy}>
                 <strong>{step.title}</strong>
-                {step.detail ? <small>{step.detail}</small> : null}
               </span>
+              {/* På samme linje, så raden holder seg på én høyde. */}
+              {step.detail ? (
+                <span className={styles.detail}>{step.detail}</span>
+              ) : null}
               <ChevronIcon className={styles.chevron} />
             </Link>
           </li>
@@ -180,7 +183,8 @@ export function StudentDashboard({
   progress,
   view,
   notifications,
-  pace,
+  status,
+  step,
   userKey,
 }: Readonly<{
   /** Stabil id for brukeren; feiringen huskes per bruker og kurs. */
@@ -196,25 +200,18 @@ export function StudentDashboard({
   learningPath: StudentLearningPathView;
   view: StudentDashboardView;
   notifications: StudentNotificationList;
-  pace: Pace | null;
+  /** Samme signal som kurslæreren ser. Null når ingenting er å si. */
+  status: ParticipantStatus | null;
+  /** Neste steg, det samme som Læringsløp viser. */
+  step: NextStep;
 }>) {
   const now = new Date();
   const scope = `kurs=${encodeURIComponent(learningPath.courseRunId)}`;
   const { beforeStart, deadlines, nextSession } = view;
   const firstName = displayName.trim().split(/\s+/)[0] || displayName;
   const shownDeadlines = deadlines.slice(0, HOME_LIMITS.deadlines);
-  const plan = pace ? describePace(pace) : null;
-  const next = learningPath.nextActivity;
-  const nextPensum =
-    next?.pensumActivityId && next.access.state === "open"
-      ? (learningPath.activities.find(
-          (activity) => activity.id === next.pensumActivityId,
-        ) ?? null)
-      : null;
   // Ferdig med kurset: diplomet finnes. Da har gratulasjonen hovedknappen.
   const completed = Boolean(diploma);
-  const nothingDone = learningPath.completedRequiredCount === 0;
-  const continueButton = `nivaa-button nivaa-button--primary ${styles.mainButton}`;
   const themes = nextSession?.themes ?? [];
   const feed = buildHomeFeed({
     announcements: board.latest,
@@ -231,10 +228,28 @@ export function StudentDashboard({
           </h1>
           {completed ? null : beforeStart ? (
             <Status tone="neutral">Ikke startet</Status>
-          ) : plan ? (
-            <Status tone={quietTone(plan.tone)}>{plan.label}</Status>
+          ) : status ? (
+            <span {...svarProps("status", { value: status.level })}>
+              <Status tone={quietTone(status.tone)}>{status.label}</Status>
+            </span>
           ) : null}
         </header>
+
+        {/* Festet beskjed står øverst, så den synes uten rulling på mobil. */}
+        {board.pinned ? (
+          <Link
+            aria-label={`Festet beskjed: ${board.pinned.title}`}
+            className={`nivaa-row-button ${styles.row} ${styles.pinned}`}
+            data-festet=""
+            href={`/student/tavle?${scope}#${board.pinned.id}`}
+          >
+            <PinIcon />
+            <span className={styles.rowCopy}>
+              <strong>{board.pinned.title}</strong>
+            </span>
+            <ChevronIcon className={styles.chevron} />
+          </Link>
+        ) : null}
 
         {diploma ? (
           <div className={styles.card}>
@@ -248,8 +263,15 @@ export function StudentDashboard({
           <div className={styles.card}>
             <BeforeStartPanel
               beforeStart={beforeStart}
-              firstThemeHref={
-                next ? themeHref(learningPath.courseRunId, next.moduleId) : null
+              first={
+                step.kind === "pensum"
+                  ? {
+                      title: step.title,
+                      href: themeHref(learningPath.courseRunId, step.moduleId),
+                    }
+                  : step.kind === "link"
+                    ? { title: step.title, href: step.href }
+                    : null
               }
               scope={scope}
               sessionHref={nextSession?.href ?? `/student/sessions?${scope}`}
@@ -262,8 +284,11 @@ export function StudentDashboard({
               <header className={styles.cardHead}>
                 <h2 id="deadlines-title">Kommende frister</h2>
                 {deadlines.length > shownDeadlines.length ? (
-                  <Link href={`/student/studielop?${scope}`}>
-                    Se alle ({deadlines.length})
+                  <Link
+                    className="nivaa-text-link"
+                    href={`/student/studielop?${scope}`}
+                  >
+                    Alle ({deadlines.length})
                   </Link>
                 ) : null}
               </header>
@@ -303,62 +328,27 @@ export function StudentDashboard({
               </header>
               <div className={styles.nextRows}>
                 <div className={styles.lead}>
-                  {next ? (
-                    <>
-                      <span className={styles.rowCopy}>
-                        <strong>{nextPensum?.title ?? next.title}</strong>
-                      </span>
-                      <div className={styles.buttons}>
-                        {nextPensum ? (
-                          <>
-                            <PensumLink
-                              className="nivaa-button nivaa-button--secondary"
-                              href={activityHref(learningPath, nextPensum)}
-                            >
-                              Les
-                              <span className="nivaa-sr-only">
-                                {" "}
-                                pensum (åpnes i ny fane)
-                              </span>
-                              <ExternalIcon className={styles.buttonIcon} />
-                            </PensumLink>
-                            <Link
-                              aria-label="Kontrollspørsmål"
-                              className={continueButton}
-                              href={activityHref(learningPath, next)}
-                            >
-                              Spørsmål
-                            </Link>
-                          </>
-                        ) : opensExternally(next) ? (
-                          <PensumLink
-                            className={continueButton}
-                            href={activityHref(learningPath, next)}
-                          >
-                            Les
-                            <span className="nivaa-sr-only">
-                              {" "}
-                              pensum (åpnes i ny fane)
-                            </span>
-                            <ExternalIcon className={styles.buttonIcon} />
-                          </PensumLink>
-                        ) : (
-                          <Link
-                            aria-label={`${nothingDone ? "Start" : "Fortsett"}: ${next.title}`}
-                            className={continueButton}
-                            href={activityHref(learningPath, next)}
-                          >
-                            {nothingDone ? "Start" : "Fortsett"}
-                          </Link>
-                        )}
-                      </div>
-                    </>
-                  ) : (
+                  {step.kind === "waiting" ? (
                     <p className={styles.empty}>
                       {view.awaitingReview > 0
                         ? `${view.awaitingReview} til vurdering`
                         : "Ingenting å gjøre nå"}
                     </p>
+                  ) : (
+                    <>
+                      <span className={styles.rowCopy}>
+                        <strong {...svarProps("neste")}>{step.title}</strong>
+                        {step.kind === "locked" ? (
+                          <small>{step.text}</small>
+                        ) : null}
+                      </span>
+                      <div className={styles.buttons}>
+                        <NextStepButtons
+                          learningPath={learningPath}
+                          step={step}
+                        />
+                      </div>
+                    </>
                   )}
                 </div>
                 {nextSession ? (
@@ -384,30 +374,8 @@ export function StudentDashboard({
           </>
         )}
 
-        <DiplomaProgress
-          displayName={displayName}
-          progress={progress}
-          subtitle={
-            learningPath.level
-              ? `Trener ${learningPath.level}`
-              : learningPath.courseTitle
-          }
-        />
+        <DiplomaProgress displayName={displayName} progress={progress} />
       </div>
-
-      {board.pinned ? (
-        <Link
-          aria-label={`Festet beskjed: ${board.pinned.title}`}
-          className={`nivaa-row-button ${styles.row} ${styles.pinned}`}
-          href={`/student/tavle?${scope}#${board.pinned.id}`}
-        >
-          <PinIcon />
-          <span className={styles.rowCopy}>
-            <strong>{board.pinned.title}</strong>
-          </span>
-          <ChevronIcon className={styles.chevron} />
-        </Link>
-      ) : null}
 
       <section aria-labelledby="news-title" className={styles.news}>
         <header className={styles.cardHead}>

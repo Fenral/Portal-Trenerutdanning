@@ -13,7 +13,10 @@ import { loadEnrollmentAttempts } from "@/features/assessment/attempts";
 import { loadPracticePlan } from "@/features/practice/plan-data";
 import type { PracticePlan } from "@/features/practice/plan-model";
 import { PracticePlanView } from "@/features/practice/PracticePlanView";
-import { requireCourseScope } from "@/features/courses/course-scope";
+import {
+  requireCourseScope,
+  courseNotReady,
+} from "@/features/courses/course-scope";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { loadAttestorsByEntry } from "@/features/practice/attestor-data";
 import { loadStudentPractice } from "@/features/practice/data";
@@ -80,7 +83,7 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
   const activity = learningPath?.activities.find(
     (candidate) => candidate.activityType === "practice",
   );
-  if (!learningPath) notFound();
+  if (!learningPath) courseNotReady(query);
 
   // Kurset finnes og deltakeren er påmeldt, men løpet har ingen praksislogg
   // (som Trener 2 · 2026). «Ingen tilgang» ville vært feil beskjed.

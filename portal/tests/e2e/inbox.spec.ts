@@ -58,7 +58,7 @@ test("teacher and student exchange 1:1 messages with unread markers", async ({
   const messagesNav = studentPage.getByRole("link", { name: /Meldinger/ });
   await expect(messagesNav).toContainText(/\d+ ulest/);
   await messagesNav.click();
-  await expect(studentPage).toHaveURL(/\/student\/messages$/);
+  await expect(studentPage).toHaveURL(/\/student\/messages(\?kurs=[^&]+)?$/);
   await expect(
     studentPage.getByRole("heading", { level: 1, name: "Meldinger" }),
   ).toBeVisible();

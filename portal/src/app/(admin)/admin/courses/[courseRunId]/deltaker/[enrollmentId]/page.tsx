@@ -5,6 +5,12 @@ import type { ReactNode } from "react";
 import { ConsumeNotice } from "@/components/ui/ConsumeNotice";
 import { Status } from "@/components/ui/Status";
 import { isAdministrator } from "@/features/access/require-administrator";
+import { loadAttendanceGate } from "@/features/attendance/gate-data";
+import {
+  attendanceAnswer,
+  svarProps,
+  type AnswerKey,
+} from "@/features/studieplan/answers";
 import { DELETED_EMAIL_DOMAIN } from "@/features/people/participant-overview";
 import { loadMoveTargets } from "@/features/courses/move-targets";
 import { BackIcon } from "@/features/learning/icons";
@@ -15,7 +21,6 @@ import {
   welcomeLabel,
 } from "@/features/notifications/undelivered";
 import {
-  attendanceNote,
   loadMatrixCourses,
   type MatrixActivity,
 } from "@/features/reporting/completion-matrix";
@@ -121,25 +126,31 @@ export default async function AdminParticipantPage({
       }>;
     }>;
 
-  const [[course], onboardingByEnrollment, override, rejected, moveTargets] =
-    await Promise.all([
-      loadMatrixCourses(client, [courseRunId]),
-      loadCourseOnboarding(client, courseRunId),
-      admin
-        .from("completion_overrides")
-        .select("reason")
-        .eq("enrollment_id", enrollmentId)
-        .eq("gate_code", "attendance")
-        .maybeSingle(),
-      admin
-        .from("activity_completions")
-        .select(
-          "activity_id,activity_completion_states!inner(reason,is_active)",
-        )
-        .eq("enrollment_id", enrollmentId)
-        .eq("activity_completion_states.is_active", false),
-      loadMoveTargets(admin, courseRun.template_id, courseRunId),
-    ]);
+  const [
+    [course],
+    onboardingByEnrollment,
+    override,
+    rejected,
+    moveTargets,
+    gate,
+  ] = await Promise.all([
+    loadMatrixCourses(client, [courseRunId]),
+    loadCourseOnboarding(client, courseRunId),
+    admin
+      .from("completion_overrides")
+      .select("reason")
+      .eq("enrollment_id", enrollmentId)
+      .eq("gate_code", "attendance")
+      .maybeSingle(),
+    admin
+      .from("activity_completions")
+      .select("activity_id,activity_completion_states!inner(reason,is_active)")
+      .eq("enrollment_id", enrollmentId)
+      .eq("activity_completion_states.is_active", false),
+    loadMoveTargets(admin, courseRun.template_id, courseRunId),
+    // Om noe er ført: «0 %» og «Ikke ført» er to ulike svar.
+    loadAttendanceGate(admin, [{ id: enrollmentId, courseRunId }]),
+  ]);
   if (override.error) throw new Error(override.error.message);
   if (rejected.error) throw new Error(rejected.error.message);
   const participant = course?.participants.find(
@@ -147,6 +158,15 @@ export default async function AdminParticipantPage({
   );
   if (!course || !participant) notFound();
 
+  const attendanceRecorded =
+    (gate.get(enrollmentId)?.recordedSessionCount ?? 0) > 0;
+  // Fullført kurs (diplom): alle kravene er fullført, som hos deltakeren.
+  const issued = enrollment.data.status === "completed";
+  const attendance = attendanceAnswer({
+    recorded: attendanceRecorded,
+    percentage: participant.attendancePercentage,
+    met: issued || participant.attendanceMet,
+  });
   const contactDeleted =
     profile.normalized_email.endsWith(DELETED_EMAIL_DOMAIN);
   const onboarding = onboardingByEnrollment.get(enrollmentId);
@@ -313,18 +333,25 @@ export default async function AdminParticipantPage({
             <div>
               <strong>Oppmøte</strong>
               <small>
-                {participant.attendanceMet || override.data
-                  ? `${participant.attendancePercentage} %`
-                  : attendanceNote(participant.attendancePercentage)}
+                <span {...svarProps("oppmote", { done: attendance.done })}>
+                  {attendance.text}
+                </span>
+                {attendanceRecorded &&
+                !participant.attendanceMet &&
+                !override.data &&
+                participant.attendancePercentage >= 80
+                  ? ", ikke ferdig ført"
+                  : ""}
                 {override.data
                   ? `, godkjent: ${override.data.reason}`
-                  : participant.attendancePercentage < 80 &&
+                  : attendanceRecorded &&
+                      participant.attendancePercentage < 80 &&
                       !participant.attendanceMet
                     ? ". Flyttes deltakeren til neste års kurs, gjenstår bare det som mangler."
                     : ""}
               </small>
             </div>
-            <RequirementStatus done={participant.attendanceMet} />
+            <RequirementStatus done={issued || participant.attendanceMet} />
             <div className={styles.decision}>
               {override.data ? (
                 <form action={clearAttendanceAction}>
@@ -391,7 +418,8 @@ export default async function AdminParticipantPage({
           <li className={styles.row}>
             <strong>Praksis</strong>
             <RequirementStatus
-              done={practice.every(({ id }) => completed.has(id))}
+              answerKey="praksis"
+              done={issued || practice.every(({ id }) => completed.has(id))}
             />
             <div className={styles.decision}>
               <Link
@@ -480,9 +508,15 @@ export default async function AdminParticipantPage({
   );
 }
 
-function RequirementStatus({ done }: Readonly<{ done: boolean }>) {
+function RequirementStatus({
+  answerKey,
+  done,
+}: Readonly<{ answerKey?: AnswerKey; done: boolean }>) {
   return (
-    <span className={styles.status}>
+    <span
+      className={styles.status}
+      {...(answerKey ? svarProps(answerKey, { done, value: "" }) : {})}
+    >
       {/* Det som mangler, ser man på knappen «Godkjenn» ved siden av. */}
       {done ? (
         <Status tone="success">Fullført</Status>

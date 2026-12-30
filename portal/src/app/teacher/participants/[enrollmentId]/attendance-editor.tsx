@@ -20,7 +20,14 @@ import {
 
 import { Tick } from "@/features/learning/Tick";
 import type { LearningSection } from "@/features/studieplan/participant-learning";
-import { attendanceProgress } from "@/features/studieplan/attendance-progress";
+import {
+  attendanceAnswer,
+  requirementCount as requirementCountText,
+  ANSWER_DONE,
+  svarProps,
+  type AnswerKey,
+} from "@/features/studieplan/answers";
+import { ATTENDANCE_MINIMUM_TEXT } from "@/features/studieplan/attendance-progress";
 
 import { AttendanceChoice } from "../../attendance/attendance-choice";
 import { recordAttendanceBatchAction } from "../actions";
@@ -47,6 +54,8 @@ type ParticipantAttendanceViewProps = Readonly<{
   }>;
   /** Pensum, praksis og eksamen, likt deltakerens Læringsløp. */
   learning: readonly LearningSection[];
+  /** Kurset er fullført (diplom): alle kravene vises som fullført. */
+  issued?: boolean;
   notice?: string;
   actions?: ReactNode;
   /** Hvor lagringen sender læreren tilbake (profilen, med ?kurs=). */
@@ -64,18 +73,30 @@ function remainingAbsenceText(hours: number): string {
   return `${hours} t`;
 }
 
+const ANSWER_KEY: Readonly<Record<string, AnswerKey>> = {
+  attendance: "oppmote",
+  pensum: "pensum",
+  practice: "praksis",
+  exams: "eksamen",
+};
+
 function GroupHead({
   deadline,
   done,
+  id,
   percentage,
   progress,
+  suffix,
   title,
   tone,
 }: Readonly<{
   deadline?: string | null;
   done: boolean;
+  id: string;
   percentage: number;
   progress: string;
+  /** Står etter svaret: «, minst 80 %». */
+  suffix?: string;
   title: string;
   tone?: "success" | "danger";
 }>) {
@@ -89,7 +110,10 @@ function GroupHead({
       <span aria-hidden="true" className={styles.requirementBar}>
         <span style={{ width: `${percentage}%` }} />
       </span>
-      <span className={styles.requirementCount}>{progress}</span>
+      <span className={styles.requirementCount}>
+        <span {...svarProps(ANSWER_KEY[id], { done })}>{progress}</span>
+        {suffix}
+      </span>
     </span>
   );
 }
@@ -115,6 +139,7 @@ const NOTICE_TEXT: Readonly<Record<string, string>> = {
 
 export function ParticipantAttendanceView({
   enrollmentId,
+  issued = false,
   learning,
   participant,
   notice,
@@ -178,6 +203,9 @@ export function ParticipantAttendanceView({
 
     return {
       percentage: attendanceDisplayPercentage(rawRatio),
+      // Under kravet så langt. At samlinger gjenstår, er ikke et brudd.
+      below:
+        recordedSessionCount > 0 && rawRatio < ATTENDANCE_REQUIREMENT_RATIO,
       remainingHours,
       recordedSessionCount,
       sessionCount: participant.sessions.length,
@@ -190,12 +218,19 @@ export function ParticipantAttendanceView({
   }, [drafts, participant.sessions]);
 
   const attendanceDone =
-    attendance.meetsRequirement &&
-    attendance.recordedSessionCount === attendance.sessionCount;
+    issued ||
+    (attendance.meetsRequirement &&
+      attendance.recordedSessionCount === attendance.sessionCount);
+  const attendanceText = attendanceAnswer({
+    recorded: attendance.recordedSessionCount > 0,
+    percentage: attendance.percentage,
+    met: attendanceDone,
+  });
   const requirementCount = learning.length + 1;
-  const doneCount =
-    learning.filter((section) => section.done).length +
-    (attendanceDone ? 1 : 0);
+  const doneCount = issued
+    ? requirementCount
+    : learning.filter((section) => section.done).length +
+      (attendanceDone ? 1 : 0);
 
   function update(sessionId: string, draft: AttendanceDraft) {
     setDrafts((current) => ({ ...current, [sessionId]: draft }));
@@ -211,19 +246,19 @@ export function ParticipantAttendanceView({
         <div className={styles.profileMetrics}>
           <span>
             <small>Krav fullført</small>
-            <strong aria-live="polite">
-              {doneCount} av {requirementCount}
+            <strong aria-live="polite" {...svarProps("krav")}>
+              {requirementCountText(doneCount, requirementCount)}
             </strong>
           </span>
-          <span data-tone={attendance.meetsRequirement ? "success" : "danger"}>
+          <span data-tone={attendance.below ? "danger" : "success"}>
             <small>Oppmøte</small>
             <strong aria-live="polite">
-              {attendance.percentage} %
-              <span className="nivaa-sr-only">
-                {attendance.meetsRequirement
-                  ? ", krav oppfylt"
-                  : ", under kravet"}
-              </span>
+              {attendanceText.text}
+              {attendance.recordedSessionCount > 0 ? (
+                <span className="nivaa-sr-only">
+                  {attendance.below ? ", under kravet" : ", krav oppfylt"}
+                </span>
+              ) : null}
             </strong>
           </span>
 
@@ -254,14 +289,12 @@ export function ParticipantAttendanceView({
             <a className="nivaa-row-button" href="#oppmote">
               <GroupHead
                 done={attendanceDone}
+                id="attendance"
                 percentage={attendance.percentage}
-                progress={attendanceProgress(
-                  attendance.recordedSessionCount > 0
-                    ? attendance.percentage
-                    : null,
-                )}
+                progress={attendanceText.text}
+                suffix={`, ${ATTENDANCE_MINIMUM_TEXT}`}
                 title="Oppmøte"
-                tone={attendance.meetsRequirement ? "success" : "danger"}
+                tone={attendance.below ? "danger" : "success"}
               />
             </a>
           </li>
@@ -269,7 +302,12 @@ export function ParticipantAttendanceView({
             <li className={styles.requirementGroup} key={section.id}>
               <details>
                 <summary className="nivaa-row-button">
-                  <GroupHead {...section} />
+                  <GroupHead
+                    {...section}
+                    {...(issued
+                      ? { done: true, progress: ANSWER_DONE, percentage: 100 }
+                      : {})}
+                  />
                 </summary>
                 <ul className={styles.requirementModules}>
                   {section.groups.map((group) => (

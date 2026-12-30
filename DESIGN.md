@@ -48,6 +48,19 @@ Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappen
 
 Den som følger og godkjenner praksisen heter «kontaktperson» på alle nivåer (Sivert 30.12.2026). Klubbens kontakt ved påmelding heter «klubbkontakt».
 
+- Hver menyside hos deltaker og kurslærer viser høyst 40 ord før noe er åpnet. Rader i lister og tabeller telles for seg, med samme grense. Hjelp viser spørsmålene; svaret ligger ett klikk inn. Prøve: `node tests/proever/ord-per-side.mjs`.
+- Festet beskjed står øverst på Hjem, så den synes uten rulling på mobil.
+
+### Samme svar overalt
+
+Vedtatt 30. desember 2026 (mål 1). Deltakeren, kurslæreren og administratoren skal lese det samme om én deltaker.
+
+- **Ett sted regner ut svaret.** «Neste steg» kommer fra `features/studieplan/next-step.ts`, tallene for pensum, praksis, eksamen, oppmøte og krav fra `features/studieplan/answers.ts`, og statusen fra `features/pace/participant-status.ts`. En side formaterer aldri sitt eget tall.
+- **Siden merker svaret** med `svarProps` (`data-svar`). Prøven `node tests/proever/samme-svar.mjs` leser merkene på alle sidene for alle påmeldinger og feiler ved én motsigelse eller én blindvei.
+- **Deltakeren ser samme status som kurslæreren,** med egne ord: «I rute», «Litt bak», «Bak planen». «Må følges opp» er kurslærerens ord.
+- **Diplom betyr fullført overalt.** Har deltakeren fullført kurset, står alle kravene som «Fullført» hos alle roller, også når det er lagt til pensum etterpå.
+- **Ingen blindveier.** Menyen og Hjelp lenker bare til sider leseren har. Den som har fullført, kan lese og laste ned sine egne eksamener, men ikke levere.
+
 Gamle ord står i `portal/scripts/gamle-ord.mjs`. Testen `tests/unit/words/old-words.test.ts` feiler hvis et av dem kommer tilbake i tekst, adresser eller demodata.
 
 ## Colors

@@ -20,6 +20,13 @@ import type {
   StudentLearningPathView,
 } from "@/features/learning/student-learning-data";
 
+import {
+  attendanceAnswer,
+  examAnswer,
+  minutesFromLabel,
+  pensumAnswer,
+  practiceAnswer,
+} from "./answers";
 import { studyPlanExam, studyPlanFor, type StudyPlan } from "./study-plans";
 
 /**
@@ -61,8 +68,6 @@ export type StudyPlanView = Readonly<{
   courseTitle: string;
 }>;
 
-const HOURS = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 1 });
-
 function isExam(activity: StudentLearningActivity): boolean {
   return activity.exam !== undefined;
 }
@@ -76,8 +81,7 @@ const DEADLINE = new Intl.DateTimeFormat("nb-NO", {
 
 /** Pensum i antall, likt for deltaker og kurslærer (Sivert 29.12.2026). */
 export function pensumProgress(done: number, total: number): string {
-  if (total === 0) return "Ikke lagt inn";
-  return `${done} av ${total}`;
+  return pensumAnswer(done, total).text;
 }
 
 /** Fristen som gjelder nå. Etter et brukt forsøk er det en ny frist. */
@@ -138,11 +142,29 @@ export function buildStudyPlanView(
 
   const ticks = practice?.practiceRequirements ?? [];
   const totalTick = ticks.find((tick) => tick.kind === "total");
+  // Timekravet kommer fra kurset, ikke fra studieplanen: kurslæreren og
+  // administratoren leser det samme tallet.
   const practiceProgress = !practice
     ? "Ikke lagt inn"
-    : totalTick?.note
-      ? `${totalTick.note.replace(/( t)? ført$/, "")} av ${HOURS.format(plan.practice.totalHours)} t`
-      : "";
+    : practiceAnswer(
+        minutesFromLabel(totalTick?.note),
+        totalTick
+          ? minutesFromLabel(totalTick.title)
+          : plan.practice.totalHours * 60,
+        practice.completed,
+      ).text;
+  const attendanceGate = attendanceAnswer(
+    attendance
+      ? {
+          recorded: attendance.recorded,
+          percentage: attendance.percentage,
+          met: attendance.complete && attendance.meetsRequirement,
+        }
+      : null,
+  );
+  const passedExams = examActivities.filter(
+    (activity) => activity.completed,
+  ).length;
 
   const exams: ExamView[] = examActivities.map((activity) => ({
     id: activity.id,
@@ -166,11 +188,9 @@ export function buildStudyPlanView(
     {
       id: "attendance",
       title: "Oppmøte",
-      done: Boolean(attendance?.complete && attendance.meetsRequirement),
+      done: attendanceGate.done,
       // Bare prosenten her; kravet på 80 % står på Samlinger.
-      progress: attendance?.recorded
-        ? `${attendance.percentage} %`
-        : "Ikke ført",
+      progress: attendanceGate.text,
       deadline: null,
       href: withCourseScope("/student/sessions", courseRunId),
     },
@@ -198,11 +218,8 @@ export function buildStudyPlanView(
     gates.push({
       id: "exams",
       title: "Eksamener",
-      done: exams.length > 0 && exams.every((exam) => exam.done),
-      progress:
-        exams.length > 0
-          ? `${exams.filter((exam) => exam.done).length} av ${exams.length}`
-          : "Ikke lagt inn",
+      done: examAnswer(passedExams, exams.length).done,
+      progress: examAnswer(passedExams, exams.length).text,
       deadline: currentDeadline(
         nearestAttempt(
           examActivities
@@ -250,4 +267,29 @@ export async function loadRequirementAttempts(
   enrollmentId: string,
 ): Promise<readonly ActivityAttempt[]> {
   return (await loadEnrollmentAttempts(client, [enrollmentId])).all;
+}
+
+/**
+ * Alt Hjem og Læringsløp trenger for å gi samme svar: oppmøtet, forsøkene og
+ * kravene bygget av dem. Begge sidene henter det her.
+ */
+export async function loadStudyPlan(
+  client: SupabaseClient,
+  learningPath: StudentLearningPathView,
+): Promise<
+  Readonly<{
+    attendance: StudentAttendanceOverview | null;
+    attempts: readonly ActivityAttempt[];
+    view: StudyPlanView | null;
+  }>
+> {
+  const [attendance, attempts] = await Promise.all([
+    loadOwnAttendance(client, learningPath.courseRunId),
+    loadRequirementAttempts(client, learningPath.enrollmentId),
+  ]);
+  return {
+    attendance,
+    attempts,
+    view: buildStudyPlanView(learningPath, attendance?.total ?? null, attempts),
+  };
 }

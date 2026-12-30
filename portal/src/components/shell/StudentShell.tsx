@@ -68,6 +68,15 @@ export function switchCourseHref(pathname: string, courseRunId: string) {
   return withCourseScope(section ?? "/student/studieplan", courseRunId);
 }
 
+/** Menypunktene som krever et kurs. */
+const COURSE_ONLY: ReadonlySet<string> = new Set([
+  "Læringsløp",
+  "Tidslinje",
+  "Samlinger",
+  "Praksis",
+  "Eksamen",
+]);
+
 /** Fanene på mobil, i denne rekkefølgen; resten ligger under «Mer». */
 const MOBILE_PRIMARY = ["Hjem", "Læringsløp", "Praksis", "Eksamen"];
 
@@ -236,7 +245,7 @@ export function StudentShell({
     .sort((left, right) => left.title.localeCompare(right.title, "nb-NO"));
   const courseTitle = activeCourse?.title ?? "Ingen aktive kurs";
 
-  const navigation: readonly NavigationItem[] = [
+  const allNavigation: readonly NavigationItem[] = [
     {
       label: "Hjem",
       icon: "home",
@@ -290,15 +299,21 @@ export function StudentShell({
     {
       label: "Meldinger",
       icon: "messages",
-      href: "/student/messages",
+      // Kursvalget følger med, så den som går to kurs, blir stående på sitt.
+      href: withCourseScope("/student/messages", courseRunId),
       badge: unreadMessages,
     },
     {
       label: "Mine diplomer",
       icon: "certificates",
-      href: "/student/certificates",
+      href: withCourseScope("/student/certificates", courseRunId),
     },
   ];
+  // Uten kurs finnes ingen praksis, samlinger eller eksamen å åpne: sidene
+  // ville endt i «Du har ikke tilgang».
+  const navigation = allNavigation.filter(
+    (item) => activeCourse || !COURSE_ONLY.has(item.label),
+  );
 
   // Ett oppslag brukes både til aktivt menypunkt og til brødsmula, slik at de
   // to aldri kan si forskjellige ting om hvor brukeren er.
@@ -415,7 +430,7 @@ export function StudentShell({
           aria-current={pathname === HELP_PATH.student ? "page" : undefined}
           className={`${styles.navigationItem} ${styles.helpLink}`}
           data-active={pathname === HELP_PATH.student || undefined}
-          href={HELP_PATH.student}
+          href={withCourseScope(HELP_PATH.student, courseRunId)}
         >
           <HelpIcon />
           <span>Hjelp</span>
@@ -478,7 +493,7 @@ export function StudentShell({
       </div>
 
       <MobileTabBar
-        helpHref={HELP_PATH.student}
+        helpHref={withCourseScope(HELP_PATH.student, courseRunId)}
         demoLevel={activeCourse?.level ?? null}
         demoPhase={demoPhase}
         demoRole={demoMode ? "student" : undefined}

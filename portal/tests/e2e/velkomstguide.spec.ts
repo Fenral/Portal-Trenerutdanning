@@ -62,11 +62,10 @@ test("hjelpesiden nås fra menyen og starter rundturen", async ({ page }) => {
     page.getByRole("heading", { name: "Hjelp for kurslærere", level: 1 }),
   ).toBeVisible();
 
-  await page
-    .getByRole("navigation", { name: "Innhold" })
-    .getByRole("link", { name: "Føre oppmøte" })
-    .click();
-  await expect(page).toHaveURL(/#oppmote$/);
+  // Siden viser spørsmålene; svaret åpnes med ett klikk.
+  await expect(page.locator("#oppmote")).toBeHidden();
+  await page.getByRole("heading", { name: "Føre oppmøte" }).click();
+  await expect(page.locator("#oppmote")).toBeVisible();
 
   await page.getByRole("button", { name: "Start rundturen" }).click();
   await expect(page.getByRole("dialog")).toContainText("Steg 1 av 5");

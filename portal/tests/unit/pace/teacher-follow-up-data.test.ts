@@ -61,6 +61,7 @@ function participant(
     attendancePercentage: Math.floor(attendance.ratio * 100),
     attendanceRawRatio: attendance.ratio,
     attendanceRecordedSessionCount: attendance.recorded,
+    attendanceMet: false,
     modules: [
       {
         id: "mod-1",

@@ -111,6 +111,7 @@ export default async function TeacherParticipantPage({
         </p>
       ) : null}
       <ParticipantAttendanceView
+        issued={participant.status === "completed"}
         actions={
           <>
             <Link
