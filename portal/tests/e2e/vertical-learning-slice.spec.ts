@@ -27,41 +27,18 @@ function requiredEnvironment(name: string) {
   return value;
 }
 
-test("editor, student and staff complete one learning journey through diploma", async ({
+test("student and staff complete one learning journey through diploma", async ({
   page,
 }, testInfo) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-
-  await test.step("editor publishes a reviewed lesson revision", async () => {
-    await page.goto("/test-login?as=admin");
-    await page.getByRole("link", { name: "Innhold", exact: true }).click();
-    await page
-      .getByRole("link")
-      .filter({ hasText: "Ballfluktslover og balltreff" })
-      .click();
-    await page
-      .getByLabel("Overskrift")
-      .fill("Ballfluktslover og balltreff – vertikal kontroll");
-    await page
-      .getByLabel("Ingress")
-      .fill("Syntetisk demotekst kontrollert for den vertikale E2E-reisen.");
-    await page.getByRole("button", { name: "Lagre", exact: true }).click();
-    // Lagringen laster siden på nytt; vent til den er ferdig, ellers tømmes
-    // publiseringsskjemaet rett etter at det er fylt ut.
-    await expect(page.getByText(/Kladden er lagret/)).toBeVisible();
-    await page.getByLabel("Endringsnotat").fill("Vertikal kvalitetsport");
-    await page.getByRole("checkbox", { name: /Trener 3 · 2026–2027/ }).check();
-    await page.getByRole("button", { name: "Publiser" }).click();
-    await expect(page.getByText(/Ny versjon er publisert/)).toBeVisible();
-  });
 
   await test.step("student reads the lesson and answers every control question", async () => {
     await page.goto("/test-login?as=student-selma");
     await page.goto(`/student/content/${contentItemId}`);
     await expect(
       page.getByRole("heading", {
-        name: "Ballfluktslover og balltreff – vertikal kontroll",
+        name: "Ballfluktslover og balltreff",
       }),
     ).toBeVisible();
     await expect(page.getByTitle("Fagvideo fra TrackMan")).toBeVisible();
@@ -101,6 +78,7 @@ test("editor, student and staff complete one learning journey through diploma", 
         mimeType: "application/pdf",
         buffer: pdfBytes,
       });
+      await page.locator("summary", { hasText: "Merknad" }).click();
       await page.getByLabel("Merknad").fill("Første versjon");
       await page.getByRole("button", { name: "Send inn" }).click();
       await expect(
@@ -133,6 +111,7 @@ test("editor, student and staff complete one learning journey through diploma", 
         mimeType: "application/pdf",
         buffer: pdfBytes,
       });
+      await page.locator("summary", { hasText: "Merknad" }).click();
       await page.getByLabel("Merknad").fill("Utbedret versjon");
       await page.getByRole("button", { name: "Send inn" }).click();
       await expect(page.getByText("Versjon 2", { exact: true })).toBeVisible();

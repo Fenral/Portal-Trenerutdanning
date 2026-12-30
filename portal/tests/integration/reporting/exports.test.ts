@@ -221,7 +221,7 @@ describe.sequential("course report exports", () => {
       "course_progress",
       t3CourseRunId,
     );
-    const columnIndex = table.columns.indexOf("Innleveringer godkjent");
+    const columnIndex = table.columns.indexOf("Eksamener godkjent");
     expect(columnIndex).toBeGreaterThanOrEqual(0);
     const pattern = new RegExp(`^\\d+ av ${totalAssignments}$`);
     for (const row of table.rows) {
