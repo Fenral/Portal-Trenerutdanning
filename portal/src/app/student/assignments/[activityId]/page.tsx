@@ -119,10 +119,12 @@ export default async function StudentAssignmentPage({
     redirect(`/student/assignments/${activityId}?${target.toString()}`);
   }
 
+  // Den som har fullført kurset, leser og laster ned, men leverer ikke.
   const canSubmit =
-    assignment.status === null ||
-    assignment.status === "draft" ||
-    assignment.status === "revision_required";
+    assignment.enrollmentStatus === "active" &&
+    (assignment.status === null ||
+      assignment.status === "draft" ||
+      assignment.status === "revision_required");
   const attempts = await loadEnrollmentAttempts(client, [
     assignment.enrollmentId,
   ]);

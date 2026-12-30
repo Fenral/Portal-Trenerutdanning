@@ -92,7 +92,7 @@ test("studentens startside med varsler og planstatus består axe", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  // Selma ligger bak planen, så både varselflaten og planstatusen rendres.
+  // Statusen er den samme som kurslæreren ser for Selma.
   await page.goto("/test-login?as=student-selma");
   await expect(page).toHaveURL(/\/student$/);
   // Hvor langt bak hun ligger avhenger av dagens dato mot de faste
@@ -101,7 +101,7 @@ test("studentens startside med varsler og planstatus består axe", async ({
   await expect(
     page
       .getByRole("main")
-      .getByText(/^(Litt bak|Må følges opp|Gratulerer, Selma)$/)
+      .getByText(/^(I rute|Litt bak|Bak planen|Gratulerer, Selma)$/)
       .first(),
   ).toBeVisible();
 

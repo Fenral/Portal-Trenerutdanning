@@ -23,6 +23,7 @@ test("teacher menu mirrors the student menu", async ({ page }) => {
   expect(labels.map((label) => label.trim())).toEqual([
     "Hjem",
     "Læringsløp",
+    "Tidslinje",
     "Pensum",
     "Samlinger",
     "Praksis",

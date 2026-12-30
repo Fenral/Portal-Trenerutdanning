@@ -71,7 +71,10 @@ describe("buildDiplomaProgress", () => {
       value: "3 av 4",
       tiles: [1, 1, 1, 0],
     });
-    expect(rowOf(input(), "practice").value).toBe("52 % · 46,5 av 90 t");
+    expect(rowOf(input(), "practice")).toMatchObject({
+      prefix: "52 % · ",
+      value: "46,5 av 90 t",
+    });
     expect(rowOf(input(), "exams")).toMatchObject({
       value: "1 av 2",
       tiles: [1, 0],
@@ -139,7 +142,10 @@ describe("praksis som stolpe", () => {
 
   it("er ikke helt full før praksisen er godkjent", () => {
     expect(practice(false).tiles[0]).toBeLessThan(1);
-    expect(practice(false).value).toBe("100 % · 90 av 90 t");
+    expect(practice(false)).toMatchObject({
+      prefix: "100 % · ",
+      value: "90 av 90 t",
+    });
     expect(practice(true).tiles).toEqual([1]);
   });
 });

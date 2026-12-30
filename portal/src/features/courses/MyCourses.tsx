@@ -243,10 +243,7 @@ function EmptyState({
       ) : (
         <>
           <h2>Du er ikke tatt opp på noe kurs ennå</h2>
-          <p>
-            Du må være meldt inn på et kurs før innholdet vises her. Kontoen din
-            er klar, så du trenger ikke registrere deg på nytt.
-          </p>
+          <p>Kontoen din er klar, så du trenger ikke registrere deg på nytt.</p>
           <ol className={styles.steps} role="list">
             <li>
               <span aria-hidden="true">1</span>
@@ -296,10 +293,7 @@ export function CourseNotPublished({
       <header className={styles.hero}>
         <p className="nivaa-eyebrow">{courseTitle}</p>
         <h1>Innholdet er ikke publisert ennå</h1>
-        <p>
-          Du er tatt opp på kurset, men redaktøren har ikke publisert
-          læringsløpet til kullet ditt. Samlinger og frister gjelder som avtalt.
-        </p>
+        <p>Samlinger og frister gjelder som avtalt.</p>
       </header>
       <div className={`nivaa-card ${styles.empty}`}>
         <Status tone="info">Venter på publisering</Status>

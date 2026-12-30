@@ -19,8 +19,13 @@ import { loadCourseSessionInfos } from "@/features/learning/course-timeline-data
 import { loadStudentStudyTrack } from "@/features/learning/study-track-data";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { loadStudentNotifications } from "@/features/notifications/student-notifications";
-import { loadStudentPace } from "@/features/pace/student-pace";
-import { buildStudyPlanView } from "@/features/studieplan/requirements";
+import { loadParticipantStatus } from "@/features/pace/participant-status";
+import { pensumView } from "@/features/learning/pensum";
+import { nextStep } from "@/features/studieplan/next-step";
+import {
+  buildStudyPlanView,
+  loadRequirementAttempts,
+} from "@/features/studieplan/requirements";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { pageTitle } from "@/lib/brand";
@@ -68,15 +73,16 @@ export default async function StudentPage({ searchParams }: PageProps) {
       diploma,
       track,
       sessions,
-      pace,
+      status,
       notifications,
       announcements,
       attendance,
+      attempts,
     ] = await Promise.all([
       loadDiploma(client, learningPath.courseRunId),
       loadStudentStudyTrack(client, learningPath, now),
       loadCourseSessionInfos(client, learningPath.courseRunId, now),
-      loadStudentPace(learningPath),
+      loadParticipantStatus(learningPath, { now }),
       loadStudentNotifications(client, {
         learningPath,
         viewerProfileId: identity.profileId,
@@ -88,7 +94,14 @@ export default async function StudentPage({ searchParams }: PageProps) {
         learningPath.courseRunId,
         now,
       ),
+      loadRequirementAttempts(client, learningPath.enrollmentId),
     ]);
+    // Samme krav og samme neste steg som på Læringsløp.
+    const studyPlan = buildStudyPlanView(
+      learningPath,
+      attendance?.total ?? null,
+      attempts,
+    );
 
     const view = buildStudentDashboard({ learningPath, track, sessions, now });
 
@@ -99,15 +112,13 @@ export default async function StudentPage({ searchParams }: PageProps) {
         displayName={identity.displayName}
         learningPath={learningPath}
         notifications={notifications}
-        pace={pace}
+        status={status}
+        step={nextStep(pensumView(learningPath), learningPath, studyPlan)}
         progress={buildDiplomaProgress({
           learningPath,
           stats: view.stats,
           attendance,
-          studyPlan: buildStudyPlanView(
-            learningPath,
-            attendance?.total ?? null,
-          ),
+          studyPlan,
           issued: diploma !== null,
         })}
         userKey={identity.profileId}

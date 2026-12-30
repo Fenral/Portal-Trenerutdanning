@@ -1,3 +1,4 @@
+import { svarProps } from "@/features/studieplan/answers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -63,7 +64,15 @@ export function SessionsOverview({
           <h2 className={styles.attendanceLabel} id="attendance-title">
             Oppmøte
           </h2>
-          <div className={styles.attendanceProgress}>
+          <div
+            className={styles.attendanceProgress}
+            {...svarProps("oppmote", {
+              value:
+                attendance.percentage === null
+                  ? "Ikke ført"
+                  : `${attendance.percentage} %`,
+            })}
+          >
             {attendance.percentage === null ? (
               <div className="nivaa-progress__label">
                 <span>{attendance.basis}</span>

@@ -370,7 +370,7 @@ describe("Læringsløp når noe er fullført", () => {
         .getAttribute("href"),
     ).toBe(DIPLOMA.downloadUrl);
     expect(screen.queryByText("Neste steg")).toBeNull();
-    expect(screen.getByText("4").parentElement?.textContent).toBe(
+    expect(screen.getByText("4").closest("p")?.textContent).toBe(
       "4 av 4 krav fullført",
     );
   });

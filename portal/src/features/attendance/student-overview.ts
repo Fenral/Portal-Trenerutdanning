@@ -24,6 +24,8 @@ export type StudentAttendanceSession = Readonly<{
   dateLabel: string;
   cell: MatrixCell;
   absenceNote: string | null;
+  /** Samlingen er over etter datoen. */
+  ended: boolean;
 }>;
 
 export type StudentAttendanceOverview = Readonly<{
@@ -81,6 +83,7 @@ export function buildStudentAttendance(
           ? matrixCell(record)
           : { ...matrixCell(undefined), label: ATTENDANCE_NOT_RECORDED },
         absenceNote: record?.absenceNote ?? null,
+        ended: hasEnded(session.endsAt, now),
       };
     }),
     total: matrixRowTotal(ordered),
@@ -110,7 +113,9 @@ export type StudentAttendanceSummary = Readonly<{
 }>;
 
 /**
- * Oppmøtet så langt: prosenten regnes av samlingene som har vært, etter dato.
+ * Oppmøtet så langt: prosenten regnes av samlingene som er ført, den samme
+ * som på Læringsløp og hos kurslæreren. Før brukte denne bare samlingene som
+ * var over etter datoen, og viste gammel prosent mens en samling pågikk.
  * En avholdt samling kurslæreren ikke har ført, trekker ikke ned, men nevnes.
  * Når alle samlinger er ført, er det porten på hele kurset som gjelder.
  */
@@ -130,29 +135,27 @@ export function studentAttendanceSummary({
         : { label: "Under kravet på 80 %", tone: "error" },
     };
   }
-  if (held.sessionCount === 0) {
-    return {
-      percentage: null,
-      basis: "Ingen samlinger har vært ennå",
-      status: null,
-    };
+  if (!total.recorded) {
+    return held.sessionCount === 0
+      ? {
+          percentage: null,
+          basis: "Ingen samlinger har vært ennå",
+          status: null,
+        }
+      : {
+          percentage: null,
+          basis: `Etter ${held.sessionCount} av ${total.sessionCount} samlinger`,
+          status: { label: ATTENDANCE_NOT_RECORDED, tone: "neutral" },
+        };
   }
 
-  const basis = `Etter ${held.sessionCount} av ${total.sessionCount} samlinger`;
-  if (!held.recorded) {
-    return {
-      percentage: null,
-      basis,
-      status: { label: ATTENDANCE_NOT_RECORDED, tone: "neutral" },
-    };
-  }
-
-  const missing = held.sessionCount - held.recordedCount;
+  const basis = `Etter ${total.recordedCount} av ${total.sessionCount} samlinger`;
+  const missing = Math.max(0, held.sessionCount - held.recordedCount);
   return {
-    percentage: held.percentage,
+    percentage: total.percentage,
     basis: missing ? `${basis}, ${missing} ikke registrert ennå` : basis,
     status:
-      held.percentage >= ATTENDANCE_REQUIREMENT_RATIO * 100
+      total.percentage >= ATTENDANCE_REQUIREMENT_RATIO * 100
         ? { label: "Over kravet så langt", tone: "success" }
         : { label: "Under kravet så langt", tone: "warning" },
   };

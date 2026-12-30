@@ -219,7 +219,16 @@ export default async function AdminCourseDetailPage({
         : Promise.resolve({ data: [], error: null }),
       loadMatrixCourses(serverClient, [courseRunId]).then(([matrixCourse]) =>
         matrixCourse
-          ? loadRequirementProgress(admin, courseRunId, matrixCourse)
+          ? loadRequirementProgress(
+              admin,
+              courseRunId,
+              matrixCourse,
+              new Set(
+                enrollmentRows
+                  .filter((enrollment) => enrollment.status === "completed")
+                  .map((enrollment) => enrollment.id as string),
+              ),
+            )
           : null,
       ),
       admin
@@ -457,6 +466,7 @@ export default async function AdminCourseDetailPage({
                   ? `nivaa-click-row ${styles.participant}`
                   : styles.participant
               }
+              data-deltaker={participant.id}
               data-status={participant.status}
               id={`deltaker-${participant.id}`}
               key={participant.id}

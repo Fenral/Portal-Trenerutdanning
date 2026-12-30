@@ -47,6 +47,8 @@ export type TeacherParticipantListItem = Readonly<{
   /** Råforhold for førte samlinger; grunnlaget for oppfølgingssignalet. */
   attendanceRawRatio: number;
   attendanceRecordedSessionCount: number;
+  /** Alle samlingene er ført, og kravet på 80 % er nådd. */
+  attendanceMet: boolean;
   modules: readonly TeacherParticipantModuleProgress[];
 }>;
 
@@ -257,6 +259,7 @@ async function loadParticipantsForEnrollments(
         attendanceRawRatio: attendance.get(enrollment.id)?.rawRatio ?? 0,
         attendanceRecordedSessionCount:
           attendance.get(enrollment.id)?.recordedSessionCount ?? 0,
+        attendanceMet: attendance.get(enrollment.id)?.meetsRequirement ?? false,
         modules: moduleProgress,
       };
     }),

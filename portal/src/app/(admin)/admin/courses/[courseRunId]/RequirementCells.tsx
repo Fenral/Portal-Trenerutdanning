@@ -7,6 +7,7 @@ import type {
   RequirementRow,
 } from "@/features/courses/requirement-progress";
 import { CheckIcon } from "@/features/learning/icons";
+import { svarProps, type AnswerKey } from "@/features/studieplan/answers";
 
 import styles from "./RequirementCells.module.css";
 
@@ -33,7 +34,12 @@ export function RequirementCells({
           {cell ? (
             <>
               <span className="nivaa-sr-only">{describe(cell)}</span>
-              <Figure bar={column.id === "practice"} cell={cell} href={href} />
+              <Figure
+                answerKey={ANSWER_KEY[column.id]}
+                bar={column.id === "practice"}
+                cell={cell}
+                href={href}
+              />
             </>
           ) : (
             "–"
@@ -49,11 +55,24 @@ function describe(cell: RequirementCell): string {
   return `${cell.value}${cell.done ? ", fullført" : ""}. ${parts.join(", ")}`;
 }
 
+const ANSWER_KEY: Readonly<Record<RequirementColumn["id"], AnswerKey>> = {
+  attendance: "oppmote",
+  pensum: "pensum",
+  practice: "praksis",
+  exams: "eksamen",
+};
+
 function Figure({
+  answerKey,
   bar,
   cell,
   href,
-}: Readonly<{ bar: boolean; cell: RequirementCell; href: string }>) {
+}: Readonly<{
+  answerKey: AnswerKey;
+  bar: boolean;
+  cell: RequirementCell;
+  href: string;
+}>) {
   return (
     <Link
       aria-hidden="true"
@@ -65,7 +84,7 @@ function Figure({
       tabIndex={-1}
     >
       <span className={styles.value}>
-        {cell.value}
+        <span {...svarProps(answerKey, { done: cell.done })}>{cell.value}</span>
         {cell.done ? <CheckIcon className={styles.check} /> : null}
       </span>
       <span className={styles.tiles} data-bar={bar || undefined}>
