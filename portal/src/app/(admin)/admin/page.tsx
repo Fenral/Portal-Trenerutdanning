@@ -4,6 +4,10 @@ import { notFound } from "next/navigation";
 import { isAdministrator } from "@/features/access/require-administrator";
 
 import { loadTeacherAssignmentQueue } from "@/features/assessment/assignments/teacher-data";
+import {
+  attentionRow,
+  loadAdminAttention,
+} from "@/features/notifications/attention";
 import { loadUndeliveredEmails } from "@/features/notifications/undelivered";
 import { loadAdminDashboard } from "@/features/reporting/admin-dashboard-query";
 import { reportDefinitions } from "@/features/reporting/definitions";
@@ -52,10 +56,11 @@ export default async function AdminOverviewPage({
   const admin = createSupabaseAdminClient();
   if (!user || !(await isAdministrator(user.id, admin))) notFound();
 
-  const [dashboard, undelivered, queue] = await Promise.all([
+  const [dashboard, undelivered, queue, attention] = await Promise.all([
     loadAdminDashboard(admin),
     loadUndeliveredEmails(serverClient),
     loadTeacherAssignmentQueue(serverClient),
+    loadAdminAttention(serverClient),
   ]);
   // Én rad per kurs med eksamener som venter på vurdering.
   const examQueue = new Map<string, { title: string; count: number }>();
@@ -72,6 +77,7 @@ export default async function AdminOverviewPage({
     dashboard.invoiceTasks.length +
     (undelivered.length > 0 ? 1 : 0) +
     examQueue.size +
+    attention.length +
     (dashboard.duplicateSuggestionCount > 0 ? 1 : 0);
 
   const activeRunCount = dashboard.portfolio.reduce(
@@ -146,6 +152,19 @@ export default async function AdminOverviewPage({
             <span>{entry.count}</span>
           </Link>
         ))}
+        {attention.map((item) => {
+          const row = attentionRow(item);
+          return (
+            <Link
+              className={`nivaa-row-button ${styles.spanFull} ${styles.rowLink}`}
+              href={row.href}
+              key={`${item.kind}:${item.courseRunId}:${item.enrollmentId ?? ""}`}
+            >
+              <strong>{row.label}</strong>
+              {row.count === null ? null : <span>{row.count}</span>}
+            </Link>
+          );
+        })}
         {dashboard.invoiceTasks.length > 0 ? (
           <section
             aria-labelledby="tasks-title"

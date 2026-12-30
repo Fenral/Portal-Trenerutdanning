@@ -4,6 +4,11 @@ import { issueLogin } from "@/features/access/accounts/admin-accounts";
 import { LOGIN_LINK_PATH } from "@/features/access/accounts/login-link";
 import { withTeacherScope } from "@/features/access/teacher-scope";
 import { buildInvitationToken } from "@/features/access/invitations/token";
+import {
+  supervisorLinkUrl,
+  supervisorMailSubject,
+  supervisorMailText,
+} from "@/features/practice/supervisor-link";
 
 import {
   firstNameOf,
@@ -46,7 +51,21 @@ function dueOnFrom(payload: Record<string, unknown>): string | undefined {
 const OPTIONAL_TEMPLATES: ReadonlySet<NotificationTemplate> = new Set([
   "deadline_reminder",
   "session_reminder",
+  "deadline_passed",
 ]);
+
+/** Hva deltakeren gjør nå, når en frist har gått ut. */
+function afterDeadlineInfo(payload: Record<string, unknown>): string {
+  if (typeof payload.nextDueDate === "string") {
+    const next = deadlineFormat.format(
+      new Date(`${payload.nextDueDate}T12:00:00Z`),
+    );
+    return `Du har et nytt forsøk. Ny frist: ${next}.`;
+  }
+  return payload.exhausted === true
+    ? "Du har brukt alle forsøkene. Ta kontakt med kurslæreren din."
+    : "Se i portalen hva du gjør nå.";
+}
 
 /** Meldingsvarsler går til begge parter, og hver har sin egen innboks. */
 function messagePath(
@@ -118,9 +137,12 @@ function notificationEmail(
         ? event.payload.detail
         : undefined,
     info:
-      template === "session_change" && typeof event.payload.info === "string"
-        ? event.payload.info
-        : undefined,
+      template === "deadline_passed"
+        ? afterDeadlineInfo(event.payload)
+        : template === "session_change" &&
+            typeof event.payload.info === "string"
+          ? event.payload.info
+          : undefined,
     actionUrl: actionUrlFrom(
       options.portalUrl,
       template === "message_received"
@@ -274,6 +296,110 @@ async function sendWelcomeContactEmail(
   return result.providerMessageId;
 }
 
+/**
+ * Praksisen til mentoren, og purringen etter sju dager. Lenkens kode lages
+ * her og finnes bare i e-posten. Den blir gyldig først når e-posten er sendt,
+ * så en sending som feiler, ikke ødelegger lenken mentoren alt har.
+ */
+async function sendMentorEmail(
+  event: OutboxEventRow,
+  options: WorkerOptions,
+): Promise<string> {
+  const linkId = String(event.payload.linkId ?? "");
+  const mail = await options.client.rpc("get_practice_mentor_mail", {
+    target_link_id: linkId,
+  });
+  if (mail.error) throwSupabaseError(mail.error);
+  const link = mail.data as {
+    supervisorName: string;
+    supervisorEmail: string;
+    studentName: string;
+    expiresAt: string;
+  } | null;
+  // Mentoren har svart, eller praksisen er tatt tilbake.
+  if (!link) return "not-sent:reminder-not-needed";
+
+  const reminder = event.payload.template === "mentor_reminder";
+  const token = buildInvitationToken();
+  const result = await options.transport.sendEmail({
+    to: link.supervisorEmail,
+    subject: supervisorMailSubject(link.studentName, reminder),
+    text: supervisorMailText({
+      ...link,
+      url: supervisorLinkUrl(options.portalUrl, token.rawToken),
+      reminder,
+    }),
+    correlationId: event.id,
+  });
+  const marked = await options.client.rpc("mark_practice_link_emailed", {
+    target_link_id: linkId,
+    target_token_hash: token.tokenHash,
+  });
+  if (marked.error) throwSupabaseError(marked.error);
+  return result.providerMessageId;
+}
+
+/** Til kurslæreren. Hendelsen hører til et kurs, ikke til en påmelding. */
+async function sendStaffEmail(
+  event: OutboxEventRow,
+  options: WorkerOptions,
+): Promise<string> {
+  const [profile, courseRun] = await Promise.all([
+    options.client
+      .from("profiles")
+      .select("display_name,normalized_email")
+      .eq("id", String(event.payload.recipientProfileId ?? ""))
+      .single(),
+    options.client
+      .from("course_runs")
+      .select("title")
+      .eq("id", String(event.payload.courseRunId ?? ""))
+      .single(),
+  ]);
+  if (profile.error) throwSupabaseError(profile.error);
+  if (courseRun.error) throwSupabaseError(courseRun.error);
+
+  // Er oppmøtet ført siden hendelsen ble lagt i kø, trengs ikke e-posten.
+  const sessionId = String(event.payload.sessionId ?? "");
+  const [enrollments, attendance] = await Promise.all([
+    options.client
+      .from("enrollments")
+      .select("id", { count: "exact", head: true })
+      .eq("course_run_id", String(event.payload.courseRunId ?? ""))
+      .eq("status", "active"),
+    options.client
+      .from("attendance_records")
+      .select("id,enrollments!inner(status)", { count: "exact", head: true })
+      .eq("session_id", sessionId)
+      .eq("enrollments.status", "active"),
+  ]);
+  if (enrollments.error) throwSupabaseError(enrollments.error);
+  if (attendance.error) throwSupabaseError(attendance.error);
+  if ((attendance.count ?? 0) >= (enrollments.count ?? 0)) {
+    return "not-sent:reminder-not-needed";
+  }
+
+  const email = renderEmail("attendance_reminder", {
+    firstName: firstNameOf(
+      (profile.data as { display_name: string }).display_name,
+    ),
+    courseTitle: (courseRun.data as { title: string }).title,
+    dueOn: dueOnFrom(event.payload),
+    detail:
+      typeof event.payload.detail === "string"
+        ? event.payload.detail
+        : undefined,
+    actionUrl: actionUrlFrom(options.portalUrl, event.payload.path),
+  });
+  const result = await options.transport.sendEmail({
+    to: (profile.data as { normalized_email: string }).normalized_email,
+    subject: email.subject,
+    text: email.text,
+    correlationId: event.id,
+  });
+  return result.providerMessageId;
+}
+
 async function sendNotificationEmail(
   event: OutboxEventRow,
   options: WorkerOptions,
@@ -284,6 +410,15 @@ async function sendNotificationEmail(
   }
   if (event.payload.template === "welcome_contact") {
     return sendWelcomeContactEmail(event, options);
+  }
+  if (
+    event.payload.template === "mentor_signoff" ||
+    event.payload.template === "mentor_reminder"
+  ) {
+    return sendMentorEmail(event, options);
+  }
+  if (event.payload.template === "attendance_reminder") {
+    return sendStaffEmail(event, options);
   }
 
   const enrollmentId = String(event.payload.enrollmentId ?? "");
