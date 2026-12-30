@@ -62,17 +62,6 @@ export function rowXml(row: number, cells: readonly string[], height?: number) {
   return `<row r="${row}"${heightAttribute}>${cells.join("")}</row>`;
 }
 
-const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
-  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
-</Types>`;
-
 const ROOT_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
@@ -80,14 +69,10 @@ const ROOT_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
 </Relationships>`;
 
-const WORKBOOK_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-</Relationships>`;
-
 const APP_PROPERTIES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Trenerutdanning</Application></Properties>`;
+
+export type WorkbookSheet = Readonly<{ name: string; worksheetXml: string }>;
 
 export type WorkbookInput = Readonly<{
   sheetName: string;
@@ -96,11 +81,74 @@ export type WorkbookInput = Readonly<{
   title: string;
 }>;
 
-export function packageWorkbook(input: WorkbookInput): Uint8Array<ArrayBuffer> {
+/**
+ * Arknavn slik Excel godtar dem: høyst 31 tegn, ingen av tegnene \ / * ? : [ ],
+ * og ingen like navn i samme arbeidsbok.
+ */
+export function uniqueSheetNames(labels: readonly string[]): string[] {
+  const used = new Set<string>();
+  return labels.map((label) => {
+    const cleaned =
+      label
+        .replace(/[\\/*?:[\]]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim() || "Ark";
+    let name = cleaned.slice(0, 31).trim();
+    for (let count = 2; used.has(name.toLocaleLowerCase("nb-NO")); count += 1) {
+      const suffix = ` ${count}`;
+      name = `${cleaned.slice(0, 31 - suffix.length).trim()}${suffix}`;
+    }
+    used.add(name.toLocaleLowerCase("nb-NO"));
+    return name;
+  });
+}
+
+/** Én arbeidsbok med ett eller flere ark som deler samme stilark. */
+export function packageWorkbookSheets(
+  input: Readonly<{
+    sheets: readonly WorkbookSheet[];
+    stylesXml: string;
+    title: string;
+  }>,
+): Uint8Array<ArrayBuffer> {
+  if (input.sheets.length === 0) throw new Error("WORKBOOK_REQUIRES_SHEET");
+  const names = uniqueSheetNames(input.sheets.map((sheet) => sheet.name));
+  const stylesId = input.sheets.length + 1;
+
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  ${input.sheets
+    .map(
+      (_, index) =>
+        `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+    )
+    .join("\n  ")}
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>`;
+  const workbookRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${input.sheets
+    .map(
+      (_, index) =>
+        `<Relationship Id="rId${index + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`,
+    )
+    .join("\n  ")}
+  <Relationship Id="rId${stylesId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
   const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <bookViews><workbookView/></bookViews>
-  <sheets><sheet name="${escapeXml(input.sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+  <sheets>${names
+    .map(
+      (name, index) =>
+        `<sheet name="${escapeXml(name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`,
+    )
+    .join("")}</sheets>
   <calcPr calcId="191029" fullCalcOnLoad="1"/>
 </workbook>`;
   const coreProperties = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -115,15 +163,25 @@ export function packageWorkbook(input: WorkbookInput): Uint8Array<ArrayBuffer> {
     { level: 6, mtime: stableMtime },
   ];
   const files: Zippable = {
-    "[Content_Types].xml": file(CONTENT_TYPES),
+    "[Content_Types].xml": file(contentTypes),
     "_rels/.rels": file(ROOT_RELS),
     "docProps/app.xml": file(APP_PROPERTIES),
     "docProps/core.xml": file(coreProperties),
     "xl/workbook.xml": file(workbookXml),
-    "xl/_rels/workbook.xml.rels": file(WORKBOOK_RELS),
+    "xl/_rels/workbook.xml.rels": file(workbookRels),
     "xl/styles.xml": file(input.stylesXml),
-    "xl/worksheets/sheet1.xml": file(input.worksheetXml),
   };
+  input.sheets.forEach((sheet, index) => {
+    files[`xl/worksheets/sheet${index + 1}.xml`] = file(sheet.worksheetXml);
+  });
 
   return zipSync(files, { level: 6 }) as Uint8Array<ArrayBuffer>;
+}
+
+export function packageWorkbook(input: WorkbookInput): Uint8Array<ArrayBuffer> {
+  return packageWorkbookSheets({
+    sheets: [{ name: input.sheetName, worksheetXml: input.worksheetXml }],
+    stylesXml: input.stylesXml,
+    title: input.title,
+  });
 }

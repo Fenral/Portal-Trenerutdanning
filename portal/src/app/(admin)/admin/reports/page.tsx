@@ -7,7 +7,16 @@ import {
   loadParticipantCounts,
   type CourseRunView,
 } from "@/features/courses/portfolio";
-import { selectTrainerOneCourses } from "@/features/reporting/t1-statistics";
+import {
+  ANNUAL_PART_LABEL,
+  ANNUAL_PARTS,
+  annualYears,
+} from "@/features/reporting/annual-report";
+import {
+  levelName,
+  selectTrainerOneCourses,
+  statisticsLevels,
+} from "@/features/reporting/t1-statistics";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { pageTitle } from "@/lib/brand";
@@ -112,6 +121,8 @@ export default async function AdminReportsPage({
     year: Number.isInteger(rawYear) ? rawYear : null,
     courseIds: [],
   });
+  const annual = annualYears(courses, null, new Date());
+  const nothingFound = parameters.ingen !== undefined;
   const byYearDescending = (left: CourseRunView, right: CourseRunView) =>
     right.startYear - left.startYear;
   const trainerTwo = courses
@@ -128,28 +139,124 @@ export default async function AdminReportsPage({
           <h1>Rapporter</h1>
         </div>
         <Link
-          className="nivaa-button nivaa-button--primary"
+          className="nivaa-button nivaa-button--secondary"
           href="/admin/reports/fullforing"
         >
           Fullført og mangler
         </Link>
       </header>
 
+      {annual.year === null ? null : (
+        <section aria-labelledby="reports-annual" className={styles.reports}>
+          <div className={styles.sectionHeading}>
+            <h2 id="reports-annual">Årsrapport</h2>
+          </div>
+          {nothingFound ? (
+            <p className={styles.annualNotice} role="alert">
+              Ingen kurs for det valget.
+            </p>
+          ) : null}
+          <form
+            action="/api/reports/arsrapport"
+            className={styles.annual}
+            method="get"
+          >
+            <label className={styles.annualYear}>
+              År
+              <select defaultValue={annual.year} name="ar">
+                {annual.years.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="nivaa-button nivaa-button--primary"
+              type="submit"
+            >
+              Last ned
+              <span className="nivaa-sr-only"> årsrapporten som Excel</span>
+            </button>
+            <details className={`nivaa-fold ${styles.annualFold}`}>
+              <summary>Innhold</summary>
+              <div className={styles.annualChoices}>
+                <fieldset>
+                  <legend>Nivå</legend>
+                  {statisticsLevels.map((level) => (
+                    <label className="nivaa-check" key={level}>
+                      <input
+                        className="nivaa-checkbox"
+                        defaultChecked
+                        name="niva"
+                        type="checkbox"
+                        value={level}
+                      />
+                      <span>{levelName(level)}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <fieldset>
+                  <legend>Ark</legend>
+                  {ANNUAL_PARTS.map((part) => (
+                    <label className="nivaa-check" key={part}>
+                      <input
+                        className="nivaa-checkbox"
+                        defaultChecked
+                        name="innhold"
+                        type="checkbox"
+                        value={part}
+                      />
+                      <span>{ANNUAL_PART_LABEL[part]}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <fieldset>
+                  <legend>Pensum</legend>
+                  <label className="nivaa-check">
+                    <input
+                      className="nivaa-checkbox"
+                      name="detalj"
+                      type="checkbox"
+                      value="del"
+                    />
+                    <span>Hver pensumdel</span>
+                  </label>
+                </fieldset>
+              </div>
+            </details>
+          </form>
+        </section>
+      )}
+
       <section aria-labelledby="reports-t1" className={styles.reports}>
         <div className={styles.sectionHeading}>
           <h2 id="reports-t1">Trener 1</h2>
           {trainerOne.available.length > 0 ? (
-            <button
-              className="nivaa-button nivaa-button--secondary"
-              form="t1-statistikk"
-              type="submit"
-            >
-              Statistikk
-              <span className="nivaa-sr-only">
-                {" "}
-                for valgte kurs, eller alle når ingen er valgt
-              </span>
-            </button>
+            <span className={styles.statsActions}>
+              <a
+                className="nivaa-button nivaa-button--secondary"
+                href={`/api/reports/arsrapport?ar=${trainerOne.year}&niva=T1&innhold=nif`}
+              >
+                NIF
+                <span className="nivaa-sr-only">
+                  {" "}
+                  oppmøtelister for alle Trener 1-kurs {trainerOne.year} i én
+                  Excel-fil
+                </span>
+              </a>
+              <button
+                className="nivaa-button nivaa-button--secondary"
+                form="t1-statistikk"
+                type="submit"
+              >
+                Statistikk
+                <span className="nivaa-sr-only">
+                  {" "}
+                  for valgte kurs, eller alle når ingen er valgt
+                </span>
+              </button>
+            </span>
           ) : null}
         </div>
 

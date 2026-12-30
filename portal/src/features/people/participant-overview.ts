@@ -1,3 +1,4 @@
+import { isCompleted } from "@/features/reporting/completed";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { loadCoursePortfolio } from "@/features/courses/portfolio";
@@ -409,10 +410,13 @@ export async function loadParticipantEntries(
           state:
             fact.status === "withdrawn"
               ? "withdrawn"
-              : fact.status === "completed" ||
-                  fact.complete ||
-                  // Diplomet står, også om kravene på kurset endres senere.
-                  completedOn.has(fact.enrollmentId)
+              : isCompleted({
+                    meetsAllRequirements: fact.complete,
+                    // Diplomet står, også om kravene på kurset endres senere.
+                    settled:
+                      fact.status === "completed" ||
+                      completedOn.has(fact.enrollmentId),
+                  })
                 ? "completed"
                 : "not_completed",
           progress: fact.progress,

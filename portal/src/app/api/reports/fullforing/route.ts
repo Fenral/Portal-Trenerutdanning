@@ -9,6 +9,7 @@ import {
   parseCompletionQuery,
   selectCompletionCourses,
 } from "@/features/reporting/completion-matrix";
+import { loadSettledEnrollmentIds } from "@/features/reporting/completed";
 import { generateReportWorkbook } from "@/features/reporting/export-excel";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -26,14 +27,16 @@ export async function GET(request: Request) {
     await loadCoursePortfolio(admin),
     parseCompletionQuery(new URL(request.url).searchParams),
   );
-  const matrix = buildCompletionMatrix(
-    await loadMatrixCourses(
-      client,
-      selection.selected.map((course) => course.id),
-    ),
-    selection.labels,
-    { onlyMissing: selection.onlyMissing },
-  );
+  const courseRunIds = selection.selected.map((course) => course.id);
+  const [matrixCourses, settled] = await Promise.all([
+    loadMatrixCourses(client, courseRunIds),
+    loadSettledEnrollmentIds(admin, courseRunIds),
+  ]);
+  const matrix = buildCompletionMatrix(matrixCourses, selection.labels, {
+    onlyMissing: selection.onlyMissing,
+    detail: selection.detail,
+    settled,
+  });
   const body = generateReportWorkbook(
     completionMatrixTable(matrix, selection, new Date()),
   );

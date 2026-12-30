@@ -84,6 +84,12 @@ export async function loadMatrixCourses(
   return (data ?? []) as MatrixCourse[];
 }
 
+/**
+ * Hvor fint pensum deles: ett krav per tema, eller ett per del i temaet
+ * (Sivert 30.12.2026: «mangler» skal kunne gå ned til enkelt pensumstoff).
+ */
+export type MatrixDetail = "tema" | "del";
+
 type Requirement = MatrixColumn & Readonly<{ activityIds: readonly string[] }>;
 
 const ATTENDANCE: Requirement = {
@@ -96,13 +102,22 @@ const ATTENDANCE: Requirement = {
  * Kravene på ett kurs. Kursene er kopier av hverandre uten felles id-er, så
  * samme tema på to kurs kjennes igjen på tittelen.
  */
-function requirementsOf(course: MatrixCourse): Requirement[] {
+function requirementsOf(
+  course: MatrixCourse,
+  detail: MatrixDetail,
+): Requirement[] {
   const pensum = new Map<string, Requirement>();
   const practice: string[] = [];
   const exams: Requirement[] = [];
   for (const activity of course.activities) {
     if (isPensumType(activity.type)) {
-      const label = activity.moduleTitle.trim();
+      const theme = activity.moduleTitle.trim();
+      const part = activity.title.replace(/^Kontrollspørsmål:\s*/i, "").trim();
+      // En del som heter det samme som temaet, står bare med ett navn.
+      const split =
+        detail === "del" &&
+        part.toLocaleLowerCase("nb-NO") !== theme.toLocaleLowerCase("nb-NO");
+      const label = split ? `${theme}: ${part}` : theme;
       const key = `pensum:${label.toLocaleLowerCase("nb-NO")}`;
       pensum.set(key, {
         key,
@@ -158,13 +173,18 @@ export function attendanceNote(percentage: number): string {
 export function buildCompletionMatrix(
   courses: readonly MatrixCourse[],
   labels: ReadonlyMap<string, string>,
-  options: Readonly<{ onlyMissing?: boolean }> = {},
+  options: Readonly<{
+    onlyMissing?: boolean;
+    detail?: MatrixDetail;
+    /** Påmeldinger med diplom: de har fullført, og mangler ingenting. */
+    settled?: ReadonlySet<string>;
+  }> = {},
 ): CompletionMatrix {
   const columns = new Map<string, MatrixColumn>();
   const rows: MatrixRow[] = [];
 
   for (const course of courses) {
-    const requirements = requirementsOf(course);
+    const requirements = requirementsOf(course, options.detail ?? "tema");
     for (const { key, label } of requirements) {
       if (!columns.has(key)) columns.set(key, { key, label });
     }
@@ -190,9 +210,13 @@ export function buildCompletionMatrix(
           progress: count > 0 && count < total ? `${count} av ${total}` : null,
         });
       }
-      const missing = requirements
-        .filter((requirement) => !cells.get(requirement.key)?.done)
-        .map((requirement) => requirement.label);
+      // Diplomet står, også om kurset har fått nye krav etterpå.
+      const settled = options.settled?.has(participant.enrollmentId) ?? false;
+      const missing = settled
+        ? []
+        : requirements
+            .filter((requirement) => !cells.get(requirement.key)?.done)
+            .map((requirement) => requirement.label);
       rows.push({
         enrollmentId: participant.enrollmentId,
         courseRunId: course.courseRunId,
@@ -201,7 +225,7 @@ export function buildCompletionMatrix(
         email: participant.email,
         club: participant.club,
         // Et kurs uten læringsløp har ingen krav å mangle, men er ikke ferdig.
-        complete: participant.complete && missing.length === 0,
+        complete: settled || (participant.complete && missing.length === 0),
         attendancePercentage: participant.attendancePercentage,
         cells,
         missing,
@@ -224,13 +248,14 @@ export function buildCompletionMatrix(
 }
 
 export type CompletionQuery = ReturnType<typeof parseTrainerOneQuery> &
-  Readonly<{ place: string; onlyMissing: boolean }>;
+  Readonly<{ place: string; onlyMissing: boolean; detail: MatrixDetail }>;
 
 export function parseCompletionQuery(params: URLSearchParams): CompletionQuery {
   return {
     ...parseTrainerOneQuery(params),
     place: (params.get("sted") ?? "").slice(0, 200),
     onlyMissing: params.get("mangler") === "1",
+    detail: params.get("detalj") === "del" ? "del" : "tema",
   };
 }
 
@@ -265,6 +290,7 @@ export function selectCompletionCourses(
     picked,
     selected,
     onlyMissing: query.onlyMissing,
+    detail: query.detail,
     labels: new Map(
       scope.available.map((course) => [
         course.id,
@@ -282,6 +308,7 @@ export function completionQueryString(selection: CompletionSelection): string {
   if (selection.place) params.set("sted", selection.place);
   for (const course of selection.picked) params.append("kurs", course.id);
   if (selection.onlyMissing) params.set("mangler", "1");
+  if (selection.detail === "del") params.set("detalj", "del");
   return params.toString();
 }
 
@@ -291,7 +318,7 @@ export function completionMatrixTable(
   selection: Pick<
     CompletionSelection,
     "year" | "place" | "picked" | "labels" | "onlyMissing"
-  > & { level: StatisticsLevel },
+  > & { level: StatisticsLevel; detail?: MatrixDetail },
   generatedAt: Date,
 ): ReportTable {
   const year = selection.year ? String(selection.year) : "alle år";
@@ -309,9 +336,10 @@ export function completionMatrixTable(
           .join(", ") || "alle"
       }`,
       ...(selection.onlyMissing ? ["Bare deltakere som mangler noe"] : []),
+      ...(selection.detail === "del" ? ["Pensum: hver del for seg"] : []),
     ],
     summary: [
-      `Fullført alt: ${matrix.rows.filter((row) => row.complete).length} av ${matrix.rows.length}`,
+      `Fullført: ${matrix.rows.filter((row) => row.complete).length} av ${matrix.rows.length}`,
     ],
     columns: [
       "Navn",
@@ -320,7 +348,7 @@ export function completionMatrixTable(
       "Kurs",
       ...matrix.columns.map((column) => column.label),
       "Oppmøte (%)",
-      "Alt fullført",
+      "Fullført",
       "Mangler",
     ],
     rows: matrix.rows.map((row) => [
