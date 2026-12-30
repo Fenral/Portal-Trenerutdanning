@@ -166,8 +166,10 @@
 }
 
 .more summary {
+  display: flex;
   width: fit-content;
-  margin-top: var(--nivaa-space-micro);
+  min-height: 2.75rem;
+  align-items: center;
   color: var(--nivaa-text-muted);
   cursor: pointer;
   font-size: var(--nivaa-font-size-body-sm);

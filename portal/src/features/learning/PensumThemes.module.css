@@ -231,7 +231,7 @@ details[open] > .theme .chevron {
 }
 
 .chapter:hover {
-  text-decoration: underline;
+  background: var(--nivaa-surface-subtle);
 }
 
 .icon {

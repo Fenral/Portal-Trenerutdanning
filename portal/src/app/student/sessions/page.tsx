@@ -102,7 +102,7 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
           download
           href={`/student/sessions/kalender?${COURSE_SCOPE_PARAM}=${encodeURIComponent(courseRunId)}`}
         >
-          Legg til i kalender
+          Kalender<span className="nivaa-sr-only">: legg til samlingene</span>
         </a>
       </header>
 

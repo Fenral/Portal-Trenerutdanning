@@ -128,8 +128,11 @@ function BeforeStartPanel({
               </span>
               <span className={styles.rowCopy}>
                 <strong>{step.title}</strong>
-                {step.detail ? <small>{step.detail}</small> : null}
               </span>
+              {/* På samme linje, så raden holder seg på én høyde. */}
+              {step.detail ? (
+                <span className={styles.detail}>{step.detail}</span>
+              ) : null}
               <ChevronIcon className={styles.chevron} />
             </Link>
           </li>
@@ -281,7 +284,10 @@ export function StudentDashboard({
               <header className={styles.cardHead}>
                 <h2 id="deadlines-title">Kommende frister</h2>
                 {deadlines.length > shownDeadlines.length ? (
-                  <Link href={`/student/studielop?${scope}`}>
+                  <Link
+                    className="nivaa-text-link"
+                    href={`/student/studielop?${scope}`}
+                  >
                     Alle ({deadlines.length})
                   </Link>
                 ) : null}

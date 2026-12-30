@@ -17,7 +17,11 @@ export type ReportType = (typeof REPORT_TYPES)[number];
 
 export type ReportDefinition = Readonly<{
   id:
-    ReportType | "t1_statistics" | "completion_matrix" | "participant_archive";
+    | ReportType
+    | "t1_statistics"
+    | "annual_summary"
+    | "completion_matrix"
+    | "participant_archive";
   label: string;
   description: string;
   formula: string;
@@ -84,9 +88,9 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
     assessments: definition({
       id: "assessments",
       label: "Vurderinger",
-      description: "Innleveringsstatus per deltaker og arbeidskrav.",
+      description: "Status på eksamen per deltaker og arbeidskrav.",
       formula:
-        "Én rad per innlevering med gjeldende status og versjonsnummer for arbeidskravet.",
+        "Én rad per besvarelse med gjeldende status og versjonsnummer for arbeidskravet.",
       sourceTables: [
         "enrollments",
         "profiles",
@@ -97,8 +101,7 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
     deadlines: definition({
       id: "deadlines",
       label: "Frister",
-      description:
-        "Innleveringsfrister med antall innlevert og antall som mangler.",
+      description: "Eksamensfrister med antall levert og antall som mangler.",
       formula:
         "Mangler = aktive deltakere uten innsendt versjon av arbeidskravet ved genereringstidspunktet.",
       sourceTables: [
@@ -133,16 +136,40 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
   });
 
 /**
- * Statistikk på tvers av Trener 1-kurs: alle kursene i et år, eller de
+ * Statistikk på tvers av kursene på ett nivå: alle kursene i et år, eller de
  * kursene administrator velger. Ikke en kursrapport, og derfor ikke i
- * REPORT_TYPES.
+ * REPORT_TYPES. Navnet følger nivået, så eksporten heter det den inneholder.
  */
-export const trainerOneStatisticsDefinition: ReportDefinition = definition({
-  id: "t1_statistics",
-  label: "Statistikk Trener 1",
-  description: "Nøkkeltall per Trener 1-kurs og samlet for de valgte kursene.",
+export function statisticsDefinition(
+  level: "T1" | "T2" | "T3",
+): ReportDefinition {
+  const name = `Trener ${level.slice(1)}`;
+  return definition({
+    id: "t1_statistics",
+    label: `Statistikk ${name}`,
+    description: `Nøkkeltall per ${name}-kurs og samlet for de valgte kursene.`,
+    formula:
+      "Påmeldte = påmeldinger som ikke er trukket. Fullført, oppmøtekrav og praksis telles med samme regler som fullføringsrapporten. Snitt progresjon og snitt oppmøte = gjennomsnitt over alle påmeldte i utvalget, ikke snitt av kurssnittene.",
+    sourceTables: [
+      "course_runs",
+      "enrollments",
+      "enrollment_progress",
+      "attendance_records",
+      "activity_completions",
+    ],
+  });
+}
+
+export const trainerOneStatisticsDefinition: ReportDefinition =
+  statisticsDefinition("T1");
+
+/** Første ark i årsrapporten: ett nivå per rad og en totalrad. */
+export const annualSummaryDefinition: ReportDefinition = definition({
+  id: "annual_summary",
+  label: "Årsrapport",
+  description: "Nøkkeltall per nivå for kursene som startet i året.",
   formula:
-    "Påmeldte = påmeldinger som ikke er trukket. Fullført, oppmøtekrav og praksis telles med samme regler som fullføringsrapporten. Snitt progresjon og snitt oppmøte = gjennomsnitt over alle påmeldte i utvalget, ikke snitt av kurssnittene.",
+    "Påmeldte = påmeldinger som ikke er trukket. Fullført = alle krav på kurset er oppfylt. Fullført (%) = fullført delt på påmeldte. Snitt oppmøte = gjennomsnitt over alle påmeldte på nivået.",
   sourceTables: [
     "course_runs",
     "enrollments",
@@ -158,7 +185,7 @@ export const completionMatrixDefinition: ReportDefinition = definition({
   label: "Fullført og mangler",
   description: "Én rad per deltaker og én kolonne per krav.",
   formula:
-    "Et pensumtema er fullført når alle obligatoriske moduler i temaet er fullført. Oppmøte, praksis og eksamen følger samme regler som diplomet. Trukne deltakere er ikke med.",
+    "Et pensumtema er fullført når alle obligatoriske deler i temaet er fullført. Oppmøte, praksis og eksamen følger samme regler som diplomet. Trukne deltakere er ikke med.",
   sourceTables: [
     "enrollments",
     "profiles",

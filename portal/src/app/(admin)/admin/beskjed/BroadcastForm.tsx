@@ -189,7 +189,7 @@ export function BroadcastForm({
           {pending
             ? "Sender …"
             : chosen.size === 0
-              ? "Velg kurs først"
+              ? "Send"
               : `Send til ${chosen.size} kurs`}
         </button>
       </div>

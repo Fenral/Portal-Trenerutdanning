@@ -35,10 +35,10 @@ describe("report definitions", () => {
       "Oppmøtetimer og oppmøteprosent per deltaker.",
     );
     expect(reportDefinitions.assessments.description).toBe(
-      "Innleveringsstatus per deltaker og arbeidskrav.",
+      "Status på eksamen per deltaker og arbeidskrav.",
     );
     expect(reportDefinitions.deadlines.description).toBe(
-      "Innleveringsfrister med antall innlevert og antall som mangler.",
+      "Eksamensfrister med antall levert og antall som mangler.",
     );
     expect(reportDefinitions.completion.description).toBe(
       "Fullføringsstatus per deltaker med manglende krav.",

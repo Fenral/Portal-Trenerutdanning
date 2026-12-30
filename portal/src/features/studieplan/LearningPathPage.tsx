@@ -426,7 +426,7 @@ export function LearningPathPage({
                 className="nivaa-button nivaa-button--secondary"
                 href={diploma.downloadUrl}
               >
-                Last ned diplom
+                Last ned <span className="nivaa-sr-only">diplom</span>
               </a>
             </div>
           ) : null}

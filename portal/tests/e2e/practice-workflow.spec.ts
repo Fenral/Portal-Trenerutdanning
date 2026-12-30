@@ -45,7 +45,7 @@ test("the student sends the practice, and the mentor decides", async ({
 
     await page.goto("/student/practice");
     await expect(
-      page.getByText(/Ikke godkjent av mentor Kari Mentor/),
+      page.getByText(/Ikke godkjent av kontaktperson Kari Mentor/),
     ).toBeVisible();
     await expect(page.getByText("Juniorgruppen var 25 timer.")).toBeVisible();
   });
@@ -60,7 +60,7 @@ test("the student sends the practice, and the mentor decides", async ({
 
     await page.goto("/student/practice");
     await expect(
-      page.getByText(/Godkjent av mentor Kari Mentor/),
+      page.getByText(/Godkjent av kontaktperson Kari Mentor/),
     ).toBeVisible();
   });
 

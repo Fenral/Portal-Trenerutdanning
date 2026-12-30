@@ -80,8 +80,8 @@ export default async function AdminImportPage({
           }))}
         />
         <p>
-          <Link href="/admin/courses/ungdomsdriven">
-            Påmelding til Ungdomsdriven
+          <Link className="nivaa-text-link" href="/admin/courses/ungdomsdriven">
+            Ungdomsdriven
           </Link>
         </p>
       </section>

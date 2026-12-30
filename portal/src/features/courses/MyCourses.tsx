@@ -86,7 +86,13 @@ function UrgencyBadge({ event }: Readonly<{ event: MyCourseEvent }>) {
 function ActiveCourse({
   card,
   actionLabel,
-}: Readonly<{ card: MyCourseCard; actionLabel: string }>) {
+  only,
+}: Readonly<{
+  card: MyCourseCard;
+  actionLabel: string;
+  /** Bare ett kurs: da er dette sidens hovedknapp. */
+  only: boolean;
+}>) {
   return (
     <article className={`nivaa-card nivaa-card--interactive ${styles.card}`}>
       <div className={styles.main}>
@@ -131,7 +137,7 @@ function ActiveCourse({
             å bryte «label in name» (den synlige teksten står først). */}
         <Link
           aria-label={`${actionLabel} i ${card.title}`}
-          className="nivaa-button nivaa-button--primary"
+          className={`nivaa-button ${only ? "nivaa-button--primary" : "nivaa-button--secondary"}`}
           href={card.href}
         >
           {actionLabel}
@@ -226,7 +232,7 @@ function EmptyState({
           <p>
             Du er registrert på{" "}
             {invited.map((course) => course.title).join(", ")}, men opptaket er
-            ikke bekreftet. Innholdet åpnes når kursleder bekrefter det.
+            ikke bekreftet. Innholdet åpnes når opptaket er bekreftet.
           </p>
           <ul className={styles.pendingList} role="list">
             {invited.map((course) => (
@@ -303,7 +309,9 @@ export function CourseNotPublished({
         </p>
       </div>
       <p className={styles.contact}>
-        <Link href={MY_COURSES_PATH}>Tilbake til Mine kurs</Link>
+        <Link className="nivaa-text-link" href={MY_COURSES_PATH}>
+          Mine kurs
+        </Link>
       </p>
     </main>
   );
@@ -354,9 +362,10 @@ export function MyCourses({
         <div className={styles.list}>
           {active.map((card) => (
             <ActiveCourse
-              actionLabel={active.length === 1 ? "Gå til kurset" : "Fortsett"}
+              actionLabel="Fortsett"
               card={card}
               key={card.courseRunId}
+              only={active.length === 1}
             />
           ))}
 

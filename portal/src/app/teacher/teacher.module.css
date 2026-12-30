@@ -652,8 +652,10 @@
   min-height: 3rem;
   align-items: center;
   padding: var(--nivaa-space-tight) var(--nivaa-space-tight);
+  color: inherit;
   gap: var(--nivaa-space-compact);
   list-style: none;
+  text-decoration: none;
 }
 
 .activityRow::-webkit-details-marker {
@@ -673,11 +675,11 @@ summary.activityRow {
   font-weight: 600;
 }
 
-summary.activityRow:hover {
+.activityRow:hover {
   background: var(--nivaa-surface-subtle);
 }
 
-summary.activityRow:focus-visible {
+.activityRow:focus-visible {
   outline: 3px solid var(--nivaa-focus);
   outline-offset: -3px;
 }

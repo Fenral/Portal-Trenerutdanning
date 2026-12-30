@@ -52,7 +52,7 @@ export function TeacherCourses({
               <div>
                 <Link
                   aria-label={`${card.selected ? "Åpne kurset" : "Bytt til dette kurset"}: ${card.title}`}
-                  className={`nivaa-button nivaa-button--${card.selected ? "secondary" : "primary"}`}
+                  className="nivaa-button nivaa-button--secondary"
                   href={withTeacherScope("/teacher", card.courseRunId)}
                 >
                   {card.selected ? "Åpne" : "Velg"}

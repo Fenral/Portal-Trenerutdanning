@@ -23,7 +23,6 @@ import { BRAND_WORDMARK } from "@/lib/brand";
 type IconName =
   | "access"
   | "chart"
-  | "content"
   | "courses"
   | "duplicates"
   | "import"
@@ -49,7 +48,6 @@ const navigationItems: readonly NavigationItem[] = [
   { label: "Brukere", icon: "people", href: "/admin/brukere" },
   { label: "Tilganger", icon: "access", href: "/admin/access" },
   { label: "Import", icon: "import", href: "/admin/import" },
-  { label: "Innhold", icon: "content", href: "/editor/content" },
   { label: "Rapporter", icon: "reports", href: "/admin/reports" },
   { label: "Innsikt", icon: "insights", href: "/admin/insights/ai-query" },
 ];
@@ -128,15 +126,6 @@ function NavigationIcon({ name }: { name: IconName }) {
     );
   }
 
-  if (name === "content") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z" />
-        <path d="M14 3.5V8h4M8 12h7M8 16h7" />
-      </svg>
-    );
-  }
-
   if (name === "insights") {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -186,7 +175,6 @@ export function AdminShell({
   guideAutoStart = true,
   userKey,
   userName,
-  roleLabel = "Administrator",
   contextLabel = "Administrasjon",
 }: {
   children: ReactNode;
@@ -196,29 +184,10 @@ export function AdminShell({
   /** Stabil id for brukeren. Uten den vises ingen velkomstguide. */
   userKey?: string;
   userName: string;
-  roleLabel?: "Administrator" | "Redaktør";
   contextLabel?: string;
 }) {
   const pathname = usePathname();
-  // Redaktøren har ikke tilgang til administrasjonssidene. Tidligere ble de
-  // vist som døde punkter merket «Senere» — en meny som lover noe den ikke
-  // holder. Nå utelates de: menyen viser det du faktisk kan gå til.
-  const editorHiddenLabels = new Set([
-    "Oversikt",
-    "Kurs",
-    "Deltakere",
-    "Rapporter",
-    "Innsikt",
-    // /admin/access og /admin/import avviser redaktøren med notFound; å vise
-    // punktene ville vært nye blindveier av samme slag som «Senere».
-    "Tilganger",
-    "Import",
-  ]);
-  const availableNavigationItems =
-    roleLabel === "Redaktør"
-      ? navigationItems.filter((item) => !editorHiddenLabels.has(item.label))
-      : navigationItems;
-  const currentItem = availableNavigationItems.find((item) =>
+  const currentItem = navigationItems.find((item) =>
     isNavigationItemCurrent(item, pathname),
   );
   // Brødsmula viser seksjonen brukeren står i, ikke bare «Administrasjon».
@@ -226,7 +195,7 @@ export function AdminShell({
     currentItem?.label ?? (pathname === HELP_PATH.admin ? "Hjelp" : undefined);
   const sectionLabel = currentLabel === contextLabel ? undefined : currentLabel;
   const mobileNavigation = splitMobileNavigation(
-    availableNavigationItems.map((item): MobileNavItem => ({
+    navigationItems.map((item): MobileNavItem => ({
       key: item.href,
       label: item.label,
       href: item.href,
@@ -259,7 +228,7 @@ export function AdminShell({
         <div className={styles.navigationBlock}>
           <nav aria-label="Hovedmeny">
             <ul>
-              {availableNavigationItems.map((item) => {
+              {navigationItems.map((item) => {
                 const isCurrent = isNavigationItemCurrent(item, pathname);
 
                 return (
@@ -281,17 +250,15 @@ export function AdminShell({
           </nav>
         </div>
 
-        {roleLabel === "Administrator" ? (
-          <Link
-            aria-current={pathname === HELP_PATH.admin ? "page" : undefined}
-            className={`${styles.navigationItem} ${styles.helpLink}`}
-            data-active={pathname === HELP_PATH.admin || undefined}
-            href={HELP_PATH.admin}
-          >
-            <HelpIcon />
-            <span>Hjelp</span>
-          </Link>
-        ) : null}
+        <Link
+          aria-current={pathname === HELP_PATH.admin ? "page" : undefined}
+          className={`${styles.navigationItem} ${styles.helpLink}`}
+          data-active={pathname === HELP_PATH.admin || undefined}
+          href={HELP_PATH.admin}
+        >
+          <HelpIcon />
+          <span>Hjelp</span>
+        </Link>
 
         <div className={styles.profile}>
           <span aria-hidden="true" className={styles.avatar}>
@@ -299,7 +266,7 @@ export function AdminShell({
           </span>
           <span>
             <strong>{userName}</strong>
-            <small>{roleLabel}</small>
+            <small>Administrator</small>
           </span>
         </div>
       </aside>
@@ -315,8 +282,7 @@ export function AdminShell({
             <strong>{sectionLabel ?? contextLabel}</strong>
             {demoMode ? <span className={styles.demoBadge}>DEMO</span> : null}
           </div>
-          {/* Redaktørens meny mangler punktene rundturen viser. */}
-          {userKey && roleLabel === "Administrator" ? (
+          {userKey ? (
             <PortalGuide
               autoStart={guideAutoStart}
               role="admin"
@@ -336,11 +302,11 @@ export function AdminShell({
       </div>
 
       <MobileTabBar
-        helpHref={roleLabel === "Administrator" ? HELP_PATH.admin : undefined}
+        helpHref={HELP_PATH.admin}
         demoRole={demoMode ? "admin" : undefined}
         more={mobileNavigation.more}
         primary={mobileNavigation.primary}
-        roleLabel={roleLabel}
+        roleLabel="Administrator"
         userName={userName}
       />
     </div>

@@ -495,7 +495,7 @@ export function CourseRunFields({
           onClick={addSession}
           priority="secondary"
         >
-          Legg til samling
+          Ny samling
         </Button>
       </fieldset>
     </div>

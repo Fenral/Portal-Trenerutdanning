@@ -19,7 +19,8 @@ import styles from "./MobileNav.module.css";
 import { signOutAction } from "@/features/access/sign-out";
 
 /**
- * Mobilnavigasjonen for alle tre skallene (≤ 48 rem): et lavt toppfelt og en
+ * Mobilnavigasjonen for alle tre skallene (≤ 48 rem, og telefonen på
+ * tvers): et lavt toppfelt og en
  * fast fanelinje nederst med fire hovedpunkter og «Mer». Menypunktene er de
  * samme som i sidefeltet — skallene sender inn sin egen liste, så det finnes
  * én definisjon per rolle. På skrivebord er alt her skjult.
@@ -43,7 +44,7 @@ const PRIMARY_TAB_COUNT = 4;
 
 /**
  * Deler menyen i faner og «Mer». `isPrimary` gir rekkefølgen for fanene;
- * mangler noen av dem (f.eks. redaktøren, som ser færre sider), fylles
+ * mangler noen av dem fylles
  * linjen opp med de neste punktene i menyens egen rekkefølge.
  */
 export function splitMobileNavigation<T>(

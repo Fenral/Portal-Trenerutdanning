@@ -10,8 +10,8 @@ import { getApplicationUrl, isDemoMode } from "@/lib/supabase/environment";
 
 import {
   activateSupervisorLink,
-  mailSupervisorLink,
   newSupervisorToken,
+  queueMentorEmail,
   requestPracticeSignoff,
   revokeSupervisorLink,
   saveSupervisor,
@@ -56,32 +56,32 @@ export type SupervisorFormState = Readonly<{
 }> | null;
 
 /**
- * Sender mentoren lenken og gjør den gyldig. Null når mentoren ikke fikk noe:
- * da åpnes loggen igjen. En lenke hen har fra før, virker fortsatt.
+ * Gir praksisen til mentoren. E-posten går gjennom køen, så deltakeren får
+ * sendt selv om e-posten ikke virker akkurat nå: da prøver køen igjen, og
+ * administrator ser e-posten som ikke kom fram. I demoen sendes ingen e-post,
+ * og lenken vises i stedet. Null når ingenting ble lagt i kø: da åpnes loggen
+ * igjen.
  */
 async function deliverToMentor(
   client: SupabaseClient,
   ref: Readonly<{ enrollmentId: string; activityId: string }>,
   signoff: PracticeSignoff,
 ): Promise<Readonly<{ demoUrl: string | null }> | null> {
-  const token = newSupervisorToken();
-  const url = supervisorLinkUrl(getApplicationUrl(), token.rawToken);
-  const emailed = await mailSupervisorLink({ ...signoff, url });
-  const showLink = !emailed && isDemoMode();
   try {
-    if (!emailed && !showLink) throw new Error("NOT_SENT");
-    await activateSupervisorLink(
-      createSupabaseAdminClient(),
-      signoff.linkId,
-      token.tokenHash,
-    );
+    const adminClient = createSupabaseAdminClient();
+    if (!isDemoMode()) {
+      await queueMentorEmail(adminClient, signoff.linkId);
+      return { demoUrl: null };
+    }
+    const token = newSupervisorToken();
+    await activateSupervisorLink(adminClient, signoff.linkId, token.tokenHash);
+    return { demoUrl: supervisorLinkUrl(getApplicationUrl(), token.rawToken) };
   } catch {
     if (!signoff.resent) {
       await revokeSupervisorLink(client, ref).catch(() => undefined);
     }
     return null;
   }
-  return { demoUrl: showLink ? url : null };
 }
 
 export async function saveSupervisorAction(
@@ -114,17 +114,17 @@ export async function saveSupervisorAction(
       ok: false,
       ...(message.includes("IS_STUDENT") ? { field: "email" as const } : {}),
       message: message.includes("IS_STUDENT")
-        ? "Mentoren kan ikke være deltakeren selv."
+        ? "Kontaktpersonen kan ikke være deltakeren selv."
         : message.includes("LOCKED")
-          ? "Mentoren er alt registrert. Kurslæreren kan bytte."
-          : "Vi fikk ikke lagret mentoren. Prøv igjen.",
+          ? "Kontaktpersonen er alt registrert. Kurslæreren kan bytte."
+          : "Vi fikk ikke lagret kontaktpersonen. Prøv igjen.",
       values,
     };
   }
 
   if (!forwarded) {
     refresh();
-    return { ok: true, message: "Mentoren er lagret." };
+    return { ok: true, message: "Kontaktpersonen er lagret." };
   }
 
   // Praksisen lå hos den forrige mentoren, og går videre til den nye.
@@ -134,12 +134,12 @@ export async function saveSupervisorAction(
     return {
       ok: false,
       message:
-        "Mentoren er lagret, men e-posten ble ikke sendt. Sjekk adressen, og be deltakeren sende praksisen på nytt.",
+        "Kontaktpersonen er lagret, men praksisen ble ikke sendt videre. Be deltakeren sende den på nytt.",
     };
   }
   return {
     ok: true,
-    message: `Mentoren er lagret, og praksisen er sendt til ${forwarded.supervisorName}.`,
+    message: `Kontaktpersonen er lagret, og praksisen er sendt til ${forwarded.supervisorName}.`,
     demoUrl: delivered.demoUrl,
   };
 }
@@ -162,7 +162,7 @@ const LINK_LIMITS = { perAccount: 5, perIp: 30 } as const;
 /** Feilkoder fra databasen, i klartekst for deltakeren. */
 function linkErrorMessage(message: string): string {
   if (message.includes("PRACTICE_SUPERVISOR_MISSING"))
-    return "Legg til mentor først.";
+    return "Legg til kontaktperson først.";
   if (message.includes("PRACTICE_MINUTES_MISSING"))
     return "Totalen er ikke nådd ennå.";
   if (message.includes("PRACTICE_REQUIREMENTS_MISSING"))
@@ -176,8 +176,7 @@ function linkErrorMessage(message: string): string {
   return "Praksisen ble ikke sendt. Prøv igjen.";
 }
 
-const NOT_SENT =
-  "E-posten til mentoren ble ikke sendt. Sjekk adressen og prøv igjen.";
+const NOT_SENT = "Praksisen ble ikke sendt. Prøv igjen.";
 
 /**
  * «Send»: praksisen går til mentoren på e-post, og loggen låses til hen har
@@ -190,7 +189,9 @@ export async function sendPracticeToMentorAction(
 ): Promise<SupervisorLinkState> {
   const ref = practiceRef(formData);
 
-  if (!(await allowAttempt("veileder-lenke", ref.enrollmentId, LINK_LIMITS))) {
+  if (
+    !(await allowAttempt("kontaktperson-lenke", ref.enrollmentId, LINK_LIMITS))
+  ) {
     return {
       kind: "error",
       message: "Du har sendt mange ganger på kort tid. Vent et kvarter.",

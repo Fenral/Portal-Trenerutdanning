@@ -134,3 +134,33 @@ test("administrator opens a Trener 1 course and takes out statistics", async ({
     ),
   ).toEqual([]);
 });
+
+test("administrator lager årsrapporten fra Rapporter med ett trykk", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/test-login?as=admin");
+  await page.goto("/admin/reports");
+
+  const annual = page.getByRole("region", { name: "Årsrapport" });
+  const downloadPromise = page.waitForEvent("download");
+  await annual.getByRole("button", { name: /^Last ned/ }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^arsrapport-\d{4}\.xlsx$/);
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("Annual report download path missing");
+  const bytes = await readFile(downloadPath);
+  expect(bytes.subarray(0, 2).toString()).toBe("PK");
+
+  // Innholdet kan velges, men ligger ett trykk inn.
+  await expect(annual.getByLabel("Hver pensumdel")).toBeHidden();
+  await annual.getByText("Innhold", { exact: true }).click();
+  await expect(annual.getByLabel("Oppmøtelister til NIF")).toBeChecked();
+
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(
+    results.violations.filter(
+      ({ impact }) => impact === "serious" || impact === "critical",
+    ),
+  ).toEqual([]);
+});

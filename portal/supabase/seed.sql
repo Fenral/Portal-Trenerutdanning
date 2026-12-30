@@ -709,7 +709,7 @@ values
   (
     'a3100000-0000-0000-0000-000000000005',
     'a3000000-0000-0000-0000-000000000001',
-    'Innlevering',
+    'Skriftlig eksamen',
     'Skriftlig oppgave med vurdering og mulighet for utbedring.',
     5
   ),

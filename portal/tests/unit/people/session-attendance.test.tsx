@@ -61,7 +61,9 @@ describe("SessionAttendance", () => {
     );
 
     expect(screen.getByText("1 av 3")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Resten til stede" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resten møtt: før som til stede" }),
+    );
     expect(screen.getByText("3 av 3")).toBeVisible();
     expect(screen.getByText("2 endringer ikke lagret")).toBeVisible();
 

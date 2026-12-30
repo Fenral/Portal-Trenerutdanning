@@ -130,7 +130,7 @@ export default async function AdminCourseSessionsPage({
 
       <details className="nivaa-fold" key={`ny-${sessions.length}`}>
         <summary>
-          <h2>Legg til samling</h2>
+          <h2>Ny samling</h2>
         </summary>
         <SessionForm
           courseRunId={courseRunId}

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { EMAIL_SIGNATURE } from "./templates";
 
 import { createTransport, type Transporter } from "nodemailer";
 
@@ -51,8 +52,7 @@ export class JsonSmtpTransport implements NotificationTransport {
         "du er invitert til Trenerutdanning.",
         `Aktiver tilgangen din her: ${notification.activationUrl}`,
         "",
-        "Vennlig hilsen",
-        "Trenerutdanning",
+        ...EMAIL_SIGNATURE,
       ].join("\n"),
       correlationId: notification.correlationId,
     });

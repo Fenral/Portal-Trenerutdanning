@@ -24,7 +24,7 @@ const PERSON_SEARCH_LIMIT = 50;
 
 type AssignmentRow = Readonly<{
   id: string;
-  role: "course_teacher" | "course_lead" | "editor" | "administrator";
+  role: "course_teacher" | "course_lead" | "administrator";
   course_run_id: string | null;
   profile_id: string;
 }>;
@@ -49,9 +49,9 @@ function levelOf(run: RunRow | undefined): number | null {
 }
 
 const roleLabels: Readonly<Record<AssignmentRow["role"], string>> = {
-  course_lead: "Kursleder",
+  // Gammel rolle, slått inn i kurslærer. Kan ikke tildeles lenger.
+  course_lead: "Kurslærer",
   course_teacher: "Kurslærer",
-  editor: "Redaktør",
   administrator: "Administrator",
 };
 
@@ -61,7 +61,7 @@ const notices: Readonly<
   "grant-ok": { ok: true, text: "Tilgangen er tildelt." },
   "grant-incomplete": {
     ok: false,
-    text: "Velg både kurs, person og rolle.",
+    text: "Velg både kurs og person.",
   },
   "grant-forbidden": {
     ok: false,
@@ -69,7 +69,7 @@ const notices: Readonly<
   },
   "grant-role": {
     ok: false,
-    text: "Bare kurslærer og kursleder kan tildeles her.",
+    text: "Bare kurslærer kan tildeles her.",
   },
   "grant-course": { ok: false, text: "Fant ikke kurset." },
   "grant-profile": {
@@ -131,7 +131,7 @@ export default async function AdminAccessPage({
     adminClient
       .from("role_assignments")
       .select("id,role,course_run_id,profile_id")
-      .neq("role", "student")
+      .in("role", ["course_teacher", "course_lead", "administrator"])
       .is("revoked_at", null),
     adminClient
       .from("course_runs")
@@ -201,7 +201,7 @@ export default async function AdminAccessPage({
           }));
 
   const courseRoles = ["course_lead", "course_teacher"] as const;
-  const systemRoles = ["administrator", "editor"] as const;
+  const systemRoles = ["administrator"] as const;
 
   const byRun = new Map<string, AssignmentRow[]>();
   for (const assignment of assignments) {
@@ -330,14 +330,6 @@ export default async function AdminAccessPage({
                   {profile.club_name ? ` · ${profile.club_name}` : ""}
                 </option>
               ))}
-            </select>
-          </div>
-
-          <div className={styles.grantField}>
-            <label htmlFor="grant-role">Rolle</label>
-            <select defaultValue="course_teacher" id="grant-role" name="role">
-              <option value="course_teacher">Kurslærer</option>
-              <option value="course_lead">Kursleder</option>
             </select>
           </div>
 

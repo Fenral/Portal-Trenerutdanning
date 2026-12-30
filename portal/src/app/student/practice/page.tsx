@@ -347,7 +347,7 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
         </div>
 
         <aside className={styles.submitCard}>
-          <h2>Mentor</h2>
+          <h2>Kontaktperson</h2>
           <SupervisorPanel
             activityId={practice.activityId}
             enrollmentId={practice.enrollmentId}

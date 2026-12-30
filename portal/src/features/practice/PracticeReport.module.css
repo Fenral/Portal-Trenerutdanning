@@ -177,10 +177,15 @@
 
 .table th,
 .table td {
-  padding: 0.4375rem 0.75rem;
+  padding: 0.3125rem 0.75rem;
   border-bottom: 1px solid var(--nivaa-border);
   text-align: left;
   vertical-align: middle;
+}
+
+.table tbody td,
+.table tbody th {
+  height: 2.75rem;
 }
 
 .table thead th {
@@ -402,6 +407,14 @@
 
   .log .when {
     white-space: normal;
+  }
+
+  .requirementsTable .amount {
+    white-space: normal;
+  }
+
+  .requirementsTable tbody th {
+    overflow-wrap: anywhere;
   }
 
   .log td {

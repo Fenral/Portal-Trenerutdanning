@@ -18,7 +18,7 @@ const StudentAssignmentSchema = z.object({
   activityId: DatabaseId,
   courseRunId: DatabaseId,
   enrollmentId: DatabaseId,
-  // Mangler til migrasjonen 20261230200000 er kjørt. Da slipper bare aktive
+  // Mangler til migrasjonen 20261230210000 er kjørt. Da slipper bare aktive
   // påmeldinger gjennom, akkurat som før.
   enrollmentStatus: z.enum(["active", "completed"]).default("active"),
   title: z.string().trim().min(2).max(180),

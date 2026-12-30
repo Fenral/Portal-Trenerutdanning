@@ -24,7 +24,7 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json(result);
   } catch (error) {
     console.error(
-      "Opprydding av uregistrerte innleveringsfiler stoppet",
+      "Opprydding av uregistrerte eksamensfiler stoppet",
       error instanceof Error ? error.message : error,
     );
     return new Response("Cleanup failed", { status: 500 });

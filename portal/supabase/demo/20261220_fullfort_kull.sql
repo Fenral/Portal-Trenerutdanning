@@ -205,7 +205,7 @@ begin
       select 1 from public.practice_entries where enrollment_id = enrollment.id
     ) then
       insert into public.practice_supervisors (enrollment_id, full_name, role_title, club_name, email)
-      values (enrollment.id, 'Anne Veileder', 'PGA-hovedtrener', 'Asker GK', 'anne.veileder@nivaa.invalid')
+      values (enrollment.id, 'Anne Lie', 'PGA-hovedtrener', 'Asker GK', 'anne.lie@nivaa.invalid')
       on conflict (enrollment_id) do nothing;
 
       insert into public.practice_elective_choices (enrollment_id, requirement_id, chosen_by, chosen_at)
@@ -257,7 +257,7 @@ begin
       left join public.practice_elective_choices as c
         on c.requirement_id = r.id and c.enrollment_id = enrollment.id
       cross join (values
-        ('submitted', 'Levert med dokumentasjon fra veileder.', enrollment.profile_id, timestamptz '2026-01-10 20:00+01'),
+        ('submitted', 'Levert med dokumentasjon fra kontaktperson.', enrollment.profile_id, timestamptz '2026-01-10 20:00+01'),
         ('approved', null, kim_id, timestamptz '2026-01-20 09:00+01')
       ) as event(status, note, actor, at)
       where r.activity_id = practice_activity
@@ -275,7 +275,7 @@ begin
         values (
           enrollment.id, practice_activity,
           md5('demo-veileder-a:' || enrollment.id) || md5('demo-veileder-b:' || enrollment.id),
-          'Anne Veileder', 'anne.veileder@nivaa.invalid', enrollment.profile_id,
+          'Anne Lie', 'anne.lie@nivaa.invalid', enrollment.profile_id,
           '2026-02-01 20:00+01', '2026-03-01 20:00+01'
         )
         returning id
@@ -285,7 +285,7 @@ begin
         session_observed, observed_entry_id, comment, confirmed_entry_count,
         confirmed_minutes, confirmed_at
       )
-      select link.id, enrollment.id, practice_activity, 'Anne Veileder', true,
+      select link.id, enrollment.id, practice_activity, 'Anne Lie', true,
         true, entry_ids[1], 'Loggen stemmer. Observerte en god økt.',
         cardinality(entry_ids), cardinality(entry_ids) * 240,
         '2026-02-03 18:00+01'

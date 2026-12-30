@@ -23,7 +23,7 @@ export const STUDENT_PAGE_TIPS: readonly PageTip[] = [
   {
     path: "/student/studielop",
     title: "Hele kurset på én linje",
-    body: "«Du er her» viser hvor du er i kurset i dag. Trykk på en samling, frist eller innlevering for å gå rett dit.",
+    body: "Merket «I dag» viser hvor du er i kurset. Trykk på en samling, frist eller eksamen for å gå rett dit.",
   },
   {
     path: "/student/sessions",
@@ -33,7 +33,7 @@ export const STUDENT_PAGE_TIPS: readonly PageTip[] = [
   {
     path: "/student/practice",
     title: "Slik fører du praksis",
-    body: "Trykk «Før en økt» etter hver økt du holder i klubben. Planlegging og evaluering kan utgjøre inntil 20 % av timene. Når alt er ferdig, sender du praksisen til mentoren, som må godkjenne den.",
+    body: "Trykk «Før en økt» etter hver økt du holder i klubben. Planlegging og evaluering kan utgjøre inntil 20 % av timene. Når alt er ferdig, sender du praksisen til kontaktpersonen, som må godkjenne den.",
   },
   {
     path: "/student/assignments",

@@ -30,7 +30,7 @@ const QUESTIONS: ReadonlyArray<
   },
   {
     intent: "missing_assignments",
-    label: "Innleveringer",
+    label: "Eksamen",
     needsCourse: true,
   },
   {

@@ -99,7 +99,10 @@ export default async function AdminPracticeReportPage({
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
-      <Link href={`/admin/courses/${courseRunId}/praksis`}>
+      <Link
+        className="nivaa-text-link"
+        href={`/admin/courses/${courseRunId}/praksis`}
+      >
         <BackIcon />
         Praksis
       </Link>

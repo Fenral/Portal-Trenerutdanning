@@ -3,11 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Role } from "@/features/access/permissions";
 import { isAdministrator } from "@/features/access/require-administrator";
 
-const ROLE_PRECEDENCE: readonly Role[] = [
-  "course_lead",
-  "course_teacher",
-  "editor",
-];
+const ROLE_PRECEDENCE: readonly Role[] = ["course_lead", "course_teacher"];
 
 /**
  * Finner aktørens effektive rolle for can()-sjekker. Global administrator

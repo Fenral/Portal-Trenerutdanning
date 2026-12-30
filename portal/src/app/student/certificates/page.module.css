@@ -130,6 +130,19 @@
 }
 
 @media (max-width: 40rem) {
+  .page {
+    padding-top: var(--nivaa-space-comfortable);
+  }
+
+  .wall {
+    margin-top: var(--nivaa-space-default);
+  }
+
+  /* Mindre diplom, så «Last ned» er synlig uten å rulle. */
+  .preview {
+    max-width: 11rem;
+  }
+
   .certificate {
     padding: var(--nivaa-space-default);
     gap: var(--nivaa-space-comfortable);

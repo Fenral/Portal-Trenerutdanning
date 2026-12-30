@@ -372,8 +372,8 @@ describe("mentor i påmeldingslista", () => {
       expect(planned.person?.mentorEmail).toBeNull();
       return planned.reason;
     };
-    expect(reasonFor("", "")).toBe("Mentor mangler.");
-    expect(reasonFor("Per Mentor", "")).toBe("Mentoren mangler e-post.");
+    expect(reasonFor("", "")).toBe("Kontaktperson mangler.");
+    expect(reasonFor("Per Mentor", "")).toBe("Kontaktpersonen mangler e-post.");
     expect(reasonFor("Per Mentor", "per(at)klubb")).toContain("Ugyldig e-post");
     expect(reasonFor("Per Mentor", "kari@klubb.no")).toContain(
       "samme e-post som deltakeren",
@@ -400,7 +400,7 @@ describe("mentor i påmeldingslista", () => {
     expect(planFor("", "")).toMatchObject({ status: "uendret", reason: null });
     expect(planFor("Siri Mentor", "siri@klubb.no")).toMatchObject({
       status: "oppdater",
-      changes: ["mentor"],
+      changes: ["kontaktperson"],
     });
   });
 

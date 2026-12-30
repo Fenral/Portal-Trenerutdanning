@@ -11,7 +11,9 @@ export type NotificationTemplate =
   | "completion"
   | "message_received"
   | "session_change"
-  | "missing_reminder";
+  | "missing_reminder"
+  | "deadline_passed"
+  | "attendance_reminder";
 
 export type EmailTemplateParams = Readonly<{
   firstName: string;
@@ -88,7 +90,7 @@ const COPY: Record<NotificationTemplate, TemplateCopy> = {
   access_withdrawn: {
     subject: (course) => `Tilgangen din til ${course} er avsluttet`,
     body: (course) =>
-      `tilgangen din til ${course} er avsluttet. Kontakt kurslederen din hvis du mener dette er feil.`,
+      `tilgangen din til ${course} er avsluttet. Kontakt kurslæreren din hvis du mener dette er feil.`,
   },
   access_reopened: {
     subject: (course) => `Tilgangen din til ${course} er gjenåpnet`,
@@ -116,7 +118,25 @@ const COPY: Record<NotificationTemplate, TemplateCopy> = {
     body: (course, _dueOn, detail) =>
       `du mangler fortsatt noe for å fullføre ${course}.${detail ? ` Det gjelder: ${detail}.` : ""}`,
   },
+  // Går ut morgenen etter at fristen gikk ut uten levering.
+  deadline_passed: {
+    subject: (course) => `Fristen er ute i ${course}`,
+    body: (course, dueOn, detail) =>
+      `fristen${dueOn ? ` ${dueOn}` : ""} i ${course} gikk ut uten at du leverte.${detail ? ` Det gjelder: ${detail}.` : ""}`,
+  },
+  // Til kurslæreren, dagen etter en samling der noen mangler oppmøte.
+  attendance_reminder: {
+    subject: (course) => `Før oppmøte i ${course}`,
+    body: (course, dueOn, detail) =>
+      `oppmøtet er ikke ført for alle på ${detail ?? "siste samling"}${dueOn ? ` ${dueOn}` : ""} i ${course}. Deltakerne ser ikke riktig status før det er ført.`,
+  },
 };
+
+/** Én signatur i all e-post fra portalen. */
+export const EMAIL_SIGNATURE = [
+  "Vennlig hilsen",
+  "Norges Golfforbund",
+] as const;
 
 export function renderEmail(
   template: NotificationTemplate,
@@ -142,7 +162,7 @@ export function renderEmail(
   if (actionUrl) {
     lines.push("", `Gå til portalen: ${actionUrl}`);
   }
-  lines.push("", "Vennlig hilsen", "Trenerutdanning");
+  lines.push("", ...EMAIL_SIGNATURE);
   if (settingsUrl) {
     lines.push("", `Vil du ikke ha påminnelser? Skru dem av: ${settingsUrl}`);
   }
@@ -182,8 +202,7 @@ export function renderAnnouncementEmail(
     "Denne e-posten kan ikke besvares.",
     `Spørsmål? Kontakt ${params.contactInfo}`,
     "",
-    "Vennlig hilsen",
-    "Norges Golfforbund",
+    ...EMAIL_SIGNATURE,
   );
   return {
     subject: `${params.courseTitle}: ${params.title}`,
@@ -226,7 +245,7 @@ export function renderWelcomeEmail(
       `Logg inn med samme passord som før: ${new URL("/logg-inn", params.portalUrl)}`,
     );
   }
-  lines.push("", "Vennlig hilsen", "Norges Golfforbund");
+  lines.push("", ...EMAIL_SIGNATURE);
   return {
     subject: params.reminder
       ? `Husk å logge inn: ${params.courseTitle}`
@@ -253,8 +272,7 @@ export function renderWelcomeContactEmail(
       "",
       "De har fått hver sin e-post om innlogging. Be dem se i søppelposten hvis den ikke har kommet.",
       "",
-      "Vennlig hilsen",
-      "Norges Golfforbund",
+      ...EMAIL_SIGNATURE,
     ].join("\n"),
   };
 }

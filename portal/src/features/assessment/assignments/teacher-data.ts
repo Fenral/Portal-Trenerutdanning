@@ -182,7 +182,7 @@ export async function loadTeacherAssignmentQueue(
       courseTitle:
         courseById.get(submission.course_run_id)?.title ?? "Ukjent kurs",
       activityTitle:
-        activityById.get(submission.activity_id)?.title ?? "Innlevering",
+        activityById.get(submission.activity_id)?.title ?? "Eksamen",
       status: submission.status,
       versionNumber: submission.current_version_number,
       updatedAt: submission.updated_at,

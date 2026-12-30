@@ -57,7 +57,9 @@ export default async function SupervisorPage({ params }: PageProps) {
   let view: SupervisorView | { state: "limited" | "error" };
   if (!looksLikeSupervisorToken(token)) {
     view = { state: "invalid" };
-  } else if (!(await allowAttempt("veileder", token, SUPERVISOR_PAGE_LIMITS))) {
+  } else if (
+    !(await allowAttempt("kontaktperson", token, SUPERVISOR_PAGE_LIMITS))
+  ) {
     view = { state: "limited" };
   } else {
     try {

@@ -314,7 +314,10 @@ export default async function AdminParticipantPage({
             contactDeleted ? null : (
               <form action={sendWelcomeAction}>
                 {target}
-                <button className={styles.textButton} type="submit">
+                <button
+                  className="nivaa-button nivaa-button--secondary"
+                  type="submit"
+                >
                   {onboarding?.welcome ? "Send på nytt" : "Send"}
                   <span className="nivaa-sr-only"> velkomst-e-post</span>
                 </button>
@@ -479,7 +482,7 @@ export default async function AdminParticipantPage({
           <form action={deleteContactAction} className={styles.deleteContact}>
             {target}
             <p>
-              Sletter e-post og telefon, og kontaktinfoen til mentor og
+              Sletter e-post og telefon, og kontaktinfoen til kontaktperson og
               klubbkontakt. Personen kan ikke logge inn lenger. Navn, klubb,
               kurs og diplom blir stående. Dette kan ikke angres.
             </p>
@@ -514,9 +517,12 @@ function RequirementStatus({
       className={styles.status}
       {...(answerKey ? svarProps(answerKey, { done, value: "" }) : {})}
     >
-      <Status tone={done ? "success" : "neutral"}>
-        {done ? "Fullført" : "Mangler"}
-      </Status>
+      {/* Det som mangler, ser man på knappen «Godkjenn» ved siden av. */}
+      {done ? (
+        <Status tone="success">Fullført</Status>
+      ) : (
+        <span className="nivaa-sr-only">Mangler</span>
+      )}
     </span>
   );
 }

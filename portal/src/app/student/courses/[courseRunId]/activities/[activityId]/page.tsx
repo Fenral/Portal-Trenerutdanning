@@ -37,9 +37,9 @@ function missingMessage(titles: readonly string[]): string {
 const verifiedCompletionCopy = {
   quiz_pass: "Resultatet registreres automatisk når prøven er bestått.",
   submission_approved:
-    "Aktiviteten fullføres når kurslæreren har godkjent innleveringen.",
+    "Aktiviteten fullføres når eksamenen er vurdert til bestått.",
   practice_approved:
-    "Aktiviteten fullføres når mentoren har godkjent praksisen.",
+    "Aktiviteten fullføres når kontaktpersonen har godkjent praksisen.",
   attendance_met:
     "Aktiviteten fullføres når oppmøtekravet er registrert som oppfylt.",
 } as const;

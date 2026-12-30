@@ -1,5 +1,5 @@
 export type Role =
-  "student" | "course_teacher" | "course_lead" | "editor" | "administrator";
+  "student" | "course_teacher" | "course_lead" | "administrator";
 
 export type Permission =
   | "course.read"
@@ -30,7 +30,6 @@ const grants: Readonly<Record<Role, readonly Permission[]>> = {
     "enrollment.withdraw",
     "report.export",
   ],
-  editor: ["course.read", "content.edit", "content.publish"],
   administrator: [
     "course.read",
     "course.manage",

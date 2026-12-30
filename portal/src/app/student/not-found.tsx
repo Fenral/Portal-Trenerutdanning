@@ -32,7 +32,7 @@ export default function StudentNotFound() {
           className="nivaa-button nivaa-button--primary"
           href={MY_COURSES_PATH}
         >
-          Til Mine kurs
+          Mine kurs
         </Link>
         <Link
           className="nivaa-button nivaa-button--secondary"

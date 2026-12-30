@@ -35,6 +35,34 @@ Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappen
 - **Det man sjelden trenger, ligger i `nivaa-fold`,** en lukket flate med tittel og pil.
 - **Dette skal aldri kortes bort:** feilmeldinger med hva man gjør videre, advarsler før noe som ikke kan angres, frister og tilbakemeldinger. Hjelpesidene bærer de lange forklaringene.
 
+### Mål som måles
+
+`node scripts/maal-regler.mjs` (i `portal/`) går gjennom sidene for alle roller mot en lokal kopi og teller brudd. Kjør den før en utrulling som endrer utseendet.
+
+- Knapper har ett eller to ord. Trenger skjermleseren mer, ligger det i `nivaa-sr-only`.
+- Én hovedknapp per side, synlig uten å rulle. I et skjema med flere felt står den etter siste felt.
+- Rader er 44 til 56 px på PC.
+- Lenker som står alene, bruker `nivaa-text-link` og har ikke understrek. Lenker inne i en setning har det.
+- Trykkflater er minst 44 px høye på mobil for deltaker og kurslærer.
+- Er noe i en liste blandet, merkes det som kreves («Krav»), ikke det som er valgfritt.
+
+Den som følger og godkjenner praksisen heter «kontaktperson» på alle nivåer (Sivert 30.12.2026). Klubbens kontakt ved påmelding heter «klubbkontakt».
+
+- Hver menyside hos deltaker og kurslærer viser høyst 40 ord før noe er åpnet. Rader i lister og tabeller telles for seg, med samme grense. Hjelp viser spørsmålene; svaret ligger ett klikk inn. Prøve: `node tests/proever/ord-per-side.mjs`.
+- Festet beskjed står øverst på Hjem, så den synes uten rulling på mobil.
+
+### Samme svar overalt
+
+Vedtatt 30. desember 2026 (mål 1). Deltakeren, kurslæreren og administratoren skal lese det samme om én deltaker.
+
+- **Ett sted regner ut svaret.** «Neste steg» kommer fra `features/studieplan/next-step.ts`, tallene for pensum, praksis, eksamen, oppmøte og krav fra `features/studieplan/answers.ts`, og statusen fra `features/pace/participant-status.ts`. En side formaterer aldri sitt eget tall.
+- **Siden merker svaret** med `svarProps` (`data-svar`). Prøven `node tests/proever/samme-svar.mjs` leser merkene på alle sidene for alle påmeldinger og feiler ved én motsigelse eller én blindvei.
+- **Deltakeren ser samme status som kurslæreren,** med egne ord: «I rute», «Litt bak», «Bak planen». «Må følges opp» er kurslærerens ord.
+- **Diplom betyr fullført overalt.** Har deltakeren fullført kurset, står alle kravene som «Fullført» hos alle roller, også når det er lagt til pensum etterpå.
+- **Ingen blindveier.** Menyen og Hjelp lenker bare til sider leseren har. Den som har fullført, kan lese og laste ned sine egne eksamener, men ikke levere.
+
+Gamle ord står i `portal/scripts/gamle-ord.mjs`. Testen `tests/unit/words/old-words.test.ts` feiler hvis et av dem kommer tilbake i tekst, adresser eller demodata.
+
 ## Colors
 
 | Token               | Verdi     | OKLCH                    |
@@ -136,6 +164,8 @@ Source Sans 3 bærer grensesnittet. Fraunces 600 brukes bare i `h1` og `h2` (sid
 
 Alle sider har samme ramme, satt ett sted i skallet: tittelen starter 28 px fra menyen og 24 px under topplinjen (16 px på mobil), og innholdet er høyst 1280 px bredt. En side setter ikke egen bredde eller sidemarg. Lesetekst holdes likevel på høyst 65–75 tegn per linje. Tittel, søk, filter og hovedknapp står på samme linje. Alle interaktive mål er minst 44 × 44 px, og faste flater må reservere plass for safe areas.
 
+På telefon står menyen låst i bunnen på alle sider i skallet, også når telefonen er på tvers: fire faner og «Mer». Valgt fane vises med gull på ikon og tekst, uten egen flate. Ingen side får være bredere enn skjermen, og faste felt på en side (for eksempel lagrefeltet) legges over menyen med `--nivaa-bottom-nav`.
+
 ### Spacing
 
 | Token         | Verdi |
@@ -203,14 +233,14 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 ### `timeline`
 
 - Horisontalt spor øverst i kursvisningen: samlinger (runde punkter) og
-  innleveringsfrister (avrundet kvadrat) sortert på dato.
+  eksamensfrister (avrundet kvadrat) sortert på dato.
 - Gjennomført: fylt `primary` med hake. Kommer: hvit flate med kantlinje.
   Forfalt: `warning-soft` flate, `warning` kant og teksten «Forfalt» — aldri
   farge alene.
 - «Du er her»-markør: 2 px stiplet `primary`-linje med versal etikett på
   dagens posisjon; skjermlesere får dagens dato som tekst og
   `aria-current="step"` på neste kommende hendelse.
-- Krav vises som flagg med én farge per type: `flag-deadline` (innlevering),
+- Krav vises som flagg med én farge per type: `flag-deadline` (eksamen),
   `flag-practice` (praksis) og `flag-milestone` (prøve). Fargen står alltid sammen med tekst. Etiketten «Forfalt» vises
   ikke på flagg (vedtatt 16.12.2026).
 - Neste samling har et fylt `primary`-skilt over linja med «Neste samling» og
