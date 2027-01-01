@@ -3,6 +3,14 @@ import { withCourseScope } from "@/features/courses/my-courses";
 import { pensumHref, practiceHref } from "@/features/learning/activity-links";
 import { pensumView } from "@/features/learning/pensum";
 import type { StudentLearningPathView } from "@/features/learning/student-learning-data";
+import {
+  examAnswer,
+  issuedAnswer,
+  minutesFromLabel,
+  pensumAnswer,
+  practiceAnswer,
+  type AnswerKey,
+} from "@/features/studieplan/answers";
 import type { StudyPlanView } from "@/features/studieplan/requirements";
 
 import type { DashboardStats } from "./student-dashboard";
@@ -15,8 +23,12 @@ import type { DashboardStats } from "./student-dashboard";
 export type DiplomaRow = Readonly<{
   id: "attendance" | "pensum" | "practice" | "exams";
   label: string;
-  /** «4 av 6», «44 % · 40 av 90 t». */
+  /** «4 av 6», «40 av 90 t». Skrevet som på Læringsløp. */
   value: string;
+  /** Står foran verdien: «44 % · ». */
+  prefix?: string;
+  /** Svaret raden viser, for prøven «samme svar». Null for samlinger i antall. */
+  answerKey: AnswerKey | null;
   /** Kravet er oppfylt. Da er alle rutene fylt, også ved ett lovlig fravær. */
   done: boolean;
   /** Hvor mye av hver rute som er fylt, 0–1. 1 gir hake. */
@@ -67,6 +79,7 @@ export function buildDiplomaProgress(
         id: "attendance",
         label: "Samlinger",
         value: `${tiles.filter(Boolean).length} av ${tiles.length}`,
+        answerKey: null,
         done: gateDone("attendance"),
         tiles,
         href: withCourseScope("/student/sessions", courseRunId),
@@ -84,7 +97,11 @@ export function buildDiplomaProgress(
       row({
         id: "pensum",
         label: "Pensum",
-        value: `${tiles.filter(Boolean).length} av ${tiles.length}`,
+        value: issuedAnswer(
+          pensumAnswer(tiles.filter(Boolean).length, tiles.length),
+          issued,
+        ).text,
+        answerKey: "pensum",
         done: issued || tiles.every((tile) => tile === 1),
         tiles,
         href: pensumHref(courseRunId),
@@ -106,7 +123,13 @@ export function buildDiplomaProgress(
       row({
         id: "practice",
         label: "Praksis",
-        value: `${Math.round(clamp(fraction) * 100)} % · ${logged.replace(/ t$/, "")} av ${required}`,
+        prefix: done ? undefined : `${Math.round(clamp(fraction) * 100)} % · `,
+        value: practiceAnswer(
+          minutesFromLabel(logged),
+          minutesFromLabel(required),
+          done,
+        ).text,
+        answerKey: "praksis",
         done,
         tiles: [Math.min(ALMOST, clamp(fraction))],
         href: practiceHref(courseRunId),
@@ -122,7 +145,11 @@ export function buildDiplomaProgress(
       row({
         id: "exams",
         label: "Eksamen",
-        value: `${exams.filter((exam) => exam.done).length} av ${exams.length}`,
+        value: issuedAnswer(
+          examAnswer(exams.filter((exam) => exam.done).length, exams.length),
+          issued,
+        ).text,
+        answerKey: "eksamen",
         done: gateDone("exams"),
         tiles: exams.map((exam) => (exam.done ? 1 : 0)),
         href: withCourseScope("/student/assignments", courseRunId),

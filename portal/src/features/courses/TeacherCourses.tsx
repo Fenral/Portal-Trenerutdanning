@@ -23,9 +23,9 @@ export function TeacherCourses({
       ) : null}
 
       {cards.length > 0 ? (
-        <div className={styles.list}>
+        <ul className={styles.list} role="list">
           {cards.map((card) => (
-            <article
+            <li
               className={`nivaa-card nivaa-card--interactive ${styles.card}`}
               key={card.courseRunId}
             >
@@ -58,9 +58,9 @@ export function TeacherCourses({
                   {card.selected ? "Åpne" : "Velg"}
                 </Link>
               </div>
-            </article>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : null}
     </main>
   );

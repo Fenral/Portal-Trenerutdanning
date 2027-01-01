@@ -11,12 +11,20 @@ import { isPensumType } from "@/features/learning/pensum";
 export type ParticipantFigures = Readonly<{
   /** Obligatorisk pensum som er fullført, i prosent; null uten pensum. */
   pensumPercentage: number | null;
-  practice: Readonly<{ loggedMinutes: number; requiredMinutes: number }> | null;
+  /** Obligatorisk pensum i antall, slik deltakeren ser det. */
+  pensum: Readonly<{ done: number; total: number }>;
+  practice: Readonly<{
+    loggedMinutes: number;
+    requiredMinutes: number;
+    /** Praksisen er godkjent. */
+    approved: boolean;
+  }> | null;
   exams: ReadonlyArray<ExamCell & Readonly<{ title: string }>>;
 }>;
 
 export const NO_FIGURES: ParticipantFigures = {
   pensumPercentage: null,
+  pensum: { done: 0, total: 0 },
   practice: null,
   exams: [],
 };
@@ -52,20 +60,30 @@ async function loadPracticeMinutes(
   }
 }
 
-/** Andelen av obligatorisk pensum som er fullført. */
-export function pensumPercentage(
+/** Obligatorisk pensum i antall: samme telling som på deltakerens sider. */
+export function pensumCount(
   participant: TeacherParticipantListItem,
   typeById: ReadonlyMap<string, string>,
-): number | null {
+): Readonly<{ done: number; total: number }> {
   const pensum = participant.modules
     .flatMap((learningModule) => learningModule.activities)
     .filter(
       (activity) =>
         activity.required && isPensumType(typeById.get(activity.id) ?? ""),
     );
-  if (pensum.length === 0) return null;
-  const completed = pensum.filter((activity) => activity.completed).length;
-  return Math.round((completed / pensum.length) * 100);
+  return {
+    done: pensum.filter((activity) => activity.completed).length,
+    total: pensum.length,
+  };
+}
+
+/** Andelen av obligatorisk pensum som er fullført. */
+export function pensumPercentage(
+  participant: TeacherParticipantListItem,
+  typeById: ReadonlyMap<string, string>,
+): number | null {
+  const { done, total } = pensumCount(participant, typeById);
+  return total === 0 ? null : Math.round((done / total) * 100);
 }
 
 export async function loadParticipantFigures(
@@ -121,18 +139,24 @@ export async function loadParticipantFigures(
 
   return Object.fromEntries(
     participants.map((participant) => {
-      const requiredMinutes = participant.modules
+      const practiceActivities = participant.modules
         .flatMap((learningModule) => learningModule.activities)
-        .reduce((sum, item) => sum + (requiredById.get(item.id) ?? 0), 0);
+        .filter((item) => requiredById.has(item.id));
+      const requiredMinutes = practiceActivities.reduce(
+        (sum, item) => sum + (requiredById.get(item.id) ?? 0),
+        0,
+      );
       return [
         participant.enrollmentId,
         {
           pensumPercentage: pensumPercentage(participant, typeById),
+          pensum: pensumCount(participant, typeById),
           practice:
             requiredMinutes > 0
               ? {
                   loggedMinutes: minutes.get(participant.enrollmentId) ?? 0,
                   requiredMinutes,
+                  approved: practiceActivities.every((item) => item.completed),
                 }
               : null,
           exams: (examsById.get(participant.enrollmentId) ?? []).map(

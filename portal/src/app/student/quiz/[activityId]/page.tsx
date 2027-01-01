@@ -40,6 +40,8 @@ export default async function StudentQuizPage({
 
   // Ingen prøve (Sivert 29.12.2026): alle svarene må være riktige, men bare de
   // som ble feil, tas på nytt, og det vises ingen poengsum.
+  // Den som har fullført kurset, har fullført alt og svarer ikke på nytt.
+  const closed = quiz.completed || quiz.enrollmentStatus === "completed";
   const correct = quiz.questions.filter((question) => question.answerCorrect);
   const open = quiz.questions.filter((question) => !question.answerCorrect);
   const retrying = open.some((question) => question.answer !== null);
@@ -65,7 +67,7 @@ export default async function StudentQuizPage({
         </div>
       </header>
 
-      {quiz.completed ? (
+      {closed ? (
         <section className={styles.result} data-passed="true" role="status">
           <h2>Fullført</h2>
         </section>
@@ -86,7 +88,7 @@ export default async function StudentQuizPage({
         </p>
       ) : null}
 
-      {quiz.completed ? null : (
+      {closed ? null : (
         <form action={submitQuizAction} className={styles.quizForm}>
           <input name="activityId" type="hidden" value={quiz.activityId} />
           <input name="enrollmentId" type="hidden" value={quiz.enrollmentId} />

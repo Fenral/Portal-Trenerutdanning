@@ -24,7 +24,14 @@ import {
   type FollowUpLevel,
   type FollowUpSignal,
 } from "@/features/pace/follow-up";
-import { formatHours } from "@/features/practice/plan-model";
+import {
+  attendanceAnswer,
+  examAnswer,
+  pensumAnswer,
+  practiceAnswer,
+  issuedAnswer,
+  svarProps,
+} from "@/features/studieplan/answers";
 
 import { ParticipantPanel } from "./participant-panel";
 import styles from "./participants.module.css";
@@ -483,8 +490,31 @@ export function ParticipantList({
                   const { enrollmentId, studentName } = participant;
                   const open = enrollmentId === openId;
                   const reasons = signal.reasons.map((reason) => reason.detail);
+                  // Fullført kurs (diplom): alle kravene er fullført.
+                  const issued = participant.status === "completed";
+                  const attendance = attendanceAnswer({
+                    recorded: participant.attendanceRecordedSessionCount > 0,
+                    percentage: participant.attendancePercentage,
+                    met: issued || participant.attendanceMet,
+                  });
+                  const pensum = issuedAnswer(
+                    pensumAnswer(figures.pensum.done, figures.pensum.total),
+                    issued,
+                  );
+                  const practice = figures.practice
+                    ? practiceAnswer(
+                        figures.practice.loggedMinutes,
+                        figures.practice.requiredMinutes,
+                        issued || figures.practice.approved,
+                      )
+                    : null;
+                  const exams = issuedAnswer(
+                    examAnswer(passedExams(figures), figures.exams.length),
+                    issued,
+                  );
                   return (
                     <tr
+                      data-deltaker={enrollmentId}
                       data-open={open ? "true" : undefined}
                       data-sort-percentage={percentage ?? undefined}
                       key={enrollmentId}
@@ -505,7 +535,9 @@ export function ParticipantList({
                         data-level={signal.level}
                         title={reasons.join("\n") || undefined}
                       >
-                        <Status tone={signal.tone}>{signal.label}</Status>
+                        <span {...svarProps("status", { value: signal.level })}>
+                          <Status tone={signal.tone}>{signal.label}</Status>
+                        </span>
                         {reasons.length > 0 ? (
                           <span className="nivaa-sr-only">
                             {reasons.join(", ")}
@@ -513,7 +545,9 @@ export function ParticipantList({
                         ) : null}
                       </td>
                       <td className={styles.club}>{participant.clubName}</td>
-                      <td>{participant.attendancePercentage} %</td>
+                      <td {...svarProps("oppmote", { done: attendance.done })}>
+                        {attendance.text}
+                      </td>
                       <td
                         className={
                           krav || selectedModuleId !== "all"
@@ -529,15 +563,25 @@ export function ParticipantList({
                           >
                             {kravActivity.completed ? "Fullført" : "Gjenstår"}
                           </Status>
-                        ) : percentage === null ? null : (
-                          `${percentage} %`
+                        ) : selectedModuleId !== "all" ? (
+                          percentage === null ? null : (
+                            `${percentage} %`
+                          )
+                        ) : figures.pensum.total === 0 ? null : (
+                          <span {...svarProps("pensum", { done: pensum.done })}>
+                            {pensum.text}
+                          </span>
                         )}
                       </td>
                       {hasPractice ? (
                         <td className={styles.practice}>
-                          {figures.practice
-                            ? `${formatHours(figures.practice.loggedMinutes)} av ${formatHours(figures.practice.requiredMinutes)} t`
-                            : null}
+                          {practice ? (
+                            <span
+                              {...svarProps("praksis", { done: practice.done })}
+                            >
+                              {practice.text}
+                            </span>
+                          ) : null}
                         </td>
                       ) : null}
                       {registerExams.map(({ activityId }) => {
@@ -561,8 +605,11 @@ export function ParticipantList({
                         );
                       })}
                       {hasExams ? (
-                        <td className={styles.exam}>
-                          {passedExams(figures)} av {figures.exams.length}
+                        <td
+                          className={styles.exam}
+                          {...svarProps("eksamen", { done: exams.done })}
+                        >
+                          {exams.text}
                         </td>
                       ) : null}
                     </tr>

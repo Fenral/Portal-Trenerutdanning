@@ -23,6 +23,7 @@ function participant(
     attendancePercentage: 80,
     attendanceRawRatio: 0.8,
     attendanceRecordedSessionCount: 2,
+    attendanceMet: false,
     modules: [
       {
         id: "mod-1",

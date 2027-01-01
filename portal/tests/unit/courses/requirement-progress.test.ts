@@ -74,18 +74,18 @@ describe("buildRequirementProgress", () => {
     ]);
   });
 
-  it("viser strek, ikke 0 %, før noe oppmøte er ført", () => {
+  it("viser «Ikke ført», ikke 0 %, før noe oppmøte er ført", () => {
     const cell = build(course({ attendancePercentage: 0 }), {
       attendance: [],
     })
       .rows.get("a")
       ?.cells.get("attendance");
-    expect(cell?.value).toBe("–");
+    expect(cell?.value).toBe("Ikke ført");
   });
 
-  it("samler pensum per tema og runder ned", () => {
+  it("samler pensum per tema og viser antallet", () => {
     const cell = build().rows.get("a")?.cells.get("pensum");
-    expect(cell?.value).toBe("33 %");
+    expect(cell?.value).toBe("1 av 3");
     expect(cell?.parts).toEqual([
       { title: "Golfteknikk", note: "1 av 2", fill: 0.5, missed: false },
       { title: "Ernæring", note: "0 av 1", fill: 0, missed: false },
@@ -97,13 +97,13 @@ describe("buildRequirementProgress", () => {
     const waiting = build(course(), { practiceMinutes })
       .rows.get("a")
       ?.cells.get("practice");
-    expect(waiting).toMatchObject({ value: "100 %", done: false });
+    expect(waiting).toMatchObject({ value: "60 av 45 t", done: false });
     expect(waiting?.parts[0].fill).toBeLessThan(1);
 
     const approved = build(course({ completed: ["p"] }), { practiceMinutes })
       .rows.get("a")
       ?.cells.get("practice");
-    expect(approved).toMatchObject({ value: "Godkjent", done: true });
+    expect(approved).toMatchObject({ value: "Fullført", done: true });
   });
 
   it("teller ferdige per krav og utelater krav kurset ikke har", () => {

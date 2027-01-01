@@ -15,6 +15,8 @@ const StudentQuizSchema = z.object({
   activityId: DatabaseId,
   courseRunId: DatabaseId,
   enrollmentId: DatabaseId,
+  // Mangler til migrasjonen 20261230210000 er kjørt; da er alle aktive.
+  enrollmentStatus: z.enum(["active", "completed"]).default("active"),
   quizDefinitionId: DatabaseId,
   title: z.string().trim().min(2).max(180),
   /** Temaet er fullført. Det forblir det, også om spørsmålene endres. */

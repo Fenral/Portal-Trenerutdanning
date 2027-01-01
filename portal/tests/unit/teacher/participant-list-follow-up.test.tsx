@@ -26,6 +26,7 @@ function participant(
     attendancePercentage: 100,
     attendanceRawRatio: 1,
     attendanceRecordedSessionCount: 3,
+    attendanceMet: false,
     modules: [],
   };
 }
@@ -81,7 +82,12 @@ describe("ParticipantList med oppfølgingssignal", () => {
         figuresByEnrollment={{
           a: {
             pensumPercentage: 75,
-            practice: { loggedMinutes: 120, requiredMinutes: 5400 },
+            pensum: { done: 3, total: 4 },
+            practice: {
+              loggedMinutes: 120,
+              requiredMinutes: 5400,
+              approved: false,
+            },
             exams: [
               {
                 activityId: "dat",
@@ -98,7 +104,12 @@ describe("ParticipantList med oppfølgingssignal", () => {
               },
             ],
           },
-          b: { pensumPercentage: 25, practice: null, exams: [] },
+          b: {
+            pensumPercentage: 25,
+            pensum: { done: 1, total: 4 },
+            practice: null,
+            exams: [],
+          },
         }}
         followUpByEnrollment={{}}
         participants={[

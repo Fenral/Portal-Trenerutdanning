@@ -32,6 +32,7 @@ import { BRAND_WORDMARK } from "@/lib/brand";
 type IconName =
   | "home"
   | "plan"
+  | "track"
   | "learning"
   | "sessions"
   | "practice"
@@ -76,6 +77,18 @@ function Icon({ name }: Readonly<{ name: IconName }>) {
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M4 10.5 12 4l8 6.5V20H5a1 1 0 0 1-1-1v-8.5Z" />
         <path d="M9 20v-6h6v6" />
+      </svg>
+    );
+  }
+
+  if (name === "track") {
+    // Tidslinje: en akse med milepæler, som i deltakerens meny.
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M3 12h18" />
+        <circle cx="7.5" cy="12" r="2.25" />
+        <circle cx="16.5" cy="12" r="2.25" />
+        <path d="M7.5 14.25v3M16.5 6.75v-3" />
       </svg>
     );
   }
@@ -218,6 +231,12 @@ export function TeacherShell({
       label: "Læringsløp",
       icon: "plan",
       href: scoped("/teacher/studieplan"),
+    },
+    // Samme linje som deltakeren ser, for hele kullet.
+    {
+      label: "Tidslinje",
+      icon: "track",
+      href: scoped("/teacher/studielop"),
     },
     {
       label: "Pensum",

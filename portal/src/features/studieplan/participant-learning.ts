@@ -6,7 +6,6 @@ import type { ExamCell } from "@/features/exams/teacher-exams";
 import { isPensumType } from "@/features/learning/pensum";
 import {
   chosenElectives,
-  formatHours,
   mandatoryRequirements,
   requirementState,
   requirementStateLabels,
@@ -15,6 +14,7 @@ import {
 } from "@/features/practice/plan-model";
 import { practiceStageLabels } from "@/features/practice/supervisor-link";
 
+import { examAnswer, practiceAnswer } from "./answers";
 import {
   currentDeadline,
   nearestAttempt,
@@ -181,7 +181,7 @@ function practiceSection(input: ParticipantLearningInput): LearningSection {
     ...base,
     done: activity.completed,
     progress: plan
-      ? `${formatHours(logged)} t av ${formatHours(plan.requiredMinutes)} t`
+      ? practiceAnswer(logged, plan.requiredMinutes, activity.completed).text
       : "",
     percentage: activity.completed
       ? 100
@@ -203,10 +203,7 @@ function examSection(input: ParticipantLearningInput): LearningSection {
     id: "exams",
     title: "Eksamener",
     done: input.exams.length > 0 && passed === input.exams.length,
-    progress:
-      input.exams.length > 0
-        ? `${passed} av ${input.exams.length}`
-        : "Ikke lagt inn",
+    progress: examAnswer(passed, input.exams.length).text,
     percentage: share(passed, input.exams.length),
     deadline: currentDeadline(
       nearestAttempt(

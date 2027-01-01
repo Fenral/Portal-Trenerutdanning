@@ -135,8 +135,9 @@ describe("studentens oppmøteoversikt", () => {
 });
 
 describe("oppmøtet så langt", () => {
-  it("teller bare samlinger som har vært, etter dato", () => {
-    // Samling 2 er ført på forhånd, men har ikke vært ennå.
+  it("teller alt som er ført, som hos kurslæreren", () => {
+    // Samling 2 er ført på forhånd, men har ikke vært ennå. Den teller
+    // likevel, slik at deltakeren ser samme prosent som kurslæreren.
     const three = [
       ...sessions,
       {
@@ -151,9 +152,9 @@ describe("oppmøtet så langt", () => {
     expect(
       studentAttendanceSummary(buildStudentAttendance(three, records, BETWEEN)),
     ).toEqual({
-      percentage: 100,
-      basis: "Etter 1 av 3 samlinger",
-      status: { label: "Over kravet så langt", tone: "success" },
+      percentage: 50,
+      basis: "Etter 2 av 3 samlinger",
+      status: { label: "Under kravet så langt", tone: "warning" },
     });
     expect(
       studentAttendanceSummary(buildStudentAttendance(three, records, AFTER)),
@@ -184,7 +185,7 @@ describe("oppmøtet så langt", () => {
     const one = buildStudentAttendance(sessions, [record("s1", 420)]);
     expect(studentAttendanceSummary(one)).toEqual({
       percentage: 100,
-      basis: "Etter 2 av 2 samlinger, 1 ikke registrert ennå",
+      basis: "Etter 1 av 2 samlinger, 1 ikke registrert ennå",
       status: { label: "Over kravet så langt", tone: "success" },
     });
   });

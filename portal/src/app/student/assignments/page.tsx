@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { Status, type StatusTone } from "@/components/ui/Status";
 import { describeReviewDecision } from "@/features/assessment/assignments/review-decision";
 import { withCourseScope } from "@/features/courses/my-courses";
-import { requireCourseScope } from "@/features/courses/course-scope";
+import {
+  requireCourseScope,
+  courseNotReady,
+} from "@/features/courses/course-scope";
 import {
   loadStudentLearningPath,
   type StudentLearningActivity,
@@ -93,7 +95,7 @@ export default async function StudentAssignmentsPage({
     client,
     await requireCourseScope(client, "/student/assignments", query),
   );
-  if (!learningPath) notFound();
+  if (!learningPath) courseNotReady(query);
 
   const assignments = learningPath.activities.filter(
     (activity) => activity.activityType === "assignment",
@@ -109,6 +111,12 @@ export default async function StudentAssignmentsPage({
     ]),
   );
   const now = new Date();
+  // Rekkefølgen følger fristene, som på Hjem og Tidslinje. Uten frist sist.
+  assignments.sort((left, right) =>
+    (deadlineByActivity.get(left.id)?.iso ?? "9999").localeCompare(
+      deadlineByActivity.get(right.id)?.iso ?? "9999",
+    ),
+  );
 
   // Statusen på assignment_submissions forteller ikke om en "graded"-rad er
   // en A eller en F (LÆR-07/STU-08); den avgjørelsen ligger i siste

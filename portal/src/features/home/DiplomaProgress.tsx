@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { CheckIcon } from "@/features/learning/icons";
+import { svarProps } from "@/features/studieplan/answers";
 
 import type { DiplomaProgress as DiplomaProgressView } from "./diploma-progress";
 import styles from "./DiplomaProgress.module.css";
@@ -21,12 +22,9 @@ const SEAL_POINTS = Array.from({ length: 28 }, (_, index) => {
 export function DiplomaProgress({
   displayName,
   progress,
-  subtitle,
 }: Readonly<{
   displayName: string;
   progress: DiplomaProgressView;
-  /** «Trener 3». */
-  subtitle: string;
 }>) {
   let order = 0;
   return (
@@ -39,9 +37,8 @@ export function DiplomaProgress({
         <header className={styles.head}>
           <div>
             <h2 id="diploma-title">Læringsløp</h2>
-            <p>
-              {displayName} · {subtitle}
-            </p>
+            {/* Nivået står i kursvalget i menyen; her holder navnet. */}
+            <p>{displayName}</p>
           </div>
           <svg aria-hidden="true" className={styles.seal} viewBox="0 0 54 54">
             {progress.complete ? (
@@ -60,7 +57,16 @@ export function DiplomaProgress({
               <Link className={styles.row} href={row.href}>
                 <span className={styles.text}>
                   <strong>{row.label}</strong>
-                  <span>{row.value}</span>
+                  <span>
+                    {row.prefix}
+                    {row.answerKey ? (
+                      <span {...svarProps(row.answerKey, { done: row.done })}>
+                        {row.value}
+                      </span>
+                    ) : (
+                      row.value
+                    )}
+                  </span>
                 </span>
                 <span
                   aria-hidden="true"

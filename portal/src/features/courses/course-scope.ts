@@ -1,9 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { loadStudentIdentity } from "@/features/content/student-data";
 
-import { COURSE_SCOPE_PARAM, courseScopeRedirect } from "./my-courses";
+import {
+  COURSE_SCOPE_PARAM,
+  MY_COURSES_PATH,
+  courseScopeRedirect,
+} from "./my-courses";
 
 /**
  * Kursavhengige studentsider kaller denne først. Uten ?kurs= omdirigeres
@@ -22,4 +26,20 @@ export async function requireCourseScope(
   const target = courseScopeRedirect(pathname, query, identity.courses);
   if (target) redirect(target);
   return undefined;
+}
+
+/**
+ * En kursside uten læringsløp: kurset er ikke publisert, eller ikke
+ * studentens. Kursets egen side eier forklaringen («Innholdet er ikke
+ * publisert ennå») og 404-en, så alle kurssidene svarer likt som Hjem og
+ * ingen ender på «Du har ikke tilgang».
+ */
+export function courseNotReady(
+  query: Readonly<Record<string, string | string[] | undefined>>,
+): never {
+  const scoped = query[COURSE_SCOPE_PARAM];
+  if (typeof scoped === "string" && scoped) {
+    redirect(`${MY_COURSES_PATH}/${encodeURIComponent(scoped)}`);
+  }
+  notFound();
 }

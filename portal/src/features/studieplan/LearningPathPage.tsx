@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { StudentAttendanceOverview } from "@/features/attendance/student-overview";
 import type { DiplomaCardData } from "@/features/completion/diploma-card-data";
 import { withCourseScope } from "@/features/courses/my-courses";
-import { ModuleButtons, PensumThemes } from "@/features/learning/PensumThemes";
+import { PensumThemes } from "@/features/learning/PensumThemes";
 import { Tick } from "@/features/learning/Tick";
 import {
   practiceHref,
@@ -25,6 +25,8 @@ import {
 import { countLabel } from "@/lib/plural";
 
 import { AboutEducation } from "./AboutEducation";
+import { NextStepButtons } from "./NextStepButtons";
+import { svarProps, type AnswerKey } from "./answers";
 import { nextStep, type NextStep } from "./next-step";
 import {
   pensumProgress,
@@ -44,6 +46,13 @@ const ROWS = [
 ] as const;
 
 type RowId = (typeof ROWS)[number]["id"];
+
+const ANSWER_KEY: Readonly<Record<RowId, AnswerKey>> = {
+  pensum: "pensum",
+  practice: "praksis",
+  attendance: "oppmote",
+  exams: "eksamen",
+};
 
 function DetailRow({
   done,
@@ -170,11 +179,19 @@ function Row({
           </span>
           {done ? (
             // Haken leses alt opp som «Fullført».
-            <span aria-hidden="true" className={styles.value}>
+            <span
+              aria-hidden="true"
+              className={styles.value}
+              {...svarProps(ANSWER_KEY[id], { done: true })}
+            >
               Fullført
             </span>
           ) : (
-            <span className={styles.value} data-text={!/\d/.test(value)}>
+            <span
+              className={styles.value}
+              data-text={!/\d/.test(value)}
+              {...svarProps(ANSWER_KEY[id], { done: false })}
+            >
               {value}
             </span>
           )}
@@ -202,24 +219,16 @@ function NextBox({
           {step.kind === "locked" ? "Låst" : "Neste steg"}
           {deadline ? ` · Frist ${deadline}` : null}
         </p>
-        <h2 id="neste-title">{step.title}</h2>
+        <h2 id="neste-title" {...svarProps("neste")}>
+          {step.title}
+        </h2>
         {step.kind === "locked" ? <p>{step.text}</p> : null}
       </div>
-      {step.kind === "pensum" ? (
+      {step.kind === "locked" ? null : (
         <div className={styles.buttons}>
-          <ModuleButtons item={step.item} learningPath={learningPath} primary />
+          <NextStepButtons learningPath={learningPath} step={step} />
         </div>
-      ) : step.kind === "link" ? (
-        <div className={styles.buttons}>
-          <Link
-            aria-label={`Åpne: ${step.title}`}
-            className="nivaa-button nivaa-button--primary"
-            href={step.href}
-          >
-            Åpne
-          </Link>
-        </div>
-      ) : null}
+      )}
     </section>
   );
 }
@@ -260,9 +269,13 @@ export function LearningPathPage({
   const doneCount = issued ? gates.length : (view?.doneCount ?? 0);
   const complete = issued || (gates.length > 0 && doneCount === gates.length);
   const pensumLeft = pensum.totalCount - pensum.completedCount;
-  const sessionsLeft =
-    attendance?.sessions.filter(({ cell }) => cell.state === "unrecorded")
-      .length ?? 0;
+  // «Igjen» er samlingene som ikke har vært. En samling som er holdt, men
+  // ikke ført, er ikke igjen for deltakeren.
+  const unrecorded =
+    attendance?.sessions.filter(({ cell }) => cell.state === "unrecorded") ??
+    [];
+  const sessionsLeft = unrecorded.filter(({ ended }) => !ended).length;
+  const sessionsUnrecorded = unrecorded.length - sessionsLeft;
   const linkedTheme = pensum.modules.find(({ id }) => id === openThemeId);
   const nextThemeId = step.kind === "pensum" ? step.moduleId : null;
 
@@ -272,7 +285,9 @@ export function LearningPathPage({
     attendance:
       sessionsLeft > 0
         ? `${countLabel(sessionsLeft, "samling", "samlinger")} igjen`
-        : null,
+        : sessionsUnrecorded > 0
+          ? `${sessionsUnrecorded} ikke ført ennå`
+          : null,
     exams: gates.find(({ id }) => id === "exams")?.deadline ?? null,
   };
 
@@ -385,7 +400,10 @@ export function LearningPathPage({
         <h1>Læringsløp</h1>
         {view ? (
           <p>
-            <strong>{doneCount}</strong> av {gates.length} krav fullført
+            <span {...svarProps("krav")}>
+              <strong>{doneCount}</strong> av {gates.length}
+            </span>{" "}
+            krav fullført
           </p>
         ) : null}
       </header>
