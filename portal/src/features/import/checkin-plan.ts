@@ -97,7 +97,12 @@ export const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "påmeldt av e-post",
   ],
   eventId: ["arrangement", "arrangements-id", "arrangementsid"],
+  // «Kontaktperson» alene er klubbens kontakt, så praksisen har egne navn.
+  // «Mentor» og «veileder» står i eldre filer.
   mentorName: [
+    "kontaktperson praksis",
+    "kontaktperson i praksis",
+    "navn kontaktperson praksis",
     "mentor",
     "navn på mentor",
     "navn mentor",
@@ -108,6 +113,12 @@ export const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
     "navn på veileder",
   ],
   mentorEmail: [
+    "kontaktperson praksis e-post",
+    "kontaktperson praksis epost",
+    "kontaktperson i praksis e-post",
+    "e-post kontaktperson praksis",
+    "epost kontaktperson praksis",
+    "e-post kontaktperson i praksis",
     "e-post mentor",
     "epost mentor",
     "mentor e-post",
