@@ -77,16 +77,18 @@ describe("planCheckinImport", () => {
     expect(plan.rows[0].status).toBe("avvist");
   });
 
-  it("avviser hele filen når en kolonne ikke er kjent", () => {
-    expect(() =>
-      planCheckinImport(
-        [
-          [...header, "Hemmelig kolonne"],
-          ["Ola", "H", "o@k.no", "GK", "1985"],
-        ],
-        [],
-      ),
-    ).toThrowError(/ukjent kolonne/i);
+  it("leser ikke en ukjent kolonne, men sier hvilken det er", () => {
+    const plan = planCheckinImport(
+      [
+        [...header, "Hemmelig kolonne"],
+        ["Ola", "Hansen", "o@klubb.no", "GK", "1985", "hemmelig verdi"],
+      ],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("ny");
+    expect(plan.unreadColumns).toEqual(["Hemmelig kolonne"]);
+    expect(JSON.stringify(plan)).not.toContain("hemmelig verdi");
   });
 
   it("avviser fil uten de påkrevde kolonnene", () => {
@@ -311,17 +313,20 @@ describe("planCheckinImport med Checkins deltakereksport", () => {
         checkinHeader,
         checkinRow("Kari Nordmann", "kari@klubb.no", "Losby GK", "Kvinne"),
       ],
-      [{ ...existing[0], gender: null }],
+      [{ ...existing[0], gender: null, phone: "+47 999 99 999" }],
     );
 
     expect(plan.rows[0].status).toBe("oppdater");
     expect(plan.rows[0].changes).toEqual(["kjønn"]);
   });
 
-  it("stopper fortsatt en fil med en kolonne vi ikke kjenner", () => {
-    expect(() =>
-      planCheckinImport([[...checkinHeader, "Allergier"], []], []),
-    ).toThrow(/Allergier/);
+  it("leser alle kolonnene den kjenner, uten å nevne dem den hopper over", () => {
+    const plan = planCheckinImport(
+      [checkinHeader, checkinRow("Ola T", "ola@eksempel.invalid", "Hof", "")],
+      [],
+    );
+    expect(plan.unreadColumns).toEqual([]);
+    expect(plan.missingPhoneColumn).toBe(false);
   });
 
   it("henter fødselsår fra en fødselsdato", () => {
@@ -512,5 +517,77 @@ describe("planCheckinImport med en eksport uten deltakere", () => {
     expect(() =>
       planCheckinImport([exportHeader, exportHeader.map(() => " ")], []),
     ).toThrow(/ingen deltakere/);
+  });
+});
+
+describe("navn, e-post og mobil er nok", () => {
+  const short = ["Navn", "E-post", "Mobil"];
+  const ola = ["Ola Testesen", "ola@eksempel.invalid", "900 00 000"];
+
+  it("melder på uten klubb, kjønn og fødselsår", () => {
+    const plan = planCheckinImport([short, ola], []);
+    expect(plan.rows[0]).toMatchObject({
+      status: "ny",
+      reason: null,
+      flagged: false,
+      person: { phone: "900 00 000", clubName: "", birthYear: null },
+    });
+  });
+
+  it("beholder klubben når lista ikke har den", () => {
+    const registered = {
+      email: "ola@eksempel.invalid",
+      displayName: "Ola Testesen",
+      clubName: "Hof GK",
+      phone: "+4790000000",
+      birthYear: 1990,
+      enrolled: true,
+    };
+    expect(planCheckinImport([short, ola], [registered]).rows[0].status).toBe(
+      "uendret",
+    );
+    expect(
+      planCheckinImport([short, ola], [{ ...registered, phone: null }]).rows[0]
+        .changes,
+    ).toEqual(["mobil"]);
+  });
+
+  it("flagger manglende og for kort nummer, men melder på", () => {
+    const plan = planCheckinImport(
+      [
+        short,
+        ["Ola Testesen", "ola@eksempel.invalid", ""],
+        ["Kari Testesen", "kari@eksempel.invalid", "1234"],
+      ],
+      [],
+    );
+    expect(plan.rows.map((row) => [row.status, row.flagged])).toEqual([
+      ["ny", true],
+      ["ny", true],
+    ]);
+    expect(plan.rows[0].reason).toBe("Mangler mobilnummer.");
+  });
+
+  it("sier fra når hele mobilkolonnen mangler", () => {
+    const plan = planCheckinImport([short.slice(0, 2), ola.slice(0, 2)], []);
+    expect(plan.missingPhoneColumn).toBe(true);
+    expect(plan.rows[0]).toMatchObject({ status: "ny", flagged: false });
+  });
+
+  it("skiller to med samme navn på mobilnummeret", () => {
+    const plan = planCheckinImport(
+      [
+        short,
+        ola,
+        ["Ola Testesen", "ola2@eksempel.invalid", "911 11 111"],
+        ["Ola Testesen", "ola3@eksempel.invalid", "+47 90000000"],
+      ],
+      [],
+    );
+    expect(plan.rows.map((row) => row.status)).toEqual([
+      "ny",
+      "ny",
+      "mulig_duplikat",
+    ]);
   });
 });

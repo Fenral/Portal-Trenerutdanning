@@ -289,6 +289,18 @@ export function ImportForm({
             ))}
           </ul>
 
+          {state.missingPhoneColumn ? (
+            <p className={styles.warning} role="alert">
+              Filen har ingen kolonne for mobil. Deltakerne meldes på uten
+              nummer.
+            </p>
+          ) : null}
+          {state.unreadColumns.length > 0 ? (
+            <p className={styles.hintText}>
+              Leses ikke: {state.unreadColumns.join(", ")}.
+            </p>
+          ) : null}
+
           {state.withoutEmail.length > 0 ? (
             <div className={styles.warning} role="alert">
               <strong>
@@ -326,6 +338,7 @@ export function ImportForm({
                   <th scope="col">Status</th>
                   <th scope="col">Navn</th>
                   <th scope="col">E-post</th>
+                  <th scope="col">Mobil</th>
                   <th scope="col">Klubb</th>
                   <th scope="col">Kontaktperson i praksis</th>
                   <th scope="col">Merknad</th>
@@ -342,6 +355,7 @@ export function ImportForm({
                     </td>
                     <td>{row.name}</td>
                     <td>{row.email}</td>
+                    <td>{row.phone}</td>
                     <td>{row.club}</td>
                     <td>{row.mentor}</td>
                     <td data-flagged={row.flagged || undefined}>

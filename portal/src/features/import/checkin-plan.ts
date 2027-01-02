@@ -18,6 +18,8 @@ export type CheckinPerson = Readonly<{
   email: string;
   displayName: string;
   clubName: string;
+  /** Mobilnummeret. Nok sammen med navn og e-post. */
+  phone?: string | null;
   birthYear: number | null;
   /** Kjønn slik påmeldingen oppgir det (fritekst, f.eks. «Kvinne»). */
   gender?: string | null;
@@ -58,13 +60,16 @@ export type CheckinPlanRow = Readonly<{
 export type CheckinPlan = Readonly<{
   rows: readonly CheckinPlanRow[];
   counts: Readonly<Record<CheckinRowStatus, number>>;
+  /** Kolonner i filen som ikke leses, slik de heter der. */
+  unreadColumns: readonly string[];
+  /** Filen har ingen kolonne for mobil. Deltakerne meldes på likevel. */
+  missingPhoneColumn: boolean;
 }>;
 
 /**
  * Kolonner vi forstår. Checkins eksport er ikke stabil på tvers av versjoner,
- * så vi aksepterer flere skrivemåter — men en kolonne vi IKKE kjenner igjen
- * avviser hele filen. Å importere en fil vi delvis forstår er farligere enn å
- * be administratoren om en fil vi forstår helt.
+ * så vi godtar flere skrivemåter. Navn, e-post og mobil er nok (Sivert
+ * 02.01.2027). Andre kolonner leses ikke, og forhåndsvisningen sier hvilke.
  */
 export const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
   firstName: ["fornavn"],
@@ -135,8 +140,8 @@ export const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
  * Kolonner i Checkins deltakereksport som vi kjenner, men bevisst ikke bruker:
  * ordre og faktura hører til betalingen, og billett har ingen verdi for NGF.
  * Venteliste-kolonnen ignoreres også: alle som står på lista importeres
- * (besluttet av Sivert 2026-12-19). De stopper derfor ikke importen slik en
- * ukjent kolonne gjør.
+ * (besluttet av Sivert 2026-12-19). De nevnes ikke i forhåndsvisningen slik
+ * en ukjent kolonne gjør.
  */
 const IGNORED_COLUMNS: readonly string[] = [
   "ordre",
@@ -186,7 +191,10 @@ export function normalizeHeader(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-function resolveColumns(header: readonly string[]): Map<string, number> {
+function resolveColumns(header: readonly string[]): Readonly<{
+  columns: Map<string, number>;
+  unread: readonly string[];
+}> {
   const columns = new Map<string, number>();
   const unknown: string[] = [];
 
@@ -205,20 +213,14 @@ function resolveColumns(header: readonly string[]): Map<string, number> {
     if (!columns.has(field)) columns.set(field, index);
   });
 
-  if (unknown.length > 0) {
-    throw new Error(
-      `CHECKIN_UKJENT_KOLONNE: Ukjent kolonne i filen: ${unknown.join(", ")}. Last opp originaleksporten fra Checkin uten egne kolonner.`,
-    );
-  }
-
   const hasName = columns.has("fullName") || columns.has("firstName");
-  if (!hasName || !columns.has("email") || !columns.has("club")) {
+  if (!hasName || !columns.has("email")) {
     throw new Error(
-      "CHECKIN_MANGLER_KOLONNER: Filen mangler kolonner for navn, e-post eller klubb.",
+      "CHECKIN_MANGLER_KOLONNER: Filen mangler kolonner for navn eller e-post.",
     );
   }
 
-  return columns;
+  return { columns, unread: unknown };
 }
 
 function cell(row: readonly string[], index: number | undefined): string {
@@ -249,6 +251,11 @@ export function yearFromBirthDate(value: string): number | null {
   return null;
 }
 
+/** «+47 900 00 000» og «90000000» er samme nummer. */
+export function comparablePhone(value: string | null | undefined): string {
+  return (value ?? "").replace(/[^\d+]/g, "").replace(/^(\+47|0047)/, "");
+}
+
 function personFromRow(
   row: readonly string[],
   columns: Map<string, number>,
@@ -271,6 +278,7 @@ function personFromRow(
       " ",
     ),
     clubName: cell(row, columns.get("club")),
+    phone: cell(row, columns.get("phone")).slice(0, 40).trim() || null,
     // Speiler databasens profiles_birth_year_range (1900–2100). En verdi
     // utenfor (typisk Excel-datoserienummer) ville ellers veltet HELE
     // commit-transaksjonen med et check-brudd uten radnummer.
@@ -338,6 +346,21 @@ function mentorFromRow(
   return { name, email, note: null };
 }
 
+/**
+ * Samme navn i samme klubb, eller med samme mobil, er trolig samme menneske.
+ * Uten klubb og mobil er navnet alt vi har.
+ */
+function samePersonKeys(person: CheckinPerson): string[] {
+  const name = comparableName(person.displayName);
+  const club = comparableName(person.clubName);
+  const phone = comparablePhone(person.phone);
+  const keys = [
+    ...(club ? [`${name}|klubb|${club}`] : []),
+    ...(phone ? [`${name}|mobil|${phone}`] : []),
+  ];
+  return keys.length > 0 ? keys : [`${name}|`];
+}
+
 function comparableName(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
@@ -351,7 +374,7 @@ export function planCheckinImport(
     throw new Error("CHECKIN_TOM_FIL: Filen inneholder ingen rader.");
   }
 
-  const columns = resolveColumns(header);
+  const { columns, unread } = resolveColumns(header);
   // Checkin gir en fil med bare overskrifter når arrangementet er tomt eller
   // et filter skjuler alle. Det skal ikke se ut som en import uten endringer.
   if (dataRows.every((row) => row.every((value) => value.trim() === ""))) {
@@ -362,11 +385,10 @@ export function planCheckinImport(
   const byEmail = new Map(
     existing.map((person) => [person.email.toLowerCase(), person]),
   );
-  const byNameAndClub = new Map(
-    existing.map((person) => [
-      `${comparableName(person.displayName)}|${comparableName(person.clubName)}`,
-      person,
-    ]),
+  const samePerson = new Map(
+    existing.flatMap((person) =>
+      samePersonKeys(person).map((key) => [key, person] as const),
+    ),
   );
 
   const rows: CheckinPlanRow[] = [];
@@ -375,7 +397,7 @@ export function planCheckinImport(
   // samme e-post begge blitt «ny» i forhåndsvisningen, mens lagringen stille
   // lot siste rad vinne — forhåndsvisning og resultat skal aldri avvike.
   const emailRowInFile = new Map<string, number>();
-  const nameClubRowInFile = new Map<string, number>();
+  const samePersonRowInFile = new Map<string, number>();
   const nameRowInFile = new Map<string, number>();
 
   dataRows.forEach((row, index) => {
@@ -450,6 +472,14 @@ export function planCheckinImport(
 
     const contactRaw = cell(row, columns.get("contactEmail"));
     const suggestion = suggestedEmail(person.email);
+    const phoneDigits = comparablePhone(person.phone).replace(/\D/g, "");
+    const phoneNote = person.phone
+      ? phoneDigits.length < 8
+        ? `Sjekk mobilnummeret: ${person.phone}.`
+        : null
+      : !columns.has("phone") || byEmail.get(person.email)?.phone
+        ? null
+        : "Mangler mobilnummer.";
     const sameNameRow = nameRowInFile.get(comparableName(person.displayName));
     // Ting å se på. De stopper ikke raden.
     const warning =
@@ -459,6 +489,7 @@ export function planCheckinImport(
           ? `Samme navn som rad ${sameNameRow}, med en annen e-post.`
           : null,
         birthYearNote,
+        phoneNote,
         contactRaw !== "" && !person.contactEmail
           ? `E-posten til klubbkontakten er ugyldig: ${contactRaw}.`
           : null,
@@ -495,12 +526,14 @@ export function planCheckinImport(
     }
 
     const match = byEmail.get(person.email);
-    const nameClubKey = `${comparableName(person.displayName)}|${comparableName(person.clubName)}`;
+    const personKeys = samePersonKeys(person);
 
     if (!match) {
       // Samme navn i samme klubb, men ny e-post: sannsynligvis samme menneske
       // med ny adresse. Det skal en administrator avgjøre, ikke importen.
-      const nameMatch = byNameAndClub.get(nameClubKey);
+      const nameMatch = personKeys
+        .map((key) => samePerson.get(key))
+        .find(Boolean);
       if (nameMatch) {
         rows.push({
           sheetRow,
@@ -515,7 +548,9 @@ export function planCheckinImport(
 
       // Samme sjekk innen filen: to «ny»-rader med likt navn og klubb, men
       // ulik e-post, er sannsynligvis samme menneske to ganger.
-      const sameRow = nameClubRowInFile.get(nameClubKey);
+      const sameRow = personKeys
+        .map((key) => samePersonRowInFile.get(key))
+        .find((found) => found !== undefined);
       if (sameRow !== undefined) {
         rows.push({
           sheetRow,
@@ -523,11 +558,11 @@ export function planCheckinImport(
           status: "mulig_duplikat",
           person,
           changes: [],
-          reason: `Samme navn og klubb som rad ${sameRow} i filen.`,
+          reason: `Trolig samme person som rad ${sameRow} i filen.`,
         });
         return;
       }
-      nameClubRowInFile.set(nameClubKey, sheetRow);
+      for (const key of personKeys) samePersonRowInFile.set(key, sheetRow);
 
       rows.push({
         sheetRow,
@@ -546,8 +581,17 @@ export function planCheckinImport(
       comparableName(match.displayName) !== comparableName(person.displayName)
     )
       changes.push("navn");
-    if (comparableName(match.clubName) !== comparableName(person.clubName))
+    // Tomt i fila betyr «ikke oppgitt»: det som er registrert, beholdes.
+    if (
+      person.clubName &&
+      comparableName(match.clubName) !== comparableName(person.clubName)
+    )
       changes.push("klubb");
+    if (
+      person.phone &&
+      comparablePhone(match.phone) !== comparablePhone(person.phone)
+    )
+      changes.push("mobil");
     if (person.birthYear !== null && match.birthYear !== person.birthYear)
       changes.push("fødselsår");
     if (
@@ -615,5 +659,10 @@ export function planCheckinImport(
   };
   for (const row of rows) counts[row.status] += 1;
 
-  return { rows, counts };
+  return {
+    rows,
+    counts,
+    unreadColumns: unread,
+    missingPhoneColumn: !columns.has("phone"),
+  };
 }
