@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { isTemplateRun } from "@/features/courses/move-targets";
 import {
   previousLevel,
   profilesWithLevel,
@@ -178,9 +179,12 @@ export async function listPeople(
       course_templates: { code: string } | null;
     }
   >;
-  // Et avlyst kurs kan ikke velges, men navnet står hos dem som var på det.
+  // Et avlyst kurs og malkursene kan ikke velges, men navnet på et avlyst kurs
+  // står hos dem som var på det.
   const courses: CourseOption[] = allCourses
-    .filter((course) => course.status !== "cancelled")
+    .filter(
+      (course) => course.status !== "cancelled" && !isTemplateRun(course.title),
+    )
     .map(({ id, title }) => ({ id, title }));
   const levelBelow = new Map(
     allCourses.map((course) => [

@@ -236,6 +236,7 @@ async function welcomeEmail(
     options.client,
     { profileId: requestedBy, userId: "" },
     recipient.profileId,
+    { keepOlderLinks: true },
   );
   const link = new URL(LOGIN_LINK_PATH, options.portalUrl);
   link.searchParams.set("kode", credential.loginToken);

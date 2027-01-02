@@ -463,14 +463,17 @@ async function createLoginLink(
   actor: Actor,
   profileId: string,
   userId: string,
+  keepOlderLinks: boolean,
 ): Promise<{ loginToken: string; expiresAt: string }> {
-  // Eldre, ubrukte lenker til samme person skal ikke lenger virke.
-  const cleared = await adminClient
-    .from("login_links")
-    .delete()
-    .eq("profile_id", profileId)
-    .is("used_at", null);
-  if (cleared.error) fail("FAILED");
+  if (!keepOlderLinks) {
+    // Eldre, ubrukte lenker til samme person skal ikke lenger virke.
+    const cleared = await adminClient
+      .from("login_links")
+      .delete()
+      .eq("profile_id", profileId)
+      .is("used_at", null);
+    if (cleared.error) fail("FAILED");
+  }
 
   const token = buildInvitationToken();
   const expiresAt = new Date(
@@ -491,11 +494,16 @@ async function createLoginLink(
 /**
  * Lager innlogging for en person og en personlig lenke der de velger passord.
  * Har personen innlogging fra før, slutter det gamle passordet å virke.
+ *
+ * `keepOlderLinks` er for dem som aldri har logget inn: en lenke som alt er
+ * delt ut, skal virke selv om e-postkøen prøver igjen. Brukes én av lenkene,
+ * slettes de andre (redeemLoginLink).
  */
 export async function issueLogin(
   adminClient: SupabaseClient,
   actor: Actor,
   profileId: string,
+  { keepOlderLinks = false }: Readonly<{ keepOlderLinks?: boolean }> = {},
 ): Promise<IssuedCredential> {
   const profile = await adminClient
     .from("profiles")
@@ -528,6 +536,7 @@ export async function issueLogin(
       actor,
       profileId,
       account.user_id,
+      keepOlderLinks,
     );
 
     await audit(
@@ -577,6 +586,7 @@ export async function issueLogin(
     actor,
     profileId,
     created.data.user.id,
+    keepOlderLinks,
   );
 
   await audit(adminClient, actor, "account.created", "profile", profileId, {});
@@ -630,8 +640,31 @@ export async function setLoginActive(
   );
 }
 
-/** Profilene på et kurs (deltakere og kurslærere) som ikke har innlogging. */
-export async function profilesWithoutLogin(
+type AccountState = Readonly<{
+  profile_id: string;
+  user_id: string;
+  is_active: boolean;
+}>;
+
+/** Har noen av kontoene vært brukt? */
+export async function hasSignedIn(
+  adminClient: SupabaseClient,
+  userIds: readonly string[],
+): Promise<boolean> {
+  for (const userId of userIds) {
+    const { data, error } = await adminClient.auth.admin.getUserById(userId);
+    if (error) fail("FAILED");
+    if (data.user?.last_sign_in_at) return true;
+  }
+  return false;
+}
+
+/**
+ * Deltakerne og kurslærerne på et kurs som aldri har logget inn. Kontoen kan
+ * være laget av velkomst-e-posten uten at e-posten kom fram, så det er ikke
+ * nok å se om den finnes. Den som er sperret, er ikke med.
+ */
+export async function profilesNeverSignedIn(
   adminClient: SupabaseClient,
   courseRunId: string,
 ): Promise<string[]> {
@@ -658,15 +691,37 @@ export async function profilesWithoutLogin(
   ];
   if (profileIds.length === 0) return [];
 
-  const withLogin = new Set<string>();
+  const accountsByProfile = new Map<string, AccountState[]>();
   for (let start = 0; start < profileIds.length; start += 100) {
     const accounts = await adminClient
       .from("user_accounts")
-      .select("profile_id")
+      .select("profile_id,user_id,is_active")
       .in("profile_id", profileIds.slice(start, start + 100));
     if (accounts.error) fail("FAILED");
-    for (const row of accounts.data ?? []) withLogin.add(row.profile_id);
+    for (const row of (accounts.data ?? []) as AccountState[]) {
+      accountsByProfile.set(row.profile_id, [
+        ...(accountsByProfile.get(row.profile_id) ?? []),
+        row,
+      ]);
+    }
   }
 
-  return profileIds.filter((id) => !withLogin.has(id));
+  const result: string[] = [];
+  for (let start = 0; start < profileIds.length; start += 10) {
+    const batch = profileIds.slice(start, start + 10);
+    const needsLink = await Promise.all(
+      batch.map(async (id) => {
+        const accounts = accountsByProfile.get(id) ?? [];
+        if (accounts.length === 0) return true;
+        const active = accounts.filter((account) => account.is_active);
+        if (active.length === 0) return false;
+        return !(await hasSignedIn(
+          adminClient,
+          active.map((account) => account.user_id),
+        ));
+      }),
+    );
+    result.push(...batch.filter((_, index) => needsLink[index]));
+  }
+  return result;
 }

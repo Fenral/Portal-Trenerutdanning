@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
+import { isTemplateRun } from "@/features/courses/move-targets";
 import { loadInstructors } from "@/features/courses/instructors";
 import { loadLocationRegister } from "@/features/locations/register";
 import { pageTitle } from "@/lib/brand";
@@ -54,11 +55,13 @@ export default async function AdminImportPage({
         .order("title")
     : withArrangement;
   if (runs.error) throw new Error("IMPORT_COURSE_RUNS_QUERY_FAILED");
-  const courseRuns = ((runs.data ?? []) as RunOption[]).map((run) => ({
-    id: run.id,
-    title: run.title,
-    arrangementId: run.arrangement_id ?? null,
-  }));
+  const courseRuns = ((runs.data ?? []) as RunOption[])
+    .filter((run) => !isTemplateRun(run.title))
+    .map((run) => ({
+      id: run.id,
+      title: run.title,
+      arrangementId: run.arrangement_id ?? null,
+    }));
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>

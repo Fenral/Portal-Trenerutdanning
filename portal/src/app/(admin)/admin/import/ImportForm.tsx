@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 
 import { Status } from "@/components/ui/Status";
 import {
@@ -113,6 +113,15 @@ export function ImportForm({
       <form
         action={hasFile ? formAction : createAction}
         className={styles.uploadForm}
+        // React tømmer skjemaet etter en `action`. Da forsvant filen og valgt
+        // kurssted etter en feil, så innsendingen gjøres her i stedet.
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          startTransition(() =>
+            hasFile ? formAction(data) : createAction(data),
+          );
+        }}
       >
         <input name="mode" type="hidden" value={mode} />
         <fieldset className={styles.modeChoice} hidden={Boolean(newCourse)}>
