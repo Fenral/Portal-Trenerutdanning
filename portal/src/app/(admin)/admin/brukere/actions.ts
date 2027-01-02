@@ -1,5 +1,6 @@
 "use server";
 
+import { missingDiplomaText } from "@/features/courses/previous-level";
 import { revalidatePath } from "next/cache";
 
 import { requireAdministratorActor } from "@/features/access/accounts/actor";
@@ -104,6 +105,9 @@ export async function addPersonAction(
         (person.createdProfile
           ? `${person.displayName} er lagt til.`
           : `${person.displayName} fantes fra før og har fått den nye tilgangen.`) +
+        (person.missingLevel
+          ? ` ${missingDiplomaText(person.missingLevel)}.`
+          : "") +
         deliverySummary(credentials),
       credentials,
     };
@@ -118,10 +122,9 @@ export async function updatePersonAction(
 ): Promise<AccountActionState> {
   const actor = await requireAdministratorActor();
   const values = Object.fromEntries(
-    ["profileId", "displayName", "email", "clubName"].map((name) => [
-      name,
-      text(formData, name),
-    ]),
+    ["profileId", "displayName", "email", "clubName", "levelBeforePortal"].map(
+      (name) => [name, text(formData, name)],
+    ),
   );
 
   try {
