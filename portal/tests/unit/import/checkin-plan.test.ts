@@ -591,3 +591,81 @@ describe("navn, e-post og mobil er nok", () => {
     ]);
   });
 });
+
+describe("lista slik Checkin faktisk fyller den ut", () => {
+  // Formatet fra en ekte liste, med oppdiktede personer: klubbfeltet er tomt,
+  // klubben står som fakturamottaker, og en ordre kan ha flere deltakere.
+  const head = [
+    "Ordre",
+    "Navn",
+    "Fakturamottaker",
+    "Stillingstittel",
+    "Bedrift/organisasjon",
+    "Telefon",
+    "E-post",
+    "Kjønn",
+    "Billett",
+    "Påmeldt",
+    "Billett – Venteliste",
+  ];
+  const line = (name: string, payer: string, email: string, phone: string) => [
+    "90001",
+    name,
+    payer,
+    "",
+    "",
+    phone,
+    email,
+    "Mann",
+    "",
+    "9. feb. 2026",
+    "",
+  ];
+  const sheet = [
+    head,
+    line(
+      "Ola Testesen",
+      "LARVIK GOLFKLUBB",
+      "Ola@eksempel.invalid",
+      "900 00 001",
+    ),
+    line("kari Prøvesen", "Losby GK", "kari@eksempel.invalid", "900 00 002"),
+    line(
+      "Per Eksempelsen",
+      "Eksempel Idrettsråd",
+      "per@eksempel.invalid",
+      "900 00 003",
+    ),
+  ];
+
+  it("henter klubben fra fakturamottakeren bare når det er en kjent klubb", () => {
+    const plan = planCheckinImport(sheet, []);
+    expect(plan.counts.ny).toBe(3);
+    expect(plan.rows.map((row) => row.person?.clubName)).toEqual([
+      "Larvik GK",
+      "Losby GK",
+      "",
+    ]);
+    expect(plan.clubFromInvoice).toBe(true);
+    expect(plan.unreadColumns).toEqual([]);
+    expect(plan.rows[0].person).toMatchObject({
+      email: "ola@eksempel.invalid",
+      phone: "900 00 001",
+    });
+  });
+
+  it("flagger navn med liten forbokstav", () => {
+    const plan = planCheckinImport(sheet, []);
+    expect(plan.rows.map((row) => row.flagged)).toEqual([false, true, false]);
+    expect(plan.rows[1].reason).toBe("Navnet har liten forbokstav.");
+  });
+
+  it("lar fakturamottakeren aldri overstyre en registrert klubb", () => {
+    const registered = planCheckinImport(sheet, []).rows.map((row) => ({
+      ...row.person!,
+      clubName: "Hof GK",
+    }));
+    const plan = planCheckinImport(sheet, registered);
+    expect(plan.counts.uendret).toBe(3);
+  });
+});

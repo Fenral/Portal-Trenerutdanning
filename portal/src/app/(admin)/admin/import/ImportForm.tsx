@@ -295,6 +295,11 @@ export function ImportForm({
               nummer.
             </p>
           ) : null}
+          {state.clubFromInvoice ? (
+            <p className={styles.hintText}>
+              Klubben er hentet fra Fakturamottaker der klubbfeltet er tomt.
+            </p>
+          ) : null}
           {state.unreadColumns.length > 0 ? (
             <p className={styles.hintText}>
               Leses ikke: {state.unreadColumns.join(", ")}.

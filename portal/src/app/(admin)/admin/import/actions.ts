@@ -43,6 +43,7 @@ export type ImportPreviewState =
       /** Kolonner i filen som ikke leses. */
       unreadColumns: readonly string[];
       missingPhoneColumn: boolean;
+      clubFromInvoice: boolean;
       payload: string;
       /** Klubbkontaktene (JSON), også for dem som er på kurset fra før. */
       contacts: string;
@@ -181,6 +182,7 @@ export async function previewCheckinImportAction(
       counts: plan.counts,
       unreadColumns: plan.unreadColumns,
       missingPhoneColumn: plan.missingPhoneColumn,
+      clubFromInvoice: plan.clubFromInvoice,
       // Radene sendes med til bekreftelsessteget, så filen ikke må lagres på
       // serveren. Spec §12: råfilen skal ikke bli liggende.
       payload: JSON.stringify(

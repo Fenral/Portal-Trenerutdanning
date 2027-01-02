@@ -1,3 +1,5 @@
+import { findGolfClub } from "@/features/locations/golf-clubs";
+
 /**
  * Forhåndsvisning av en Checkin-import (spec §12).
  *
@@ -64,6 +66,8 @@ export type CheckinPlan = Readonly<{
   unreadColumns: readonly string[];
   /** Filen har ingen kolonne for mobil. Deltakerne meldes på likevel. */
   missingPhoneColumn: boolean;
+  /** Minst én klubb er hentet fra fakturamottakeren. */
+  clubFromInvoice: boolean;
 }>;
 
 /**
@@ -78,6 +82,8 @@ export const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
   email: ["e-post", "epost", "e-postadresse", "email"],
   // Checkin kaller klubbfeltet «Bedrift/organisasjon» (bekreftet av NGF).
   club: ["klubb", "klubbnavn", "organisasjon", "bedrift/organisasjon"],
+  // Klubben betaler ofte, og da står den her og ikke i klubbfeltet.
+  invoiceTo: ["fakturamottaker"],
   birthYear: ["fødselsår", "fodselsar", "årstall"],
   birthDate: ["fødselsdato", "fodselsdato"],
   gender: ["kjønn", "kjonn"],
@@ -145,7 +151,6 @@ export const COLUMN_ALIASES: Readonly<Record<string, readonly string[]>> = {
  */
 const IGNORED_COLUMNS: readonly string[] = [
   "ordre",
-  "fakturamottaker",
   "stillingstittel",
   "billett",
   "påmeldt",
@@ -249,6 +254,14 @@ export function yearFromBirthDate(value: string): number | null {
   }
 
   return null;
+}
+
+/**
+ * Klubben når klubbfeltet er tomt: den som får fakturaen, hvis det er en klubb
+ * vi kjenner. Andre betalere (bedrift, skole, deltakeren selv) brukes ikke.
+ */
+function clubFromInvoice(value: string): string {
+  return /golf|\bgk\b/i.test(value) ? (findGolfClub(value)?.name ?? "") : "";
 }
 
 /** «+47 900 00 000» og «90000000» er samme nummer. */
@@ -392,6 +405,7 @@ export function planCheckinImport(
   );
 
   const rows: CheckinPlanRow[] = [];
+  let usedInvoiceClub = false;
 
   // Rader vi allerede har sett i DENNE filen. Uten dette ville to rader med
   // samme e-post begge blitt «ny» i forhåndsvisningen, mens lagringen stille
@@ -410,11 +424,20 @@ export function planCheckinImport(
       columns,
       cell(row, columns.get("email")).toLowerCase(),
     );
-    const person: CheckinPerson = {
+    const fromFile: CheckinPerson = {
       ...personFromRow(row, columns),
       mentorName: mentor.name,
       mentorEmail: mentor.email,
     };
+    // En klubb deltakeren alt er registrert med, veier tyngre enn fakturaen.
+    const invoiceClub =
+      fromFile.clubName === "" && !byEmail.get(fromFile.email)?.clubName
+        ? clubFromInvoice(cell(row, columns.get("invoiceTo")))
+        : "";
+    if (invoiceClub) usedInvoiceClub = true;
+    const person: CheckinPerson = invoiceClub
+      ? { ...fromFile, clubName: invoiceClub }
+      : fromFile;
 
     // Grensene under speiler databasens check-constraints på profiles.
     // Uten dem passerer raden forhåndsvisningen og velter i stedet HELE
@@ -487,6 +510,10 @@ export function planCheckinImport(
         suggestion ? `Sjekk e-posten: mente de ${suggestion}?` : null,
         sameNameRow !== undefined
           ? `Samme navn som rad ${sameNameRow}, med en annen e-post.`
+          : null,
+        // Navnet står på diplomet, så en skrivefeil skal synes her.
+        /^\p{Ll}/u.test(person.displayName)
+          ? "Navnet har liten forbokstav."
           : null,
         birthYearNote,
         phoneNote,
@@ -664,5 +691,6 @@ export function planCheckinImport(
     counts,
     unreadColumns: unread,
     missingPhoneColumn: !columns.has("phone"),
+    clubFromInvoice: usedInvoiceClub,
   };
 }
