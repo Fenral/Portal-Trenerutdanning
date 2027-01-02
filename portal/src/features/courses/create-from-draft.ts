@@ -12,7 +12,12 @@ import {
 } from "./copy-learning-path";
 import { createCourseRun } from "./create-course-run";
 import type { CreateCourseRunInput } from "./schema";
-import { draftLocationName, MAX_SESSIONS, type CourseDraft } from "./season";
+import {
+  draftLocationName,
+  MAX_SESSIONS,
+  sessionHours,
+  type CourseDraft,
+} from "./season";
 import { SupabaseCourseRunRepository } from "./supabase-repository";
 
 const time = z.string().regex(/^\d{2}:\d{2}$/);
@@ -40,6 +45,7 @@ export const CourseDraftSchema = z.object({
         contact: z.string().max(200),
         type: z.enum(["regular", "youth_drive"]),
         required: z.boolean(),
+        hours: z.string().max(3).nullish(),
       }),
     )
     .max(MAX_SESSIONS),
@@ -80,6 +86,9 @@ export function osloTimestamp(day: string, clock: string): string {
 
   return `${day}T${localTime}:00${offset}`;
 }
+
+export const HOURS_MESSAGE =
+  "Skriv timer oppmøte som et helt tall fra 1 til 99.";
 
 export type DraftLocation = Readonly<{
   name: string | null;
@@ -159,6 +168,10 @@ export function validateCourseDraft(
         message: `${sessionTitle} slutter før den starter.`,
       };
     }
+    const hours = sessionHours(session);
+    if (!hours) {
+      return { ok: false, message: `${sessionTitle}: ${HOURS_MESSAGE}` };
+    }
     const contact = session.contact.trim();
     if (contact.length === 1) {
       return { ok: false, message: `${sessionTitle}: skriv hele kontakten.` };
@@ -172,6 +185,7 @@ export function validateCourseDraft(
       locationText: sessionLocation.length >= 2 ? sessionLocation : undefined,
       sessionType: session.type,
       isRequired: session.required,
+      plannedMinutes: hours * 60,
     });
   }
   if (sessionPlan.length === 0) {

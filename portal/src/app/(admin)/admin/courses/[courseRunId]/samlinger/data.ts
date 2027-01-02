@@ -4,7 +4,7 @@ import type { SessionRecord } from "@/features/courses/session-changes";
 import { sessionContactOf } from "@/features/courses/session-contact";
 
 const COLUMNS =
-  "id,title,starts_at,ends_at,location_text,session_type,is_required,course_session_contacts(contact)";
+  "id,title,starts_at,ends_at,location_text,session_type,is_required,planned_minutes,course_session_contacts(contact)";
 
 type SessionRow = Readonly<{
   id: string;
@@ -14,6 +14,7 @@ type SessionRow = Readonly<{
   location_text: string | null;
   session_type: string;
   is_required: boolean;
+  planned_minutes: number | null;
   course_session_contacts: unknown;
 }>;
 
@@ -27,6 +28,7 @@ function toRecord(row: SessionRow): SessionRecord {
     contact: sessionContactOf(row.course_session_contacts),
     type: row.session_type === "youth_drive" ? "youth_drive" : "regular",
     required: row.is_required,
+    hours: row.planned_minutes ? row.planned_minutes / 60 : null,
   };
 }
 

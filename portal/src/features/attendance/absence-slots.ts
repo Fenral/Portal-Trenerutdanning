@@ -11,6 +11,26 @@ const hourFormatter = new Intl.DateTimeFormat("nb-NO", {
   timeZone: "Europe/Oslo",
 });
 
+const dayFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Oslo",
+});
+
+/**
+ * Starten på en samling over én dag. Går samlingen over flere dager, finnes
+ * det ingen timeplan å markere i: da skrives antall timer i stedet.
+ */
+export function singleDayStart(
+  startsAt: string | null | undefined,
+  endsAt: string | null | undefined,
+): string | null {
+  if (!startsAt) return null;
+  if (!endsAt) return startsAt;
+  return dayFormatter.format(new Date(startsAt)) ===
+    dayFormatter.format(new Date(endsAt))
+    ? startsAt
+    : null;
+}
+
 export function absenceSlotLabels(
   startsAt: string,
   plannedHours: number,

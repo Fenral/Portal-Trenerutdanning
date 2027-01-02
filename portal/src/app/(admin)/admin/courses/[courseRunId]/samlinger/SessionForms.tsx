@@ -10,7 +10,12 @@ import { useActionState, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import fieldStyles from "@/features/courses/CourseRunFields.module.css";
-import type { SessionDraft } from "@/features/courses/season";
+import {
+  hoursValue,
+  MAX_SESSION_HOURS,
+  suggestedHours,
+  type SessionDraft,
+} from "@/features/courses/season";
 
 import {
   cancelSessionAction,
@@ -138,6 +143,23 @@ export function SessionForm({
           <option value="regular">Samling eller webinar</option>
           <option value="youth_drive">Ungdomsdriven</option>
         </SelectField>
+        {draft.type === "regular" ? (
+          <TextField
+            label="Timer oppmøte"
+            hint={
+              hoursValue(draft) === String(suggestedHours(draft))
+                ? undefined
+                : `Forslag: ${suggestedHours(draft)}`
+            }
+            id={id("hours")}
+            max={MAX_SESSION_HOURS}
+            min={1}
+            onChange={(event) => change({ hours: event.target.value })}
+            required
+            type="number"
+            value={hoursValue(draft)}
+          />
+        ) : null}
         <ChoiceField
           fieldClassName={fieldStyles.checkbox}
           checked={draft.required}

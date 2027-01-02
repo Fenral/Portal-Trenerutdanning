@@ -46,7 +46,7 @@ export async function loadSeasonSource(
     adminClient
       .from("course_sessions")
       .select(
-        "title,starts_at,ends_at,location_text,session_type,is_required,course_session_contacts(contact)",
+        "title,starts_at,ends_at,location_text,session_type,is_required,planned_minutes,course_session_contacts(contact)",
       )
       .eq("course_run_id", courseRunId)
       .order("sort_order"),
@@ -94,6 +94,7 @@ export async function loadSeasonSource(
         contact: sessionContactOf(row.course_session_contacts),
         type: row.session_type === "youth_drive" ? "youth_drive" : "regular",
         required: Boolean(row.is_required),
+        hours: row.planned_minutes ? Number(row.planned_minutes) / 60 : null,
       };
     }),
   };

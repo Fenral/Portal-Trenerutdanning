@@ -28,6 +28,20 @@ export function defaultPlannedMinutes(
     : DEFAULT_PLANNED_MINUTES;
 }
 
+/** Timene administrator har satt, ellers standardregelen. */
+export function plannedMinutesFor(
+  session: Readonly<{
+    starts_at: string;
+    ends_at: string;
+    planned_minutes?: number | null;
+  }>,
+): number {
+  return (
+    session.planned_minutes ??
+    defaultPlannedMinutes(session.starts_at, session.ends_at)
+  );
+}
+
 export function wholeHours(minutes: number): number {
   return Math.max(1, Math.round(minutes / 60));
 }

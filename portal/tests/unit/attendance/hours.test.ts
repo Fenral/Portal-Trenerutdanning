@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   defaultPlannedMinutes,
+  plannedMinutesFor,
   absenceHoursFromMinutes,
   numericHours,
   wholeHours,
@@ -44,5 +45,14 @@ describe("defaultPlannedMinutes", () => {
       defaultPlannedMinutes("2027-03-05T08:00:00Z", "2027-03-07T14:00:00Z"),
     ).toBe(420);
     expect(defaultPlannedMinutes(null, null)).toBe(420);
+  });
+
+  it("bruker timene administrator har satt", () => {
+    const weekend = {
+      starts_at: "2027-03-05T08:00:00Z",
+      ends_at: "2027-03-07T14:00:00Z",
+    };
+    expect(plannedMinutesFor({ ...weekend, planned_minutes: 1260 })).toBe(1260);
+    expect(plannedMinutesFor({ ...weekend, planned_minutes: null })).toBe(420);
   });
 });

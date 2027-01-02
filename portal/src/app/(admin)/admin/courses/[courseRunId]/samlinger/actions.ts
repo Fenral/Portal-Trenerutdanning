@@ -8,6 +8,7 @@ import { isAdministrator } from "@/features/access/require-administrator";
 import {
   cancelNotice,
   changeNotice,
+  currentHours,
   sessionErrorMessage,
   validateSession,
 } from "@/features/courses/session-changes";
@@ -28,6 +29,7 @@ const Draft = z.object({
   contact: z.string().trim().max(200),
   type: z.enum(["regular", "youth_drive"]),
   required: z.boolean(),
+  hours: z.string().max(3).nullish(),
 });
 
 function text(formData: FormData, name: string): string {
@@ -97,6 +99,15 @@ export async function saveSessionAction(
     announcement_body: notice?.body ?? null,
   });
   if (error) return { message: sessionErrorMessage(error.message) };
+
+  // Urørte timer lagres ikke, så ført oppmøte ikke regnes om uten grunn.
+  if (!before || currentHours(before) !== session.value.hours) {
+    const hours = await client.rpc("set_session_hours", {
+      target_session_id: savedId,
+      target_hours: session.value.hours,
+    });
+    if (hours.error) done(courseRunId, "timer-feil");
+  }
 
   const contact = await client.rpc("set_session_contact", {
     target_session_id: savedId,

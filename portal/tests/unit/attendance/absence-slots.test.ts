@@ -3,10 +3,19 @@ import { describe, expect, it } from "vitest";
 import {
   absenceSlotLabels,
   noteFromSlots,
+  singleDayStart,
   slotsFromNote,
 } from "@/features/attendance/absence-slots";
 
 describe("absence slots", () => {
+  it("har timeplan bare når samlingen er over én dag i norsk tid", () => {
+    const start = "2027-03-05T08:00:00Z";
+    expect(singleDayStart(start, "2027-03-05T14:00:00Z")).toBe(start);
+    expect(singleDayStart(start, "2027-03-07T14:00:00Z")).toBeNull();
+    // 23.30 norsk tid samme dag, men neste dag i UTC er ikke et skille.
+    expect(singleDayStart(start, "2027-03-05T22:30:00Z")).toBe(start);
+  });
+
   // 09:00 norsk vintertid
   const labels = absenceSlotLabels("2026-02-15T08:00:00Z", 7);
 

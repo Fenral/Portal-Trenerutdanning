@@ -4,6 +4,8 @@
  * regner likt.
  */
 
+import { defaultPlannedMinutes } from "@/features/attendance/hours";
+
 export type CourseLevel = "T1" | "T2" | "T3";
 
 export type SessionDraft = {
@@ -17,6 +19,11 @@ export type SessionDraft = {
   contact: string;
   type: "regular" | "youth_drive";
   required: boolean;
+  /**
+   * Timene samlingen teller i oppmøtet, slik de står i feltet. Utelatt eller
+   * null = ikke rørt, og da følger feltet forslaget når datoene endres.
+   */
+  hours?: string | null;
 };
 
 export const MAX_SESSIONS = 24;
@@ -86,6 +93,46 @@ export function courseYearLabel(level: CourseLevel, startYear: number): string {
 /** Årstallet i en ISO-dato, eller null. */
 export function yearOf(value: string): number | null {
   return parseIsoDate(value)?.getUTCFullYear() ?? null;
+}
+
+/** Høyeste antall timer en samling kan telle. Databasen har samme grense. */
+export const MAX_SESSION_HOURS = 99;
+
+/**
+ * Forslag til timer i oppmøtet: 7 per dag. En samling på inntil fire timer,
+ * som et webinar, teller sin egen lengde.
+ */
+export function suggestedHours(
+  session: Pick<SessionDraft, "startsOn" | "startsAt" | "endsOn" | "endsAt">,
+): number {
+  const start = parseIsoDate(session.startsOn);
+  const end = parseIsoDate(session.endsOn);
+  const days =
+    start && end
+      ? Math.round((end.getTime() - start.getTime()) / MS_PER_DAY) + 1
+      : 1;
+  if (days > 1) return Math.min(days * 7, MAX_SESSION_HOURS);
+  return (
+    defaultPlannedMinutes(
+      `2000-01-01T${session.startsAt || "09:00"}:00Z`,
+      `2000-01-01T${session.endsAt || "16:00"}:00Z`,
+    ) / 60
+  );
+}
+
+/** Det som står i feltet: administratorens tall, eller forslaget. */
+export function hoursValue(session: SessionDraft): string {
+  // Ungdomsdriven har ikke feltet, og teller ikke i oppmøtet.
+  return session.type === "regular" && session.hours != null
+    ? session.hours
+    : String(suggestedHours(session));
+}
+
+/** Timene som hele tall, eller null når feltet ikke kan brukes. */
+export function sessionHours(session: SessionDraft): number | null {
+  const value = hoursValue(session).trim();
+  const hours = /^\d{1,3}$/.test(value) ? Number(value) : 0;
+  return hours >= 1 && hours <= MAX_SESSION_HOURS ? hours : null;
 }
 
 export function emptySession(position: number): SessionDraft {
@@ -220,6 +267,8 @@ export type SeasonSource = Readonly<{
     contact: string | null;
     type: "regular" | "youth_drive";
     required: boolean;
+    /** Timene administrator har satt, eller null. */
+    hours?: number | null;
   }>[];
 }>;
 
@@ -259,6 +308,7 @@ export function nextSeasonDraft(
               contact: session.contact ?? "",
               type: session.type,
               required: session.required,
+              ...(session.hours ? { hours: String(session.hours) } : {}),
             };
           })
         : defaultSessions(source.templateCode),

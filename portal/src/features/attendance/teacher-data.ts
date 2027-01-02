@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sortDemoParticipants } from "@/features/demo/participants";
 
-import { defaultPlannedMinutes } from "./hours";
+import { singleDayStart } from "./absence-slots";
+import { plannedMinutesFor } from "./hours";
 import { loadAttendanceGate } from "./gate-data";
 
 type EnrollmentRow = Readonly<{
@@ -77,6 +78,8 @@ export type TeacherParticipantView = TeacherParticipantListItem &
       id: string;
       title: string;
       startsAt: string;
+      /** Starten når samlingen har en timeplan å markere fravær i. */
+      slotStart: string | null;
       plannedMinutes: number;
       presentMinutes: number;
       recorded: boolean;
@@ -344,7 +347,7 @@ export async function loadTeacherParticipant(
   const [sessions, attendance] = await Promise.all([
     client
       .from("course_sessions")
-      .select("id,title,starts_at,ends_at")
+      .select("id,title,starts_at,ends_at,planned_minutes")
       .eq("course_run_id", enrollment.course_run_id)
       .eq("session_type", "regular")
       .eq("is_required", true)
@@ -367,11 +370,12 @@ export async function loadTeacherParticipant(
     ...participant,
     sessions: (sessions.data ?? []).map((session) => {
       const record = attendanceBySession.get(session.id);
-      const planned = defaultPlannedMinutes(session.starts_at, session.ends_at);
+      const planned = plannedMinutesFor(session);
       return {
         id: session.id,
         title: session.title,
         startsAt: session.starts_at,
+        slotStart: singleDayStart(session.starts_at, session.ends_at),
         plannedMinutes: record?.planned_minutes ?? planned,
         presentMinutes: record?.present_minutes ?? planned,
         recorded: Boolean(record),

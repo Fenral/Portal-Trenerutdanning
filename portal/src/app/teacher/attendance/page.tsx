@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { requireTeacherCourseScope } from "@/features/access/teacher-course";
 import { withTeacherScope } from "@/features/access/teacher-scope";
+import { singleDayStart } from "@/features/attendance/absence-slots";
 import { defaultAttendanceSessionId } from "@/features/attendance/batch";
 import { matrixCell, matrixRowTotal } from "@/features/attendance/matrix";
 import type { AttendanceRecord } from "@/features/attendance/percentage";
@@ -194,7 +195,10 @@ export default async function TeacherAttendancePage({
                 participants={sheet.participants}
                 returnPath={sessionHref(selected.id)}
                 sessionId={selected.id}
-                sessionStartsAt={selected.startsAt}
+                sessionStartsAt={
+                  singleDayStart(selected.startsAt, selected.endsAt) ??
+                  undefined
+                }
                 sessionTitle={selected.title}
               />
               <SessionCatchUps

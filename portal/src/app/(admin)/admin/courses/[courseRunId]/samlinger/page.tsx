@@ -31,6 +31,8 @@ const notices: Readonly<Record<string, string>> = {
     "Samlingen er lagt til, og deltakerne har fått beskjed på tavla.",
   "kontakt-feil":
     "Samlingen er lagret, men ikke kontakten i klubben. Prøv en gang til.",
+  "timer-feil":
+    "Samlingen er lagret, men ikke timene i oppmøtet. Prøv en gang til.",
   avlyst: "Samlingen er avlyst, og deltakerne har fått beskjed på tavla.",
 };
 

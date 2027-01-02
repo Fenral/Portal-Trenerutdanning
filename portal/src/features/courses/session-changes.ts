@@ -1,5 +1,7 @@
-import { osloTimestamp } from "./create-from-draft";
-import type { SessionDraft } from "./season";
+import { defaultPlannedMinutes } from "@/features/attendance/hours";
+
+import { HOURS_MESSAGE, osloTimestamp } from "./create-from-draft";
+import { sessionHours, suggestedHours, type SessionDraft } from "./season";
 
 export type SessionInput = Readonly<{
   title: string;
@@ -8,6 +10,8 @@ export type SessionInput = Readonly<{
   location: string | null;
   type: "regular" | "youth_drive";
   required: boolean;
+  /** Timene samlingen teller i oppmøtet. Null = ikke satt. */
+  hours?: number | null;
 }>;
 
 export type SessionRecord = SessionInput &
@@ -29,18 +33,30 @@ function dateAndTime(value: string): [string, string] {
   return [date, time];
 }
 
+/** Timene samlingen teller nå, satt eller etter standardregelen. */
+export function currentHours(session: SessionInput): number {
+  return (
+    session.hours ??
+    defaultPlannedMinutes(session.startsAt, session.endsAt) / 60
+  );
+}
+
 /** Lagret samling som skjemaverdier i norsk tid. */
 export function sessionDraftFrom(
   session: SessionInput & Readonly<{ contact?: string | null }>,
 ): SessionDraft {
   const [startsOn, startsAt] = dateAndTime(session.startsAt);
   const [endsOn, endsAt] = dateAndTime(session.endsAt);
+  const times = { startsOn, startsAt, endsOn, endsAt };
+  // Uten satte timer viser feltet det samlingen teller i dag. Er det også
+  // forslaget, følger feltet datoene videre.
+  const hours = currentHours(session);
   return {
     title: session.title,
-    startsOn,
-    startsAt,
-    endsOn,
-    endsAt,
+    ...times,
+    ...(session.hours || hours !== suggestedHours(times)
+      ? { hours: String(hours) }
+      : {}),
     location: session.location ?? "",
     contact: session.contact ?? "",
     type: session.type,
@@ -65,6 +81,8 @@ export function validateSession(
   if (new Date(endsAt) <= new Date(startsAt)) {
     return { ok: false, message: "Samlingen slutter før den starter." };
   }
+  const hours = sessionHours(draft);
+  if (!hours) return { ok: false, message: HOURS_MESSAGE };
   const location = draft.location.trim();
   if (location.length === 1 || location.length > 160) {
     return { ok: false, message: "Stedet må ha 2–160 tegn." };
@@ -78,6 +96,7 @@ export function validateSession(
       location: location || null,
       type: draft.type,
       required: draft.required,
+      hours,
     },
   };
 }
