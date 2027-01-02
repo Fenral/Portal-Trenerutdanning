@@ -23,6 +23,12 @@ describe("golfklubber", () => {
     expect(findGolfClub("Losby Golfklubb")?.name).toBe("Losby GK");
   });
 
+  it("leser «&» som «og»", () => {
+    expect(findGolfClub("Grenland & Omegn Golfklubb")?.name).toBe(
+      "Grenland og Omegn GK",
+    );
+  });
+
   it("gir null for tom eller ukjent klubb", () => {
     expect(findGolfClub(null)).toBeNull();
     expect(findGolfClub("  ")).toBeNull();
