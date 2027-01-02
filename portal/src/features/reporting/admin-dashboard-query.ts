@@ -12,7 +12,7 @@ import { cohortAverage } from "./report-builders";
  * Én typed projeksjon for administratorens driftsside: åpne
  * Ungdomsdriven-oppgaver, varslingshendelser, duplikatforslag og
  * kursportefølje. Kullsnitt følger course_progress-definisjonen i
- * definitions.ts (snitt av progresjon, ekskl. trukket).
+ * definitions.ts (snitt av progresjon, ekskl. sluttet).
  */
 
 export type InvoiceTask = Readonly<{

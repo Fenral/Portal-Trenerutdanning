@@ -10,13 +10,17 @@ import {
 } from "@/features/courses/copy-learning-path";
 import { notFound } from "next/navigation";
 
+import { loadEnrollmentAttempts } from "@/features/assessment/attempts";
 import { isAdministrator } from "@/features/access/require-administrator";
 import {
   loadCourseOnboarding,
   signInLabel,
   type Onboarding,
 } from "@/features/notifications/undelivered";
-import { loadMoveTargets } from "@/features/courses/move-targets";
+import {
+  isTemplateRun,
+  loadMoveTargets,
+} from "@/features/courses/move-targets";
 import { loadRequirementProgress } from "@/features/courses/requirement-progress";
 import { sortDemoParticipants } from "@/features/demo/participants";
 import { loadMatrixCourses } from "@/features/reporting/completion-matrix";
@@ -57,7 +61,7 @@ const statusSignals: Readonly<
   invited: { symbol: "…", label: "Invitert", tone: "neutral" },
   active: { symbol: "●", label: "Aktiv", tone: "neutral" },
   completed: { symbol: "✓", label: "Fullført", tone: "success" },
-  withdrawn: { symbol: "⊘", label: "Trukket", tone: "attention" },
+  withdrawn: { symbol: "⊘", label: "Sluttet", tone: "attention" },
 };
 
 const movedSignal = { symbol: "→", label: "Flyttet", tone: "neutral" };
@@ -66,7 +70,7 @@ const notices: Readonly<
   Record<string, Readonly<{ text: string; ok: boolean }>>
 > = {
   "lifecycle-withdrawn": {
-    text: "Deltakeren er trukket fra kurset. Handlingen kan angres med «Gjenåpne».",
+    text: "Deltakeren er merket som sluttet. Progresjonen er tatt vare på i tre år, og kan hentes opp på et senere kurs. Angre med «Gjenåpne».",
     ok: true,
   },
   "lifecycle-reopened": {
@@ -74,7 +78,7 @@ const notices: Readonly<
     ok: true,
   },
   "lifecycle-reason-required": {
-    text: "Skriv en begrunnelse før deltakeren trekkes.",
+    text: "Skriv en begrunnelse før deltakeren merkes som sluttet.",
     ok: false,
   },
   moved: {
@@ -87,6 +91,14 @@ const notices: Readonly<
   },
   "move-path-mismatch": {
     text: "Læringsløpet på det nye kurset mangler noe deltakeren har gjort. Ingenting er flyttet, så ikke noe arbeid går tapt.",
+    ok: false,
+  },
+  "move-expired": {
+    text: "Kurset deltakeren gikk på, var ferdig for mer enn tre år siden. Progresjonen gjelder ikke lenger, og ingenting er flyttet.",
+    ok: false,
+  },
+  "move-other-course": {
+    text: "Deltakeren er alt på et annet kurs. Ingenting er flyttet.",
     ok: false,
   },
   "move-error": { text: "Deltakeren kunne ikke flyttes.", ok: false },
@@ -162,7 +174,7 @@ export default async function AdminCourseDetailPage({
 
   const course = await admin
     .from("course_runs")
-    .select("id,title,template_id,start_year,location_name")
+    .select("id,title,template_id,start_year,location_name,ends_on")
     .eq("id", courseRunId)
     .maybeSingle();
   if (course.error || !course.data) notFound();
@@ -189,6 +201,9 @@ export default async function AdminCourseDetailPage({
     .single();
   if (template.error || !template.data) notFound();
 
+  const canPickUp =
+    !isTemplateRun(course.data.title) &&
+    course.data.ends_on >= new Date().toISOString().slice(0, 10);
   const hasLearningPath = await courseHasLearningPath(admin, courseRunId);
   const learningPathSources = hasLearningPath
     ? []
@@ -212,7 +227,7 @@ export default async function AdminCourseDetailPage({
   if (enrollments.error) throw new Error(enrollments.error.message);
   const enrollmentRows = enrollments.data ?? [];
   const profileIds = enrollmentRows.map((enrollment) => enrollment.profile_id);
-  const [onboarding, profiles, requirements, teachers, accounts] =
+  const [onboarding, profiles, requirements, teachers, accounts, attempts] =
     await Promise.all([
       loadCourseOnboarding(serverClient, courseRunId),
       profileIds.length
@@ -248,6 +263,10 @@ export default async function AdminCourseDetailPage({
             .select("profile_id")
             .in("profile_id", profileIds)
         : Promise.resolve({ data: [], error: null }),
+      loadEnrollmentAttempts(
+        admin,
+        enrollmentRows.map((enrollment) => enrollment.id as string),
+      ),
     ]);
   for (const result of [profiles, teachers, accounts]) {
     if (result.error) throw new Error(result.error.message);
@@ -269,6 +288,11 @@ export default async function AdminCourseDetailPage({
       };
     }),
     (participant) => participant.name,
+  );
+  const failedThirdAttempt = new Set(
+    attempts.all
+      .filter((attempt) => attempt.failed)
+      .map((attempt) => attempt.enrollmentId),
   );
   const notice = query.notice ? notices[query.notice] : undefined;
 
@@ -364,6 +388,16 @@ export default async function AdminCourseDetailPage({
           >
             Brukere
           </Link>
+          {canPickUp ? (
+            <Link
+              className="ds-button"
+              data-variant="secondary"
+              href={`/admin/courses/${courseRunId}/hent`}
+            >
+              Hent opp
+              <span className="nivaa-sr-only"> fra tidligere kurs</span>
+            </Link>
+          ) : null}
           <Link
             className="ds-button"
             data-variant="secondary"
@@ -450,6 +484,16 @@ export default async function AdminCourseDetailPage({
                     </span>
                   </Link>
                 )}
+                {!step.done && step.label === "Deltakere" && canPickUp ? (
+                  <Link
+                    className="ds-button"
+                    data-variant="secondary"
+                    href={`/admin/courses/${courseRunId}/hent`}
+                  >
+                    Hent opp
+                    <span className="nivaa-sr-only"> fra tidligere kurs</span>
+                  </Link>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -518,6 +562,9 @@ export default async function AdminCourseDetailPage({
                     }
                   />
                 ) : null}
+                {failedThirdAttempt.has(participant.id) ? (
+                  <Status tone="error">Strøket på tredje forsøk</Status>
+                ) : null}
                 {participant.status === "active" ? (
                   <span className="nivaa-sr-only">{signal.label}</span>
                 ) : (
@@ -551,8 +598,10 @@ export default async function AdminCourseDetailPage({
                       data-density="compact"
                       data-variant="secondary"
                     >
-                      Trekk
-                      <span className="nivaa-sr-only"> {participant.name}</span>
+                      Merk sluttet
+                      <span className="nivaa-sr-only">
+                        : {participant.name}
+                      </span>
                     </summary>
                     <form action={withdrawEnrollmentAction}>
                       <input
@@ -571,7 +620,7 @@ export default async function AdminCourseDetailPage({
                             Begrunnelse
                             <span className="nivaa-sr-only">
                               {" "}
-                              for å trekke {participant.name}
+                              for at {participant.name} har sluttet
                             </span>
                           </>
                         }
@@ -584,7 +633,7 @@ export default async function AdminCourseDetailPage({
                         data-variant="secondary"
                         type="submit"
                       >
-                        Trekk deltaker
+                        Lagre
                       </button>
                     </form>
                   </details>

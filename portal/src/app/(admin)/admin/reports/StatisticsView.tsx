@@ -358,7 +358,7 @@ export async function StatisticsView({
               <dt>Påmeldte</dt>
               <dd className={styles.kpiValue}>{total.enrolled}</dd>
               <dd className={styles.kpiNote}>
-                {total.withdrawn ? `${total.withdrawn} trukket` : null}
+                {total.withdrawn ? `${total.withdrawn} sluttet` : null}
               </dd>
             </div>
             <div>
@@ -537,7 +537,7 @@ export async function StatisticsView({
                     <th scope="col">Oppmøte</th>
                     <th scope="col">Oppmøtekrav</th>
                     <th scope="col">Praksis</th>
-                    <th scope="col">Trukket</th>
+                    <th scope="col">Sluttet</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -249,7 +249,7 @@ describe.sequential("admin query security", () => {
       }),
     );
     expect(writeAttempts).toEqual([]);
-    expect(answer.activeFilters).toContain("Status: Trukket");
+    expect(answer.activeFilters).toContain("Status: Sluttet");
     expect(answer.result.rows.length).toBe(1);
     expect(answer.participantCount).toBe(1);
   });

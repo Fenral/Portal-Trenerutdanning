@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
+  attemptLabel,
   loadEnrollmentAttempts,
   type ActivityAttempt,
 } from "@/features/assessment/attempts";
@@ -90,7 +91,7 @@ export function currentDeadline(
   done: boolean,
 ): string | null {
   if (!attempt || done || attempt.pending) return null;
-  if (attempt.exhausted) return "Ingen forsøk igjen";
+  if (attempt.exhausted) return attemptLabel(attempt);
   return `${attempt.attempt > 1 ? "Ny frist" : "Frist"} ${DEADLINE.format(new Date(attempt.deadline))}`;
 }
 
