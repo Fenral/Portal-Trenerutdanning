@@ -8,7 +8,7 @@ import {
   AccountError,
   addPerson,
   issueLogin,
-  profilesWithoutLogin,
+  profilesNeverSignedIn,
   setLoginActive,
   updatePerson,
   type AccountErrorCode,
@@ -184,7 +184,7 @@ export async function issueCourseLoginsAction(
   }
 
   try {
-    const profileIds = await profilesWithoutLogin(
+    const profileIds = await profilesNeverSignedIn(
       actor.adminClient,
       courseRunId,
     );
@@ -192,7 +192,11 @@ export async function issueCourseLoginsAction(
     let failed = 0;
     for (const profileId of profileIds) {
       try {
-        credentials.push(await issueLogin(actor.adminClient, actor, profileId));
+        credentials.push(
+          await issueLogin(actor.adminClient, actor, profileId, {
+            keepOlderLinks: true,
+          }),
+        );
       } catch {
         // Også uventede feil telles, ellers ville passordene som alt er
         // laget i denne runden gått tapt for den som skal dele dem ut.
@@ -205,14 +209,14 @@ export async function issueCourseLoginsAction(
     if (credentials.length === 0 && failed === 0) {
       return {
         status: "ok",
-        message: "Alle på kurset har innlogging fra før.",
+        message: "Alle på kurset har logget inn.",
         credentials: [],
       };
     }
     return {
       status: failed > 0 && credentials.length === 0 ? "error" : "ok",
       message:
-        `Innlogging er laget for ${credentials.length} ${credentials.length === 1 ? "person" : "personer"}.` +
+        `Lenke er laget for ${credentials.length} ${credentials.length === 1 ? "person" : "personer"}.` +
         (failed > 0
           ? ` ${failed} kunne ikke opprettes, prøv dem enkeltvis.`
           : "") +

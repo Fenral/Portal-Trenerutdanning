@@ -454,7 +454,7 @@ export function UserAdministration({
           <h2>Innlogging for et kurs</h2>
         </summary>
         <p className={styles.hint}>
-          Alle på kurset som mangler innlogging, får en personlig lenke.{" "}
+          Alle på kurset som aldri har logget inn, får en personlig lenke.{" "}
           {mailConfigured
             ? "Lenkene sendes på e-post."
             : "Du sender lenkene selv."}

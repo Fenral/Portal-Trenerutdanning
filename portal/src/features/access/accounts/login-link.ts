@@ -75,6 +75,15 @@ export async function redeemLoginLink(
   if (claimed.error) throw new Error("LOGIN_LINK_CLAIM_FAILED");
   if ((claimed.data ?? []).length !== 1) return { state: "used" };
 
+  // Personen kan ha fått flere lenker, på e-post og fra administrator. Når én
+  // er brukt, skal ingen av de andre kunne åpne kontoen.
+  const others = await adminClient
+    .from("login_links")
+    .delete()
+    .eq("profile_id", link.profile_id)
+    .is("used_at", null);
+  if (others.error) throw new Error("LOGIN_LINK_CLAIM_FAILED");
+
   const account = await adminClient
     .from("user_accounts")
     .select("normalized_email,is_active")

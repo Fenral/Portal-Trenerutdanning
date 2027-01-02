@@ -57,8 +57,9 @@ export default async function ForgotPasswordPage({
           </p>
         ) : sent ? (
           <p className={styles.notice} role="status">
-            Har adressen en bruker, er lenken på vei. Den virker i{" "}
-            {RESET_LINK_HOURS} timer. Sjekk søppelposten hvis den ikke kommer.
+            Har adressen en bruker, sender vi en lenke som virker i{" "}
+            {RESET_LINK_HOURS} timer. Sjekk søppelposten. Kommer den ikke, ber
+            du utdanningsansvarlig om en personlig lenke.
           </p>
         ) : (
           <>

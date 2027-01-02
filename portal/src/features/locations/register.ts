@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { isTemplateRun } from "@/features/courses/move-targets";
+
 /**
  * Kursstedregisteret: stedene kursene allerede holdes på, slik de står på
  * /admin/kurssteder. Et nytt kurs velger sted herfra og arver adresse og
@@ -85,6 +87,7 @@ export function findRegisteredLocation(
 }
 
 type RunRow = LocationRow & {
+  title: string;
   course_templates?: { code: string } | { code: string }[] | null;
 };
 
@@ -101,7 +104,7 @@ export async function loadLocationRegister(
   const full = await adminClient
     .from("course_runs")
     .select(
-      "location_name,location_address,location_lat,location_lng,start_year,course_templates(code)",
+      "title,location_name,location_address,location_lat,location_lng,start_year,course_templates(code)",
     )
     .not("location_name", "is", null);
 
@@ -109,15 +112,15 @@ export async function loadLocationRegister(
   const result = full.error
     ? await adminClient
         .from("course_runs")
-        .select("location_name,start_year,course_templates(code)")
+        .select("title,location_name,start_year,course_templates(code)")
         .not("location_name", "is", null)
     : full;
   if (result.error) throw new Error("LOCATION_REGISTER_QUERY_FAILED");
 
   return buildLocationRegister(
-    ((result.data ?? []) as RunRow[]).map((row) => ({
-      ...row,
-      level: levelCode(row),
-    })),
+    // «Malkurs» er ikke et sted noen møter opp.
+    ((result.data ?? []) as RunRow[])
+      .filter((row) => !isTemplateRun(row.title))
+      .map((row) => ({ ...row, level: levelCode(row) })),
   );
 }
