@@ -315,3 +315,36 @@ describe("mobilnavigasjonen", () => {
     ]);
   });
 });
+
+describe("bytte mellom administrator og kurslærer", () => {
+  it("vises begge veier når samme person har begge rollene", () => {
+    pathname = "/admin/courses";
+    const { unmount } = render(
+      <AdminShell alsoTeacher userName="Ada Admin">
+        innhold
+      </AdminShell>,
+    );
+    expect(
+      screen.getByRole("link", { name: "Som kurslærer" }).getAttribute("href"),
+    ).toBe("/teacher");
+    unmount();
+
+    pathname = "/teacher";
+    render(
+      <TeacherShell alsoAdministrator courses={courses} userName="Ada Admin">
+        innhold
+      </TeacherShell>,
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "Som administrator" })
+        .getAttribute("href"),
+    ).toBe("/admin");
+  });
+
+  it("vises ikke for den som har én rolle", () => {
+    pathname = "/admin/courses";
+    render(<AdminShell userName="Ada Admin">innhold</AdminShell>);
+    expect(screen.queryByRole("link", { name: "Som kurslærer" })).toBeNull();
+  });
+});
