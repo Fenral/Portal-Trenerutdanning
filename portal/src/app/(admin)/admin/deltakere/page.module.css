@@ -6,31 +6,6 @@
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 }
 
-.field {
-  display: grid;
-  gap: var(--nivaa-space-micro);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 600;
-}
-
-.field :is(select, input) {
-  width: 100%;
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0 var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border-strong);
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-surface);
-  color: inherit;
-  font: inherit;
-  font-weight: 400;
-}
-
-.field :is(select, input):focus-visible {
-  outline: 2px solid var(--nivaa-primary);
-  outline-offset: 1px;
-}
-
 .actions {
   display: inline-flex;
   flex-wrap: wrap;
@@ -103,11 +78,6 @@
   background: var(--nivaa-primary);
 }
 
-.listTable td:nth-child(n + 2),
-.listTable th:nth-child(n + 2) {
-  text-align: left;
-}
-
 .state {
   font-weight: 600;
 }
@@ -118,13 +88,6 @@
 
 .state[data-state="withdrawn"] {
   color: var(--nivaa-text-muted);
-}
-
-.more {
-  margin: 0;
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
 }
 
 @media (max-width: 40rem) {
@@ -142,4 +105,9 @@
   width: fit-content;
   text-decoration: none;
   white-space: nowrap;
+}
+
+/* Lista er tekst, ikke tall, så kolonnene står til venstre. */
+.listTable.listTable :is(th, td) {
+  text-align: left;
 }

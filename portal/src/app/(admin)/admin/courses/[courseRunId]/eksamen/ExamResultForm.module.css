@@ -4,23 +4,6 @@
   gap: var(--nivaa-space-tight);
 }
 
-.form label {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.form label small {
-  color: var(--nivaa-text-muted);
-}
-
-.form textarea {
-  width: 100%;
-  padding: 0.5rem;
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-control);
-  font: inherit;
-}
-
 .buttons {
   display: flex;
   flex-wrap: wrap;

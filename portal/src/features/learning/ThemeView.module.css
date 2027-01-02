@@ -125,7 +125,7 @@
   gap: var(--nivaa-space-tight);
 }
 
-.actions :global(.nivaa-button) {
+.actions :global(.ds-button) {
   min-height: 2.75rem;
   padding: 0.5rem 1rem;
   font-size: var(--nivaa-font-size-body-sm);
@@ -183,7 +183,7 @@
     grid-column: 2;
   }
 
-  .actions :global(.nivaa-button) {
+  .actions :global(.ds-button) {
     padding-inline: 0.875rem;
   }
 
@@ -192,7 +192,7 @@
   }
 
   /* Den stille lenken står først; teksten skal flukte med beskrivelsen. */
-  .actions > :global(.nivaa-button--quiet):first-child {
+  .actions > :global(.ds-button)[data-variant="tertiary"]:first-child {
     margin-left: -0.875rem;
   }
 }

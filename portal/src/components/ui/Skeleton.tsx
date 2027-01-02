@@ -1,7 +1,7 @@
 import styles from "./Skeleton.module.css";
 
 function Block({ height, width }: Readonly<{ height: string; width: string }>) {
-  return <span className={styles.block} style={{ height, width }} />;
+  return <span className="ds-skeleton" style={{ height, width }} />;
 }
 
 /**

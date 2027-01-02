@@ -99,15 +99,7 @@
 
 .table th,
 .table td {
-  padding: var(--nivaa-space-tight);
-  border-bottom: 1px solid var(--nivaa-border);
-  text-align: left;
   vertical-align: top;
-}
-
-.table thead th {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-label);
 }
 
 .num {
@@ -135,44 +127,8 @@
   max-width: 36rem;
 }
 
-.field {
-  display: grid;
-  gap: var(--nivaa-space-micro);
-  font-weight: 600;
-}
-
-.field input,
-.field select,
-.field textarea {
-  min-height: 3rem;
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-surface);
-  color: inherit;
-  font: inherit;
-  font-weight: 400;
-}
-
-.form :global(.nivaa-button) {
+.form :global(.ds-button) {
   justify-self: start;
-}
-
-.error,
-.notice {
-  margin: 0;
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-error);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-error-soft);
-  color: var(--nivaa-error);
-  font-weight: 600;
-}
-
-.notice {
-  border-color: var(--nivaa-success);
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
 }
 
 .answers {

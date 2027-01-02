@@ -25,66 +25,6 @@
   font-size: var(--nivaa-font-size-body-lg);
 }
 
-.queue {
-  margin-top: var(--nivaa-space-section);
-}
-
-.queueHeading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  margin-top: var(--nivaa-space-section);
-  gap: var(--nivaa-space-default);
-}
-
-.queueHeading h2 {
-  margin-bottom: 0;
-}
-
-.queueHeading > span {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.queue ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.queue li + li {
-  border-top: 1px solid var(--nivaa-border);
-}
-
-.queue li a {
-  display: grid;
-  min-height: 6.25rem;
-  align-items: center;
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable);
-  gap: var(--nivaa-space-default);
-  grid-template-columns:
-    2rem minmax(9rem, 0.8fr) minmax(14rem, 1.4fr)
-    auto auto 1.5rem;
-  color: var(--nivaa-on-surface);
-  text-decoration: none;
-  transition: background-color var(--nivaa-transition-fast);
-}
-
-.queue li a:hover {
-  background: var(--nivaa-primary-soft);
-}
-
-.assignment {
-  display: grid;
-  gap: var(--nivaa-space-micro);
-}
-
-.assignment small,
-.queue time {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
 /* Selve pillen kommer fra Status-komponenten (ikon + tekst). Her ligger
    bare plasseringen i raden. */
 .detailStatus {
@@ -201,28 +141,6 @@
   gap: var(--nivaa-space-default);
 }
 
-.reviewForm label {
-  display: grid;
-  gap: var(--nivaa-space-tight);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 700;
-}
-
-.reviewForm textarea,
-.reviewForm input {
-  width: 100%;
-  padding: var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-canvas);
-  color: var(--nivaa-on-surface);
-  font: inherit;
-}
-
-.reviewForm textarea {
-  resize: vertical;
-}
-
 .deadlineFields {
   display: grid;
   padding: var(--nivaa-space-default);
@@ -242,7 +160,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.reviewActions :global(.nivaa-button) {
+.reviewActions :global(.ds-button) {
   width: 100%;
 }
 
@@ -252,30 +170,6 @@
   border-radius: var(--nivaa-radius-inner);
   background: var(--nivaa-surface-subtle);
   color: var(--nivaa-text-muted);
-}
-
-.notice {
-  margin-top: var(--nivaa-space-comfortable);
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-error);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-error-soft);
-}
-
-.sessionSummary {
-  margin: 0 0 var(--nivaa-space-tight);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.cardLink {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  color: var(--nivaa-primary);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 700;
-  text-underline-offset: 0.25rem;
 }
 
 @media (max-width: 64rem) {
@@ -298,35 +192,6 @@
   .reviewActions {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* Attestanter på praksisvurderingen: kontaktinfo læreren kan handle på. */
-.attestors {
-  display: grid;
-  margin: var(--nivaa-space-tight) 0 0;
-  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-surface-subtle);
-  gap: var(--nivaa-space-micro);
-  list-style: none;
-}
-
-.attestors li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nivaa-space-tight);
-  font-size: var(--nivaa-font-size-caption);
-}
-
-.attestors a {
-  color: var(--nivaa-primary);
-}
-
-.noAttestors {
-  margin: var(--nivaa-space-tight) 0 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-caption);
 }
 
 /* LÆR-01: de fire signalene. Klikkbare, fordi et tall uten vei videre bare
@@ -361,44 +226,6 @@
   background: var(--nivaa-warning-soft);
 }
 
-.queueTitle {
-  margin-bottom: var(--nivaa-space-default);
-  font-size: var(--nivaa-font-size-h3);
-  padding-inline: 0;
-}
-
-.deadline {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-caption);
-  white-space: nowrap;
-}
-
-/* Passert frist: tekst og symbol, aldri farge alene. */
-.deadline[data-overdue="true"] {
-  color: var(--nivaa-warning);
-  font-weight: 600;
-}
-
-/* Bekreftelse når vurderingskøen er tømt. */
-.queueDone {
-  display: flex;
-  align-items: center;
-  margin-bottom: var(--nivaa-space-default);
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-success);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-success-soft);
-  gap: var(--nivaa-space-tight);
-  color: var(--nivaa-success);
-  font-weight: 600;
-}
-
-.notice[data-ok="true"] {
-  border-color: var(--nivaa-success);
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
-}
-
 /* Vedtak + versjon over selve tilbakemeldingen (LÆR-07). */
 .reviewDecision {
   display: flex;
@@ -420,58 +247,6 @@
 .page {
   padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem)
     var(--nivaa-space-section);
-}
-
-.queue {
-  margin-top: var(--nivaa-space-default);
-}
-
-.queueTitle {
-  margin: 0;
-  padding: var(--nivaa-space-default) var(--nivaa-space-comfortable)
-    var(--nivaa-space-compact);
-  font-size: var(--nivaa-font-size-body);
-}
-
-.queue ol {
-  border-top: 1px solid var(--nivaa-border);
-}
-
-/* Raden: hvem, hva, frist, pil. */
-.queue li a {
-  min-height: 3rem;
-  padding: var(--nivaa-space-tight) var(--nivaa-space-comfortable);
-  grid-template-columns: minmax(9rem, 0.6fr) minmax(0, 1.4fr) auto 1.125rem;
-}
-
-.assignment {
-  gap: 0;
-}
-
-.assignment small,
-.queue time {
-  font-size: var(--nivaa-font-size-label);
-}
-
-.queue time {
-  white-space: nowrap;
-}
-
-@media (max-width: 48rem) {
-  .queue li a {
-    grid-template-columns: minmax(0, 1fr) auto 1.125rem;
-    row-gap: 0;
-  }
-
-  .queue li a > .assignment {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .queue li a > .arrow {
-    grid-row: 1 / span 2;
-    grid-column: 3;
-  }
 }
 
 /* ---- Før kursstart: nedtelling og sjekkliste over signalene ---- */
@@ -610,16 +385,6 @@
   line-height: 1.1;
 }
 
-.queueTitle span {
-  margin-left: var(--nivaa-space-micro);
-  color: var(--nivaa-text-muted);
-  font-weight: 600;
-}
-
-.assignment {
-  color: var(--nivaa-text-muted);
-}
-
 .allDone {
   margin: 0;
   color: var(--nivaa-text-muted);
@@ -701,35 +466,4 @@ details[open] > summary.activityRow .arrow {
   height: 1rem;
   margin-right: var(--nivaa-space-micro);
   vertical-align: -0.15em;
-}
-
-/* Det som venter på studenten, er ikke lærerens oppgave: lukket med antall. */
-.waiting > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-right: var(--nivaa-space-comfortable);
-  cursor: pointer;
-  list-style: none;
-}
-
-.waiting > summary::-webkit-details-marker {
-  display: none;
-}
-
-.waiting > summary:focus-visible {
-  outline: 3px solid var(--nivaa-focus);
-  outline-offset: -3px;
-}
-
-.waiting > summary .queueTitle {
-  padding-block: var(--nivaa-space-compact);
-}
-
-.waiting > summary .arrow {
-  transform: rotate(90deg);
-}
-
-.waiting[open] > summary .arrow {
-  transform: rotate(-90deg);
 }

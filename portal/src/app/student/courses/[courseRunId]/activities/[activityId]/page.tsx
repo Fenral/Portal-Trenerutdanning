@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 
 import { BackIcon } from "@/features/learning/icons";
@@ -74,7 +75,7 @@ export default async function StudentActivityPage({
           <h1 id="activity-title">{activity.title}</h1>
           <p className={styles.lockReason}>{message}</p>
 
-          <Link className="nivaa-button nivaa-button--primary" href={backHref}>
+          <Link className="ds-button" data-variant="primary" href={backHref}>
             Til temaet
           </Link>
         </section>
@@ -117,12 +118,10 @@ export default async function StudentActivityPage({
       </header>
 
       {query.completion === "success" ? (
-        <p className={styles.successMessage} role="status">
-          Fullført.
-        </p>
+        <Notice tone="success">Fullført.</Notice>
       ) : null}
       {query.completion === "error" ? (
-        <p className={styles.errorMessage} role="alert">
+        <p className="ds-validation-message" role="alert">
           Fullføringen kunne ikke registreres. Last siden på nytt og prøv igjen.
         </p>
       ) : null}
@@ -148,7 +147,8 @@ export default async function StudentActivityPage({
               ) : null}
               <p>
                 <PensumLink
-                  className="nivaa-button nivaa-button--primary"
+                  className="ds-button"
+                  data-variant="primary"
                   href={`/student/courses/${courseRunId}/activities/${activity.id}/open`}
                 >
                   Les
@@ -195,7 +195,8 @@ export default async function StudentActivityPage({
                   value={activity.contentRevisionId ?? ""}
                 />
                 <button
-                  className="nivaa-button nivaa-button--primary"
+                  className="ds-button"
+                  data-variant="primary"
                   type="submit"
                 >
                   Fullfør

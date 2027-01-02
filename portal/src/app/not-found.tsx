@@ -53,15 +53,15 @@ export default async function NotFound() {
       <div className={styles.actions}>
         {home && homeLabel ? (
           <>
-            <Link className="nivaa-button nivaa-button--primary" href={home}>
+            <Link className="ds-button" data-variant="primary" href={home}>
               {homeLabel}
             </Link>
-            <Link className="nivaa-button nivaa-button--secondary" href="/">
+            <Link className="ds-button" data-variant="secondary" href="/">
               Til forsiden
             </Link>
           </>
         ) : (
-          <Link className="nivaa-button nivaa-button--primary" href="/">
+          <Link className="ds-button" data-variant="primary" href="/">
             Til forsiden
           </Link>
         )}

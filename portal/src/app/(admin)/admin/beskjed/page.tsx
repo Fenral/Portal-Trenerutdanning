@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import { notFound } from "next/navigation";
 
 import { ConsumeNotice } from "@/components/ui/ConsumeNotice";
@@ -108,10 +109,10 @@ export default async function AdminBroadcastPage({ searchParams }: PageProps) {
       <h1>Send beskjed</h1>
       {Number.isInteger(sent) && sent > 0 ? (
         <>
-          <p className={styles.notice} role="status">
+          <Notice tone="success">
             Beskjeden er lagt på tavla til {sent} kurs
             {query.epost ? " og sendes på e-post" : ""}.
-          </p>
+          </Notice>
           <ConsumeNotice />
         </>
       ) : null}

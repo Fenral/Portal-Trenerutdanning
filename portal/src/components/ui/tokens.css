@@ -1,21 +1,25 @@
 :root {
   color-scheme: light;
 
-  --nivaa-canvas: #ffffff;
-  --nivaa-surface: #ffffff;
-  --nivaa-surface-subtle: #f2f5ed;
-  --nivaa-on-surface: #133329;
-  --nivaa-text-muted: #52635a;
+  /* Fargene kommer fra temaet (designsystemet.config.json, bygg med
+     `pnpm theme:build`). Navnene under er portalens egne navn på dem. Skal en
+     farge endres, endres den i temaet, aldri her. */
+
+  --nivaa-canvas: var(--ds-color-neutral-background-default);
+  --nivaa-surface: var(--ds-color-neutral-surface-default);
+  --nivaa-surface-subtle: var(--ds-color-neutral-background-tinted);
+  --nivaa-on-surface: var(--ds-color-neutral-text-default);
+  --nivaa-text-muted: var(--ds-color-neutral-text-subtle);
   --nivaa-text-subtle: #2c473d;
-  --nivaa-primary: #1f5c46;
-  --nivaa-on-primary: #ffffff;
-  --nivaa-primary-hover: #174a38;
-  --nivaa-primary-active: #10332a;
-  --nivaa-primary-soft: #e4ebe1;
-  --nivaa-on-primary-soft: #133329;
+  --nivaa-primary: var(--ds-color-primary-base-default);
+  --nivaa-on-primary: var(--ds-color-primary-base-contrast-default);
+  --nivaa-primary-hover: var(--ds-color-primary-base-hover);
+  --nivaa-primary-active: var(--ds-color-primary-base-active);
+  --nivaa-primary-soft: var(--ds-color-primary-surface-tinted);
+  --nivaa-on-primary-soft: var(--ds-color-primary-text-default);
   /* Gull. Kun som flate med mørk tekst eller som ikon på mørk meny:
      2,1:1 mot hvit, så den kan aldri være tekst eller ikon på lys flate. */
-  --nivaa-accent: #e0a83e;
+  --nivaa-accent: var(--ds-color-accent-base-default);
   --nivaa-on-accent: #133329;
   --nivaa-accent-hover: #d59a2b;
   --nivaa-accent-active: #c78c1f;
@@ -26,26 +30,26 @@
   --nivaa-action-hover: var(--nivaa-primary-hover);
   --nivaa-action-active: var(--nivaa-primary-active);
   --nivaa-action-border: var(--nivaa-primary);
-  --nivaa-border: #d8e1d6;
+  --nivaa-border: var(--ds-color-neutral-border-subtle);
   --nivaa-border-strong: #b4c3b2;
   /* UU-04 / WCAG 1.4.11: kanten på et skjemafelt er det som forteller hvor
      feltet er. Denne har minst 3:1 mot alle flatene (control-contrast.test).
      Dekorative kanter bruker --nivaa-border/-strong. */
-  --nivaa-border-control: #75867b;
-  --nivaa-focus: #1f5c46;
-  --nivaa-disabled: #eaf0e7;
-  --nivaa-on-disabled: #75867b;
-  --nivaa-success: #1b513d;
-  --nivaa-success-soft: #dfeee3;
-  --nivaa-warning: #6d4a05;
-  --nivaa-warning-soft: #fbefd2;
-  --nivaa-error: #8c2f1d;
-  --nivaa-error-soft: #f9e4de;
+  --nivaa-border-control: var(--ds-color-neutral-border-default);
+  --nivaa-focus: var(--ds-color-focus-outer);
+  --nivaa-disabled: var(--ds-color-neutral-surface-tinted);
+  --nivaa-on-disabled: var(--ds-color-neutral-border-default);
+  --nivaa-success: var(--ds-color-success-text-subtle);
+  --nivaa-success-soft: var(--ds-color-success-surface-tinted);
+  --nivaa-warning: var(--ds-color-warning-text-subtle);
+  --nivaa-warning-soft: var(--ds-color-warning-surface-tinted);
+  --nivaa-error: var(--ds-color-danger-text-subtle);
+  --nivaa-error-soft: var(--ds-color-danger-surface-tinted);
   /* Alias: enkelte flater brukte «danger» uten at tokenet fantes. */
   --nivaa-danger: var(--nivaa-error);
   --nivaa-danger-soft: var(--nivaa-error-soft);
-  --nivaa-info: #26576b;
-  --nivaa-info-soft: #e1edf1;
+  --nivaa-info: var(--ds-color-info-text-subtle);
+  --nivaa-info-soft: var(--ds-color-info-surface-tinted);
   --nivaa-ai: #405cf5;
   --nivaa-on-ai: #ffffff;
   --nivaa-ai-soft: #e9ecff;
@@ -94,7 +98,7 @@
   --nivaa-space-page: 4rem;
   --nivaa-space-hero: 6rem;
 
-  --nivaa-radius-control: 0.5rem;
+  --nivaa-radius-control: var(--ds-border-radius-md);
   --nivaa-radius-field: 0.625rem;
   --nivaa-radius-inner: 0.625rem;
   --nivaa-radius-surface: 0.75rem;

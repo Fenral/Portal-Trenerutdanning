@@ -1,3 +1,4 @@
+import { TextareaField } from "@/components/ui/Field";
 import Link from "next/link";
 
 import { BackIcon } from "@/features/learning/icons";
@@ -85,15 +86,18 @@ export default async function StudentThreadPage({
           type="hidden"
           value={thread.teacherProfileId}
         />
-        <label>
-          <span>Svar til {thread.teacherName}</span>
-          <textarea maxLength={4000} name="body" required rows={4} />
-        </label>
+        <TextareaField
+          label={<>Svar til {thread.teacherName}</>}
+          maxLength={4000}
+          name="body"
+          required
+          rows={4}
+        />
         <div className={threadStyles.composerFooter}>
           {/* STU-05: ingen tekst skal love e-postvarsling før utsendelse
               faktisk skjer. SMTP er ikke i drift; portalen er kanalen. */}
 
-          <button className="nivaa-button nivaa-button--primary" type="submit">
+          <button className="ds-button" data-variant="primary" type="submit">
             Send
           </button>
         </div>

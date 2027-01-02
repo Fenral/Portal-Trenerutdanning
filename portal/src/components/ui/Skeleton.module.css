@@ -4,14 +4,6 @@
   gap: var(--nivaa-space-comfortable);
 }
 
-/* Flat blokk uten skimmer-effekt. Pulsen ligger kun i opacity, og
-   slås av under redusert bevegelse (globals.css nøytraliserer varigheten). */
-.block {
-  border-radius: var(--nivaa-radius-inner);
-  background: var(--nivaa-surface-subtle);
-  animation: nivaa-skeleton-pulse 1.6s ease-in-out infinite;
-}
-
 .card {
   display: grid;
   padding: 0;
@@ -21,21 +13,4 @@
 .rows {
   display: grid;
   gap: var(--nivaa-space-tight);
-}
-
-@keyframes nivaa-skeleton-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.55;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .block {
-    animation: none;
-  }
 }

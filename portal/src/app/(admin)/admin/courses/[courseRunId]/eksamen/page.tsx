@@ -1,3 +1,5 @@
+import { TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -51,14 +53,12 @@ function ReopenForm({
       {exhausted ? null : (
         <strong>Gyldig fravær: forsøk {attempt} teller ikke</strong>
       )}
-      <label>
-        <span>Ny frist</span>
-        <input name="deadline" required type="date" />
-      </label>
+      <TextField label="Ny frist" name="deadline" required type="date" />
       <div className={styles.buttons}>
         {exhausted ? (
           <button
-            className="nivaa-button nivaa-button--primary"
+            className="ds-button"
+            data-variant="primary"
             name="kind"
             type="submit"
             value="extra"
@@ -67,7 +67,8 @@ function ReopenForm({
           </button>
         ) : null}
         <button
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           name="kind"
           type="submit"
           value="absence"
@@ -95,7 +96,12 @@ function CellForms({
     <>
       {cell.registerHere ? (
         <details className={styles.register}>
-          <summary>
+          <summary
+            className="ds-button"
+            data-color="neutral"
+            data-density="compact"
+            data-variant="secondary"
+          >
             {cell.passed ? "Endre" : "Registrer"}
             <span className="nivaa-sr-only">
               {" "}
@@ -114,7 +120,12 @@ function CellForms({
       ) : null}
       {cell.deadline ? (
         <details className={styles.register}>
-          <summary>
+          <summary
+            className="ds-button"
+            data-color="neutral"
+            data-density="compact"
+            data-variant="secondary"
+          >
             {commonDeadline ? "Ny frist" : examDeadlineLabel(cell.deadline)}
             <span className="nivaa-sr-only">
               , gi {row.name} ny frist på {examTitle}
@@ -124,23 +135,18 @@ function CellForms({
             <input name="courseRunId" type="hidden" value={courseRunId} />
             <input name="enrollmentId" type="hidden" value={row.enrollmentId} />
             <input name="activityId" type="hidden" value={cell.activityId} />
-            <label>
-              <span>Ny frist</span>
-              <input name="deadline" required type="date" />
-            </label>
-            <label>
-              <span>Begrunnelse</span>
-              <input
-                maxLength={1000}
-                minLength={3}
-                name="reason"
-                required
-                type="text"
-              />
-            </label>
+            <TextField label="Ny frist" name="deadline" required type="date" />
+            <TextField
+              label="Begrunnelse"
+              maxLength={1000}
+              minLength={3}
+              name="reason"
+              required
+            />
             <div className={styles.buttons}>
               <button
-                className="nivaa-button nivaa-button--primary"
+                className="ds-button"
+                data-variant="primary"
                 type="submit"
               >
                 Lagre
@@ -152,7 +158,12 @@ function CellForms({
       ) : null}
       {cell.reopen?.exhausted ? (
         <details className={styles.register}>
-          <summary>
+          <summary
+            className="ds-button"
+            data-color="neutral"
+            data-density="compact"
+            data-variant="secondary"
+          >
             Ekstra forsøk
             <span className="nivaa-sr-only">
               {" "}
@@ -211,13 +222,9 @@ export default async function AdminExamPage({
       </header>
       {notice ? (
         <>
-          <p
-            className={styles.notice}
-            data-error={notice.error}
-            role={notice.error ? "alert" : "status"}
-          >
+          <Notice tone={notice.error ? "danger" : "success"}>
             {notice.text}
-          </p>
+          </Notice>
           <ConsumeNotice />
         </>
       ) : null}

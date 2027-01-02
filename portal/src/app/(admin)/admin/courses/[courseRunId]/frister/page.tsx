@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -76,9 +77,7 @@ export default async function AdminCourseDeadlinesPage({
       </header>
       {query.notice === "lagret" ? (
         <>
-          <p className={courseStyles.notice} role="status">
-            Fristene er lagret.
-          </p>
+          <Notice tone="success">Fristene er lagret.</Notice>
           <ConsumeNotice />
         </>
       ) : null}
@@ -115,7 +114,7 @@ export default async function AdminCourseDeadlinesPage({
               </ul>
             </section>
           ) : null}
-          <details className="nivaa-fold">
+          <details className="ds-details">
             <summary>
               <h2>Endre for én deltaker</h2>
             </summary>
@@ -132,7 +131,7 @@ export default async function AdminCourseDeadlinesPage({
               ))}
             </ul>
           </details>
-          <details className="nivaa-fold">
+          <details className="ds-details">
             <summary>
               <h2>Slik virker forsøkene</h2>
             </summary>

@@ -45,12 +45,6 @@
   grid-column: 1 / -1;
 }
 
-.error {
-  margin: 0;
-  color: var(--nivaa-error);
-  font-weight: 600;
-}
-
 .cancel {
   margin-top: var(--nivaa-space-default);
   padding-top: var(--nivaa-space-default);
@@ -74,19 +68,4 @@
 
 .cancel p {
   margin: 0;
-}
-
-.cancel label {
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 700;
-}
-
-.cancel textarea {
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-surface);
-  color: var(--nivaa-on-surface);
-  font: inherit;
 }

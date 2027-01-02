@@ -1,5 +1,6 @@
 "use client";
 
+import { TextareaField, TextField } from "@/components/ui/Field";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { Upload } from "tus-js-client";
@@ -163,24 +164,24 @@ export function AssignmentUploadForm({
   return (
     <form className={styles.uploadForm} onSubmit={handleSubmit}>
       <h2>{firstVersion ? "Lever" : "Ny versjon"}</h2>
-      <label className={styles.fileField}>
-        <span>Dokument</span>
-        <input
-          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.mp4,.mov"
-          disabled={busy}
-          name="document"
-          ref={fileInput}
-          required
-          type="file"
-        />
-        <small>
-          PDF, Office, bilde eller video, inntil {formatSize(maxBytes)}
-        </small>
-      </label>
+      <TextField
+        fieldClassName={styles.fileField}
+        label="Dokument"
+        hint={
+          <>PDF, Office, bilde eller video, inntil {formatSize(maxBytes)}</>
+        }
+        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.mp4,.mov"
+        disabled={busy}
+        name="document"
+        ref={fileInput}
+        required
+        type="file"
+      />
       <details className={styles.noteFold}>
         <summary className="nivaa-text-link">Merknad</summary>
-        <textarea
-          aria-label="Merknad"
+        <TextareaField
+          hideLabel
+          label="Merknad"
           disabled={busy}
           maxLength={2000}
           name="note"
@@ -202,7 +203,8 @@ export function AssignmentUploadForm({
         </div>
       ) : null}
       <button
-        className="nivaa-button nivaa-button--primary"
+        className="ds-button"
+        data-variant="primary"
         disabled={busy}
         type="submit"
       >

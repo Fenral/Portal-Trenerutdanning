@@ -25,7 +25,9 @@ test("administrator sees the operations queue and marks the invoice task handled
   await expect(page.getByText(/Send faktura på/)).toBeVisible();
 
   // Én primærknapp på siden.
-  await expect(page.locator(".nivaa-button--primary")).toHaveCount(1);
+  await expect(page.locator('.ds-button[data-variant="primary"]')).toHaveCount(
+    1,
+  );
 
   // Forklaringen av tallene ligger sammenslått.
   await expect(page.getByRole("heading", { name: "Om tallene" })).toBeVisible();

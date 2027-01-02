@@ -1,3 +1,4 @@
+import { TextField, TextareaField } from "@/components/ui/Field";
 import { randomUUID } from "node:crypto";
 
 import { saveSessionReflectionAction } from "@/app/student/practice/actions";
@@ -29,26 +30,20 @@ export function ReflectionFields({
   return (
     <div className={styles.reflectionFields}>
       <input name="planningIdempotencyKey" type="hidden" value={randomUUID()} />
-      <label>
-        <span>Plan</span>
-        <textarea
-          defaultValue={plan}
-          maxLength={4000}
-          name="plan"
-
-          rows={3}
-        />
-      </label>
-      <label>
-        <span>Evaluering</span>
-        <textarea
-          defaultValue={evaluation}
-          maxLength={4000}
-          name="evaluation"
-
-          rows={3}
-        />
-      </label>
+      <TextareaField
+        label="Plan"
+        defaultValue={plan}
+        maxLength={4000}
+        name="plan"
+        rows={3}
+      />
+      <TextareaField
+        label="Evaluering"
+        defaultValue={evaluation}
+        maxLength={4000}
+        name="evaluation"
+        rows={3}
+      />
       {planningMinutes > 0 ? (
         <p className={styles.reflectionTime}>
           Tid brukt: <strong>{formatMinutes(planningMinutes)}</strong>
@@ -56,29 +51,25 @@ export function ReflectionFields({
       ) : (
         <fieldset className={styles.reflectionDuration}>
           <legend>Tid brukt</legend>
-          <label>
-            <span>Timer</span>
-            <input
-              inputMode="numeric"
-              max="24"
-              min="0"
-              name="planningHours"
-              placeholder="0"
-              type="number"
-            />
-          </label>
-          <label>
-            <span>Min</span>
-            <input
-              inputMode="numeric"
-              max="59"
-              min="0"
-              name="planningMinutePart"
-              placeholder="0"
-              step="5"
-              type="number"
-            />
-          </label>
+          <TextField
+            label="Timer"
+            inputMode="numeric"
+            max="24"
+            min="0"
+            name="planningHours"
+            placeholder="0"
+            type="number"
+          />
+          <TextField
+            label="Min"
+            inputMode="numeric"
+            max="59"
+            min="0"
+            name="planningMinutePart"
+            placeholder="0"
+            step="5"
+            type="number"
+          />
         </fieldset>
       )}
     </div>
@@ -129,7 +120,8 @@ export function SessionReflection({
           />
           <div>
             <button
-              className="nivaa-button nivaa-button--secondary"
+              className="ds-button"
+              data-variant="secondary"
               type="submit"
             >
               Lagre

@@ -57,14 +57,6 @@
   margin-bottom: 0;
 }
 
-.notice {
-  margin-top: var(--nivaa-space-comfortable);
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-error);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-error-soft);
-}
-
 .quizForm {
   margin-top: var(--nivaa-space-section);
   min-width: 0;
@@ -200,7 +192,7 @@
     position: static;
   }
 
-  .submitBar :global(.nivaa-button) {
+  .submitBar :global(.ds-button) {
     width: 100%;
   }
 }

@@ -18,10 +18,18 @@ const tokens = readFileSync(
   "utf8",
 );
 
+const theme = readFileSync(
+  join(process.cwd(), "src/components/ui/theme/trener.css"),
+  "utf8",
+);
+
+/** Portalens token peker som regel videre til en farge i temaet. */
 function tokenValue(name: string): string {
-  const match = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(tokens);
-  if (!match) throw new Error(`Fant ikke token --${name} i tokens.css`);
-  return match[1];
+  const match = new RegExp(
+    `--${name}:\\s*(?:(#[0-9a-fA-F]{6})|var\\(--([\\w-]+)\\))`,
+  ).exec(name.startsWith("ds-") ? theme : tokens);
+  if (!match) throw new Error(`Fant ikke token --${name}`);
+  return match[1] ?? tokenValue(match[2]);
 }
 
 function relativeLuminance(hex: string): number {

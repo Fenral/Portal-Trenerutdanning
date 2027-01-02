@@ -305,7 +305,8 @@ export function LearningPathPage({
       <>
         <PracticeBody courseRunId={courseRunId} plan={practicePlan} />
         <Link
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           href={practiceHref(courseRunId)}
         >
           Åpne Praksis
@@ -333,7 +334,8 @@ export function LearningPathPage({
           ))}
         </ul>
         <Link
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           href={withCourseScope("/student/sessions", courseRunId)}
         >
           Åpne Samlinger
@@ -364,7 +366,8 @@ export function LearningPathPage({
             : null}
         </ul>
         <Link
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           href={withCourseScope("/student/assignments", courseRunId)}
         >
           Åpne Eksamen
@@ -423,7 +426,8 @@ export function LearningPathPage({
           {diploma ? (
             <div className={styles.buttons}>
               <a
-                className="nivaa-button nivaa-button--secondary"
+                className="ds-button"
+                data-variant="secondary"
                 href={diploma.downloadUrl}
               >
                 Last ned <span className="nivaa-sr-only">diplom</span>

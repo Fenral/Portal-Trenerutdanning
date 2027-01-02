@@ -26,33 +26,6 @@
   grid-column: 1 / -1;
 }
 
-.row label {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.row label span {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.row input[type="date"] {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0 var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-surface);
-  color: inherit;
-  font: inherit;
-}
-
-.error {
-  margin: 0;
-  color: var(--nivaa-error);
-  font-weight: 600;
-}
-
 .people {
   display: grid;
   margin: var(--nivaa-space-tight) 0 var(--nivaa-space-default);

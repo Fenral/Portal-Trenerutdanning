@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Image from "next/image";
 
 import { allowAttempt } from "@/features/access/attempt-limit";
@@ -83,7 +84,7 @@ export default async function SupervisorPage({ params }: PageProps) {
         {view.state !== "valid" ? (
           <section className={styles.card}>
             <h1>Lenken kan ikke brukes</h1>
-            <p className={styles.error} role="alert">
+            <p className="ds-validation-message" role="alert">
               {problems[view.state]}
             </p>
           </section>
@@ -131,11 +132,11 @@ function ValidPage({
       </header>
 
       {view.answer ? (
-        <p className={styles.notice} role="status">
+        <Notice tone="success">
           {view.answer === "approved"
             ? "Takk! Du har godkjent praksisen."
             : `Takk! Svaret er sendt til ${view.studentName}, som kan rette og sende på nytt.`}
-        </p>
+        </Notice>
       ) : view.previousComment ? (
         <section className={styles.card}>
           <h2>Dette skrev du sist</h2>
@@ -155,7 +156,7 @@ function ValidPage({
           <p>Ingen økter er ført ennå.</p>
         ) : (
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={`ds-table ${styles.table}`}>
               <thead>
                 <tr>
                   <th scope="col">Dato</th>

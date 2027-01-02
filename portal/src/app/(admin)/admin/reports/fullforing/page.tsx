@@ -1,3 +1,5 @@
+import { ChoiceField, SelectField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -99,7 +101,8 @@ export default async function CompletionReportPage({
         <h1>Fullført og mangler</h1>
         {matrix.rows.length > 0 ? (
           <a
-            className="nivaa-button nivaa-button--primary"
+            className="ds-button"
+            data-variant="primary"
             href={`/api/reports/fullforing?${query}`}
           >
             Last ned Excel
@@ -109,80 +112,69 @@ export default async function CompletionReportPage({
 
       {/* Nøkkelen gjør at feltene følger adressen etter hvert valg. */}
       <FilterForm className={styles.filters} key={query}>
-        <label>
-          Nivå
-          <select defaultValue={selection.level} name="niva">
-            {statisticsLevels.map((level) => (
-              <option key={level} value={level}>
-                {levelName(level)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          År
-          <select defaultValue={selection.year ?? "alle"} name="ar">
-            {/* Tom verdi gir standardåret når nivået byttes. */}
-            <option hidden value="">
-              Siste
+        <SelectField label="Nivå" defaultValue={selection.level} name="niva">
+          {statisticsLevels.map((level) => (
+            <option key={level} value={level}>
+              {levelName(level)}
             </option>
-            <option value="alle">Alle år</option>
-            {selection.years.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
-        </label>
+          ))}
+        </SelectField>
+        <SelectField
+          label="År"
+          defaultValue={selection.year ?? "alle"}
+          name="ar"
+        >
+          {/* Tom verdi gir standardåret når nivået byttes. */}
+          <option hidden value="">
+            Siste
+          </option>
+          <option value="alle">Alle år</option>
+          {selection.years.map((year) => (
+            <option key={year} value={year}>
+              {year}
+            </option>
+          ))}
+        </SelectField>
         {selection.places.length > 0 ? (
-          <label>
-            Sted
-            <select defaultValue={selection.place} name="sted">
-              <option value="">Alle steder</option>
-              {selection.places.map((place) => (
-                <option key={place} value={place}>
-                  {place}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-        <label>
-          Kurs
-          <select defaultValue={selection.picked[0]?.id ?? ""} name="kurs">
-            <option value="">Alle kurs</option>
-            {selection.courses.map((course) => (
-              <option key={course.id} value={course.id}>
-                {selection.labels.get(course.id)}
+          <SelectField label="Sted" defaultValue={selection.place} name="sted">
+            <option value="">Alle steder</option>
+            {selection.places.map((place) => (
+              <option key={place} value={place}>
+                {place}
               </option>
             ))}
-          </select>
-        </label>
-        <label className={`nivaa-check ${styles.check}`}>
-          <input
-            className="nivaa-checkbox"
-            defaultChecked={selection.onlyMissing}
-            name="mangler"
-            type="checkbox"
-            value="1"
-          />
+          </SelectField>
+        ) : null}
+        <SelectField
+          label="Kurs"
+          defaultValue={selection.picked[0]?.id ?? ""}
+          name="kurs"
+        >
+          <option value="">Alle kurs</option>
+          {selection.courses.map((course) => (
+            <option key={course.id} value={course.id}>
+              {selection.labels.get(course.id)}
+            </option>
+          ))}
+        </SelectField>
+        <ChoiceField
+          fieldClassName={styles.check}
+          defaultChecked={selection.onlyMissing}
+          name="mangler"
+          value="1"
+        >
           <span>Bare dem som mangler noe</span>
-        </label>
-        <label className={`nivaa-check ${styles.check}`}>
-          <input
-            className="nivaa-checkbox"
-            defaultChecked={selection.detail === "del"}
-            name="detalj"
-            type="checkbox"
-            value="del"
-          />
+        </ChoiceField>
+        <ChoiceField
+          fieldClassName={styles.check}
+          defaultChecked={selection.detail === "del"}
+          name="detalj"
+          value="del"
+        >
           <span>Hver pensumdel</span>
-        </label>
+        </ChoiceField>
         <noscript>
-          <button
-            className="nivaa-button nivaa-button--secondary"
-            type="submit"
-          >
+          <button className="ds-button" data-variant="secondary" type="submit">
             Vis
           </button>
         </noscript>
@@ -196,16 +188,10 @@ export default async function CompletionReportPage({
       </p>
 
       {notice ? (
-        <p
-          className={styles.notice}
-          data-error={sent === null || undefined}
-          role={sent === null ? "alert" : "status"}
-        >
-          {notice}
-        </p>
+        <Notice tone={sent === null ? "danger" : "success"}>{notice}</Notice>
       ) : null}
       {missing.length > 0 ? (
-        <details className="nivaa-fold">
+        <details className="ds-details">
           <summary>Påminnelse</summary>
           <form action={sendRemindersAction} className={styles.reminder}>
             <input name="query" type="hidden" value={query} />
@@ -215,10 +201,7 @@ export default async function CompletionReportPage({
               noe. Hver får se hva som gjenstår, eller en ny lenke hvis hen
               aldri har logget inn.
             </p>
-            <button
-              className="nivaa-button nivaa-button--primary"
-              type="submit"
-            >
+            <button className="ds-button" data-variant="primary" type="submit">
               Send påminnelse
             </button>
           </form>
@@ -232,7 +215,7 @@ export default async function CompletionReportPage({
           role="region"
           tabIndex={0}
         >
-          <table className={styles.table}>
+          <table className={`ds-table ${styles.table}`}>
             <thead>
               <tr>
                 <th scope="col">Deltaker</th>

@@ -1,5 +1,7 @@
 "use client";
 
+import { SelectField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import { useActionState } from "react";
 
 import type { AdminQueryIntentName } from "@/features/admin-query/intents";
@@ -67,27 +69,27 @@ export function AiQueryPanel({
       </h2>
 
       <form action={formAction} className={styles.aiForm}>
-        <div className={styles.courseField}>
-          <label htmlFor="ai-query-course">Kurs</label>
-          <select
-            defaultValue={courses[0]?.id}
-            id="ai-query-course"
-            name="courseRunId"
-          >
-            {courses.map((course) => (
-              <option key={course.id} value={course.id}>
-                {course.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          fieldClassName={styles.courseField}
+          label="Kurs"
+          defaultValue={courses[0]?.id}
+          id="ai-query-course"
+          name="courseRunId"
+        >
+          {courses.map((course) => (
+            <option key={course.id} value={course.id}>
+              {course.label}
+            </option>
+          ))}
+        </SelectField>
 
         <fieldset className={styles.questionSet}>
           <legend>Vis</legend>
           <div className={styles.questionButtons}>
             {QUESTIONS.map((question) => (
               <button
-                className={styles.questionButton}
+                className="ds-button"
+                data-variant="secondary"
                 disabled={isPending}
                 key={question.intent}
                 name="intent"
@@ -105,9 +107,7 @@ export function AiQueryPanel({
         {isPending ? <p className={styles.pending}>Henter svar …</p> : null}
 
         {!isPending && state.status === "error" ? (
-          <p className={styles.errorNote} role="alert">
-            <span aria-hidden="true">✕</span> {state.message}
-          </p>
+          <Notice tone="danger">{state.message}</Notice>
         ) : null}
 
         {!isPending && state.status === "answered" ? (
@@ -129,7 +129,7 @@ export function AiQueryPanel({
                 role="region"
                 tabIndex={0}
               >
-                <table>
+                <table className="ds-table">
                   <thead>
                     <tr>
                       {state.answer.result.columns.map((column) => (
@@ -151,7 +151,7 @@ export function AiQueryPanel({
                 </table>
               </div>
             ) : null}
-            <details className="nivaa-fold">
+            <details className="ds-details">
               <summary>Om svaret</summary>
               <dl className={styles.answerMeta}>
                 <div>

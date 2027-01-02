@@ -55,7 +55,12 @@ export function CertificateCelebration({
       </div>
 
       {!alreadyCelebrated && !celebrated ? (
-        <button className="nivaa-button" onClick={celebrate} type="button">
+        <button
+          className="ds-button"
+          data-variant="secondary"
+          onClick={celebrate}
+          type="button"
+        >
           Feir fullføringen
         </button>
       ) : null}

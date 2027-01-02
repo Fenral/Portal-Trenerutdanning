@@ -1,0 +1,56 @@
+{
+  "$schema": "node_modules/@digdir/designsystemet/dist/config.schema.json",
+  "output": [{ "type": "css", "dir": "src/components/ui/theme" }],
+  "themes": {
+    "trener": {
+      "colors": {
+        "primary": "#1f5c46",
+        "neutral": "#133329",
+        "accent": "#e0a83e"
+      },
+      "typography": { "fontFamily": "Source Sans 3" },
+      "borderRadius": 8,
+      "overrides": {
+        "colors": {
+          "primary": {
+            "border-subtle": { "light": "#d8e1d6" },
+            "surface-tinted": { "light": "#e4ebe1" },
+            "text-subtle": { "light": "#1f5c46" },
+            "text-default": { "light": "#133329" },
+            "base-hover": { "light": "#174a38" },
+            "base-active": { "light": "#10332a" }
+          },
+          "neutral": {
+            "border-subtle": { "light": "#d8e1d6" },
+            "background-tinted": { "light": "#f2f5ed" },
+            "surface-tinted": { "light": "#eaf0e7" },
+            "text-subtle": { "light": "#52635a" },
+            "text-default": { "light": "#133329" }
+          },
+          "success": {
+            "surface-tinted": { "light": "#d3ecda" },
+            "text-subtle": { "light": "#1b513d" }
+          },
+          "warning": {
+            "surface-tinted": { "light": "#fbe7b8" },
+            "text-subtle": { "light": "#6d4a05" }
+          },
+          "danger": {
+            "surface-tinted": { "light": "#f9dcd4" },
+            "text-subtle": { "light": "#8c2f1d" }
+          },
+          "info": {
+            "surface-tinted": { "light": "#d9eaf1" },
+            "text-subtle": { "light": "#26576b" }
+          }
+        },
+        "severity": {
+          "info": "#26576b",
+          "success": "#1b6b47",
+          "warning": "#e0a83e",
+          "danger": "#a8321b"
+        }
+      }
+    }
+  }
+}

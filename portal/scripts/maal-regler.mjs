@@ -110,19 +110,24 @@ function measure({ mobile, oldWords, showClass }) {
 
   // 1. Knapper på ett til to ord. Rader som er knapper (navn, titler), valg i
   // en liste og foldede overskrifter er ikke knapper i denne forstand.
-  for (const el of all('button, a[class*="nivaa-button"]')) {
+  for (const el of all(
+    'button, a[class*="ds-button"], a[class*="nivaa-button"]',
+  )) {
     if (
       el.closest('tr, summary, [class*="nivaa-row-button"], [role=radio]') &&
-      !/nivaa-button/.test(el.className)
+      !/ds-button|nivaa-button/.test(el.className)
     )
       continue;
-    if (el.closest("li") && !/nivaa-button/.test(el.className)) continue;
+    if (el.closest("li") && !/ds-button|nivaa-button/.test(el.className))
+      continue;
     const text = seenText(el);
     if (words(text) > 2) out.knapper.push(text.slice(0, 60));
   }
 
   // 2. Én hovedknapp, synlig uten rulling.
-  const primary = all(".nivaa-button--primary");
+  const primary = all(
+    '.ds-button[data-variant="primary"], .nivaa-button--primary',
+  );
   if (primary.length > 1)
     out.hovedknapp.push(
       `${primary.length}: ${primary.map(seenText).join(", ")}`,

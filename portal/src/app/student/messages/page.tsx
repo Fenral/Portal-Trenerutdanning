@@ -1,3 +1,4 @@
+import { SelectField, TextareaField } from "@/components/ui/Field";
 import { notFound } from "next/navigation";
 
 import { ThreadList } from "@/components/ui/MessageThread";
@@ -111,31 +112,32 @@ export default async function StudentMessagesPage() {
                     <strong>{group.courseTitle}</strong>
                   </p>
                 ) : null}
-                <label>
-                  <span>Kurslærer{suffix}</span>
-                  <select
-                    className={styles.recipientSelect}
-                    defaultValue=""
-                    name="teacherProfileId"
-                    required
-                  >
-                    <option disabled value="">
-                      Velg kurslærer
+                <SelectField
+                  label={<>Kurslærer{suffix}</>}
+                  defaultValue=""
+                  name="teacherProfileId"
+                  required
+                >
+                  <option disabled value="">
+                    Velg kurslærer
+                  </option>
+                  {group.teachers.map((teacher) => (
+                    <option key={teacher.profileId} value={teacher.profileId}>
+                      {teacher.displayName}
                     </option>
-                    {group.teachers.map((teacher) => (
-                      <option key={teacher.profileId} value={teacher.profileId}>
-                        {teacher.displayName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>Melding{suffix}</span>
-                  <textarea maxLength={4000} name="body" required rows={4} />
-                </label>
+                  ))}
+                </SelectField>
+                <TextareaField
+                  label={<>Melding{suffix}</>}
+                  maxLength={4000}
+                  name="body"
+                  required
+                  rows={4}
+                />
                 <div className={threadStyles.composerFooter}>
                   <button
-                    className={`nivaa-button ${many ? "nivaa-button--secondary" : "nivaa-button--primary"}`}
+                    className="ds-button"
+                    data-variant={many ? "secondary" : "primary"}
                     type="submit"
                   >
                     Send

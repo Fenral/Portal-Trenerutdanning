@@ -9,21 +9,6 @@
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 }
 
-.notice {
-  margin: 0;
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-error-soft);
-  color: var(--nivaa-error);
-  font-weight: 600;
-  grid-column: 1 / -1;
-}
-
-.notice[data-ok] {
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
-}
-
 .compose,
 .posted {
   display: grid;
@@ -41,37 +26,11 @@
   font-weight: 400;
 }
 
-.compose label {
-  display: grid;
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 600;
-  gap: var(--nivaa-space-micro);
-}
-
 .compose small {
   color: var(--nivaa-text-muted);
   font-weight: 400;
 }
 
-.compose input:not([type="checkbox"]),
-.compose textarea {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-surface);
-  color: var(--nivaa-on-surface);
-  font-size: 1rem;
-  font-weight: 400;
-}
-
-.compose textarea {
-  resize: vertical;
-}
-
-.compose input:focus-visible,
-.compose textarea:focus-visible,
 .more summary:focus-visible {
   outline: 3px solid var(--nivaa-focus);
   outline-offset: 2px;
@@ -101,12 +60,6 @@
   align-items: center;
   column-gap: var(--nivaa-space-compact);
   grid-template-columns: auto minmax(0, 1fr);
-}
-
-.check input {
-  width: 1.25rem;
-  height: 1.25rem;
-  accent-color: var(--nivaa-primary);
 }
 
 .check small {

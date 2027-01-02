@@ -1,5 +1,6 @@
 "use client";
 
+import { ChoiceField, TextField, TextareaField } from "@/components/ui/Field";
 import { useActionState, useState } from "react";
 
 import { postToCoursesAction, type BroadcastState } from "./actions";
@@ -46,32 +47,27 @@ export function BroadcastForm({
     return (
       <>
         {ids.length > 1 ? (
-          <label className="nivaa-check">
-            <input
-              checked={ids.every((id) => chosen.has(id))}
-              className="nivaa-checkbox"
-              onChange={(event) => choose(ids, event.target.checked)}
-              type="checkbox"
-            />
+          <ChoiceField
+            checked={ids.every((id) => chosen.has(id))}
+            onChange={(event) => choose(ids, event.target.checked)}
+          >
             <strong>
               Velg alle<span className="nivaa-sr-only"> {group.title}</span>
             </strong>
-          </label>
+          </ChoiceField>
         ) : null}
         {group.courses.map((course) => (
-          <label className="nivaa-check" key={course.id}>
-            <input
-              checked={chosen.has(course.id)}
-              className="nivaa-checkbox"
-              name="kurs"
-              onChange={(event) => choose([course.id], event.target.checked)}
-              type="checkbox"
-              value={course.id}
-            />
+          <ChoiceField
+            key={course.id}
+            checked={chosen.has(course.id)}
+            name="kurs"
+            onChange={(event) => choose([course.id], event.target.checked)}
+            value={course.id}
+          >
             <span>
               {course.label} <small>{course.count}</small>
             </span>
-          </label>
+          </ChoiceField>
         ))}
       </>
     );
@@ -84,7 +80,7 @@ export function BroadcastForm({
         {groups.map((group) =>
           group.folded ? (
             <details
-              className="nivaa-fold"
+              className="ds-details"
               key={group.id}
               open={
                 group.courses.some(
@@ -106,83 +102,69 @@ export function BroadcastForm({
 
       <div className={styles.message}>
         <h2>Beskjed</h2>
-        <label htmlFor="broadcast-title">
-          Tittel
-          <input
-            defaultValue={state.values.title}
-            id="broadcast-title"
-            maxLength={120}
-            name="title"
-            required
-          />
-        </label>
-        <label htmlFor="broadcast-body">
-          Tekst
-          <textarea
-            defaultValue={state.values.body}
-            id="broadcast-body"
-            maxLength={4000}
-            name="body"
-            rows={6}
-          />
-        </label>
+        <TextField
+          label="Tittel"
+          defaultValue={state.values.title}
+          id="broadcast-title"
+          maxLength={120}
+          name="title"
+          required
+        />
+        <TextareaField
+          label="Tekst"
+          defaultValue={state.values.body}
+          id="broadcast-body"
+          maxLength={4000}
+          name="body"
+          rows={6}
+        />
         <details>
           <summary>Flere valg</summary>
-          <label htmlFor="broadcast-until">
-            Vises til og med
-            <input
-              defaultValue={state.values.visibleUntil}
-              id="broadcast-until"
-              name="visibleUntil"
-              type="date"
-            />
-          </label>
-          <label htmlFor="broadcast-link">
-            Lenke
-            <input
-              defaultValue={state.values.linkUrl}
-              id="broadcast-link"
-              name="linkUrl"
-              pattern="https://.+"
-              placeholder="https://"
-              type="url"
-            />
-          </label>
-        </details>
-        <label className="nivaa-check">
-          <input
-            checked={email}
-            className="nivaa-checkbox"
-            name="email"
-            onChange={(event) => setEmail(event.target.checked)}
-            type="checkbox"
+          <TextField
+            label="Vises til og med"
+            defaultValue={state.values.visibleUntil}
+            id="broadcast-until"
+            name="visibleUntil"
+            type="date"
           />
+          <TextField
+            label="Lenke"
+            defaultValue={state.values.linkUrl}
+            id="broadcast-link"
+            name="linkUrl"
+            pattern="https://.+"
+            placeholder="https://"
+            type="url"
+          />
+        </details>
+        <ChoiceField
+          checked={email}
+          name="email"
+          onChange={(event) => setEmail(event.target.checked)}
+        >
           <span>Send også på e-post</span>
-        </label>
+        </ChoiceField>
         {email ? (
-          <label htmlFor="broadcast-contact">
-            Kontaktinfo
-            <input
-              aria-describedby="broadcast-contact-help"
-              defaultValue={state.values.contactInfo}
-              id="broadcast-contact"
-              maxLength={200}
-              minLength={3}
-              name="contactInfo"
-              required
-            />
-            <small id="broadcast-contact-help">
-              Står i e-posten, som ikke kan besvares.
-            </small>
-          </label>
+          <TextField
+            label="Kontaktinfo"
+            hint="Står i e-posten, som ikke kan besvares."
+            aria-describedby="broadcast-contact-help"
+            defaultValue={state.values.contactInfo}
+            id="broadcast-contact"
+            maxLength={200}
+            minLength={3}
+            name="contactInfo"
+            required
+          />
         ) : null}
         {state.message ? (
-          <p className={styles.error} role="alert">
+          <p className="ds-validation-message" role="alert">
             {state.message}
           </p>
         ) : null}
         <button
-          className="nivaa-button nivaa-button--primary"
+          className="ds-button"
+          data-variant="primary"
           disabled={pending || chosen.size === 0}
           type="submit"
         >

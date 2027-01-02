@@ -93,45 +93,6 @@
   background: var(--nivaa-border);
 }
 
-.toolButton {
-  display: inline-flex;
-  min-height: 2.25rem;
-  align-items: center;
-  padding: 0 var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border-strong);
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-surface);
-  color: var(--nivaa-on-surface);
-  cursor: pointer;
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 600;
-  gap: var(--nivaa-space-tight);
-  list-style: none;
-  text-decoration: none;
-  transition:
-    background-color var(--nivaa-transition-fast),
-    border-color var(--nivaa-transition-fast);
-}
-
-.toolButton::-webkit-details-marker {
-  display: none;
-}
-
-.toolButton:hover {
-  border-color: var(--nivaa-border-control);
-  background: var(--nivaa-surface-subtle);
-}
-
-.toolButton svg {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.6;
-}
-
 .toolCount {
   padding: 0 0.4rem;
   border-radius: var(--nivaa-radius-pill);
@@ -177,11 +138,6 @@
 
 .picker {
   position: relative;
-}
-
-.picker[open] > .toolButton {
-  border-color: var(--nivaa-border-control);
-  background: var(--nivaa-surface-subtle);
 }
 
 .pickerPanel {
@@ -484,31 +440,12 @@
 
 .table th,
 .table td {
-  padding: 0.5625rem var(--nivaa-space-default);
-  border-bottom: 1px solid var(--nivaa-surface-subtle);
   text-align: right;
   white-space: nowrap;
 }
 
 .table th:first-child {
-  padding-left: var(--nivaa-space-comfortable);
   text-align: left;
-}
-
-.table th:last-child,
-.table td:last-child {
-  padding-right: var(--nivaa-space-comfortable);
-}
-
-.table thead th {
-  background: var(--nivaa-surface);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 700;
-}
-
-.table tbody tr:hover {
-  background: var(--level-faint);
 }
 
 .table tbody th a {
@@ -519,7 +456,6 @@
 
 .table tfoot th,
 .table tfoot td {
-  border-bottom: 0;
   background: var(--nivaa-surface-subtle);
   font-weight: 700;
 }

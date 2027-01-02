@@ -38,9 +38,10 @@ export function ModuleButtons({
   primary: boolean;
 }>) {
   const done = itemDone(item);
-  const strong = `nivaa-button ${
-    primary ? "nivaa-button--primary" : "nivaa-button--secondary"
-  }`;
+  const strong = {
+    className: "ds-button",
+    "data-variant": primary ? "primary" : "secondary",
+  };
   const { title } = itemAnchor(item);
 
   if (item.kind === "topic") {
@@ -49,7 +50,8 @@ export function ModuleButtons({
         {opensExternally(item.pensum) ? (
           <PensumLink
             ariaLabel={`Les pensum: ${title} (åpnes i ny fane)`}
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href={activityHref(learningPath, item.pensum)}
           >
             Les
@@ -57,7 +59,7 @@ export function ModuleButtons({
         ) : null}
         <Link
           aria-label={`${done ? "Resultat" : "Spørsmål"}: ${title}`}
-          className={strong}
+          {...strong}
           href={activityHref(learningPath, item.quiz)}
         >
           {done ? "Resultat" : "Spørsmål"}
@@ -72,7 +74,7 @@ export function ModuleButtons({
     return (
       <PensumLink
         ariaLabel={`Les pensum: ${title} (åpnes i ny fane)`}
-        className={strong}
+        {...strong}
         href={href}
       >
         Les
@@ -81,7 +83,7 @@ export function ModuleButtons({
   }
   const label = itemLocked(item) ? "Åpne" : done ? "Se igjen" : "Start";
   return (
-    <Link aria-label={`${label}: ${title}`} className={strong} href={href}>
+    <Link aria-label={`${label}: ${title}`} {...strong} href={href}>
       {label}
     </Link>
   );

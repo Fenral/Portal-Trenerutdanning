@@ -1,0 +1,174 @@
+/* Tilpasninger av Designsystemet.no. Alt som kan settes i temaet, settes i
+   designsystemet.config.json. Her står bare det temaet ikke dekker, og helst
+   som deres egne variabler, så nye versjoner kan tas inn uten endringer. */
+
+:root,
+[data-size] {
+  /* Skriften lastes i 400, 600 og 700. Middels (500) finnes ikke. */
+  --ds-font-weight-medium: 600;
+  --ds-font-family: var(--nivaa-font-ui);
+}
+
+body {
+  font-family: var(--nivaa-font-ui);
+}
+
+/* Størrelse «sm» gir 16 px tekst og tette rader. Knapper og felt holdes på
+   44 px, som er minste trykkflate på mobil. */
+.ds-button,
+.ds-input {
+  --dsc-button-size: 2.75rem;
+  --dsc-input-size: 2.75rem;
+}
+
+/* Feltet står ofte inne i en fet ledetekst. Det som skrives, er vanlig vekt. */
+.ds-input {
+  font-weight: 400;
+}
+
+/* Alle skjemafelt: ledetekst over, felt i full bredde, hjelp under. */
+.ds-field {
+  --dsc-field-content-spacing: 0.25rem;
+  min-width: 0;
+}
+
+.ds-field > .ds-label {
+  font-size: var(--nivaa-font-size-body-sm);
+  font-weight: 600;
+}
+
+.ds-field > [data-field="description"] {
+  margin-top: 0.25rem;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+/* Knapper står på linje med tekst og andre knapper. */
+.ds-button:not([hidden]) {
+  display: inline-flex;
+  text-align: center;
+}
+
+/* En sammenslått del kan åpnes med en knapp. Da vises ingen trekant. */
+summary.ds-button {
+  list-style: none;
+}
+
+summary.ds-button::-webkit-details-marker {
+  display: none;
+}
+
+details[open] > summary.ds-button {
+  background: var(--ds-color-surface-active);
+}
+
+/* Nøytral knapp har svart tekst. Grå tekst ser ut som en knapp som er av. */
+.ds-button[data-color="neutral"][data-variant="secondary"] {
+  --dsc-button-color: var(--ds-color-text-default);
+}
+
+/* Knapper i rader er nøytrale og lave på PC, så raden holder seg på 44 px. */
+.ds-button[data-density="compact"] {
+  --dsc-button-size: 2.25rem;
+  --dsc-button-padding: 0.25rem 0.75rem;
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+@media (max-width: 48rem), (pointer: coarse) {
+  .ds-button[data-density="compact"] {
+    --dsc-button-size: 2.75rem;
+  }
+}
+
+/* Filvelgeren har nettleserens egen knapp. Den får samme utseende. */
+input[type="file"]::file-selector-button {
+  min-height: 2.75rem;
+  margin-inline-end: 0.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ds-color-border-strong);
+  border-radius: var(--ds-border-radius-md);
+  background: transparent;
+  color: var(--ds-color-text-subtle);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+/* Radene er 44 til 56 px, også når det står en knapp eller et felt i dem. */
+.ds-table {
+  --dsc-table-padding: 0.25rem 0.75rem;
+}
+
+.ds-table > :is(tbody, tfoot) > tr > :is(th, td) {
+  height: 2.75rem;
+}
+
+.ds-table > thead > tr > th {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-label);
+}
+
+.ds-table[data-hover] > tbody > tr:hover > :is(th, td) {
+  background: var(--nivaa-surface-subtle);
+}
+
+/* Meldinger er lave, og står likt på alle sider. */
+.ds-alert {
+  --dsc-alert-padding-block: 0.75rem;
+  --dsc-alert-padding-inline-end: 1rem;
+  margin-block: var(--nivaa-space-default);
+}
+
+.ds-alert > p {
+  margin: 0.25rem 0 0;
+}
+
+.ds-alert a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* Statusen har ikon foran teksten og er aldri bare farge. */
+.ds-tag {
+  gap: 0.375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ds-tag > svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Ikonene i portalen er strektegninger. */
+:is(.ds-tag, .ds-button) > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.ds-details > summary {
+  font-weight: 600;
+}
+
+:where(p, form) + .ds-details {
+  margin-top: var(--nivaa-space-default);
+}
+
+/* Overskriften i en sammenslått del er en h2 eller h3 i koden. */
+.ds-details > summary :is(h2, h3) {
+  margin: 0;
+  font-family: var(--nivaa-font-ui);
+  font-size: var(--nivaa-font-size-body);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-skeleton {
+    animation: none;
+  }
+}

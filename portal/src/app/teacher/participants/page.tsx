@@ -48,7 +48,7 @@ export default async function TeacherParticipantsPage({
       />
 
       {moved.length > 0 ? (
-        <details className="nivaa-fold">
+        <details className="ds-details">
           <summary>
             <h2>Flyttet ({moved.length})</h2>
           </summary>

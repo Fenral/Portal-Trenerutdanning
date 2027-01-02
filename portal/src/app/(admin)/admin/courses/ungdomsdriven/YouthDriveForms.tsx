@@ -1,5 +1,6 @@
 "use client";
 
+import { ChoiceField, TextField } from "@/components/ui/Field";
 import { useActionState } from "react";
 
 import { Status } from "@/components/ui/Status";
@@ -47,33 +48,33 @@ export function AttendanceForm({
       <fieldset className={styles.people}>
         <legend>Kryss av for dem som møtte</legend>
         {participants.map((person) => (
-          <label className="nivaa-check" key={person.enrollmentId}>
+          <div key={person.enrollmentId}>
             <input
               name="enrollmentId"
               type="hidden"
               value={person.enrollmentId}
             />
-            <input
-              className="nivaa-checkbox"
+            <ChoiceField
               defaultChecked={person.present ?? true}
               name="present"
-              type="checkbox"
               value={person.enrollmentId}
-            />
-            <span>
-              <strong>{person.name}</strong>
-              <small>{person.courseTitle}</small>
-            </span>
-          </label>
+            >
+              <span>
+                <strong>{person.name}</strong>
+                <small>{person.courseTitle}</small>
+              </span>
+            </ChoiceField>
+          </div>
         ))}
       </fieldset>
       {state.message ? (
-        <p className={styles.error} role="alert">
+        <p className="ds-validation-message" role="alert">
           {state.message}
         </p>
       ) : null}
       <button
-        className="nivaa-button nivaa-button--primary"
+        className="ds-button"
+        data-variant="primary"
         disabled={pending}
         type="submit"
       >
@@ -105,12 +106,17 @@ export function ListForm({ year }: Readonly<{ year: number }>) {
     <>
       <form action={previewAction} className={styles.form}>
         <input name="year" type="hidden" value={year} />
-        <label className={styles.file}>
-          <span>Excel-fil fra Checkin</span>
-          <input accept=".xlsx" name="file" required type="file" />
-        </label>
+        <TextField
+          fieldClassName={styles.file}
+          label="Excel-fil fra Checkin"
+          accept=".xlsx"
+          name="file"
+          required
+          type="file"
+        />
         <button
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           disabled={reading}
           type="submit"
         >
@@ -118,7 +124,7 @@ export function ListForm({ year }: Readonly<{ year: number }>) {
         </button>
       </form>
       {preview.status === "error" ? (
-        <p className={styles.error} role="alert">
+        <p className="ds-validation-message" role="alert">
           {preview.message}
         </p>
       ) : null}
@@ -151,26 +157,21 @@ export function ListForm({ year }: Readonly<{ year: number }>) {
             </p>
           ) : null}
           {count("mangler") > 0 ? (
-            <label className="nivaa-check">
-              <input
-                className="nivaa-checkbox"
-                name="removeMissing"
-                type="checkbox"
-                value="yes"
-              />
+            <ChoiceField name="removeMissing" value="yes">
               <span>
                 Fjern {count("mangler")} som ikke lenger står på lista
               </span>
-            </label>
+            </ChoiceField>
           ) : null}
           {saved.message ? (
-            <p className={styles.error} role="alert">
+            <p className="ds-validation-message" role="alert">
               {saved.message}
             </p>
           ) : null}
           {count("ny") + count("mangler") > 0 ? (
             <button
-              className="nivaa-button nivaa-button--primary"
+              className="ds-button"
+              data-variant="primary"
               disabled={saving}
               type="submit"
             >

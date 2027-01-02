@@ -26,7 +26,12 @@ export function MoveTo({
   const ended = targets.filter((target) => target.ended);
   return (
     <details className={styles.move} data-from={from}>
-      <summary>
+      <summary
+        className="ds-button"
+        data-color="neutral"
+        data-density={from === "start" ? undefined : "compact"}
+        data-variant="secondary"
+      >
         Flytt til<span className="nivaa-sr-only"> et annet kurs: {name}</span>
       </summary>
       <form action={moveEnrollmentAction}>

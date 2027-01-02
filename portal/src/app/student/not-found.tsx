@@ -29,13 +29,15 @@ export default function StudentNotFound() {
       </p>
       <div className={styles.actions}>
         <Link
-          className="nivaa-button nivaa-button--primary"
+          className="ds-button"
+          data-variant="primary"
           href={MY_COURSES_PATH}
         >
           Mine kurs
         </Link>
         <Link
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           href="/student/messages"
         >
           Kontakt kurslæreren

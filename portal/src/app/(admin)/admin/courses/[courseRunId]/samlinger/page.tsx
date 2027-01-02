@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -84,9 +85,7 @@ export default async function AdminCourseSessionsPage({
       </header>
       {notice ? (
         <>
-          <p className={courseStyles.notice} role="status">
-            {notice}
-          </p>
+          <Notice tone="success">{notice}</Notice>
           <ConsumeNotice />
         </>
       ) : null}
@@ -128,7 +127,7 @@ export default async function AdminCourseSessionsPage({
         ))}
       </ul>
 
-      <details className="nivaa-fold" key={`ny-${sessions.length}`}>
+      <details className="ds-details" key={`ny-${sessions.length}`}>
         <summary>
           <h2>Ny samling</h2>
         </summary>

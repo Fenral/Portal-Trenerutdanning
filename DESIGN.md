@@ -1,21 +1,44 @@
 ---
 version: alpha
-name: Nivå Klassisk Premium
+name: Trenerutdanningens designsystem
 description: Et rolig og presist designsystem for trenerutdanning, forankret i én tydelig neste handling og premium materialitet.
-source: http://127.0.0.1:47831/design.md
+source: https://designsystemet.no (1.26.0), tema i portal/designsystemet.config.json
 adopted_for: Trenerutdanningsportalen i norsk golf
 ---
 
-# Nivå Klassisk Premium Design System
+# Trenerutdanningens designsystem
 
 ## Status og kilde
 
-Dette er det vedtatte grunnsystemet for Trenerutdanningsportalen. Det erstatter den feilaktige «Nordisk feltmanual»-retningen som kort ble hentet fra en eldre pilot.
+Portalen bygger på [Designsystemet.no](https://designsystemet.no), det åpne designsystemet fra Digdir. Besluttet av Sivert 2. januar 2027 («Full overgang»). Alt som står her gjelder foran Designsystemets egne råd.
 
-- Menneskelig referanse: `http://127.0.0.1:47831/design.html`
-- Maskinlesbar kilde: `http://127.0.0.1:47831/design.md`
-- Kontrollert visuelt og lest 30. august 2026.
-- Revidert 24. desember 2026: tabellstilen. Ny palett, ny skrift, flate lister og tabeller, og én felles sideramme. Reglene under gjelder foran den eldre referansen.
+- Alle komponentene i alle tilstander står på `/design-system` i portalen. Det som ikke står der, finnes ikke.
+- Tabellstilen fra 24. desember 2026 (hvit flate, tynne linjer, skoggrønn meny) gjelder fortsatt. Designsystemet gir formen på knapper, felt, statuser, meldinger og tabeller.
+- Sider som ikke er flyttet ennå: innlogging, personvern, brukere, import, nytt kurs og påminnelser. De bygges om i januar 2027 og flyttes etterpå. Lista står i `NOT_MOVED` i vakten og skal bare bli kortere.
+
+### Slik henger det sammen
+
+| Lag            | Fil                                           | Hva                                                            |
+| -------------- | --------------------------------------------- | -------------------------------------------------------------- |
+| Tema           | `portal/designsystemet.config.json`           | Farger, skrift og radius. Bygg med `pnpm theme:build`.         |
+| Designsystemet | `@digdir/designsystemet-css`                  | Komponentene, bare som stil. Ingen ekstra kode i nettleseren.  |
+| Tilpasning     | `portal/src/components/ui/designsystemet.css` | Det temaet ikke dekker, helst som deres egne variabler.        |
+| Portalens navn | `portal/src/components/ui/tokens.css`         | `--nivaa-*` peker til fargene i temaet.                        |
+| Komponenter    | `portal/src/components/ui/`                   | `Button`, `Field`, `Notice`, `Status`, `Progress`, `Skeleton`. |
+| Sider          | `*.module.css`                                | Bare plassering: kolonner, bredde og avstand.                  |
+
+Rekkefølgen er satt med CSS-lag i `portal/src/app/styles.css`, så en ny versjon av Designsystemet aldri slår portalens tilpasninger.
+
+### Regler som testes
+
+`portal/tests/unit/ui/design-system-guard.test.ts` feiler når noen bryter dem:
+
+- Skjemafelt kommer bare fra `components/ui/Field`. En side skriver aldri `<input>`, `<select>` eller `<textarea>` selv, og gir aldri et felt ramme, farge eller skrift.
+- Tabeller har `ds-table`, sammenslåtte deler har `ds-details`, og meldinger er `Notice`.
+- Farger skrives aldri som hex utenfor temaet og `tokens.css`.
+- Antall skriftstørrelser, avstander og bruddpunkter utenfor skalaen kan bare gå ned.
+
+Trenger du noe som ikke finnes: legg det til i `components/ui`, vis det på `/design-system`, og bruk det så.
 
 ## Overview
 
@@ -32,7 +55,7 @@ Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappen
 - **Ingen undertitler eller versale etiketter** over overskriften. Kursnavnet står én gang, øverst i skallet.
 - **Status vises bare når den krever noe.** «I rute», «Aktiv» og lignende står kun for skjermlesere.
 - **Tomme deler vises ikke.** Er hele siden tom, holder én kort setning.
-- **Det man sjelden trenger, ligger i `nivaa-fold`,** en lukket flate med tittel og pil.
+- **Det man sjelden trenger, ligger i `ds-details`,** en lukket flate med tittel og pil.
 - **Dette skal aldri kortes bort:** feilmeldinger med hva man gjør videre, advarsler før noe som ikke kan angres, frister og tilbakemeldinger. Hjelpesidene bærer de lange forklaringene.
 
 ### Mål som måles
@@ -85,18 +108,18 @@ Gamle ord står i `portal/scripts/gamle-ord.mjs`. Testen `tests/unit/words/old-w
 | `accent-active`     | `#C78C1F` | `oklch(68.2% 0.134 77)`  |
 | `border`            | `#D8E1D6` | `oklch(90.0% 0.018 140)` |
 | `border-strong`     | `#B4C3B2` | `oklch(80.1% 0.029 142)` |
-| `border-control`    | `#75867B` | `oklch(60.3% 0.026 157)` |
-| `focus`             | `#1F5C46` | `oklch(42.9% 0.073 166)` |
+| `border-control`    | `#697D77` | `oklch(57.2% 0.025 175)` |
+| `focus`             | `#133329` | `oklch(29.3% 0.042 170)` |
 | `disabled`          | `#EAF0E7` | `oklch(94.8% 0.014 135)` |
-| `on-disabled`       | `#75867B` | `oklch(60.3% 0.026 157)` |
+| `on-disabled`       | `#697D77` | `oklch(57.2% 0.025 175)` |
 | `success`           | `#1B513D` | `oklch(39.3% 0.067 165)` |
-| `success-soft`      | `#DFEEE3` | `oklch(93.5% 0.022 154)` |
+| `success-soft`      | `#D3ECDA` | `oklch(92.0% 0.036 154)` |
 | `warning`           | `#6D4A05` | `oklch(43.7% 0.089 77)`  |
-| `warning-soft`      | `#FBEFD2` | `oklch(95.4% 0.040 88)`  |
+| `warning-soft`      | `#FBE7B8` | `oklch(93.3% 0.065 88)`  |
 | `error`             | `#8C2F1D` | `oklch(44.0% 0.130 33)`  |
-| `error-soft`        | `#F9E4DE` | `oklch(93.4% 0.025 37)`  |
+| `error-soft`        | `#F9DCD4` | `oklch(91.6% 0.034 36)`  |
 | `info`              | `#26576B` | `oklch(43.2% 0.062 228)` |
-| `info-soft`         | `#E1EDF1` | `oklch(93.8% 0.014 220)` |
+| `info-soft`         | `#D9EAF1` | `oklch(92.6% 0.020 224)` |
 | `ai`                | `#405CF5` | `oklch(55.1% 0.229 269)` |
 | `on-ai`             | `#FFFFFF` | `oklch(100.0% 0.000 0)`  |
 | `ai-soft`           | `#E9ECFF` | `oklch(94.6% 0.026 279)` |
@@ -116,7 +139,7 @@ Gamle ord står i `portal/scripts/gamle-ord.mjs`. Testen `tests/unit/words/old-w
 | `brand-red`         | `#C40044` | `oklch(52.2% 0.209 14)`  |
 | `brand-gold`        | `#B59E5C` | `oklch(70.5% 0.090 91)`  |
 
-Tabellstilen 24.12.2026 (Sivert): hvit, flat arbeidsflate med tynne skillelinjer, skoggrønn meny og én grønn hovedknapp. Den avløser palett E (golfforbundet.no). Hex er normativ verdi fordi `tokens.css` og kontrasttesten leser hex; OKLCH-kolonnen er avledet.
+Tabellstilen 24.12.2026 (Sivert): hvit, flat arbeidsflate med tynne skillelinjer, skoggrønn meny og én grønn hovedknapp. Den avløser palett E (golfforbundet.no). Verdiene kommer fra temaet; endre dem i `designsystemet.config.json`, bygg temaet og oppdater tabellen. Kontrasttesten leser temaet.
 
 - `canvas` og `surface` er begge hvite. `surface-subtle` er pek, åpen rad og overskriftsrad for en gruppe.
 - `on-surface` er mørkt grønnsvart blekk for all primærtekst, fremdriftslinjer og **valgte** knapper i en gruppe. `text-muted` er støttetekst og møter WCAG 2.2 AA.
@@ -199,24 +222,27 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 
 ## Components
 
-### `button-primary`
+### `Button`
 
-- 44 px høy, 8 px radius, `action`-flate (skoggrønn) med hvit tekst.
-- Sidens ene dominante handling. Høyst én per side.
-- Hover `primary-hover`, active `primary-active`, disabled `disabled` / `on-disabled`.
-- Fokus: 3 px `focus` med 3 px offset.
+- `ds-button` med `data-variant`: `primary` (fylt grønn), `secondary` (grønn kant) og `tertiary` (bare tekst). Minst 44 px høy, 8 px radius.
+- `primary` er sidens ene dominante handling. Høyst én per side.
+- `data-color="danger"` på det som sletter.
+- I en tabellrad: `data-color="neutral"` og `data-density="compact"`. Den er 36 px på PC og 44 px på mobil.
+- Lenker som er knapper, har samme klasse og `data-variant`.
 
-### `button-secondary`
+### `Field`
 
-- 44 px høy, 8 px radius, hvit flate, 1 px `border-strong`-kant og blekkfarget tekst.
-- Brukes til støttende og reversible handlinger.
-- To fylte knapper skal ikke konkurrere i samme region.
+- `TextField`, `TextareaField`, `SelectField` og `ChoiceField` (avkryssing og ett valg av flere).
+- Ledetekst over feltet, hjelp (`hint`) og feil (`error`) under. Komponenten kobler dem til feltet for skjermlesere.
+- 44 px høy, 8 px radius, kant i `border-control`. Feil har ikon, tekst og rød kant, og sier hva man gjør.
+- `hideLabel` bare på søk og filtre som forklarer seg selv.
+- `fieldClassName` plasserer feltet i skjemaet, aldri utseende.
+- Unntak med egen form: svaralternativene i spørsmål og bryteren for oppmøte.
 
-### `input`
+### `Notice`
 
-- 48 px høy, 10 px radius, 12 × 16 px padding.
-- Tydelig etikett, hjelpetekst og kant.
-- Feil kombinerer feiltekst, ikon, `error`-kant og `error-soft` flate.
+- `ds-alert` med `tone`: `success`, `danger`, `warning` eller `info`. Ikonet tegnes av Designsystemet, så teksten har ikke «✓» eller «✕».
+- Svar på noe brukeren gjorde. Feil på ett felt står ved feltet.
 
 ### `nav-item`
 
@@ -270,8 +296,8 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 ### `table`
 
 - Lista når man skal se flere samtidig: deltakere, eksamen, praksis, brukere.
-- Ingen ytre ramme. Rader på 44–56 px med 1 px `border` under, kolonneoverskrift i `text-muted`.
-- Overskrifter man kan sortere etter, er knapper med `aria-sort`.
+- `ds-table` med `data-hover`. Ingen ytre ramme. Rader på 44–56 px med 1 px `border` under, kolonneoverskrift i `text-muted`.
+- Overskrifter man kan sortere etter, er knapper med `aria-sort`. Designsystemet tegner pilen.
 - Hele raden er klikkflaten. Navnet er knappen for tastatur og skjermleser.
 - Klikk åpner et sidefelt til høyre med det bak tallene. Under 1200 px legger feltet seg over siden. Escape lukker og gir fokus tilbake.
 - Statuskolonnen viser alle statuser, også «I rute», så fargene kan leses nedover. Dette er unntaket fra regelen i «Minimal tekst».
@@ -293,12 +319,12 @@ Outline-ikoner bruker konsekvent strek og uten dekorative sportsmotiver. Pillrad
 
 ### `fold`
 
-- `details.nivaa-fold`: lukket kort med overskrift og pil, for skjemaer og detaljer man sjelden trenger.
+- `details.ds-details`: lukket linje med pil og overskrift, for skjemaer og detaljer man sjelden trenger.
 - Overskriften er ett til tre ord. Aldri en advarsel eller feil inne i en lukket flate.
 
 ### `status`
 
-- Lite merke med `control`-radius. I en tabell er alle like brede.
+- `Status` gir `ds-tag` med ikon. I en tabell er alle like brede.
 - Pågår: `primary-soft` / `on-primary-soft`.
 - Frist nærmer seg: `warning-soft` / `warning`.
 - Krever handling: `error-soft` / `error`.

@@ -334,7 +334,8 @@ export function PortalGuide({
             </p>
             <div className={styles.actions}>
               <button
-                className="nivaa-button nivaa-button--quiet"
+                className="ds-button"
+                data-variant="tertiary"
                 onClick={() => finish("hoppet-over")}
                 type="button"
               >
@@ -342,7 +343,8 @@ export function PortalGuide({
               </button>
               <button
                 data-guide-primary=""
-                className="nivaa-button nivaa-button--primary"
+                className="ds-button"
+                data-variant="primary"
                 onClick={startTour}
                 type="button"
               >
@@ -398,7 +400,8 @@ export function PortalGuide({
             <div className={styles.actions}>
               {index > 0 ? (
                 <button
-                  className="nivaa-button nivaa-button--quiet"
+                  className="ds-button"
+                  data-variant="tertiary"
                   onClick={goBack}
                   type="button"
                 >
@@ -406,7 +409,8 @@ export function PortalGuide({
                 </button>
               ) : (
                 <button
-                  className="nivaa-button nivaa-button--quiet"
+                  className="ds-button"
+                  data-variant="tertiary"
                   onClick={() => finish("hoppet-over")}
                   type="button"
                 >
@@ -415,7 +419,8 @@ export function PortalGuide({
               )}
               <button
                 data-guide-primary=""
-                className="nivaa-button nivaa-button--primary"
+                className="ds-button"
+                data-variant="primary"
                 onClick={goNext}
                 type="button"
               >

@@ -41,13 +41,14 @@ export function SegmentError({
       </p>
       <div className={styles.actions}>
         <button
-          className="nivaa-button nivaa-button--primary"
+          className="ds-button"
+          data-variant="primary"
           onClick={() => retry()}
           type="button"
         >
           Prøv igjen
         </button>
-        <Link className="nivaa-button nivaa-button--secondary" href={homeHref}>
+        <Link className="ds-button" data-variant="secondary" href={homeHref}>
           {homeLabel}
         </Link>
       </div>

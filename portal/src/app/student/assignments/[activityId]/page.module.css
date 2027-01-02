@@ -110,19 +110,6 @@
   margin: 0;
 }
 
-.notice {
-  margin-top: var(--nivaa-space-comfortable);
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-error);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-error-soft);
-}
-
-.notice[data-success] {
-  border-color: var(--nivaa-success);
-  background: var(--nivaa-success-soft);
-}
-
 .layout {
   display: grid;
   align-items: start;
@@ -170,36 +157,10 @@
 }
 
 .fileField {
-  display: grid;
-  gap: var(--nivaa-space-tight);
-  font-weight: 700;
-}
-
-.fileField {
   padding: var(--nivaa-space-comfortable);
   border: 1px dashed var(--nivaa-border-strong);
   border-radius: var(--nivaa-radius-inner);
   background: var(--nivaa-canvas);
-}
-
-.fileField input,
-.noteFold textarea {
-  width: 100%;
-  color: var(--nivaa-on-surface);
-  font: inherit;
-}
-
-.fileField small {
-  color: var(--nivaa-text-muted);
-  font-weight: 400;
-}
-
-.noteFold textarea {
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-canvas);
-  resize: vertical;
 }
 
 /* Merknaden er valgfri og ligger ett klikk inn, så «Send inn» er synlig. */
@@ -207,7 +168,7 @@
   display: none;
 }
 
-.uploadForm :global(.nivaa-button) {
+.uploadForm :global(.ds-button) {
   justify-self: start;
 }
 
@@ -286,7 +247,7 @@
     display: grid;
   }
 
-  .uploadForm :global(.nivaa-button) {
+  .uploadForm :global(.ds-button) {
     width: 100%;
   }
 }
@@ -343,14 +304,6 @@
   .listRow strong {
     flex: 1 1 100%;
   }
-}
-
-/* Fristutløpt-notisen lenker videre til meldingsflaten (STU-03). */
-.noticeLink {
-  color: var(--nivaa-error);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.25rem;
 }
 
 .progress {

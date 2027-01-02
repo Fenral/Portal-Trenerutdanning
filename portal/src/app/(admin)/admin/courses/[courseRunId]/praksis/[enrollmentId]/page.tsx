@@ -1,3 +1,5 @@
+import { TextField, TextareaField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -131,14 +133,16 @@ export default async function AdminPracticeReportPage({
                   type="hidden"
                   value={plan.activityId}
                 />
-                <label>
-                  Kommentar
-                  <textarea maxLength={4000} name="comment" />
-                </label>
+                <TextareaField
+                  label="Kommentar"
+                  maxLength={4000}
+                  name="comment"
+                />
                 <div className={reportStyles.decisionActions}>
                   {canApprove ? (
                     <button
-                      className="nivaa-button nivaa-button--primary"
+                      className="ds-button"
+                      data-variant="primary"
                       name="intent"
                       type="submit"
                       value="approve"
@@ -148,7 +152,8 @@ export default async function AdminPracticeReportPage({
                   ) : null}
                   {canDecline ? (
                     <button
-                      className="nivaa-button nivaa-button--secondary"
+                      className="ds-button"
+                      data-variant="secondary"
                       name="intent"
                       type="submit"
                       value="decline"
@@ -193,13 +198,16 @@ export default async function AdminPracticeReportPage({
                     type="hidden"
                     value={plan.activityId}
                   />
-                  <label>
-                    Ny frist
-                    <input name="deadline" required type="date" />
-                  </label>
+                  <TextField
+                    label="Ny frist"
+                    name="deadline"
+                    required
+                    type="date"
+                  />
                   <div className={reportStyles.decisionActions}>
                     <button
-                      className="nivaa-button nivaa-button--primary"
+                      className="ds-button"
+                      data-variant="primary"
                       type="submit"
                     >
                       Åpne
@@ -213,13 +221,9 @@ export default async function AdminPracticeReportPage({
         notice={
           notice ? (
             <>
-              <p
-                className={styles.notice}
-                data-ok={notice.ok ? "true" : "false"}
-                role={notice.ok ? "status" : "alert"}
-              >
+              <Notice tone={notice.ok ? "success" : "danger"}>
                 {notice.text}
-              </p>
+              </Notice>
               <ConsumeNotice />
             </>
           ) : null

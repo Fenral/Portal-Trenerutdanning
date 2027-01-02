@@ -26,22 +26,6 @@
   margin: 0;
 }
 
-.notice {
-  margin: 0;
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-success);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
-  font-weight: 600;
-}
-
-.notice[data-error] {
-  border-color: var(--nivaa-error);
-  background: var(--nivaa-error-soft);
-  color: var(--nivaa-error);
-}
-
 .list {
   margin: 0;
   padding: 0;

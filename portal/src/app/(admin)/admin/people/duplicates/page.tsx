@@ -1,3 +1,5 @@
+import { ChoiceField, SelectField, TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import { notFound } from "next/navigation";
 
 import { isAdministrator } from "@/features/access/require-administrator";
@@ -252,13 +254,7 @@ export default async function AdminDuplicatesPage({
       </header>
 
       {notice ? (
-        <p
-          className={styles.notice}
-          data-ok={notice.ok || undefined}
-          role={notice.ok ? "status" : "alert"}
-        >
-          {notice.text}
-        </p>
+        <Notice tone={notice.ok ? "success" : "danger"}>{notice.text}</Notice>
       ) : null}
 
       <section aria-labelledby="suggestions-title" className={styles.card}>
@@ -304,30 +300,26 @@ export default async function AdminDuplicatesPage({
                     <fieldset className={styles.targetChoice}>
                       <legend>Hvilken profil skal beholdes?</legend>
                       {[a, b].map((profile) => (
-                        <label key={profile.id}>
-                          <input
-                            name="targetId"
-                            required
-                            type="radio"
-                            value={profile.id}
-                          />
+                        <ChoiceField
+                          key={profile.id}
+                          name="targetId"
+                          required
+                          type="radio"
+                          value={profile.id}
+                        >
                           <span>
                             Behold {profile.display_name} (
                             {profile.normalized_email})
                           </span>
-                        </label>
+                        </ChoiceField>
                       ))}
                     </fieldset>
-                    <label htmlFor={`merge-reason-${pairKey}`}>
-                      Begrunnelse
-                    </label>
-                    <input
-                      className={styles.reasonInput}
+                    <TextField
+                      label="Begrunnelse"
                       id={`merge-reason-${pairKey}`}
                       name="reason"
                       placeholder="F.eks. bekreftet samme person mot Checkin"
                       required
-                      type="text"
                     />
                     <p className={styles.mergeHint}>
                       Kurs der bare én av profilene har registrert aktivitet,
@@ -335,7 +327,8 @@ export default async function AdminDuplicatesPage({
                       kurs, stoppes sammenslåingen uten endringer.
                     </p>
                     <button
-                      className="nivaa-button nivaa-button--secondary"
+                      className="ds-button"
+                      data-variant="secondary"
                       type="submit"
                     >
                       Slå sammen
@@ -349,7 +342,7 @@ export default async function AdminDuplicatesPage({
       </section>
 
       {merges.length > 0 ? (
-        <details className="nivaa-fold">
+        <details className="ds-details">
           <summary>
             <h2>Historikk</h2>
           </summary>
@@ -380,7 +373,8 @@ export default async function AdminDuplicatesPage({
                   <form action={reverseMergeAction}>
                     <input name="mergeId" type="hidden" value={merge.id} />
                     <button
-                      className="nivaa-button nivaa-button--secondary"
+                      className="ds-button"
+                      data-variant="secondary"
                       type="submit"
                     >
                       Reverser
@@ -393,65 +387,63 @@ export default async function AdminDuplicatesPage({
         </details>
       ) : null}
 
-      <details className="nivaa-fold">
+      <details className="ds-details">
         <summary>
           <h2>Godkjenn anonymisering</h2>
         </summary>
-        <div className={styles.warning} role="note">
+        <Notice tone="warning" role="note">
           <strong>To personer må stå bak.</strong>
           <p>
             Anonymisering kan ikke fullføres av én administrator alene. Her
             registrerer <em>du</em> din egen godkjenning, i din egen innlogging.
             En annen administrator utfører selve slettingen.
           </p>
-        </div>
+        </Notice>
         <form action={approveAnonymizationAction} className={styles.anonymize}>
-          <label htmlFor="approval-profile">Deltaker</label>
-          <select id="approval-profile" name="profileId" required>
+          <SelectField
+            label="Deltaker"
+            id="approval-profile"
+            name="profileId"
+            required
+          >
             <option value="">Velg deltaker</option>
             {anonymizableProfiles.map((profile) => (
               <option key={profile.id} value={profile.id}>
                 {profile.display_name} ({profile.normalized_email})
               </option>
             ))}
-          </select>
+          </SelectField>
 
-          <label htmlFor="approval-case">Saksreferanse</label>
-          <input
+          <TextField
+            label="Saksreferanse"
             id="approval-case"
             name="caseReference"
             pattern="[A-ZÆØÅ]{2,10}-[0-9]{4}-[0-9]{1,6}"
             placeholder="F.eks. NGF-2026-14"
             required
             title="Bokstaver, årstall og løpenummer, for eksempel NGF-2026-14"
-            type="text"
           />
 
-          <label className={`nivaa-check ${styles.confirmCheck}`}>
-            <input
-              className="nivaa-checkbox"
-              name="confirm"
-              required
-              type="checkbox"
-              value="yes"
-            />
-            <span>Jeg godkjenner at denne deltakeren anonymiseres varig.</span>
-          </label>
-
-          <button
-            className="nivaa-button nivaa-button--secondary"
-            type="submit"
+          <ChoiceField
+            fieldClassName={styles.confirmCheck}
+            name="confirm"
+            required
+            value="yes"
           >
+            <span>Jeg godkjenner at denne deltakeren anonymiseres varig.</span>
+          </ChoiceField>
+
+          <button className="ds-button" data-variant="secondary" type="submit">
             Godkjenn
           </button>
         </form>
       </details>
 
-      <details className="nivaa-fold">
+      <details className="ds-details">
         <summary>
           <h2>Anonymiser</h2>
         </summary>
-        <div className={styles.warning} role="note">
+        <Notice tone="warning" role="note">
           <strong>Kan ikke angres.</strong>
           <p>
             Anonymisering erstatter navn, e-post og telefon med varige
@@ -459,40 +451,45 @@ export default async function AdminDuplicatesPage({
             beholdes for statistikk. Flyten krever saksreferanse og godkjenning
             fra en annen administrator.
           </p>
-        </div>
+        </Notice>
         <form action={anonymizePersonAction} className={styles.anonymize}>
-          <label htmlFor="anonymize-profile">Deltaker</label>
-          <select id="anonymize-profile" name="profileId" required>
+          <SelectField
+            label="Deltaker"
+            id="anonymize-profile"
+            name="profileId"
+            required
+          >
             <option value="">Velg deltaker</option>
             {anonymizableProfiles.map((profile) => (
               <option key={profile.id} value={profile.id}>
                 {profile.display_name} ({profile.normalized_email})
               </option>
             ))}
-          </select>
+          </SelectField>
 
-          <label htmlFor="anonymize-case">Saksreferanse</label>
-          <input
+          <TextField
+            label="Saksreferanse"
             id="anonymize-case"
             name="caseReference"
             pattern="[A-ZÆØÅ]{2,10}-[0-9]{4}-[0-9]{1,6}"
             placeholder="F.eks. NGF-2026-14"
             required
             title="Bokstaver, årstall og løpenummer, for eksempel NGF-2026-14"
-            type="text"
           />
 
-          <label htmlFor="anonymize-approver">
-            Annen administrator som godkjenner
-          </label>
-          <select id="anonymize-approver" name="approverProfileId" required>
+          <SelectField
+            label="Annen administrator som godkjenner"
+            id="anonymize-approver"
+            name="approverProfileId"
+            required
+          >
             <option value="">Velg administrator</option>
             {approverProfiles.map((profile) => (
               <option key={profile.id} value={profile.id}>
                 {profile.display_name}
               </option>
             ))}
-          </select>
+          </SelectField>
           {approverProfiles.length === 0 ? (
             <p className={styles.approverHint}>
               Ingen annen administrator er registrert. Anonymisering kan ikke
@@ -500,30 +497,25 @@ export default async function AdminDuplicatesPage({
             </p>
           ) : null}
 
-          <label className={`nivaa-check ${styles.confirmCheck}`}>
-            <input
-              className="nivaa-checkbox"
-              name="confirm"
-              required
-              type="checkbox"
-              value="yes"
-            />
+          <ChoiceField
+            fieldClassName={styles.confirmCheck}
+            name="confirm"
+            required
+            value="yes"
+          >
             <span>
               Jeg bekrefter varig anonymisering av valgt deltaker. Dette kan
               ikke angres.
             </span>
-          </label>
+          </ChoiceField>
 
-          <button
-            className="nivaa-button nivaa-button--secondary"
-            type="submit"
-          >
+          <button className="ds-button" data-variant="secondary" type="submit">
             Anonymiser
           </button>
         </form>
       </details>
 
-      <details className="nivaa-fold">
+      <details className="ds-details">
         <summary>
           <h2>Slik virker forslagene</h2>
         </summary>

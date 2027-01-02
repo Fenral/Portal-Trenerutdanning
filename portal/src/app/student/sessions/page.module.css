@@ -33,11 +33,6 @@
   text-underline-offset: 0.2em;
 }
 
-.cards {
-  display: grid;
-  gap: var(--nivaa-space-comfortable);
-}
-
 .emptyState {
   display: grid;
   max-width: 46rem;

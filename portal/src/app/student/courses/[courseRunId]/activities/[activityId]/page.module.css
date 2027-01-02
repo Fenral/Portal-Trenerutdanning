@@ -36,20 +36,6 @@
   font-size: var(--nivaa-font-size-body-lg);
 }
 
-.successMessage,
-.errorMessage {
-  margin: var(--nivaa-space-comfortable) 0 0;
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-success);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-success-soft);
-}
-
-.errorMessage {
-  border-color: var(--nivaa-danger);
-  background: var(--nivaa-danger-soft);
-}
-
 .contentGrid {
   display: grid;
   align-items: start;
@@ -108,10 +94,6 @@
   margin-bottom: var(--nivaa-space-default);
 }
 
-.locked > p:not(.eyebrow) {
-  color: var(--nivaa-text-muted);
-}
-
 .lockReason {
   margin-bottom: var(--nivaa-space-tight);
   color: var(--nivaa-on-surface) !important;
@@ -119,7 +101,7 @@
   font-weight: 700;
 }
 
-.locked :global(.nivaa-button) {
+.locked :global(.ds-button) {
   margin-top: var(--nivaa-space-default);
 }
 
@@ -136,7 +118,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .completion :global(.nivaa-button) {
+  .completion :global(.ds-button) {
     width: 100%;
   }
 }

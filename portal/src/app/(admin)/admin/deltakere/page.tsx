@@ -1,3 +1,4 @@
+import { SelectField, TextField } from "@/components/ui/Field";
 import Link from "next/link";
 
 import { requireAdministratorActor } from "@/features/access/accounts/actor";
@@ -136,13 +137,15 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
         </div>
         <div className={styles.actions}>
           <Link
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href="/admin/people/duplicates"
           >
             Duplikater
           </Link>
           <a
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             download
             href={`/api/reports/arkiv?${participantFilterQuery(filters)}`}
           >
@@ -159,88 +162,95 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
           Filter
         </h2>
         <form action="/admin/deltakere" className={styles.filters} method="get">
-          <label className={styles.field}>
-            Søk
-            <input
-              defaultValue={filters.search}
-              maxLength={80}
-              name="sok"
-              placeholder="Navn, e-post, tlf."
-              type="search"
-            />
-          </label>
-          <label className={styles.field}>
-            Nivå
-            <select defaultValue={filters.level} name="niva">
-              <option value="">Alle nivåer</option>
-              <option value="T1">Trener 1</option>
-              <option value="T2">Trener 2</option>
-              <option value="T3">Trener 3</option>
-            </select>
-          </label>
-          <label className={styles.field}>
-            Område
-            <select defaultValue={filters.area} name="omrade">
-              <option value="">Hele landet</option>
-              {options.regions.map((group) => (
-                <optgroup key={group.region} label={group.region}>
-                  <option value={group.region}>Hele {group.region}</option>
-                  {group.counties.map((county) => (
-                    <option key={county} value={county}>
-                      {county}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-              {options.hasUnknownArea ? (
-                <option value={UNKNOWN_AREA}>{UNKNOWN_AREA}</option>
-              ) : null}
-            </select>
-          </label>
-          <label className={styles.field}>
-            Klubb
-            <select defaultValue={filters.club} name="klubb">
-              <option value="">Alle klubber</option>
-              {options.clubs.map((club) => (
-                <option key={club} value={club}>
-                  {club}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.field}>
-            Fullført
-            <select defaultValue={filters.status} name="status">
-              <option value="">Alle unntatt trukket</option>
-              <option value="fullfort">Fullført</option>
-              <option value="ikke-fullfort">Ikke fullført</option>
-              <option value="trukket">Trukket</option>
-            </select>
-          </label>
-          <label className={styles.field}>
-            År
-            <select defaultValue={filters.year ?? ""} name="ar">
-              <option value="">Alle år</option>
-              {options.years.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
-          </label>
+          <TextField
+            fieldClassName={styles.field}
+            label="Søk"
+            defaultValue={filters.search}
+            maxLength={80}
+            name="sok"
+            placeholder="Navn, e-post, tlf."
+            type="search"
+          />
+          <SelectField
+            fieldClassName={styles.field}
+            label="Nivå"
+            defaultValue={filters.level}
+            name="niva"
+          >
+            <option value="">Alle nivåer</option>
+            <option value="T1">Trener 1</option>
+            <option value="T2">Trener 2</option>
+            <option value="T3">Trener 3</option>
+          </SelectField>
+          <SelectField
+            fieldClassName={styles.field}
+            label="Område"
+            defaultValue={filters.area}
+            name="omrade"
+          >
+            <option value="">Hele landet</option>
+            {options.regions.map((group) => (
+              <optgroup key={group.region} label={group.region}>
+                <option value={group.region}>Hele {group.region}</option>
+                {group.counties.map((county) => (
+                  <option key={county} value={county}>
+                    {county}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            {options.hasUnknownArea ? (
+              <option value={UNKNOWN_AREA}>{UNKNOWN_AREA}</option>
+            ) : null}
+          </SelectField>
+          <SelectField
+            fieldClassName={styles.field}
+            label="Klubb"
+            defaultValue={filters.club}
+            name="klubb"
+          >
+            <option value="">Alle klubber</option>
+            {options.clubs.map((club) => (
+              <option key={club} value={club}>
+                {club}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            fieldClassName={styles.field}
+            label="Fullført"
+            defaultValue={filters.status}
+            name="status"
+          >
+            <option value="">Alle unntatt trukket</option>
+            <option value="fullfort">Fullført</option>
+            <option value="ikke-fullfort">Ikke fullført</option>
+            <option value="trukket">Trukket</option>
+          </SelectField>
+          <SelectField
+            fieldClassName={styles.field}
+            label="År"
+            defaultValue={filters.year ?? ""}
+            name="ar"
+          >
+            <option value="">Alle år</option>
+            {options.years.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </SelectField>
           {filters.groupBy !== "omrade" ? (
             <input name="fordel" type="hidden" value={filters.groupBy} />
           ) : null}
           <span className={styles.actions}>
-            <button
-              className="nivaa-button nivaa-button--primary"
-              type="submit"
-            >
+            <button className="ds-button" data-variant="primary" type="submit">
               Vis
             </button>
             {active.length ? (
               <Link
-                className="nivaa-button nivaa-button--secondary"
+                className="ds-button"
+                data-variant="secondary"
                 href={href(filters, {
                   level: "",
                   area: "",
@@ -322,7 +332,7 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
         </div>
         {groups.length ? (
           <div className={reportStyles.tableScroll}>
-            <table className={reportStyles.statsTable}>
+            <table className={`ds-table ${reportStyles.statsTable}`}>
               <thead>
                 <tr>
                   <th scope="col">{GROUP_LABEL[filters.groupBy]}</th>
@@ -402,7 +412,9 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
         </div>
         {listed.length ? (
           <div className={reportStyles.tableScroll}>
-            <table className={`${reportStyles.statsTable} ${styles.listTable}`}>
+            <table
+              className={`ds-table ${reportStyles.statsTable} ${styles.listTable}`}
+            >
               <thead>
                 <tr>
                   <th scope="col">Navn</th>

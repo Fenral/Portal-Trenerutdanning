@@ -5,7 +5,8 @@ import styles from "./PracticeReport.module.css";
 export function PrintButton() {
   return (
     <button
-      className={`nivaa-button nivaa-button--secondary ${styles.print}`}
+      className={`ds-button ${styles.print}`}
+      data-variant="secondary"
       onClick={() => window.print()}
       type="button"
     >

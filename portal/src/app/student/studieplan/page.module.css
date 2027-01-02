@@ -108,12 +108,6 @@
   line-height: 1.1;
 }
 
-/* Alltid én linje høy, så feltene er like høye også uten frist. */
-.gateDeadline {
-  min-height: 1.5em;
-  color: var(--nivaa-text-muted);
-}
-
 .req {
   display: grid;
   align-items: center;
@@ -253,10 +247,6 @@ a:hover .chevron {
 }
 
 @media (max-width: 52rem) {
-  .gateDeadline:empty {
-    display: none;
-  }
-
   .reqGroups,
   .facts {
     grid-template-columns: 1fr;

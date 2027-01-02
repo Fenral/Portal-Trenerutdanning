@@ -7,6 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "theme:build": "designsystemet --config designsystemet.config.json --yes && prettier --write src/components/ui/theme",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
@@ -18,6 +19,7 @@
     "check:quick": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit --run"
   },
   "dependencies": {
+    "@digdir/designsystemet-css": "1.26.0",
     "@supabase/ssr": "^0.12.5",
     "@supabase/supabase-js": "^2.112.4",
     "fflate": "0.8.3",
@@ -32,6 +34,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
+    "@digdir/designsystemet": "1.26.0",
     "@playwright/test": "^1.62.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

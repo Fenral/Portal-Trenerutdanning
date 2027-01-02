@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
@@ -122,7 +123,8 @@ function SaveButton({ changes }: Readonly<{ changes: number }>) {
   const { pending } = useFormStatus();
   return (
     <button
-      className="nivaa-button nivaa-button--primary"
+      className="ds-button"
+      data-variant="primary"
       disabled={changes === 0 || pending}
       type="submit"
     >
@@ -273,13 +275,10 @@ export function ParticipantAttendanceView({
       </header>
 
       {notice ? (
-        <p
-          className={styles.notice}
-          role={notice === "attendance-saved" ? "status" : "alert"}
-        >
+        <Notice tone={notice === "attendance-saved" ? "success" : "danger"}>
           {NOTICE_TEXT[notice] ??
             "Oppmøtet kunne ikke lagres. Kontroller fraværstimene."}
-        </p>
+        </Notice>
       ) : null}
 
       <section className={styles.moduleSection}>

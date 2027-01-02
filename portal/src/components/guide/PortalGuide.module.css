@@ -221,9 +221,3 @@
   margin-top: var(--nivaa-space-default);
   gap: var(--nivaa-space-tight);
 }
-
-.hint {
-  margin: var(--nivaa-space-compact) 0 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-body-sm);
-}

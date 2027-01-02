@@ -1,3 +1,5 @@
+import { ChoiceField, SelectField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -63,7 +65,8 @@ function LevelSection({
         <span className={styles.statsActions}>
           {courses.length > 0 ? (
             <Link
-              className="nivaa-button nivaa-button--secondary"
+              className="ds-button"
+              data-variant="secondary"
               href={`/admin/reports/trener-${code.slice(1)}`}
             >
               Statistikk
@@ -139,7 +142,8 @@ export default async function AdminReportsPage({
           <h1>Rapporter</h1>
         </div>
         <Link
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           href="/admin/reports/fullforing"
         >
           Fullført og mangler
@@ -152,76 +156,63 @@ export default async function AdminReportsPage({
             <h2 id="reports-annual">Årsrapport</h2>
           </div>
           {nothingFound ? (
-            <p className={styles.annualNotice} role="alert">
-              Ingen kurs for det valget.
-            </p>
+            <Notice tone="danger">Ingen kurs for det valget.</Notice>
           ) : null}
           <form
             action="/api/reports/arsrapport"
             className={styles.annual}
             method="get"
           >
-            <label className={styles.annualYear}>
-              År
-              <select defaultValue={annual.year} name="ar">
-                {annual.years.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="nivaa-button nivaa-button--primary"
-              type="submit"
+            <SelectField
+              fieldClassName={styles.annualYear}
+              label="År"
+              defaultValue={annual.year}
+              name="ar"
             >
+              {annual.years.map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </SelectField>
+            <button className="ds-button" data-variant="primary" type="submit">
               Last ned
               <span className="nivaa-sr-only"> årsrapporten som Excel</span>
             </button>
-            <details className={`nivaa-fold ${styles.annualFold}`}>
+            <details className={`ds-details ${styles.annualFold}`}>
               <summary>Innhold</summary>
               <div className={styles.annualChoices}>
                 <fieldset>
                   <legend>Nivå</legend>
                   {statisticsLevels.map((level) => (
-                    <label className="nivaa-check" key={level}>
-                      <input
-                        className="nivaa-checkbox"
-                        defaultChecked
-                        name="niva"
-                        type="checkbox"
-                        value={level}
-                      />
+                    <ChoiceField
+                      key={level}
+                      defaultChecked
+                      name="niva"
+                      value={level}
+                    >
                       <span>{levelName(level)}</span>
-                    </label>
+                    </ChoiceField>
                   ))}
                 </fieldset>
                 <fieldset>
                   <legend>Ark</legend>
                   {ANNUAL_PARTS.map((part) => (
-                    <label className="nivaa-check" key={part}>
-                      <input
-                        className="nivaa-checkbox"
-                        defaultChecked
-                        name="innhold"
-                        type="checkbox"
-                        value={part}
-                      />
+                    <ChoiceField
+                      key={part}
+                      defaultChecked
+                      name="innhold"
+                      value={part}
+                    >
                       <span>{ANNUAL_PART_LABEL[part]}</span>
-                    </label>
+                    </ChoiceField>
                   ))}
                 </fieldset>
                 <fieldset>
                   <legend>Pensum</legend>
-                  <label className="nivaa-check">
-                    <input
-                      className="nivaa-checkbox"
-                      name="detalj"
-                      type="checkbox"
-                      value="del"
-                    />
+                  <ChoiceField name="detalj" value="del">
                     <span>Hver pensumdel</span>
-                  </label>
+                  </ChoiceField>
                 </fieldset>
               </div>
             </details>
@@ -235,7 +226,8 @@ export default async function AdminReportsPage({
           {trainerOne.available.length > 0 ? (
             <span className={styles.statsActions}>
               <a
-                className="nivaa-button nivaa-button--secondary"
+                className="ds-button"
+                data-variant="secondary"
                 href={`/api/reports/arsrapport?ar=${trainerOne.year}&niva=T1&innhold=nif`}
               >
                 NIF
@@ -246,7 +238,8 @@ export default async function AdminReportsPage({
                 </span>
               </a>
               <button
-                className="nivaa-button nivaa-button--secondary"
+                className="ds-button"
+                data-variant="secondary"
                 form="t1-statistikk"
                 type="submit"
               >
@@ -289,17 +282,15 @@ export default async function AdminReportsPage({
                 const place = course.locationName ?? course.title;
                 return (
                   <li className={styles.courseRow} key={course.id}>
-                    <label className={styles.courseCheck}>
-                      <input
-                        className="nivaa-checkbox"
-                        name="kurs"
-                        type="checkbox"
-                        value={course.id}
-                      />
+                    <ChoiceField
+                      fieldClassName={styles.courseCheck}
+                      name="kurs"
+                      value={course.id}
+                    >
                       <span className="nivaa-sr-only">
                         Velg {place} til statistikk
                       </span>
-                    </label>
+                    </ChoiceField>
                     <Link
                       className={styles.courseLink}
                       href={`/admin/reports/kurs/${course.id}`}
@@ -335,7 +326,7 @@ export default async function AdminReportsPage({
         name="Trener 3"
       />
 
-      <details className="nivaa-fold">
+      <details className="ds-details">
         <summary>Om tallene</summary>
         <p>
           Deltakere som har trukket seg, er ikke med i snittene. Fullt oppmøte

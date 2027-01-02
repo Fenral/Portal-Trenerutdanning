@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -62,7 +63,8 @@ export default async function UndeliveredEmailPage({
               />
             ))}
             <button
-              className="nivaa-button nivaa-button--secondary"
+              className="ds-button"
+              data-variant="secondary"
               type="submit"
             >
               Send alle på nytt
@@ -72,15 +74,11 @@ export default async function UndeliveredEmailPage({
       </header>
       {query.notice ? (
         <>
-          <p
-            className={styles.notice}
-            data-error={query.notice === "feil" || undefined}
-            role={query.notice === "feil" ? "alert" : "status"}
-          >
+          <Notice tone={query.notice === "feil" ? "danger" : "success"}>
             {query.notice === "feil"
               ? "Kunne ikke sende på nytt. Prøv igjen."
               : `${Number(query.antall) || 0} e-post på vei igjen.`}
-          </p>
+          </Notice>
           <ConsumeNotice />
         </>
       ) : null}
@@ -116,7 +114,8 @@ export default async function UndeliveredEmailPage({
               <form action={resendEmailsAction}>
                 <input name="event" type="hidden" value={email.eventId} />
                 <button
-                  className="nivaa-button nivaa-button--secondary"
+                  className="ds-button"
+                  data-variant="secondary"
                   type="submit"
                 >
                   Send på nytt

@@ -1,5 +1,6 @@
 "use client";
 
+import { TextField } from "@/components/ui/Field";
 import { useMemo, useState } from "react";
 
 import {
@@ -59,21 +60,20 @@ function FreeTextNote({
   return (
     <details className={styles.absenceNoteDetails} open={note.length > 0}>
       <summary
-        className={`nivaa-button nivaa-button--secondary ${styles.absenceNoteToggle}`}
+        className={`ds-button ${styles.absenceNoteToggle}`}
+        data-variant="secondary"
       >
         Legg til når
       </summary>
-      <label className={styles.absenceNote}>
-        <span>Når (valgfritt)</span>
-        <input
-          defaultValue={note}
-          maxLength={200}
-          name={name}
-          onChange={onTouch}
-          placeholder="f.eks. fredag etter lunsj"
-          type="text"
-        />
-      </label>
+      <TextField
+        fieldClassName={styles.absenceNote}
+        label="Når (valgfritt)"
+        defaultValue={note}
+        maxLength={200}
+        name={name}
+        onChange={onTouch}
+        placeholder="f.eks. fredag etter lunsj"
+      />
     </details>
   );
 }

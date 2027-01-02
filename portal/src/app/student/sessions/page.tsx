@@ -98,7 +98,8 @@ export default async function StudentSessionsPage({ searchParams }: PageProps) {
         <h1>Samlinger</h1>
         {/* Vanlig lenke, ikke <Link>: ruta svarer med en fil. */}
         <a
-          className={`nivaa-button nivaa-button--secondary ${styles.calendarLink}`}
+          className={`ds-button ${styles.calendarLink}`}
+          data-variant="secondary"
           download
           href={`/student/sessions/kalender?${COURSE_SCOPE_PARAM}=${encodeURIComponent(courseRunId)}`}
         >
