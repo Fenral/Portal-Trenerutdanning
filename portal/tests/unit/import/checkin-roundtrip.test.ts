@@ -120,7 +120,7 @@ describe("ADM-02: Checkin-import fra en ekte .xlsx", () => {
     expect(second.counts.avvist).toBe(1);
   });
 
-  it("avviser en fil med en kolonne portalen ikke kjenner", () => {
+  it("tar aldri med verdien i en kolonne portalen ikke kjenner", () => {
     const worksheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rowXml(
       1,
@@ -131,7 +131,13 @@ describe("ADM-02: Checkin-import fra en ekte .xlsx", () => {
         textCell(4, 1, "Klubb"),
         textCell(5, 1, "Personnummer"),
       ],
-    )}</sheetData></worksheet>`;
+    )}${rowXml(2, [
+      textCell(1, 2, "Ola"),
+      textCell(2, 2, "Testesen"),
+      textCell(3, 2, "ola@eksempel.invalid"),
+      textCell(4, 2, "Hof GK"),
+      textCell(5, 2, "00000000000"),
+    ])}</sheetData></worksheet>`;
 
     const file = packageWorkbook({
       sheetName: "Deltakere",
@@ -140,8 +146,9 @@ describe("ADM-02: Checkin-import fra en ekte .xlsx", () => {
       title: "Checkin-eksport",
     });
 
-    expect(() => planCheckinImport(readWorkbookRows(file), [])).toThrowError(
-      /Personnummer/,
-    );
+    const plan = planCheckinImport(readWorkbookRows(file), []);
+    expect(plan.rows[0].status).toBe("ny");
+    expect(plan.unreadColumns).toEqual(["Personnummer"]);
+    expect(JSON.stringify(plan)).not.toContain("00000000000");
   });
 });

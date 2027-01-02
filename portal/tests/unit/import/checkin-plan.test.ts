@@ -77,16 +77,18 @@ describe("planCheckinImport", () => {
     expect(plan.rows[0].status).toBe("avvist");
   });
 
-  it("avviser hele filen når en kolonne ikke er kjent", () => {
-    expect(() =>
-      planCheckinImport(
-        [
-          [...header, "Hemmelig kolonne"],
-          ["Ola", "H", "o@k.no", "GK", "1985"],
-        ],
-        [],
-      ),
-    ).toThrowError(/ukjent kolonne/i);
+  it("leser ikke en ukjent kolonne, men sier hvilken det er", () => {
+    const plan = planCheckinImport(
+      [
+        [...header, "Hemmelig kolonne"],
+        ["Ola", "Hansen", "o@klubb.no", "GK", "1985", "hemmelig verdi"],
+      ],
+      [],
+    );
+
+    expect(plan.rows[0].status).toBe("ny");
+    expect(plan.unreadColumns).toEqual(["Hemmelig kolonne"]);
+    expect(JSON.stringify(plan)).not.toContain("hemmelig verdi");
   });
 
   it("avviser fil uten de påkrevde kolonnene", () => {
@@ -311,17 +313,20 @@ describe("planCheckinImport med Checkins deltakereksport", () => {
         checkinHeader,
         checkinRow("Kari Nordmann", "kari@klubb.no", "Losby GK", "Kvinne"),
       ],
-      [{ ...existing[0], gender: null }],
+      [{ ...existing[0], gender: null, phone: "+47 999 99 999" }],
     );
 
     expect(plan.rows[0].status).toBe("oppdater");
     expect(plan.rows[0].changes).toEqual(["kjønn"]);
   });
 
-  it("stopper fortsatt en fil med en kolonne vi ikke kjenner", () => {
-    expect(() =>
-      planCheckinImport([[...checkinHeader, "Allergier"], []], []),
-    ).toThrow(/Allergier/);
+  it("leser alle kolonnene den kjenner, uten å nevne dem den hopper over", () => {
+    const plan = planCheckinImport(
+      [checkinHeader, checkinRow("Ola T", "ola@eksempel.invalid", "Hof", "")],
+      [],
+    );
+    expect(plan.unreadColumns).toEqual([]);
+    expect(plan.missingPhoneColumn).toBe(false);
   });
 
   it("henter fødselsår fra en fødselsdato", () => {
@@ -483,5 +488,184 @@ describe("kontaktpersonen for praksisen i påmeldingslista", () => {
       contactName: "Klara",
       contactEmail: "k@klubb.no",
     });
+  });
+});
+
+describe("planCheckinImport med en eksport uten deltakere", () => {
+  // Kolonnene slik Checkin eksporterte dem 02.01.2027.
+  const exportHeader = [
+    "Ordre",
+    "Navn",
+    "Fakturamottaker",
+    "Stillingstittel",
+    "Bedrift/organisasjon",
+    "Telefon",
+    "E-post",
+    "Kjønn",
+    "Billett",
+    "Påmeldt",
+    "Billett – Venteliste",
+  ];
+
+  it("sier fra når filen bare har overskrifter", () => {
+    expect(() => planCheckinImport([exportHeader], [])).toThrow(
+      /ingen deltakere/,
+    );
+  });
+
+  it("regner tomme rader som ingen deltakere", () => {
+    expect(() =>
+      planCheckinImport([exportHeader, exportHeader.map(() => " ")], []),
+    ).toThrow(/ingen deltakere/);
+  });
+});
+
+describe("navn, e-post og mobil er nok", () => {
+  const short = ["Navn", "E-post", "Mobil"];
+  const ola = ["Ola Testesen", "ola@eksempel.invalid", "900 00 000"];
+
+  it("melder på uten klubb, kjønn og fødselsår", () => {
+    const plan = planCheckinImport([short, ola], []);
+    expect(plan.rows[0]).toMatchObject({
+      status: "ny",
+      reason: null,
+      flagged: false,
+      person: { phone: "900 00 000", clubName: "", birthYear: null },
+    });
+  });
+
+  it("beholder klubben når lista ikke har den", () => {
+    const registered = {
+      email: "ola@eksempel.invalid",
+      displayName: "Ola Testesen",
+      clubName: "Hof GK",
+      phone: "+4790000000",
+      birthYear: 1990,
+      enrolled: true,
+    };
+    expect(planCheckinImport([short, ola], [registered]).rows[0].status).toBe(
+      "uendret",
+    );
+    expect(
+      planCheckinImport([short, ola], [{ ...registered, phone: null }]).rows[0]
+        .changes,
+    ).toEqual(["mobil"]);
+  });
+
+  it("flagger manglende og for kort nummer, men melder på", () => {
+    const plan = planCheckinImport(
+      [
+        short,
+        ["Ola Testesen", "ola@eksempel.invalid", ""],
+        ["Kari Testesen", "kari@eksempel.invalid", "1234"],
+      ],
+      [],
+    );
+    expect(plan.rows.map((row) => [row.status, row.flagged])).toEqual([
+      ["ny", true],
+      ["ny", true],
+    ]);
+    expect(plan.rows[0].reason).toBe("Mangler mobilnummer.");
+  });
+
+  it("sier fra når hele mobilkolonnen mangler", () => {
+    const plan = planCheckinImport([short.slice(0, 2), ola.slice(0, 2)], []);
+    expect(plan.missingPhoneColumn).toBe(true);
+    expect(plan.rows[0]).toMatchObject({ status: "ny", flagged: false });
+  });
+
+  it("skiller to med samme navn på mobilnummeret", () => {
+    const plan = planCheckinImport(
+      [
+        short,
+        ola,
+        ["Ola Testesen", "ola2@eksempel.invalid", "911 11 111"],
+        ["Ola Testesen", "ola3@eksempel.invalid", "+47 90000000"],
+      ],
+      [],
+    );
+    expect(plan.rows.map((row) => row.status)).toEqual([
+      "ny",
+      "ny",
+      "mulig_duplikat",
+    ]);
+  });
+});
+
+describe("lista slik Checkin faktisk fyller den ut", () => {
+  // Formatet fra en ekte liste, med oppdiktede personer: klubbfeltet er tomt,
+  // klubben står som fakturamottaker, og en ordre kan ha flere deltakere.
+  const head = [
+    "Ordre",
+    "Navn",
+    "Fakturamottaker",
+    "Stillingstittel",
+    "Bedrift/organisasjon",
+    "Telefon",
+    "E-post",
+    "Kjønn",
+    "Billett",
+    "Påmeldt",
+    "Billett – Venteliste",
+  ];
+  const line = (name: string, payer: string, email: string, phone: string) => [
+    "90001",
+    name,
+    payer,
+    "",
+    "",
+    phone,
+    email,
+    "Mann",
+    "",
+    "9. feb. 2026",
+    "",
+  ];
+  const sheet = [
+    head,
+    line(
+      "Ola Testesen",
+      "LARVIK GOLFKLUBB",
+      "Ola@eksempel.invalid",
+      "900 00 001",
+    ),
+    line("kari Prøvesen", "Losby GK", "kari@eksempel.invalid", "900 00 002"),
+    line(
+      "Per Eksempelsen",
+      "Eksempel Idrettsråd",
+      "per@eksempel.invalid",
+      "900 00 003",
+    ),
+  ];
+
+  it("henter klubben fra fakturamottakeren bare når det er en kjent klubb", () => {
+    const plan = planCheckinImport(sheet, []);
+    expect(plan.counts.ny).toBe(3);
+    expect(plan.rows.map((row) => row.person?.clubName)).toEqual([
+      "Larvik GK",
+      "Losby GK",
+      "",
+    ]);
+    expect(plan.clubFromInvoice).toBe(true);
+    expect(plan.unreadColumns).toEqual([]);
+    expect(plan.rows[0].person).toMatchObject({
+      email: "ola@eksempel.invalid",
+      phone: "900 00 001",
+    });
+  });
+
+  it("flagger navn med liten forbokstav", () => {
+    const plan = planCheckinImport(sheet, []);
+    expect(plan.rows.map((row) => row.flagged)).toEqual([false, true, false]);
+    expect(plan.rows[1].reason).toBe("Navnet har liten forbokstav.");
+  });
+
+  it("lar fakturamottakeren aldri overstyre en registrert klubb", () => {
+    const registered = planCheckinImport(sheet, []).rows.map((row) => ({
+      ...row.person!,
+      clubName: "Hof GK",
+    }));
+    const plan = planCheckinImport(sheet, registered);
+    expect(plan.counts.uendret).toBe(3);
   });
 });

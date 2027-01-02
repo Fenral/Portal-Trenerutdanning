@@ -219,6 +219,7 @@ export function normalizeClubName(name: string): string {
     .toLocaleLowerCase("nb-NO")
     .replace(/\(.*?\)/g, " ")
     .replace(/[.,]/g, " ")
+    .replace(/\s*&\s*/g, " og ")
     .replace(/\b(golfklubb|golf ?club|gk|golfklubben)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();

@@ -40,6 +40,10 @@ export type ImportPreviewState =
       arrangementId: string;
       fileName: string;
       counts: Record<string, number>;
+      /** Kolonner i filen som ikke leses. */
+      unreadColumns: readonly string[];
+      missingPhoneColumn: boolean;
+      clubFromInvoice: boolean;
       payload: string;
       /** Klubbkontaktene (JSON), også for dem som er på kurset fra før. */
       contacts: string;
@@ -54,6 +58,7 @@ export type ImportPreviewState =
         name: string;
         email: string;
         club: string;
+        phone: string;
         mentor: string;
         detail: string;
         flagged: boolean;
@@ -175,6 +180,9 @@ export async function previewCheckinImportAction(
       arrangementId: arrangementId ?? "",
       fileName: file.name,
       counts: plan.counts,
+      unreadColumns: plan.unreadColumns,
+      missingPhoneColumn: plan.missingPhoneColumn,
+      clubFromInvoice: plan.clubFromInvoice,
       // Radene sendes med til bekreftelsessteget, så filen ikke må lagres på
       // serveren. Spec §12: råfilen skal ikke bli liggende.
       payload: JSON.stringify(
@@ -188,6 +196,7 @@ export async function previewCheckinImportAction(
             displayName: row.person!.displayName,
             email: row.person!.email,
             clubName: row.person!.clubName,
+            phone: row.person!.phone ?? null,
             birthYear: row.person!.birthYear,
             gender: row.person!.gender ?? null,
             mentorName: row.person!.mentorName ?? null,
@@ -206,7 +215,8 @@ export async function previewCheckinImportAction(
         status: row.status,
         name: row.name || "—",
         email: row.person?.email ?? "—",
-        club: row.person?.clubName ?? "—",
+        club: row.person?.clubName || "—",
+        phone: row.person?.phone ?? "—",
         mentor: row.person?.mentorName
           ? [row.person.mentorName, row.person.mentorEmail]
               .filter(Boolean)

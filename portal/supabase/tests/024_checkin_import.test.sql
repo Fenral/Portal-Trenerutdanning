@@ -2,7 +2,7 @@
 
 begin;
 
-select plan(14);
+select plan(18);
 
 select has_function('public', 'commit_checkin_import', 'commit_checkin_import exists');
 
@@ -158,6 +158,30 @@ select is(
     where profile.normalized_email = 'ola@import.invalid'),
   'Per Mentor:per@klubb.invalid:false',
   'name and normalized address are on the enrollment'
+);
+
+-- Navn, e-post og mobil er nok. Det lista ikke oppgir, beholdes.
+create function pg_temp.import_phone(mobile text)
+returns int language sql as $$
+  select (public.commit_checkin_import(
+    '4c000000-0000-0000-0000-000000000001',
+    jsonb_build_array(jsonb_build_object(
+      'status', 'oppdater', 'displayName', 'Ola Hansen',
+      'email', 'ola@import.invalid', 'phone', mobile))
+  ) ->> 'updated')::int
+$$;
+set local role authenticated;
+select is(pg_temp.import_phone('900 00 000'), 1, 'the mobile number is stored');
+select is(pg_temp.import_phone('900 00 000'), 0,
+  'importing the same number again changes nothing');
+select is(pg_temp.import_phone(null), 0,
+  'a list without the number changes nothing');
+reset role;
+select is(
+  (select club_name || ':' || phone || ':' || birth_year from public.profiles
+    where normalized_email = 'ola@import.invalid'),
+  'Bergen GK:900 00 000:1985',
+  'club, mobile and birth year survive a list without them'
 );
 
 select finish();
