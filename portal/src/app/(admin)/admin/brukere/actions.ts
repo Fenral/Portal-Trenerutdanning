@@ -39,7 +39,7 @@ const errorText: Readonly<Record<AccountErrorCode, string>> = {
   EMAIL_IN_USE:
     "En annen person har denne e-postadressen. Er det samme person, slår du dem sammen under Duplikater.",
   ENROLLMENT_WITHDRAWN:
-    "Personen er trukket eller flyttet fra dette kurset. Gjenåpne eller flytt deltakeren på kurssiden i stedet.",
+    "Personen har sluttet på eller er flyttet fra dette kurset. Gjenåpne eller flytt deltakeren på kurssiden i stedet.",
   ENROLLMENT_ALREADY_ACTIVE:
     "Personen er alt på et kurs som ikke er over. Flytt deltakeren på kurssiden i stedet.",
   SELF_DEACTIVATION: "Du kan ikke sperre din egen innlogging.",

@@ -144,7 +144,7 @@ describe.sequential("completion report mirrors the database gate", () => {
     expect(cell(table, name, "Fullført")).toBe("Ja");
     expect(cell(table, name, "Mangler")).toBe("Ingen");
     expect(table.summary[0]).toMatch(
-      /^Antall fullført \(ekskl\. trukket\): [1-9]/,
+      /^Antall fullført \(ekskl\. sluttet\): [1-9]/,
     );
   });
 

@@ -26,7 +26,7 @@ describe("report definitions", () => {
       "Fremdrift per deltaker på kurset, med snitt for kurset.",
     );
     expect(reportDefinitions.course_progress.formula).toBe(
-      "Progresjon = fullførte obligatoriske progresjonspoeng delt på alle obligatoriske progresjonspoeng. Kullsnitt = gjennomsnitt av progresjon for deltakere som ikke har trukket seg.",
+      "Progresjon = fullførte obligatoriske progresjonspoeng delt på alle obligatoriske progresjonspoeng. Kullsnitt = gjennomsnitt av progresjon for deltakere som ikke har sluttet.",
     );
     expect(reportDefinitions.practice.description).toBe(
       "Registrerte praksistimer og praksisstatus per deltaker.",

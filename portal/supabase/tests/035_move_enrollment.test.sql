@@ -6,13 +6,13 @@ select plan(18);
 insert into public.course_runs
   (id, template_id, title, start_year, starts_on, ends_on)
 select 'f2000000-0000-0000-0000-000000000001', template_id, 'Trener 3 · nytt',
-  2089, '2089-01-01', '2090-01-01'
+  2089, '2028-01-01', '2029-01-01'
 from public.course_runs where id = 'b1030000-0000-0000-0000-000000000001';
 insert into public.course_sessions
   (course_run_id, title, starts_at, ends_at, sort_order)
 select 'f2000000-0000-0000-0000-000000000001', 'Samling ' || n,
-  '2089-01-01 09:00+01'::timestamptz + make_interval(months => n),
-  '2089-01-01 16:00+01'::timestamptz + make_interval(months => n), n
+  '2028-01-01 09:00+01'::timestamptz + make_interval(months => n),
+  '2028-01-01 16:00+01'::timestamptz + make_interval(months => n), n
 from generate_series(1, 6) as n;
 
 create temp table person as

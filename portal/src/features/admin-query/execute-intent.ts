@@ -43,7 +43,7 @@ export type AdminQueryAnswer = Readonly<{
 const STATUS_FILTER_LABELS: Readonly<Record<string, string>> = {
   invited: "Invitert",
   active: "Aktiv",
-  withdrawn: "Trukket",
+  withdrawn: "Sluttet",
   completed: "Fullført",
 };
 
@@ -129,14 +129,14 @@ function participantCountFor(
   }
   if (intent === "missing_assignments") {
     // Radene er arbeidskrav; deltakertallet står deterministisk i
-    // builderens oppsummering «Aktive deltakere (ekskl. trukket): N».
+    // builderens oppsummering «Aktive deltakere (ekskl. sluttet): N».
     const match = /:\s*(\d+)/.exec(table.summary[0] ?? "");
     return match ? Number(match[1]) : 0;
   }
   const statusIndex = statusColumnIndex(table);
   if (intent === "cohort_average" || intent === "completed_count") {
-    // Aggregatene er definert ekskl. trukket; tell samme grunnlag.
-    return rows.filter((row) => row[statusIndex] !== "Trukket").length;
+    // Aggregatene er definert ekskl. sluttet; tell samme grunnlag.
+    return rows.filter((row) => row[statusIndex] !== "Sluttet").length;
   }
   return rows.length;
 }

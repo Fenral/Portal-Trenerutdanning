@@ -174,7 +174,7 @@ reset role;
 insert into public.course_runs
   (id, template_id, title, start_year, starts_on, ends_on)
 select 'f4500000-0000-0000-0000-000000000001', template_id, 'Trener 3 · nytt',
-  2089, '2089-01-01', '2090-01-01'
+  2089, '2028-01-01', '2029-01-01'
 from public.course_runs where id = 'b1030000-0000-0000-0000-000000000001';
 set local role authenticated;
 select public.copy_learning_path(

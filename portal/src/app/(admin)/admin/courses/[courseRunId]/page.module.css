@@ -37,7 +37,7 @@
 }
 
 /* Deltakerlisten er én tett liste: én linje per deltaker, kolonneoverskrifter
-   én gang øverst, og «Trekk» bak en knapp som åpner et lite skjema. */
+   én gang øverst, og «Merk sluttet» bak en knapp som åpner et lite skjema. */
 .participants {
   --row-columns: minmax(12rem, 1.6fr)
     repeat(var(--requirements), minmax(6.5rem, 1fr)) minmax(10.5rem, auto);
@@ -291,8 +291,8 @@
   color: var(--nivaa-text-muted);
 }
 
-.setupList a {
-  margin-left: auto;
+.setupList li > span:nth-child(2) {
+  margin-right: auto;
 }
 
 .setupMark {

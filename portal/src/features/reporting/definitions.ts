@@ -55,7 +55,7 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
       label: "Kursstatus og progresjon",
       description: "Fremdrift per deltaker på kurset, med snitt for kurset.",
       formula:
-        "Progresjon = fullførte obligatoriske progresjonspoeng delt på alle obligatoriske progresjonspoeng. Kullsnitt = gjennomsnitt av progresjon for deltakere som ikke har trukket seg.",
+        "Progresjon = fullførte obligatoriske progresjonspoeng delt på alle obligatoriske progresjonspoeng. Kullsnitt = gjennomsnitt av progresjon for deltakere som ikke har sluttet.",
       sourceTables: [
         "enrollments",
         "profiles",
@@ -130,7 +130,7 @@ export const reportDefinitions: Readonly<Record<ReportType, ReportDefinition>> =
       label: "Trener 1 per kurssted",
       description: "Antall aktive deltakere per Trener 1-kurssted.",
       formula:
-        "Antall deltakere = påmeldinger på kursstedet som ikke har status trukket.",
+        "Antall deltakere = påmeldinger på kursstedet som ikke har status sluttet.",
       sourceTables: ["course_runs", "course_templates", "enrollments"],
     }),
   });
@@ -149,7 +149,7 @@ export function statisticsDefinition(
     label: `Statistikk ${name}`,
     description: `Nøkkeltall per ${name}-kurs og samlet for de valgte kursene.`,
     formula:
-      "Påmeldte = påmeldinger som ikke er trukket. Fullført, oppmøtekrav og praksis telles med samme regler som fullføringsrapporten. Snitt progresjon og snitt oppmøte = gjennomsnitt over alle påmeldte i utvalget, ikke snitt av kurssnittene.",
+      "Påmeldte = påmeldinger som ikke er merket sluttet. Fullført, oppmøtekrav og praksis telles med samme regler som fullføringsrapporten. Snitt progresjon og snitt oppmøte = gjennomsnitt over alle påmeldte i utvalget, ikke snitt av kurssnittene.",
     sourceTables: [
       "course_runs",
       "enrollments",
@@ -169,7 +169,7 @@ export const annualSummaryDefinition: ReportDefinition = definition({
   label: "Årsrapport",
   description: "Nøkkeltall per nivå for kursene som startet i året.",
   formula:
-    "Påmeldte = påmeldinger som ikke er trukket. Fullført = alle krav på kurset er oppfylt. Fullført (%) = fullført delt på påmeldte. Snitt oppmøte = gjennomsnitt over alle påmeldte på nivået.",
+    "Påmeldte = påmeldinger som ikke er merket sluttet. Fullført = alle krav på kurset er oppfylt. Fullført (%) = fullført delt på påmeldte. Snitt oppmøte = gjennomsnitt over alle påmeldte på nivået.",
   sourceTables: [
     "course_runs",
     "enrollments",

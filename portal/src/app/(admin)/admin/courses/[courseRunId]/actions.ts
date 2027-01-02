@@ -45,6 +45,8 @@ async function runEnrollmentLifecycleAction(
 const moveNotices: Readonly<Record<string, string>> = {
   ENROLLMENT_MOVE_ALREADY_THERE: "move-already-there",
   ENROLLMENT_MOVE_PATH_MISMATCH: "move-path-mismatch",
+  ENROLLMENT_MOVE_EXPIRED: "move-expired",
+  ENROLLMENT_ALREADY_ACTIVE: "move-other-course",
 };
 
 export async function moveEnrollmentAction(formData: FormData): Promise<never> {

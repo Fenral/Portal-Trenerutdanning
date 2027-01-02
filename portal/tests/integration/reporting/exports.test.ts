@@ -186,7 +186,7 @@ describe.sequential("course report exports", () => {
     // Excel bærer samme proveniens som PDF-en: beskrivelse, filtre,
     // kullsnitt, formelversjon og lesbart genereringstidspunkt.
     expect(xml).toContain(table.definition.description);
-    expect(xml).toContain("Kullsnitt progresjon (ekskl. trukket):");
+    expect(xml).toContain("Kullsnitt progresjon (ekskl. sluttet):");
     expect(xml).toContain("Definisjon (versjon 2026.1):");
     expect(xml).toContain(`Generert: ${formatOsloDateTime(table.generatedAt)}`);
 
@@ -278,23 +278,23 @@ describe.sequential("course report exports", () => {
     const statusIndex = table.columns.indexOf("Status");
     const progressIndex = progressColumn(table);
     const withdrawnRows = table.rows.filter(
-      (row) => row[statusIndex] === "Trukket",
+      (row) => row[statusIndex] === "Sluttet",
     );
     expect(withdrawnRows.length).toBe(1);
 
     const activeRows = table.rows.filter(
-      (row) => row[statusIndex] !== "Trukket",
+      (row) => row[statusIndex] !== "Sluttet",
     );
     const expectedAverage = Math.round(
       activeRows.reduce((sum, row) => sum + Number(row[progressIndex]), 0) /
         activeRows.length,
     );
     expect(table.summary[0]).toBe(
-      `Kullsnitt progresjon (ekskl. trukket): ${expectedAverage} %`,
+      `Kullsnitt progresjon (ekskl. sluttet): ${expectedAverage} %`,
     );
 
     const xml = worksheetXml(generateReportWorkbook(table));
-    expect(xml).toContain("Trukket");
+    expect(xml).toContain("Sluttet");
     expect(xml.match(/<row /g)?.length).toBe(expectedRowCount(table));
   });
 
