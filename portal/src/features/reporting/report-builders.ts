@@ -35,7 +35,7 @@ type EnrollmentStatus = "invited" | "active" | "withdrawn" | "completed";
 const ENROLLMENT_STATUS_LABELS: Readonly<Record<EnrollmentStatus, string>> = {
   invited: "Invitert",
   active: "Aktiv",
-  withdrawn: "Trukket",
+  withdrawn: "Sluttet",
   completed: "Fullført",
 };
 
@@ -448,7 +448,7 @@ async function buildCourseProgressReport(
 
   return tableFor(reportDefinitions.course_progress, base, generatedAt, {
     summary: [
-      `Kullsnitt progresjon (ekskl. trukket): ${cohortAverage(reportDefinitions.course_progress, base.enrollments, percentageByEnrollment)} %`,
+      `Kullsnitt progresjon (ekskl. sluttet): ${cohortAverage(reportDefinitions.course_progress, base.enrollments, percentageByEnrollment)} %`,
       `Antall deltakere i rapporten: ${rows.length}`,
     ],
     columns: [
@@ -526,7 +526,7 @@ async function buildPracticeReport(
 
   return tableFor(reportDefinitions.practice, base, generatedAt, {
     summary: [
-      `Kullsnitt praksistimer (ekskl. trukket): ${cohortAverage(reportDefinitions.practice, base.enrollments, totalHoursByEnrollment, 1)}`,
+      `Kullsnitt praksistimer (ekskl. sluttet): ${cohortAverage(reportDefinitions.practice, base.enrollments, totalHoursByEnrollment, 1)}`,
     ],
     columns: [
       "Navn",
@@ -572,7 +572,7 @@ async function buildAttendanceReport(
 
   return tableFor(reportDefinitions.attendance, base, generatedAt, {
     summary: [
-      `Kullsnitt oppmøte (ekskl. trukket): ${cohortAverage(reportDefinitions.attendance, base.enrollments, percentageByEnrollment)} %`,
+      `Kullsnitt oppmøte (ekskl. sluttet): ${cohortAverage(reportDefinitions.attendance, base.enrollments, percentageByEnrollment)} %`,
     ],
     columns: [
       "Navn",
@@ -719,7 +719,7 @@ async function buildDeadlinesReport(
   });
 
   return tableFor(reportDefinitions.deadlines, base, generatedAt, {
-    summary: [`Aktive deltakere (ekskl. trukket): ${activeEnrollmentIds.size}`],
+    summary: [`Aktive deltakere (ekskl. sluttet): ${activeEnrollmentIds.size}`],
     columns: ["Arbeidskrav", "Frist", "Innlevert", "Mangler"],
     rows,
   });
@@ -831,7 +831,7 @@ async function buildCompletionReport(
 
   return tableFor(reportDefinitions.completion, base, generatedAt, {
     summary: [
-      `Antall fullført (ekskl. trukket): ${completedCount} av ${activeCount}`,
+      `Antall fullført (ekskl. sluttet): ${completedCount} av ${activeCount}`,
     ],
     columns: [
       "Navn",
@@ -893,8 +893,8 @@ async function buildT1LocationDistributionReport(
     base,
     generatedAt,
     {
-      filters: ["Kurs: alle Trener 1-kurssteder", "Status: ikke trukket"],
-      summary: [`Antall deltakere totalt (ekskl. trukket): ${total}`],
+      filters: ["Kurs: alle Trener 1-kurssteder", "Status: ikke sluttet"],
+      summary: [`Antall deltakere totalt (ekskl. sluttet): ${total}`],
       columns: ["Kurssted", "Kull", "Antall deltakere"],
       rows,
     },

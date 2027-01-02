@@ -1,0 +1,103 @@
+.form {
+  display: grid;
+  gap: var(--nivaa-space-comfortable);
+}
+
+.toolbar {
+  position: sticky;
+  z-index: 2;
+  /* Rett under topplinjen i skallet. */
+  top: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--nivaa-space-tight);
+  background: var(--nivaa-surface);
+  gap: var(--nivaa-space-compact);
+}
+
+.search {
+  flex: 1 1 auto;
+  max-width: 24rem;
+  min-width: 0;
+}
+
+.group {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  padding: 0;
+  font-size: var(--nivaa-font-size-h3);
+  font-weight: 600;
+}
+
+.all,
+.person {
+  border-bottom: 1px solid var(--nivaa-border);
+}
+
+.person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  padding-block: var(--nivaa-space-snug);
+  column-gap: var(--nivaa-space-compact);
+}
+
+.person:hover {
+  background: var(--nivaa-surface-subtle);
+}
+
+.who,
+.missing {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.person small,
+.blocked small {
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-caption);
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--nivaa-space-micro);
+}
+
+.results,
+.blocked {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blocked li {
+  display: grid;
+  padding-block: var(--nivaa-space-tight);
+}
+
+@media (max-width: 48rem) {
+  .person {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--nivaa-space-micro);
+  }
+
+  .missing,
+  .marks {
+    grid-column: 2;
+    justify-content: start;
+  }
+
+  .marks:empty {
+    display: none;
+  }
+}

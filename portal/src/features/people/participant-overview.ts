@@ -90,14 +90,14 @@ export const LEVEL_LABEL: Readonly<Record<Level, string>> = {
 export const STATE_LABEL: Readonly<Record<ParticipantState, string>> = {
   completed: "Fullført",
   not_completed: "Ikke fullført",
-  withdrawn: "Trukket",
+  withdrawn: "Sluttet",
 };
 
 export const STATUS_LABEL: Readonly<Record<StatusFilter, string>> = {
-  "": "Alle unntatt trukket",
+  "": "Alle unntatt sluttet",
   fullfort: "Fullført",
   "ikke-fullfort": "Ikke fullført",
-  trukket: "Trukket",
+  trukket: "Sluttet",
 };
 
 export const GROUP_LABEL: Readonly<Record<GroupBy, string>> = {
@@ -202,7 +202,7 @@ export type ParticipantSummary = Readonly<{
   completed: number;
   notCompleted: number;
   withdrawn: number;
-  /** Fullført av alle som ikke har trukket seg, i hele prosent. */
+  /** Fullført av alle som ikke har sluttet, i hele prosent. */
   completionRate: number | null;
   people: number;
 }>;

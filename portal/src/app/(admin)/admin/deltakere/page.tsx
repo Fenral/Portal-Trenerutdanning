@@ -222,10 +222,10 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
             defaultValue={filters.status}
             name="status"
           >
-            <option value="">Alle unntatt trukket</option>
+            <option value="">Alle unntatt sluttet</option>
             <option value="fullfort">Fullført</option>
             <option value="ikke-fullfort">Ikke fullført</option>
-            <option value="trukket">Trukket</option>
+            <option value="trukket">Sluttet</option>
           </SelectField>
           <SelectField
             fieldClassName={styles.field}
@@ -340,7 +340,7 @@ export default async function ParticipantsPage({ searchParams }: PageProps) {
                   <th scope="col">Fullført</th>
                   <th scope="col">Ikke fullført</th>
                   {filters.status === "trukket" ? (
-                    <th scope="col">Trukket</th>
+                    <th scope="col">Sluttet</th>
                   ) : null}
                   <th scope="col">Andel fullført</th>
                 </tr>

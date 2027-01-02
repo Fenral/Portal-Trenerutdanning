@@ -329,8 +329,8 @@ export default async function AdminReportsPage({
       <details className="ds-details">
         <summary>Om tallene</summary>
         <p>
-          Deltakere som har trukket seg, er ikke med i snittene. Fullt oppmøte
-          vises som «x», fullt fravær som «o» og delvis oppmøte som prosent.
+          Deltakere som har sluttet, er ikke med i snittene. Fullt oppmøte vises
+          som «x», fullt fravær som «o» og delvis oppmøte som prosent.
         </p>
       </details>
     </main>

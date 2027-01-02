@@ -14,16 +14,16 @@ test("admin withdraws a participant and reopens with one click", async ({
   const card = page.locator("article", { hasText: "Henrik Aas" });
   await expect(card.getByText("Aktiv", { exact: true })).toBeAttached();
 
-  await card.locator("summary", { hasText: "Trekk" }).click();
+  await card.locator("summary", { hasText: "Merk sluttet" }).click();
   await card
-    .getByLabel("Begrunnelse for å trekke Henrik Aas")
+    .getByLabel("Begrunnelse for at Henrik Aas har sluttet")
     .fill("Sluttet i klubben");
-  await card.getByRole("button", { name: "Trekk deltaker" }).click();
+  await card.getByRole("button", { name: "Lagre" }).click();
 
   await expect(
-    page.getByText("Deltakeren er trukket fra kurset", { exact: false }),
+    page.getByText("Deltakeren er merket som sluttet", { exact: false }),
   ).toBeVisible();
-  await expect(card.getByText("Trukket", { exact: true })).toBeVisible();
+  await expect(card.getByText("Sluttet", { exact: true })).toBeVisible();
   await expect(card.getByText("Begrunnelse: Sluttet i klubben")).toBeVisible();
 
   await card.getByRole("button", { name: "Gjenåpne" }).click();

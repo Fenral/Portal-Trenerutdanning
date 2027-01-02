@@ -22,6 +22,8 @@ export type ActivityAttempt = Readonly<{
   pending: boolean;
   /** Ingen forsøk igjen. */
   exhausted: boolean;
+  /** Det tredje forsøket er levert og ikke godkjent. */
+  failed?: boolean;
   /** Administrator har gitt forsøket tilbake: gyldig fravær eller ekstra. */
   reopened?: AttemptReopening | null;
 }>;
@@ -38,6 +40,8 @@ type AttemptRow = Readonly<{
   pending: boolean;
   exhausted: boolean;
   reopened: AttemptReopening | null;
+  /** Mangler til migrasjonen 20270102150000 er kjørt. */
+  failed?: boolean;
 }>;
 
 export type EnrollmentAttempts = Readonly<{
@@ -70,6 +74,7 @@ export async function loadEnrollmentAttempts(
       pending: row.pending,
       exhausted: row.exhausted,
       reopened: row.reopened,
+      failed: row.failed ?? false,
     }));
   const byKey = new Map(
     all.map((row) => [`${row.enrollmentId}:${row.activityId}`, row]),
@@ -99,9 +104,13 @@ export function missedDeadline(
 
 /** «Forsøk 2 av 3», eller at det er stopp. */
 export function attemptLabel(
-  attempt: Pick<ActivityAttempt, "attempt" | "exhausted" | "reopened">,
+  attempt: Pick<
+    ActivityAttempt,
+    "attempt" | "exhausted" | "failed" | "reopened"
+  >,
 ): string {
   if (attempt.reopened === "extra") return "Ekstra forsøk";
+  if (attempt.failed) return "Strøket på tredje forsøk";
   return attempt.exhausted
     ? "Ingen forsøk igjen"
     : `Forsøk ${attempt.attempt} av ${ATTEMPT_COUNT}`;

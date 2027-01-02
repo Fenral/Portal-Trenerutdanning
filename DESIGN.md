@@ -53,7 +53,7 @@ Vedtatt 22. desember 2026 (Sivert): portalen skal ha minst mulig tekst i knappen
 - **Knapper har ett eller to ord:** «Send», «Lagre», «Åpne», «Last ned». Hele meningen står i `aria-label` eller `nivaa-sr-only`, og den synlige teksten er med i navnet.
 - **En listerad er tittel, nødvendig status og pil.** Dato, sted, forklaring og filer står på siden bak raden. Hele raden er knappen (`nivaa-row-button`).
 - **Rader og bokser med navn er klikkbare i hele flaten** (Sivert 29.12.2026), aldri bare navnet. Navn har ikke understrek, og hele raden får `surface-subtle` når man peker på den. Bruk `nivaa-click-row` på raden og `nivaa-click-link` på lenken når raden også har egne knapper, ellers `nivaa-row-button`.
-- **Handlinger i en rad er like knapper:** «Flytt til» og «Trekk» har samme ramme, aldri én lenke og én knapp.
+- **Handlinger i en rad er like knapper:** «Flytt til» og «Merk sluttet» har samme ramme, aldri én lenke og én knapp.
 - **Ingen undertitler eller versale etiketter** over overskriften. Kursnavnet står én gang, øverst i skallet.
 - **Status vises bare når den krever noe.** «I rute», «Aktiv» og lignende står kun for skjermlesere.
 - **Tomme deler vises ikke.** Er hele siden tom, holder én kort setning.

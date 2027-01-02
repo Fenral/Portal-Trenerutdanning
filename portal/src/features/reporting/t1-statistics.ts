@@ -229,7 +229,7 @@ export function trainerOneStatisticsTable(
       ? `${name} totalt ${yearLabel}`
       : `${name} ${yearLabel}, ${statistics.courses.length} kurs`,
     generatedAt: input.generatedAt.toISOString(),
-    filters: [`Kurs: ${selection}`, "Status: ikke trukket"],
+    filters: [`Kurs: ${selection}`, "Status: ikke sluttet"],
     summary: [
       `Påmeldte totalt: ${statistics.total.enrolled}`,
       `Fullført: ${statistics.total.completed} av ${statistics.total.enrolled}`,
@@ -242,7 +242,7 @@ export function trainerOneStatisticsTable(
       "Snitt oppmøte (%)",
       "Oppmøtekrav oppfylt",
       "Praksis godkjent",
-      "Trukket",
+      "Sluttet",
     ],
     rows: [
       ...statistics.courses.map((course) => row(course.place, course)),

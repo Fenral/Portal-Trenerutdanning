@@ -172,7 +172,7 @@ export function annualSummaryTable(
     filters: [
       `År: ${year}`,
       `Nivå: ${levels.map(({ level }) => levelName(level)).join(", ")}`,
-      "Status: ikke trukket",
+      "Status: ikke sluttet",
     ],
     summary: [
       `Påmeldte totalt: ${enrolled}`,
@@ -187,7 +187,7 @@ export function annualSummaryTable(
       "Snitt oppmøte (%)",
       "Oppmøtekrav oppfylt",
       "Praksis godkjent",
-      "Trukket",
+      "Sluttet",
     ],
     rows,
   };

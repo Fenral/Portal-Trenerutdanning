@@ -2,7 +2,7 @@
   position: relative;
 }
 
-/* Samme knapp som «Trekk» i raden (Sivert 29.12.2026). */
+/* Samme knapp som «Merk sluttet» i raden (Sivert 29.12.2026). */
 details.move form {
   display: block;
   position: absolute;
