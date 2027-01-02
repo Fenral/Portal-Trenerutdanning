@@ -3,7 +3,7 @@ import { BRAND_NAME, BRAND_OWNER } from "@/lib/brand";
 import { PRIVACY_VERSION } from "./policy";
 
 /**
- * Selve teksten, brukt både på den åpne siden og der brukeren godtar.
+ * Selve teksten, brukt både på den åpne siden og der brukeren bekrefter at hen har lest.
  * Innholdet er et utkast som må gjennomgås av NGF før ekte deltakere inviteres.
  */
 export function PrivacyPolicy() {
@@ -17,8 +17,8 @@ export function PrivacyPolicy() {
 
       <h2>Hvem er ansvarlig</h2>
       <p>
-        {BRAND_OWNER} er behandlingsansvarlig. Har du spørsmål, tar du kontakt
-        med utdanningsansvarlig i NGF.
+        {BRAND_OWNER} er behandlingsansvarlig. Har du spørsmål, skriver du til{" "}
+        <a href="mailto:post@golfforbundet.no">post@golfforbundet.no</a>.
       </p>
 
       <h2>Hva vi lagrer</h2>

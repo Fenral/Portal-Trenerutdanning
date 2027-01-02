@@ -2,7 +2,7 @@ import type { User } from "@supabase/supabase-js";
 
 /**
  * Øk versjonen når innholdet i personvernerklæringen endres på en måte
- * brukerne må få se. Alle blir da bedt om å godta på nytt ved neste besøk.
+ * brukerne må få se. Alle blir da bedt om å lese den på nytt ved neste besøk.
  */
 export const PRIVACY_VERSION = "2026-12-29";
 

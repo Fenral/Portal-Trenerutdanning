@@ -10,6 +10,7 @@ import {
   parseCourseDraft,
   validateCourseDraft,
 } from "@/features/courses/create-from-draft";
+import { ALREADY_ACTIVE_ERROR } from "@/features/courses/one-course";
 import { normalizeArrangementId } from "@/features/import/arrangement";
 import { checkArrangementInDatabase } from "@/features/import/arrangement-data";
 import { planCheckinPreview } from "@/features/import/checkin-preview";
@@ -385,9 +386,11 @@ export async function commitCheckinImportAction(
       message:
         error.message === "IMPORT_FORBIDDEN"
           ? "Du har ikke tilgang til å gjennomføre importen."
-          : courseCreated
-            ? "Kurset er opprettet, men deltakerne ble ikke importert. Velg kurset i lista og prøv igjen."
-            : "Importen ble ikke gjennomført. Prøv igjen.",
+          : error.message === ALREADY_ACTIVE_ERROR
+            ? "Minst én deltaker ble meldt på et annet kurs etter forhåndsvisningen. Ingen er importert. Last opp filen på nytt."
+            : courseCreated
+              ? "Kurset er opprettet, men deltakerne ble ikke importert. Velg kurset i lista og prøv igjen."
+              : "Importen ble ikke gjennomført. Prøv igjen.",
     };
   }
 

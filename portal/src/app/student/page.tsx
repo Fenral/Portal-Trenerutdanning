@@ -79,7 +79,7 @@ export default async function StudentPage({ searchParams }: PageProps) {
       attendance,
       attempts,
     ] = await Promise.all([
-      loadDiploma(client, learningPath.courseRunId),
+      loadDiploma(client, learningPath.enrollmentId),
       loadStudentStudyTrack(client, learningPath, now),
       loadCourseSessionInfos(client, learningPath.courseRunId, now),
       loadParticipantStatus(learningPath, { now }),
