@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/Button";
 import { MIN_PASSWORD_LENGTH } from "@/features/access/accounts/password";
 import { LOGIN_PATH, mustChangePassword } from "@/features/access/session";
 import { signOutAction } from "@/features/access/sign-out";
+import { PRIVACY_PATH, hasAcceptedPrivacy } from "@/features/privacy/policy";
 import { pageTitle } from "@/lib/brand";
+import { isDemoMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { changePasswordAction } from "./actions";
@@ -26,6 +28,8 @@ const messages: Readonly<Record<string, string>> = {
   too_short: `Passordet må ha minst ${MIN_PASSWORD_LENGTH} tegn.`,
   too_long: "Passordet kan ha høyst 72 tegn.",
   mismatch: "De to passordene er ikke like. Skriv dem inn på nytt.",
+  privacy:
+    "Kryss av for at du har lest personvernerklæringen. Skriv inn passordet på nytt.",
   same_as_current: "Velg et annet passord enn det du har nå.",
   rejected:
     "Passordet ble ikke godtatt. Velg et lengre passord som ikke er lett å gjette.",
@@ -45,6 +49,8 @@ export default async function ChangePasswordPage({
   if (!user) redirect(LOGIN_PATH);
 
   const forced = mustChangePassword(user);
+  // Demobrukerne er fiktive og har ingenting å lese.
+  const askPrivacy = !isDemoMode() && !hasAcceptedPrivacy(user);
   const parameters = await searchParams;
   const error = messages[firstValue(parameters.feil) ?? ""];
 
@@ -94,6 +100,24 @@ export default async function ChangePasswordPage({
               type="password"
             />
           </div>
+          {askPrivacy ? (
+            <div className="nivaa-check">
+              <input
+                className="nivaa-checkbox"
+                id="privacy-read"
+                name="lest"
+                required
+                type="checkbox"
+              />
+              <span>
+                <label htmlFor="privacy-read">Jeg har lest</label>{" "}
+                {/* Ny fane, så det som er skrevet over ikke forsvinner. */}
+                <a href={PRIVACY_PATH} rel="noopener" target="_blank">
+                  personvernerklæringen
+                </a>
+              </span>
+            </div>
+          ) : null}
           <Button priority="primary" type="submit">
             Lagre
           </Button>

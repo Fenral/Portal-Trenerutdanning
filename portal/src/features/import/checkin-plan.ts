@@ -37,6 +37,8 @@ export type CheckinPerson = Readonly<{
    * og forhåndsvisningen må love nettopp det. Default: true (kursdeltaker).
    */
   onCourse?: boolean;
+  /** Kurset personen alt er på, når det stenger for dette (Trener 1–3). */
+  otherCourse?: string | null;
   /** Mentoren i klubben, som godkjenner praksisen. E-posten kan mangle. */
   mentorName?: string | null;
   mentorEmail?: string | null;
@@ -640,6 +642,19 @@ export function planCheckinImport(
     // love — ikke «ny» (som lyver om at profilen ikke finnes) eller «uendret»
     // (som skjuler at en påmelding opprettes).
     const onCourse = match.onCourse ?? true;
+    if (!onCourse && match.otherCourse) {
+      // Ett kurs om gangen på Trener 1–3 (Sivert 02.01.2027). Databasen
+      // avviser det samme (ENROLLMENT_ALREADY_ACTIVE).
+      rows.push({
+        sheetRow,
+        name: person.displayName,
+        status: "avvist",
+        person: null,
+        changes: [],
+        reason: `Er alt på ${match.otherCourse}. Meldes ikke på to kurs samtidig.`,
+      });
+      return;
+    }
     if (!onCourse) {
       rows.push({
         sheetRow,

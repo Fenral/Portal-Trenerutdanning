@@ -63,7 +63,7 @@ export default async function StudyPlanPage({ searchParams }: PageProps) {
     loadOwnAttendance(client, learningPath.courseRunId),
     loadRequirementAttempts(client, learningPath.enrollmentId),
     loadCourseSchedule(client, learningPath),
-    loadDiploma(client, learningPath.courseRunId),
+    loadDiploma(client, learningPath.enrollmentId),
   ]);
   const view = buildStudyPlanView(
     learningPath,

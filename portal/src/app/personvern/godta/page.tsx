@@ -17,7 +17,7 @@ import { acceptPrivacyAction } from "./actions";
 import styles from "../personvern.module.css";
 
 export const metadata = {
-  title: pageTitle("Godta personvern"),
+  title: pageTitle("Les personvernerklæringen"),
 };
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,8 @@ type AcceptPageProps = Readonly<{
 }>;
 
 const messages: Readonly<Record<string, string>> = {
-  mangler: "Kryss av for at du har lest og godtar før du går videre.",
+  mangler:
+    "Kryss av for at du har lest personvernerklæringen før du går videre.",
   lagring: "Valget kunne ikke lagres. Prøv igjen.",
 };
 
@@ -63,13 +64,12 @@ export default async function AcceptPrivacyPage({
             </p>
           ) : null}
           <label className={styles.check}>
-            <input name="godtar" required type="checkbox" />
-            Jeg har lest og godtar at opplysningene mine behandles slik det står
-            over.
+            <input name="lest" required type="checkbox" />
+            Jeg har lest personvernerklæringen.
           </label>
           <div className={styles.actions}>
             <Button priority="primary" type="submit">
-              Godta og gå videre
+              Gå videre
             </Button>
           </div>
         </form>

@@ -1,6 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
+  activeCourses,
+  allowsOneCourseOnly,
+} from "@/features/courses/one-course";
+
+import {
   planCheckinImport,
   type CheckinPerson,
   type CheckinPlan,
@@ -27,6 +32,7 @@ function personFrom(
   options: Readonly<{
     enrolled: boolean;
     onCourse: boolean;
+    otherCourse?: string;
     mentor?: { full_name: string; email: string | null };
   }>,
 ): CheckinPerson {
@@ -39,6 +45,7 @@ function personFrom(
     gender: profile.gender ?? null,
     enrolled: options.enrolled,
     onCourse: options.onCourse,
+    otherCourse: options.otherCourse ?? null,
     mentorName: options.mentor?.full_name ?? null,
     mentorEmail: options.mentor?.email ?? null,
   };
@@ -129,6 +136,7 @@ export async function planCheckinPreview(
   ];
   if (unknownEmails.length === 0) return plan;
 
+  const limited = await allowsOneCourseOnly(adminClient, courseRunId);
   const globalProfiles: CheckinPerson[] = [];
   for (let start = 0; start < unknownEmails.length; start += EMAIL_BATCH_SIZE) {
     const batch = await adminClient
@@ -141,9 +149,20 @@ export async function planCheckinPreview(
     if (batch.error) {
       throw new Error("Fikk ikke lest profilregisteret.");
     }
-    for (const profile of (batch.data ?? []) as ProfileRow[]) {
+    const found = (batch.data ?? []) as ProfileRow[];
+    const active = limited
+      ? await activeCourses(
+          adminClient,
+          found.map((profile) => profile.id),
+        )
+      : new Map<string, string>();
+    for (const profile of found) {
       globalProfiles.push(
-        personFrom(profile, { enrolled: false, onCourse: false }),
+        personFrom(profile, {
+          enrolled: false,
+          onCourse: false,
+          otherCourse: active.get(profile.id),
+        }),
       );
     }
   }

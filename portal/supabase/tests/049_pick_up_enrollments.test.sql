@@ -1,6 +1,6 @@
 begin;
 
-select plan(28);
+select plan(29);
 
 -- Trener 3 · 2026–2027 er over. Det nye kurset får kopi av løpet, men én
 -- leksjon er byttet ut siden sist.
@@ -126,6 +126,18 @@ select 'f4800000-0000-0000-0000-0000000000e1',
   'f4800000-0000-0000-0000-000000000001', profile_id, 'active' from nora;
 insert into public.enrollment_contacts (enrollment_id, contact_email)
 values ('f4800000-0000-0000-0000-0000000000e1', 'klubb@nivaa.invalid');
+
+-- Emil sluttet, men går alt på et annet kurs som ikke er over.
+insert into public.enrollments (id, course_run_id, profile_id, status)
+select 'f4800000-0000-0000-0000-0000000000e3',
+  'f4800000-0000-0000-0000-000000000002', profile_id, 'active' from emil;
+set local role authenticated;
+select throws_ok(
+  $$select public.pick_up_enrollment((select id from emil), 'f4800000-0000-0000-0000-000000000001')$$,
+  '22023', 'ENROLLMENT_ALREADY_ACTIVE', 'one course at a time'
+);
+reset role;
+delete from public.enrollments where id = 'f4800000-0000-0000-0000-0000000000e3';
 
 set local role authenticated;
 select is(
