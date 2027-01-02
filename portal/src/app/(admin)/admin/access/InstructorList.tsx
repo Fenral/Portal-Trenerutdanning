@@ -1,3 +1,4 @@
+import { ChoiceField, TextField } from "@/components/ui/Field";
 import Link from "next/link";
 
 import { safeSearchTerm } from "@/features/access/accounts/list-people";
@@ -53,19 +54,17 @@ function LevelForm({
       <fieldset className={styles.levels}>
         <legend className="nivaa-sr-only">Nivåer for {person.name}</legend>
         {LEVELS.map((level) => (
-          <label className="nivaa-check" key={level}>
-            <input
-              className="nivaa-checkbox"
-              defaultChecked={levels.includes(level)}
-              name="level"
-              type="checkbox"
-              value={level}
-            />
+          <ChoiceField
+            key={level}
+            defaultChecked={levels.includes(level)}
+            name="level"
+            value={level}
+          >
             <span>Trener {level}</span>
-          </label>
+          </ChoiceField>
         ))}
       </fieldset>
-      <button className="nivaa-button nivaa-button--secondary" type="submit">
+      <button className="ds-button" data-variant="secondary" type="submit">
         {add ? "Legg til" : "Lagre"}
         <span className="nivaa-sr-only"> {person.name}</span>
       </button>
@@ -105,7 +104,7 @@ export async function InstructorList({
         </ul>
       )}
 
-      <details className="nivaa-fold" open={personQuery !== ""}>
+      <details className="ds-details" open={personQuery !== ""}>
         <summary>Legg til kurslærer</summary>
         <form
           action="/admin/access#kurslaererliste"
@@ -113,21 +112,17 @@ export async function InstructorList({
           method="get"
           role="search"
         >
-          <div className={styles.grantField}>
-            <label htmlFor="instructor-search">Finn kurslærer</label>
-            <input
-              defaultValue={personQuery}
-              id="instructor-search"
-              maxLength={80}
-              name="larer"
-              placeholder="Navn, e-post eller klubb"
-              type="search"
-            />
-          </div>
-          <button
-            className="nivaa-button nivaa-button--secondary"
-            type="submit"
-          >
+          <TextField
+            fieldClassName={styles.grantField}
+            label="Finn kurslærer"
+            defaultValue={personQuery}
+            id="instructor-search"
+            maxLength={80}
+            name="larer"
+            placeholder="Navn, e-post eller klubb"
+            type="search"
+          />
+          <button className="ds-button" data-variant="secondary" type="submit">
             Søk
           </button>
         </form>

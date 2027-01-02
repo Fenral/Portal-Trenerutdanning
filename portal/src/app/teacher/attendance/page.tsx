@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -30,17 +31,17 @@ export const metadata = {
 
 const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
   ...CATCH_UP_NOTICES,
-  "attendance-saved": { text: "✓ Oppmøtet er lagret." },
+  "attendance-saved": { text: "Oppmøtet er lagret." },
   "attendance-partial": {
-    text: "✕ Noe av oppmøtet ble ikke lagret. Kontroller radene og lagre på nytt.",
+    text: "Noe av oppmøtet ble ikke lagret. Kontroller radene og lagre på nytt.",
     error: true,
   },
   "attendance-error": {
-    text: "✕ Oppmøtet kunne ikke lagres. Prøv igjen.",
+    text: "Oppmøtet kunne ikke lagres. Prøv igjen.",
     error: true,
   },
   "invalid-attendance": {
-    text: "✕ Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
+    text: "Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
     error: true,
   },
 };
@@ -144,13 +145,9 @@ export default async function TeacherAttendancePage({
       <TeacherSessionTabs active="attendance" courseRunId={run?.id} />
 
       {notice ? (
-        <p
-          className={matrixStyles.notice}
-          data-tone={notice.error ? "error" : undefined}
-          role={notice.error ? "alert" : "status"}
-        >
+        <Notice tone={notice.error ? "danger" : "success"}>
           {notice.text}
-        </p>
+        </Notice>
       ) : null}
 
       {sessions.length === 0 || participants.length === 0 ? (
@@ -230,7 +227,7 @@ export default async function TeacherAttendancePage({
               role="region"
               tabIndex={0}
             >
-              <table className={matrixStyles.matrix}>
+              <table className={`ds-table ${matrixStyles.matrix}`} data-hover>
                 <thead>
                   <tr>
                     <th scope="col">Deltaker</th>

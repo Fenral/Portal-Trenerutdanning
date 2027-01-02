@@ -9,6 +9,6 @@ describe("Button", () => {
 
     expect(
       screen.getByRole("button", { name: "Fortsett modul" }),
-    ).toHaveAttribute("data-priority", "primary");
+    ).toHaveAttribute("data-variant", "primary");
   });
 });

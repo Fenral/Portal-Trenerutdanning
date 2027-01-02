@@ -1,3 +1,5 @@
+import { SelectField, TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
@@ -321,50 +323,58 @@ export default async function AdminCourseDetailPage({
         </div>
         <nav aria-label="Kurset" className={styles.actions}>
           <Link
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href={`/admin/courses/${courseRunId}/samlinger`}
           >
             Samlinger
           </Link>
           <Link
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href={`/admin/courses/${courseRunId}/frister`}
           >
             Frister
           </Link>
           <Link
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href={`/admin/courses/${courseRunId}/eksamen`}
           >
             Eksamen
           </Link>
           <Link
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href={`/admin/courses/${courseRunId}/praksis`}
           >
             Praksis
           </Link>
           <Link
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href={`/admin/courses/${courseRunId}/tavle`}
           >
             Tavle
           </Link>
           <Link
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href={`/admin/brukere?kurs=${courseRunId}`}
           >
             Brukere
           </Link>
           <Link
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href={`/admin/reports/kurs/${courseRunId}`}
           >
             Rapport
           </Link>
           <Link
             aria-label="Dupliser som neste sesong"
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href={`/admin/courses/new?fra=${courseRunId}`}
           >
             Dupliser
@@ -373,9 +383,7 @@ export default async function AdminCourseDetailPage({
       </header>
 
       {notice ? (
-        <p className={styles.notice} role={notice.ok ? "status" : "alert"}>
-          {notice.text}
-        </p>
+        <Notice tone={notice.ok ? "success" : "danger"}>{notice.text}</Notice>
       ) : null}
       {notice ? <ConsumeNotice /> : null}
 
@@ -390,14 +398,18 @@ export default async function AdminCourseDetailPage({
           ) : (
             <form action={copyLearningPathAction} className={styles.pathForm}>
               <input name="courseRunId" type="hidden" value={courseRunId} />
-              <label htmlFor="path-source">Kopier fra</label>
-              <select id="path-source" name="sourceCourseRunId" required>
+              <SelectField
+                label="Kopier fra"
+                id="path-source"
+                name="sourceCourseRunId"
+                required
+              >
                 {learningPathSources.map((source) => (
                   <option key={source.id} value={source.id}>
                     {source.title}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               <Button priority="primary" type="submit">
                 Kopier
               </Button>
@@ -427,7 +439,8 @@ export default async function AdminCourseDetailPage({
                 </span>
                 {step.done ? null : (
                   <Link
-                    className="nivaa-button nivaa-button--secondary"
+                    className="ds-button"
+                    data-variant="secondary"
                     href={step.href}
                   >
                     {step.action}
@@ -532,7 +545,12 @@ export default async function AdminCourseDetailPage({
                 ) : null}
                 {participant.status === "active" ? (
                   <details className={styles.withdraw}>
-                    <summary className={styles.inlineButton}>
+                    <summary
+                      className="ds-button"
+                      data-color="neutral"
+                      data-density="compact"
+                      data-variant="secondary"
+                    >
                       Trekk
                       <span className="nivaa-sr-only"> {participant.name}</span>
                     </summary>
@@ -547,22 +565,23 @@ export default async function AdminCourseDetailPage({
                         type="hidden"
                         value={participant.id}
                       />
-                      <label htmlFor={`withdraw-reason-${participant.id}`}>
-                        Begrunnelse
-                        <span className="nivaa-sr-only">
-                          {" "}
-                          for å trekke {participant.name}
-                        </span>
-                      </label>
-                      <input
-                        className={styles.reasonInput}
+                      <TextField
+                        label={
+                          <>
+                            Begrunnelse
+                            <span className="nivaa-sr-only">
+                              {" "}
+                              for å trekke {participant.name}
+                            </span>
+                          </>
+                        }
                         id={`withdraw-reason-${participant.id}`}
                         name="reason"
                         required
-                        type="text"
                       />
                       <button
-                        className="nivaa-button nivaa-button--secondary"
+                        className="ds-button"
+                        data-variant="secondary"
                         type="submit"
                       >
                         Trekk deltaker
@@ -588,7 +607,13 @@ export default async function AdminCourseDetailPage({
                     {participant.statusReason ? (
                       <small>Begrunnelse: {participant.statusReason}</small>
                     ) : null}
-                    <button className={styles.inlineButton} type="submit">
+                    <button
+                      className="ds-button"
+                      data-color="neutral"
+                      data-density="compact"
+                      data-variant="secondary"
+                      type="submit"
+                    >
                       Gjenåpne
                     </button>
                   </form>
@@ -599,7 +624,7 @@ export default async function AdminCourseDetailPage({
         })}
       </section>
 
-      <details className="nivaa-fold">
+      <details className="ds-details">
         <summary>
           <h2>Om kurset</h2>
         </summary>

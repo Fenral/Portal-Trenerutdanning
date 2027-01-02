@@ -1,3 +1,5 @@
+import { SelectField, TextField, TextareaField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import { randomUUID } from "node:crypto";
 
 import { Fragment, type ReactNode } from "react";
@@ -189,9 +191,9 @@ function RequirementCard({
         </summary>
         <div className={styles.requirementBody}>
           {state === "revision_required" && requirement.statusNote ? (
-            <p className={styles.feedback} role="note">
+            <Notice tone="danger" role="note">
               {requirement.statusNote}
-            </p>
+            </Notice>
           ) : null}
           <p className={styles.requirementText}>{requirement.description}</p>
           {requirement.minMinutes ? (
@@ -209,7 +211,8 @@ function RequirementCard({
             <div className={styles.requirementActions}>
               <a
                 aria-label={`Før økt: ${requirement.title}`}
-                className="nivaa-button nivaa-button--secondary"
+                className="ds-button"
+                data-variant="secondary"
                 href={`?${new URLSearchParams({ kurs: plan.courseRunId, krav: requirement.id }).toString()}#ny-okt`}
               >
                 Før økt
@@ -218,7 +221,8 @@ function RequirementCard({
                 <details className={styles.submitRequirement}>
                   <summary
                     aria-label={`Merk som ferdig: ${requirement.title}`}
-                    className="nivaa-button nivaa-button--secondary"
+                    className="ds-button"
+                    data-variant="secondary"
                   >
                     Ferdig
                   </summary>
@@ -229,17 +233,16 @@ function RequirementCard({
                       type="hidden"
                       value={requirement.id}
                     />
-                    <label>
-                      <span>Kommentar til kontaktpersonen (valgfritt)</span>
-                      <textarea
-                        defaultValue={requirement.submittedNote ?? ""}
-                        maxLength={4000}
-                        name="note"
-                        rows={3}
-                      />
-                    </label>
+                    <TextareaField
+                      label="Kommentar til kontaktpersonen (valgfritt)"
+                      defaultValue={requirement.submittedNote ?? ""}
+                      maxLength={4000}
+                      name="note"
+                      rows={3}
+                    />
                     <button
-                      className="nivaa-button nivaa-button--primary"
+                      className="ds-button"
+                      data-variant="primary"
                       type="submit"
                     >
                       Merk ferdig
@@ -284,7 +287,8 @@ function ElectiveRow({
           <input name="chosen" type="hidden" value="true" />
           <button
             aria-label={`Velg ${requirement.title}`}
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             type="submit"
           >
             Velg
@@ -354,13 +358,9 @@ export function PracticePlanView({
       <h1 className={styles.title}>Praksis</h1>
 
       {noticeCopy ? (
-        <p
-          className={styles.notice}
-          data-ok={noticeCopy.ok ? "true" : "false"}
-          role={noticeCopy.ok ? "status" : "alert"}
-        >
+        <Notice tone={noticeCopy.ok ? "success" : "danger"}>
           {noticeCopy.text}
-        </p>
+        </Notice>
       ) : null}
 
       {decision && !signoffPending ? (
@@ -375,7 +375,8 @@ export function PracticePlanView({
         >
           {/* Sivert 19.12: hovedhandlingen skal synes uten å scrolle. */}
           <summary
-            className={`nivaa-button ${readyToSend ? "nivaa-button--secondary" : "nivaa-button--primary"}`}
+            className="ds-button"
+            data-variant={readyToSend ? "secondary" : "primary"}
           >
             Før økt
           </summary>
@@ -385,85 +386,84 @@ export function PracticePlanView({
           >
             <Hidden plan={plan} />
             <input name="idempotencyKey" type="hidden" value={randomUUID()} />
-            <label>
-              <span>Dato</span>
-              <input max={today} name="occurredOn" required type="date" />
-            </label>
-            <label className={styles.wide}>
-              <span>Hører til</span>
-              <select defaultValue={preselect} name="requirementId">
-                {loggable.map((requirement) => (
-                  <option key={requirement.id} value={requirement.id}>
-                    {requirement.title}
-                  </option>
-                ))}
-                <option value="">Annen praksis</option>
-              </select>
-            </label>
-            <label>
-              <span>Målgruppe</span>
-              <select defaultValue="" name="targetGroup" required>
-                <option disabled value="">
-                  Velg
+            <TextField
+              label="Dato"
+              max={today}
+              name="occurredOn"
+              required
+              type="date"
+            />
+            <SelectField
+              fieldClassName={styles.wide}
+              label="Hører til"
+              defaultValue={preselect}
+              name="requirementId"
+            >
+              {loggable.map((requirement) => (
+                <option key={requirement.id} value={requirement.id}>
+                  {requirement.title}
                 </option>
-                {plan.targetGroups.map((group) => (
-                  <option key={group} value={group}>
-                    {group}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Type</span>
-              <select defaultValue="delivery" name="category">
-                <option value="delivery">Økt</option>
-                <option value="planning">Bare planlegging</option>
-              </select>
-            </label>
+              ))}
+              <option value="">Annen praksis</option>
+            </SelectField>
+            <SelectField
+              label="Målgruppe"
+              defaultValue=""
+              name="targetGroup"
+              required
+            >
+              <option disabled value="">
+                Velg
+              </option>
+              {plan.targetGroups.map((group) => (
+                <option key={group} value={group}>
+                  {group}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField label="Type" defaultValue="delivery" name="category">
+              <option value="delivery">Økt</option>
+              <option value="planning">Bare planlegging</option>
+            </SelectField>
             <div className={styles.duration}>
-              <label>
-                <span>Timer</span>
-                <input
-                  inputMode="numeric"
-                  max="24"
-                  min="0"
-                  name="hours"
-                  required
-                  type="number"
-                />
-              </label>
-              <label>
-                <span>Min</span>
-                <input
-                  defaultValue="0"
-                  inputMode="numeric"
-                  max="59"
-                  min="0"
-                  name="minutePart"
-                  required
-                  step="5"
-                  type="number"
-                />
-              </label>
-            </div>
-            <label className={styles.wide}>
-              <span>Tema</span>
-              <input
-                maxLength={200}
-                minLength={2}
-                name="theme"
-                placeholder="Putting"
+              <TextField
+                label="Timer"
+                inputMode="numeric"
+                max="24"
+                min="0"
+                name="hours"
                 required
-                type="text"
+                type="number"
               />
-            </label>
+              <TextField
+                label="Min"
+                defaultValue="0"
+                inputMode="numeric"
+                max="59"
+                min="0"
+                name="minutePart"
+                required
+                step="5"
+                type="number"
+              />
+            </div>
+            <TextField
+              fieldClassName={styles.wide}
+              label="Tema"
+              maxLength={200}
+              minLength={2}
+              name="theme"
+              placeholder="Putting"
+              required
+            />
             <details className={styles.formReflection}>
               <summary>Plan og evaluering</summary>
               <ReflectionFields />
             </details>
             <div className={styles.formActions}>
               <button
-                className="nivaa-button nivaa-button--primary"
+                className="ds-button"
+                data-variant="primary"
                 type="submit"
               >
                 Lagre
@@ -626,7 +626,7 @@ export function PracticePlanView({
           <p className={styles.empty}>Ingen økter ennå.</p>
         ) : (
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={`ds-table ${styles.table}`}>
               <thead>
                 <tr>
                   <th scope="col">Dato</th>

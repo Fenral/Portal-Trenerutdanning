@@ -1,5 +1,6 @@
 "use client";
 
+import { TextField, TextareaField } from "@/components/ui/Field";
 import { useActionState } from "react";
 
 import { answerPracticeAction } from "./actions";
@@ -14,38 +15,35 @@ export function MentorAnswerForm({
   return (
     <form action={action} className={styles.form}>
       <input name="token" type="hidden" value={token} />
-      <label className={styles.field}>
-        <span>Kommentar</span>
-        <textarea
-          aria-describedby="kommentar-hjelp"
-          defaultValue={state?.values.comment}
-          maxLength={2000}
-          name="comment"
-          rows={4}
-        />
-        <small className={styles.help} id="kommentar-hjelp">
-          Må fylles ut hvis du ikke godkjenner.
-        </small>
-      </label>
-      <label className={styles.field}>
-        <span>Ditt navn</span>
-        <input
-          autoComplete="name"
-          defaultValue={state?.values.mentorName ?? mentorName}
-          maxLength={120}
-          minLength={2}
-          name="mentorName"
-          required
-        />
-      </label>
+      <TextareaField
+        fieldClassName={styles.field}
+        label="Kommentar"
+        hint="Må fylles ut hvis du ikke godkjenner."
+        aria-describedby="kommentar-hjelp"
+        defaultValue={state?.values.comment}
+        maxLength={2000}
+        name="comment"
+        rows={4}
+      />
+      <TextField
+        fieldClassName={styles.field}
+        label="Ditt navn"
+        autoComplete="name"
+        defaultValue={state?.values.mentorName ?? mentorName}
+        maxLength={120}
+        minLength={2}
+        name="mentorName"
+        required
+      />
       {state ? (
-        <p className={styles.error} role="alert">
+        <p className="ds-validation-message" role="alert">
           {state.message}
         </p>
       ) : null}
       <div className={styles.answers}>
         <button
-          className="nivaa-button nivaa-button--primary"
+          className="ds-button"
+          data-variant="primary"
           disabled={pending}
           name="answer"
           type="submit"
@@ -54,7 +52,8 @@ export function MentorAnswerForm({
           Jeg godkjenner
         </button>
         <button
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           disabled={pending}
           name="answer"
           type="submit"

@@ -47,7 +47,7 @@ export default async function AdminAiQueryPage() {
 
       <AiQueryPanel courses={courseOptions} />
 
-      <details className="nivaa-fold">
+      <details className="ds-details">
         <summary>
           <h2>Om tallene</h2>
         </summary>

@@ -1,3 +1,5 @@
+import { ChoiceField, SelectField, TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -237,13 +239,7 @@ export default async function AdminAccessPage({
       </header>
 
       {notice ? (
-        <p
-          className={styles.notice}
-          data-ok={notice.ok || undefined}
-          role="status"
-        >
-          <span aria-hidden="true">{notice.ok ? "✓" : "⚠"}</span> {notice.text}
-        </p>
+        <Notice tone={notice.ok ? "success" : "danger"}>{notice.text}</Notice>
       ) : null}
 
       <InstructorList
@@ -252,7 +248,7 @@ export default async function AdminAccessPage({
       />
 
       <details
-        className="nivaa-fold"
+        className="ds-details"
         open={Boolean(query.kurs) || personQuery !== ""}
       >
         <summary>
@@ -267,21 +263,17 @@ export default async function AdminAccessPage({
           {query.kurs ? (
             <input name="kurs" type="hidden" value={query.kurs} />
           ) : null}
-          <div className={styles.grantField}>
-            <label htmlFor="person-search">Finn person</label>
-            <input
-              defaultValue={personQuery}
-              id="person-search"
-              maxLength={80}
-              name="person"
-              placeholder="Navn, e-post eller klubb"
-              type="search"
-            />
-          </div>
-          <button
-            className="nivaa-button nivaa-button--secondary"
-            type="submit"
-          >
+          <TextField
+            fieldClassName={styles.grantField}
+            label="Finn person"
+            defaultValue={personQuery}
+            id="person-search"
+            maxLength={80}
+            name="person"
+            placeholder="Navn, e-post eller klubb"
+            type="search"
+          />
+          <button className="ds-button" data-variant="secondary" type="submit">
             Søk
           </button>
         </form>
@@ -298,42 +290,40 @@ export default async function AdminAccessPage({
         </p>
 
         <form action={grantCourseRoleAction} className={styles.grantForm}>
-          <div className={styles.grantField}>
-            <label htmlFor="grant-run">Kurs</label>
-            <select
-              defaultValue={query.kurs ?? ""}
-              id="grant-run"
-              name="courseRunId"
-              required
-            >
-              <option value="">Velg kurs</option>
-              {runs.map((run) => (
-                <option key={run.id} value={run.id}>
-                  {run.title}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            fieldClassName={styles.grantField}
+            label="Kurs"
+            defaultValue={query.kurs ?? ""}
+            id="grant-run"
+            name="courseRunId"
+            required
+          >
+            <option value="">Velg kurs</option>
+            {runs.map((run) => (
+              <option key={run.id} value={run.id}>
+                {run.title}
+              </option>
+            ))}
+          </SelectField>
 
-          <div className={styles.grantField}>
-            <label htmlFor="grant-profile">Person</label>
-            <select
-              defaultValue={candidates.length === 1 ? candidates[0]?.id : ""}
-              id="grant-profile"
-              name="profileId"
-              required
-            >
-              <option value="">Velg person</option>
-              {candidates.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.display_name}
-                  {profile.club_name ? ` · ${profile.club_name}` : ""}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            fieldClassName={styles.grantField}
+            label="Person"
+            defaultValue={candidates.length === 1 ? candidates[0]?.id : ""}
+            id="grant-profile"
+            name="profileId"
+            required
+          >
+            <option value="">Velg person</option>
+            {candidates.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.display_name}
+                {profile.club_name ? ` · ${profile.club_name}` : ""}
+              </option>
+            ))}
+          </SelectField>
 
-          <button className="nivaa-button nivaa-button--primary" type="submit">
+          <button className="ds-button" data-variant="primary" type="submit">
             Gi tilgang
           </button>
         </form>
@@ -410,20 +400,17 @@ export default async function AdminAccessPage({
                               type="hidden"
                               value={assignment.id}
                             />
-                            <label
-                              className={`nivaa-check ${styles.confirmCheck}`}
+                            <ChoiceField
+                              fieldClassName={styles.confirmCheck}
+                              name="confirm"
+                              required
+                              value="yes"
                             >
-                              <input
-                                className="nivaa-checkbox"
-                                name="confirm"
-                                required
-                                type="checkbox"
-                                value="yes"
-                              />
                               <span>Bekreft</span>
-                            </label>
+                            </ChoiceField>
                             <button
-                              className="nivaa-button nivaa-button--quiet"
+                              className="ds-button"
+                              data-variant="tertiary"
                               type="submit"
                             >
                               Fjern tilgang

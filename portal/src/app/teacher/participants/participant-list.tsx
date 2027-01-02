@@ -1,5 +1,7 @@
 "use client";
 
+import { SelectField, TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import {
   useEffect,
@@ -174,15 +176,12 @@ function SortHeader({
   const active = sort.key === column;
   return (
     <th
-      aria-sort={active ? sort.direction : undefined}
+      aria-sort={active ? sort.direction : "none"}
       className={className}
       scope="col"
     >
       <button onClick={() => onSort(column)} type="button">
         {children}
-        <svg aria-hidden="true" viewBox="0 0 12 12">
-          <path d="M3 5l3-3 3 3M3 8l3 3 3-3" />
-        </svg>
       </button>
     </th>
   );
@@ -332,27 +331,29 @@ export function ParticipantList({
     <>
       <header className={styles.toolbar}>
         <h1>Deltakere</h1>
-        <label className={styles.search}>
-          <span className="nivaa-sr-only">Søk på navn</span>
-          <input
-            autoComplete="off"
-            onChange={(event) => setNameQuery(event.target.value)}
-            placeholder="Søk"
-            type="search"
-            value={nameQuery}
-          />
-        </label>
+        <TextField
+          fieldClassName={styles.search}
+          hideLabel
+          label="Søk på navn"
+          autoComplete="off"
+          onChange={(event) => setNameQuery(event.target.value)}
+          placeholder="Søk"
+          type="search"
+          value={nameQuery}
+        />
         <button
           aria-controls={filterId}
           aria-expanded={filtersOpen}
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           onClick={() => setFiltersOpen((open) => !open)}
           type="button"
         >
           Filter{activeFilters > 0 ? ` (${activeFilters})` : ""}
         </button>
         <Link
-          className={`nivaa-button nivaa-button--primary ${styles.main}`}
+          className={`ds-button ${styles.main}`}
+          data-variant="primary"
           href={withTeacherScope("/teacher/attendance", courseRunId)}
         >
           Før oppmøte
@@ -386,35 +387,34 @@ export function ParticipantList({
           </button>
         ))}
         {krav === null ? (
-          <label>
-            <span className="nivaa-sr-only">Vis modul</span>
-            <select
-              onChange={(event) => setSelectedModuleId(event.target.value)}
-              value={selectedModuleId}
-            >
-              <option value="all">Alle moduler</option>
-              {moduleOptions.map((learningModule) => (
-                <option key={learningModule.id} value={learningModule.id}>
-                  {learningModule.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            hideLabel
+            label="Vis modul"
+            onChange={(event) => setSelectedModuleId(event.target.value)}
+            value={selectedModuleId}
+          >
+            <option value="all">Alle moduler</option>
+            {moduleOptions.map((learningModule) => (
+              <option key={learningModule.id} value={learningModule.id}>
+                {learningModule.title}
+              </option>
+            ))}
+          </SelectField>
         ) : null}
       </section>
 
       {kravId ? (
-        <p className={styles.kravNotice}>
+        <Notice tone="info" role="note">
           {krav ? <strong>{krav.title}</strong> : <>Fant ikke arbeidskravet.</>}{" "}
           <Link href={withTeacherScope("/teacher/participants", courseRunId)}>
             Vis alle
           </Link>
-        </p>
+        </Notice>
       ) : null}
 
       <div className={styles.layout} data-open={openRow ? "true" : undefined}>
         <section aria-label="Deltakerliste" className={styles.tableArea}>
-          <table className={styles.table} ref={tableRef}>
+          <table className={`ds-table ${styles.table}`} ref={tableRef}>
             <thead>
               <tr>
                 <SortHeader column="name" onSort={changeSort} sort={sort}>

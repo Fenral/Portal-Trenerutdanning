@@ -1,3 +1,4 @@
+import { SelectField, TextField, TextareaField } from "@/components/ui/Field";
 import type { StudentResourceView } from "@/features/content/student-data";
 import type { ProgramItemView } from "@/features/learning/StudentSessions";
 import { programDayLabel } from "@/features/learning/session-program";
@@ -22,22 +23,17 @@ export function NoteEditor({
       </summary>
       <form action={saveSessionNoteAction} className={styles.form}>
         <input name="sessionId" type="hidden" value={sessionId} />
-        <label htmlFor="session-note">
-          Tekst til deltakerne
-          <textarea
-            defaultValue={body}
-            id="session-note"
-            maxLength={4000}
-            name="body"
-            placeholder="Oppmøtested, utstyr, mat, overnatting"
-            rows={5}
-          />
-        </label>
+        <TextareaField
+          label="Tekst til deltakerne"
+          defaultValue={body}
+          id="session-note"
+          maxLength={4000}
+          name="body"
+          placeholder="Oppmøtested, utstyr, mat, overnatting"
+          rows={5}
+        />
         <div className={styles.actions}>
-          <button
-            className="nivaa-button nivaa-button--secondary"
-            type="submit"
-          >
+          <button className="ds-button" data-variant="secondary" type="submit">
             Lagre
           </button>
         </div>
@@ -60,91 +56,74 @@ function ProgramFields({
   return (
     <>
       <div className={styles.row}>
-        <label htmlFor={`${idPrefix}-day`}>
-          Dag
-          <select
-            defaultValue={item?.day ?? days[0]}
-            id={`${idPrefix}-day`}
-            name="day"
+        <SelectField
+          label="Dag"
+          defaultValue={item?.day ?? days[0]}
+          id={`${idPrefix}-day`}
+          name="day"
+        >
+          {days.map((day) => (
+            <option key={day} value={day}>
+              {programDayLabel(day)}
+            </option>
+          ))}
+        </SelectField>
+        <TextField
+          label="Fra"
+          defaultValue={item?.startTime ?? ""}
+          id={`${idPrefix}-start`}
+          name="startTime"
+          required
+          step={300}
+          type="time"
+        />
+        <TextField
+          label="Til"
+          defaultValue={item?.endTime ?? ""}
+          id={`${idPrefix}-end`}
+          name="endTime"
+          step={300}
+          type="time"
+        />
+      </div>
+      <TextField
+        label="Hva skjer"
+        defaultValue={item?.title ?? ""}
+        id={`${idPrefix}-title`}
+        maxLength={120}
+        name="title"
+        required
+      />
+      <TextField
+        label="Notat"
+        defaultValue={item?.note ?? ""}
+        id={`${idPrefix}-note`}
+        maxLength={300}
+        name="note"
+      />
+      <div className={styles.row}>
+        <TextField
+          label="Lenke"
+          defaultValue={item?.linkUrl ?? ""}
+          id={`${idPrefix}-link`}
+          inputMode="url"
+          name="linkUrl"
+          placeholder="https://"
+        />
+        {files.length ? (
+          <SelectField
+            label="Fil"
+            defaultValue={item?.resourceItemId ?? ""}
+            id={`${idPrefix}-file`}
+            name="resourceItemId"
           >
-            {days.map((day) => (
-              <option key={day} value={day}>
-                {programDayLabel(day)}
+            <option value="">Ingen fil</option>
+            {files.map((file) => (
+              <option key={file.id} value={file.id}>
+                {file.title}
               </option>
             ))}
-          </select>
-        </label>
-        <label htmlFor={`${idPrefix}-start`}>
-          Fra
-          <input
-            defaultValue={item?.startTime ?? ""}
-            id={`${idPrefix}-start`}
-            name="startTime"
-            required
-            step={300}
-            type="time"
-          />
-        </label>
-        <label htmlFor={`${idPrefix}-end`}>
-          Til
-          <input
-            defaultValue={item?.endTime ?? ""}
-            id={`${idPrefix}-end`}
-            name="endTime"
-            step={300}
-            type="time"
-          />
-        </label>
-      </div>
-      <label htmlFor={`${idPrefix}-title`}>
-        Hva skjer
-        <input
-          defaultValue={item?.title ?? ""}
-          id={`${idPrefix}-title`}
-          maxLength={120}
-          name="title"
-          required
-          type="text"
-        />
-      </label>
-      <label htmlFor={`${idPrefix}-note`}>
-        Notat
-        <input
-          defaultValue={item?.note ?? ""}
-          id={`${idPrefix}-note`}
-          maxLength={300}
-          name="note"
-          type="text"
-        />
-      </label>
-      <div className={styles.row}>
-        <label htmlFor={`${idPrefix}-link`}>
-          Lenke
-          <input
-            defaultValue={item?.linkUrl ?? ""}
-            id={`${idPrefix}-link`}
-            inputMode="url"
-            name="linkUrl"
-            placeholder="https://"
-            type="text"
-          />
-        </label>
-        {files.length ? (
-          <label htmlFor={`${idPrefix}-file`}>
-            Fil
-            <select
-              defaultValue={item?.resourceItemId ?? ""}
-              id={`${idPrefix}-file`}
-              name="resourceItemId"
-            >
-              <option value="">Ingen fil</option>
-              {files.map((file) => (
-                <option key={file.id} value={file.id}>
-                  {file.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          </SelectField>
         ) : null}
       </div>
     </>
@@ -178,7 +157,7 @@ export function ProgramItemEditor({
           item={item}
         />
         <div className={styles.actions}>
-          <button className="nivaa-button nivaa-button--primary" type="submit">
+          <button className="ds-button" data-variant="primary" type="submit">
             Lagre
           </button>
         </div>
@@ -186,7 +165,7 @@ export function ProgramItemEditor({
       <form action={deleteProgramItemAction} className={styles.deleteForm}>
         <input name="sessionId" type="hidden" value={sessionId} />
         <input name="itemId" type="hidden" value={item.id} />
-        <button className="nivaa-button nivaa-button--quiet" type="submit">
+        <button className="ds-button" data-variant="tertiary" type="submit">
           Slett
         </button>
       </form>
@@ -205,14 +184,14 @@ export function ProgramAddForm({
 }>) {
   return (
     <details className={styles.add}>
-      <summary className="nivaa-button nivaa-button--secondary">
+      <summary className="ds-button" data-variant="secondary">
         Nytt punkt
       </summary>
       <form action={saveProgramItemAction} className={styles.form}>
         <input name="sessionId" type="hidden" value={sessionId} />
         <ProgramFields days={days} files={files} idPrefix="new" />
         <div className={styles.actions}>
-          <button className="nivaa-button nivaa-button--primary" type="submit">
+          <button className="ds-button" data-variant="primary" type="submit">
             Legg til
           </button>
         </div>

@@ -177,22 +177,12 @@
 
 .table th,
 .table td {
-  padding: 0.3125rem 0.75rem;
-  border-bottom: 1px solid var(--nivaa-border);
-  text-align: left;
   vertical-align: middle;
 }
 
 .table tbody td,
 .table tbody th {
   height: 2.75rem;
-}
-
-.table thead th {
-  background: var(--nivaa-surface-subtle);
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 700;
 }
 
 .table tbody th {
@@ -258,8 +248,6 @@
 
 .log tfoot th,
 .log tfoot td {
-  border-top: 1px solid var(--nivaa-border-strong);
-  border-bottom: 0;
   background: var(--nivaa-surface-subtle);
   font-weight: 700;
 }
@@ -274,80 +262,6 @@
   font-weight: 700;
 }
 
-/* Til vurdering */
-.review {
-  display: grid;
-  gap: var(--nivaa-space-compact);
-  padding: var(--nivaa-space-default);
-  border: 2px solid var(--nivaa-info);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-surface);
-  scroll-margin-top: var(--nivaa-space-default);
-}
-
-.reviewHead {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--nivaa-space-tight);
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.reviewHead h3 {
-  display: flex;
-  align-items: baseline;
-  gap: var(--nivaa-space-tight);
-  margin: 0;
-  font-size: var(--nivaa-font-size-body-lg);
-}
-
-.kind {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 700;
-}
-
-.criteria {
-  margin: 0;
-  color: var(--nivaa-text-subtle);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.studentNote {
-  margin: 0;
-  padding: var(--nivaa-space-compact);
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-info-soft);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.reviewEntries {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--nivaa-border);
-  border-radius: var(--nivaa-radius-control);
-  list-style: none;
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
-.reviewEntries li {
-  display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr) auto;
-  gap: var(--nivaa-space-compact);
-  align-items: baseline;
-  padding: 0.4375rem 0.75rem;
-}
-
-.reviewEntries li + li {
-  border-top: 1px solid var(--nivaa-border);
-}
-
-.reviewEntries small {
-  display: block;
-  color: var(--nivaa-text-muted);
-}
-
 .decision {
   display: grid;
   gap: var(--nivaa-space-tight);
@@ -355,28 +269,8 @@
   border-top: 1px solid var(--nivaa-border);
 }
 
-.decision label {
-  display: grid;
-  gap: 0.25rem;
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 700;
-}
-
 .decision textarea {
   min-height: 4.5rem;
-  padding: 0.5rem 0.625rem;
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  font: inherit;
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 400;
-  resize: vertical;
-}
-
-.decision textarea:focus-visible {
-  border-color: var(--nivaa-focus);
-  outline: 2px solid var(--nivaa-focus);
-  outline-offset: 1px;
 }
 
 .decisionActions {
@@ -386,11 +280,6 @@
   align-items: center;
 }
 
-.decisionHint {
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-caption);
-}
-
 @media (max-width: 52rem) {
   .status {
     grid-template-columns: 1fr;
@@ -398,11 +287,6 @@
 
   .conditions {
     min-width: 0;
-  }
-
-  .table th,
-  .table td {
-    padding-inline: 0.5rem;
   }
 
   .log .when {
@@ -431,10 +315,6 @@
   .log th:nth-child(3),
   .log td:nth-child(3) {
     display: none;
-  }
-
-  .reviewEntries li {
-    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
   }
 }
 

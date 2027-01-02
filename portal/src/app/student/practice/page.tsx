@@ -1,3 +1,5 @@
+import { SelectField, TextField, TextareaField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import { randomUUID } from "node:crypto";
 
 import Link from "next/link";
@@ -99,7 +101,8 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
             </p>
             <p>
               <Link
-                className="nivaa-button nivaa-button--primary"
+                className="ds-button"
+                data-variant="primary"
                 href={withCourseScope(
                   "/student/assignments",
                   learningPath.courseRunId,
@@ -188,13 +191,9 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
       ) : null}
 
       {notice ? (
-        <p
-          className={styles.notice}
-          data-success={query.notice === "entry-added" ? true : undefined}
-          role={query.notice === "entry-added" ? "status" : "alert"}
-        >
+        <Notice tone={query.notice === "entry-added" ? "success" : "danger"}>
           {notice}
-        </p>
+        </Notice>
       ) : null}
 
       <section className={styles.progressCard} aria-label="Fremdrift">
@@ -260,46 +259,45 @@ export default async function StudentPracticePage({ searchParams }: PageProps) {
                   type="hidden"
                   value={randomUUID()}
                 />
-                <label>
-                  <span>Dato</span>
-                  <input name="occurredOn" required type="date" />
-                </label>
-                <label>
-                  <span>Type praksis</span>
-                  <select name="category" required>
-                    <option value="delivery">Gjennomføring</option>
-                    <option value="planning">Planlegging</option>
-                  </select>
-                </label>
+                <TextField
+                  label="Dato"
+                  name="occurredOn"
+                  required
+                  type="date"
+                />
+                <SelectField label="Type praksis" name="category" required>
+                  <option value="delivery">Gjennomføring</option>
+                  <option value="planning">Planlegging</option>
+                </SelectField>
                 <div className={styles.durationFields}>
-                  <label>
-                    <span>Timer</span>
-                    <input min="0" name="hours" required type="number" />
-                  </label>
-                  <label>
-                    <span>Minutter</span>
-                    <input
-                      defaultValue="0"
-                      max="59"
-                      min="0"
-                      name="minutePart"
-                      required
-                      type="number"
-                    />
-                  </label>
-                </div>
-                <label className={styles.descriptionField}>
-                  <span>Beskrivelse</span>
-                  <textarea
-                    maxLength={2000}
-                    name="description"
-
+                  <TextField
+                    label="Timer"
+                    min="0"
+                    name="hours"
                     required
-                    rows={4}
+                    type="number"
                   />
-                </label>
+                  <TextField
+                    label="Minutter"
+                    defaultValue="0"
+                    max="59"
+                    min="0"
+                    name="minutePart"
+                    required
+                    type="number"
+                  />
+                </div>
+                <TextareaField
+                  fieldClassName={styles.descriptionField}
+                  label="Beskrivelse"
+                  maxLength={2000}
+                  name="description"
+                  required
+                  rows={4}
+                />
                 <button
-                  className="nivaa-button nivaa-button--secondary"
+                  className="ds-button"
+                  data-variant="secondary"
                   type="submit"
                 >
                   Lagre

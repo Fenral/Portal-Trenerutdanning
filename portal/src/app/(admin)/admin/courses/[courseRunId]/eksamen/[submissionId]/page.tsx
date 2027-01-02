@@ -1,3 +1,4 @@
+import { SelectField, TextField, TextareaField } from "@/components/ui/Field";
 import { notFound } from "next/navigation";
 
 import styles from "@/app/teacher/teacher.module.css";
@@ -63,46 +64,49 @@ export default async function AdminSubmissionPage({
             type="hidden"
             value={assignment.submissionId}
           />
-          <label>
-            <span>Tilbakemelding</span>
-            <textarea maxLength={4000} name="comment" required rows={6} />
-          </label>
+          <TextareaField
+            label="Tilbakemelding"
+            maxLength={4000}
+            name="comment"
+            required
+            rows={6}
+          />
           {nextDeadline ? (
             <details className={styles.deadlineFields}>
               <summary>
                 Neste forsøk{" "}
                 {submissionDateFormatter.format(new Date(nextDeadline))}
               </summary>
-              <label>
-                <span>Ny frist</span>
-                <input name="newDeadline" type="datetime-local" />
-              </label>
-              <label>
-                <span>Begrunnelse</span>
-                <input maxLength={1000} name="deadlineReason" type="text" />
-              </label>
+              <TextField
+                label="Ny frist"
+                name="newDeadline"
+                type="datetime-local"
+              />
+              <TextField
+                label="Begrunnelse"
+                maxLength={1000}
+                name="deadlineReason"
+              />
             </details>
           ) : (
             <p className={styles.deadlineText}>Dette er siste forsøk.</p>
           )}
           {assignment.assessmentScale === "letter" ? (
-            <label>
-              <span>Karakter</span>
-              <select defaultValue="" name="grade" required>
-                <option disabled value="">
-                  Velg
+            <SelectField label="Karakter" defaultValue="" name="grade" required>
+              <option disabled value="">
+                Velg
+              </option>
+              {LETTER_GRADES.map((grade) => (
+                <option key={grade} value={grade}>
+                  {grade}
                 </option>
-                {LETTER_GRADES.map((grade) => (
-                  <option key={grade} value={grade}>
-                    {grade}
-                  </option>
-                ))}
-              </select>
-            </label>
+              ))}
+            </SelectField>
           ) : null}
           <div className={styles.reviewActions}>
             <button
-              className="nivaa-button nivaa-button--secondary"
+              className="ds-button"
+              data-variant="secondary"
               name="intent"
               type="submit"
               value="request_revision"
@@ -114,7 +118,8 @@ export default async function AdminSubmissionPage({
                     ble en letter-innlevering stående i «Sendt til vurdering»
                     for alltid, og læreren fikk bare «kunne ikke registreres». */}
             <button
-              className="nivaa-button nivaa-button--primary"
+              className="ds-button"
+              data-variant="primary"
               name="intent"
               type="submit"
               value={

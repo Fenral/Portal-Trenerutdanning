@@ -24,68 +24,6 @@
   font-size: var(--nivaa-font-size-body-lg);
 }
 
-.statusCard {
-  display: grid;
-  align-items: center;
-  margin-top: var(--nivaa-space-comfortable);
-  padding: var(--nivaa-space-comfortable);
-  border: 1px solid var(--nivaa-info);
-  border-radius: var(--nivaa-radius-surface);
-  background: var(--nivaa-info-soft);
-  gap: var(--nivaa-space-default);
-  grid-template-columns: 3rem minmax(0, 1fr);
-}
-
-.statusCard > span {
-  display: grid;
-  width: 3rem;
-  height: 3rem;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--nivaa-surface);
-  color: var(--nivaa-info);
-  font-size: 1.35rem;
-  font-weight: 700;
-}
-
-.statusCard h2,
-.statusCard p {
-  margin-bottom: var(--nivaa-space-tight);
-}
-
-.statusCard[data-status="approved_manual"],
-.statusCard[data-status="approved_auto"] {
-  border-color: var(--nivaa-success);
-  background: var(--nivaa-success-soft);
-}
-
-.statusCard[data-status="approved_manual"] > span,
-.statusCard[data-status="approved_auto"] > span {
-  color: var(--nivaa-success);
-}
-
-.statusCard[data-status="revision_required"] {
-  border-color: var(--nivaa-warning);
-  background: var(--nivaa-warning-soft);
-}
-
-.statusCard[data-status="revision_required"] > span {
-  color: var(--nivaa-warning);
-}
-
-.notice {
-  margin-top: var(--nivaa-space-default);
-  padding: var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-error);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-error-soft);
-}
-
-.notice[data-success="true"] {
-  border-color: var(--nivaa-success);
-  background: var(--nivaa-success-soft);
-}
-
 .progressCard,
 .formCard,
 .entriesCard,
@@ -163,29 +101,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.entryForm label {
-  display: grid;
-  gap: var(--nivaa-space-tight);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 700;
-}
-
-.entryForm input,
-.entryForm select,
-.entryForm textarea {
-  width: 100%;
-  min-height: 2.85rem;
-  padding: var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-canvas);
-  color: var(--nivaa-on-surface);
-  font: inherit;
-}
-
 .entryForm textarea {
   min-height: 7rem;
-  resize: vertical;
 }
 
 .durationFields {
@@ -196,11 +113,11 @@
 }
 
 .descriptionField,
-.entryForm :global(.nivaa-button) {
+.entryForm :global(.ds-button) {
   grid-column: 1 / -1;
 }
 
-.entryForm :global(.nivaa-button) {
+.entryForm :global(.ds-button) {
   justify-self: start;
 }
 
@@ -245,22 +162,17 @@
   top: calc(4.5rem + var(--nivaa-space-comfortable));
 }
 
-.submitCard > p:not(.eyebrow) {
-  color: var(--nivaa-text-muted);
-}
-
 .submitCard form {
   display: grid;
   margin-top: var(--nivaa-space-comfortable);
   gap: var(--nivaa-space-default);
 }
 
-.submitCard :global(.nivaa-button) {
+.submitCard :global(.ds-button) {
   width: 100%;
 }
 
-.submitCard small,
-.lockedMessage {
+.submitCard small {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-body-sm);
 }
@@ -290,7 +202,7 @@
 
   .durationFields,
   .descriptionField,
-  .entryForm :global(.nivaa-button) {
+  .entryForm :global(.ds-button) {
     grid-column: auto;
   }
 

@@ -1,0 +1,16 @@
+/* Rekkefølgen på stilene, fra svakest til sterkest:
+
+   ds.base       portalens grunnstil for html, body og overskrifter
+   ds.components komponentene fra Designsystemet.no
+   ds.tilpass    portalens få tilpasninger av dem
+   uten lag      ui.css og sidenes egne stilark
+
+   Grunnstilen må ligge i et lag. Uten det vinner «a { color: inherit }» over
+   komponentene, og hvit tekst på en grønn lenkeknapp blir mørk. Lagene ligger
+   inne i «ds» fordi nettleseren bestemmer rekkefølgen ut fra hvilken fil den
+   leser først, og byggeverktøyet deler filene opp. */
+@import "@digdir/designsystemet-css";
+@import "../components/ui/theme/trener.css";
+@import "../components/ui/tokens.css";
+@import "./globals.css" layer(ds.base);
+@import "../components/ui/designsystemet.css" layer(ds.tilpass);

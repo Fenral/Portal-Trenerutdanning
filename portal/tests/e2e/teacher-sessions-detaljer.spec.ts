@@ -95,7 +95,7 @@ test("teacher records absence on the session page", async ({ page }) => {
   await expect(page).toHaveURL(
     /\/teacher\/sessions\/[0-9a-f-]{36}\?kurs=[0-9a-f-]{36}&notice=attendance-saved/,
   );
-  await expect(page.getByText("✓ Oppmøtet er lagret.")).toBeVisible();
+  await expect(page.getByText("Oppmøtet er lagret.")).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Oppmøte" }).getByText(/^4 av \d+ ført$/),
   ).toBeVisible();
@@ -114,7 +114,7 @@ test("teacher writes program and info that students see", async ({
     .getByLabel(/Tekst til deltakerne/)
     .fill("Ta med egne køller. Mer på https://trenerloypa.vercel.app/");
   await info.getByRole("button", { name: "Lagre" }).click();
-  await expect(teacher.getByText("✓ Teksten er lagret.")).toBeVisible();
+  await expect(teacher.getByText("Teksten er lagret.")).toBeVisible();
 
   const program = teacher.getByRole("region", { name: "Program" });
   if (!(await program.locator("details[open] form").count())) {
@@ -125,7 +125,7 @@ test("teacher writes program and info that students see", async ({
   await program.getByLabel("Hva skjer").fill("Inkludering i praksis");
   await program.getByLabel(/^Lenke/).fill("trenerloypa.vercel.app/trener-3/");
   await program.getByRole("button", { name: "Legg til" }).click();
-  await expect(teacher.getByText("✓ Programmet er lagret.")).toBeVisible();
+  await expect(teacher.getByText("Programmet er lagret.")).toBeVisible();
 
   const student = await browser.newPage();
   await student.goto("/test-login?as=student");
@@ -152,11 +152,11 @@ test("teacher writes program and info that students see", async ({
   // Rydd opp så seed-tilstanden består.
   await program.getByText(/^Endre/).click();
   await teacher.getByRole("button", { name: "Slett" }).click();
-  await expect(teacher.getByText("✓ Programpunktet er slettet.")).toBeVisible();
+  await expect(teacher.getByText("Programpunktet er slettet.")).toBeVisible();
   await info.locator("summary").click();
   await info.getByLabel(/Tekst til deltakerne/).fill("");
   await info.getByRole("button", { name: "Lagre" }).click();
-  await expect(teacher.getByText("✓ Teksten er lagret.")).toBeVisible();
+  await expect(teacher.getByText("Teksten er lagret.")).toBeVisible();
 
   await teacher.close();
   await student.close();

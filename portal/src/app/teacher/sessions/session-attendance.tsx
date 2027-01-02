@@ -49,7 +49,8 @@ function SaveButton({ changes }: Readonly<{ changes: number }>) {
   const { pending } = useFormStatus();
   return (
     <button
-      className={`nivaa-button nivaa-button--primary ${styles.save}`}
+      className={`ds-button ${styles.save}`}
+      data-variant="primary"
       disabled={changes === 0 || pending}
       type="submit"
     >
@@ -131,7 +132,8 @@ export function SessionAttendance({
             </strong>
           </p>
           <button
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             disabled={unset === 0}
             onClick={markRestPresent}
             type="button"
@@ -230,7 +232,7 @@ export function SessionAttendance({
   if (!collapsible) return content;
   return (
     <details className={styles.collapsible}>
-      <summary className={`nivaa-button nivaa-button--secondary`}>
+      <summary className="ds-button" data-variant="secondary">
         Før oppmøte
       </summary>
       {content}

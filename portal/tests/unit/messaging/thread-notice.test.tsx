@@ -1,5 +1,5 @@
 /** B3 a11y-blocker: sendt-bekreftelse må annonseres via fokus og rydde ?notice. */
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ThreadNotice } from "@/components/ui/ThreadNotice";
@@ -14,12 +14,12 @@ describe("ThreadNotice", () => {
     expect(document.activeElement).toBe(notice);
   });
 
-  it("skjuler statusglyfen for skjermlesere", () => {
-    const { container } = render(
-      <ThreadNotice text="Meldingen kunne ikke sendes." tone="error" />,
-    );
-    const glyph = container.querySelector("span[aria-hidden='true']");
-    expect(glyph?.textContent).toBe("✕");
+  it("viser feil som feil, også uten farge", () => {
+    render(<ThreadNotice text="Meldingen kunne ikke sendes." tone="error" />);
+    // Designsystemet tegner eget ikon for hver type melding.
+    const notice = screen.getByText("Meldingen kunne ikke sendes.");
+    expect(notice).toHaveClass("ds-alert");
+    expect(notice).toHaveAttribute("data-color", "danger");
   });
 
   it("fjerner ?notice fra URL-en slik at refresh ikke gjenannonserer", () => {

@@ -23,42 +23,15 @@
 }
 
 .person span,
-.meta,
 .hint {
   margin: 0;
   color: var(--nivaa-text-muted);
   overflow-wrap: anywhere;
 }
 
-.form,
-.link,
-.copy label {
+.form {
   display: grid;
   gap: var(--nivaa-space-tight);
-}
-
-.form label,
-.copy label {
-  display: grid;
-  gap: var(--nivaa-space-micro);
-  font-weight: 600;
-}
-
-.form input,
-.copy input {
-  min-height: 2.75rem;
-  padding: 0 var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-surface);
-  color: inherit;
-  font: inherit;
-  font-weight: 400;
-}
-
-.form input[aria-invalid="true"] {
-  border-color: var(--nivaa-error);
-  background: var(--nivaa-error-soft);
 }
 
 .actions {
@@ -69,23 +42,6 @@
 
 .actions form {
   display: contents;
-}
-
-.error,
-.ok {
-  margin: 0;
-  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
-  border: 1px solid var(--nivaa-error);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-error-soft);
-  color: var(--nivaa-error);
-  font-weight: 600;
-}
-
-.ok {
-  border-color: var(--nivaa-success);
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
 }
 
 .confirmation {
@@ -124,7 +80,7 @@
 }
 
 .confirmation[data-approved="false"] .badge {
-  color: var(--nivaa-text);
+  color: var(--nivaa-on-surface);
 }
 
 .confirmation[data-approved="false"] .comment {
@@ -145,17 +101,6 @@
 
 .issued p {
   margin: 0;
-}
-
-.copy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--nivaa-space-tight);
-}
-
-.copy label {
-  flex: 1 1 12rem;
 }
 
 .person > button {

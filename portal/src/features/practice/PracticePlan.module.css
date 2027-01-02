@@ -6,21 +6,6 @@
     var(--nivaa-space-section);
 }
 
-.notice {
-  margin: 0;
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-error);
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-error-soft);
-  color: var(--nivaa-on-surface);
-  font-weight: 600;
-}
-
-.notice[data-ok="true"] {
-  border-color: var(--nivaa-success);
-  background: var(--nivaa-success-soft);
-}
-
 /* Teller og fakta */
 .overview {
   display: grid;
@@ -222,14 +207,6 @@
   font-size: var(--nivaa-font-size-body-sm);
 }
 
-.feedback {
-  margin: 0;
-  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-error-soft);
-  font-size: var(--nivaa-font-size-body-sm);
-}
-
 .requirementActions {
   display: flex;
   flex-wrap: wrap;
@@ -254,22 +231,6 @@
   display: grid;
   flex-basis: 100%;
   gap: var(--nivaa-space-tight);
-}
-
-.submitRequirement label {
-  display: grid;
-  gap: 0.25rem;
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 700;
-}
-
-.submitRequirement textarea {
-  padding: var(--nivaa-space-tight);
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 400;
 }
 
 .unchoose {
@@ -307,29 +268,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: var(--nivaa-space-compact);
-}
-
-.sessionForm label {
-  display: grid;
-  min-width: 0;
-  gap: 0.25rem;
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 700;
-}
-
-.sessionForm input,
-.sessionForm select {
-  width: 100%;
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0 var(--nivaa-space-tight);
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-surface);
-  color: var(--nivaa-on-surface);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 400;
 }
 
 .wide {
@@ -381,16 +319,11 @@
 }
 
 .table th {
-  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
-  border-bottom: 1px solid var(--nivaa-border);
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-label);
-  text-align: left;
 }
 
 .table td {
-  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
-  border-bottom: 1px solid var(--nivaa-surface-subtle);
   vertical-align: middle;
 }
 
@@ -484,31 +417,6 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: var(--nivaa-space-compact);
   margin-top: var(--nivaa-space-tight);
-}
-
-.reflectionFields label {
-  display: grid;
-  gap: 0.25rem;
-  font-size: var(--nivaa-font-size-label);
-  font-weight: 700;
-}
-
-.reflectionFields textarea,
-.reflectionFields input {
-  width: 100%;
-  min-width: 0;
-  padding: var(--nivaa-space-tight);
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-surface);
-  color: var(--nivaa-on-surface);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 400;
-}
-
-.reflectionFields input {
-  min-height: 2.75rem;
 }
 
 .reflectionDuration {
@@ -692,7 +600,7 @@ details[open] > summary > .chevron {
   padding-left: 1.25rem;
 }
 
-.electiveOption :global(.nivaa-button) {
+.electiveOption :global(.ds-button) {
   min-height: 2.75rem;
   padding-block: 0.25rem;
 }

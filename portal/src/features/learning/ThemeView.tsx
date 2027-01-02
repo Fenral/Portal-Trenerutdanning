@@ -90,13 +90,14 @@ export function ThemeView({
           const note = activityNote(activity);
           const external = opensExternally(activity);
           const href = activityHref(learningPath, activity);
-          const className = `nivaa-button ${
-            done
-              ? "nivaa-button--quiet"
+          const button = {
+            className: "ds-button",
+            "data-variant": done
+              ? "tertiary"
               : isCurrent
-                ? "nivaa-button--primary"
-                : "nivaa-button--secondary"
-          }`;
+                ? "primary"
+                : "secondary",
+          };
           return (
             <li
               className={styles.item}
@@ -127,7 +128,7 @@ export function ThemeView({
                 {external ? (
                   <PensumLink
                     ariaLabel={`Åpne: ${activity.title} (åpnes i ny fane)`}
-                    className={className}
+                    {...button}
                     href={href}
                   >
                     Åpne
@@ -136,7 +137,7 @@ export function ThemeView({
                 ) : (
                   <Link
                     aria-label={`${done ? "Se" : "Åpne"}: ${activity.title}`}
-                    className={className}
+                    {...button}
                     href={href}
                   >
                     {done ? "Se" : "Åpne"}

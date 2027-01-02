@@ -25,10 +25,7 @@ export function TeacherCourses({
       {cards.length > 0 ? (
         <ul className={styles.list} role="list">
           {cards.map((card) => (
-            <li
-              className={`nivaa-card nivaa-card--interactive ${styles.card}`}
-              key={card.courseRunId}
-            >
+            <li className={`ds-card ${styles.card}`} key={card.courseRunId}>
               <div className={styles.main}>
                 <div className={styles.badges}>
                   {card.selected ? <Status tone="info">Valgt</Status> : null}
@@ -52,7 +49,8 @@ export function TeacherCourses({
               <div>
                 <Link
                   aria-label={`${card.selected ? "Åpne kurset" : "Bytt til dette kurset"}: ${card.title}`}
-                  className="nivaa-button nivaa-button--secondary"
+                  className="ds-button"
+                  data-variant="secondary"
                   href={withTeacherScope("/teacher", card.courseRunId)}
                 >
                   {card.selected ? "Åpne" : "Velg"}

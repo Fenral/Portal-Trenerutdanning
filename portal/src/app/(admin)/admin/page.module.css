@@ -17,21 +17,6 @@
   margin: 0;
 }
 
-.notice {
-  margin: var(--nivaa-space-default) 0 0;
-  padding: var(--nivaa-space-compact) var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-error);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-error-soft);
-  color: var(--nivaa-error);
-}
-
-.notice[data-ok] {
-  border-color: var(--nivaa-success);
-  background: var(--nivaa-success-soft);
-  color: var(--nivaa-success);
-}
-
 /* Nøkkeltall: fire små fliser på én rad. */
 .kpiRow {
   display: grid;
@@ -90,18 +75,13 @@
   grid-column: span 5;
 }
 
-.spanThird {
-  grid-column: span 4;
-}
-
 .spanFull {
   grid-column: 1 / -1;
 }
 
 @media (max-width: 960px) {
   .spanWide,
-  .spanNarrow,
-  .spanThird {
+  .spanNarrow {
     grid-column: 1 / -1;
   }
 }
@@ -117,8 +97,7 @@
   margin: 0 0 var(--nivaa-space-compact);
 }
 
-.taskList,
-.incidentList {
+.taskList {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -146,18 +125,9 @@
   font-size: var(--nivaa-font-size-body-sm);
 }
 
-.task small,
-.incidentList small {
+.task small {
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-label);
-}
-
-.incidentList li {
-  display: grid;
-  gap: 0.125rem;
-  padding: var(--nivaa-space-tight) 0;
-  border-top: 1px solid var(--nivaa-border);
-  font-size: var(--nivaa-font-size-body-sm);
 }
 
 .portfolioTable {
@@ -170,20 +140,6 @@
 .portfolioTable th,
 .portfolioTable td {
   height: 2.75rem;
-  padding: 0 var(--nivaa-space-tight);
-  border-top: 1px solid var(--nivaa-border);
-  text-align: left;
-}
-
-.portfolioTable th:first-child {
-  padding-left: 0;
-}
-
-.portfolioTable thead th {
-  border-top: 0;
-  color: var(--nivaa-text-muted);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 600;
 }
 
 .portfolioTable tbody th {

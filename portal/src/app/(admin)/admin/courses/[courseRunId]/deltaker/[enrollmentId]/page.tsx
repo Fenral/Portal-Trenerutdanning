@@ -1,3 +1,5 @@
+import { ChoiceField, TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -214,7 +216,8 @@ export default async function AdminParticipantPage({
               <input key={id} name="activityId" type="hidden" value={id} />
             ))}
             <button
-              className="nivaa-button nivaa-button--secondary"
+              className="ds-button"
+              data-variant="secondary"
               type="submit"
             >
               Godkjenn<span className="nivaa-sr-only"> {label}</span>
@@ -251,13 +254,7 @@ export default async function AdminParticipantPage({
       </header>
       {notice ? (
         <>
-          <p
-            className={styles.notice}
-            data-error={!notice.ok || undefined}
-            role={notice.ok ? "status" : "alert"}
-          >
-            {notice.text}
-          </p>
+          <Notice tone={notice.ok ? "success" : "danger"}>{notice.text}</Notice>
           <ConsumeNotice />
         </>
       ) : null}
@@ -315,7 +312,8 @@ export default async function AdminParticipantPage({
               <form action={sendWelcomeAction}>
                 {target}
                 <button
-                  className="nivaa-button nivaa-button--secondary"
+                  className="ds-button"
+                  data-variant="secondary"
                   type="submit"
                 >
                   {onboarding?.welcome ? "Send på nytt" : "Send"}
@@ -357,7 +355,8 @@ export default async function AdminParticipantPage({
                 <form action={clearAttendanceAction}>
                   {target}
                   <button
-                    className="nivaa-button nivaa-button--secondary"
+                    className="ds-button"
+                    data-variant="secondary"
                     type="submit"
                   >
                     Fjern godkjenning
@@ -423,7 +422,8 @@ export default async function AdminParticipantPage({
             />
             <div className={styles.decision}>
               <Link
-                className="nivaa-button nivaa-button--secondary"
+                className="ds-button"
+                data-variant="secondary"
                 href={`${coursePath}/praksis`}
               >
                 Åpne<span className="nivaa-sr-only"> praksis</span>
@@ -437,7 +437,8 @@ export default async function AdminParticipantPage({
             <RequirementStatus done={completed.has(exam.id)} />
             <div className={styles.decision}>
               <Link
-                className="nivaa-button nivaa-button--secondary"
+                className="ds-button"
+                data-variant="secondary"
                 href={`${coursePath}/eksamen`}
               >
                 Åpne<span className="nivaa-sr-only"> {exam.title}</span>
@@ -452,10 +453,7 @@ export default async function AdminParticipantPage({
       !participant.complete ? (
         <form action={remindAction}>
           {target}
-          <button
-            className="nivaa-button nivaa-button--secondary"
-            type="submit"
-          >
+          <button className="ds-button" data-variant="secondary" type="submit">
             Send påminnelse
           </button>
         </form>
@@ -470,14 +468,15 @@ export default async function AdminParticipantPage({
         />
       ) : null}
       <Link
-        className="nivaa-button nivaa-button--secondary"
+        className="ds-button"
+        data-variant="secondary"
         href={`${coursePath}/frister?deltaker=${enrollmentId}`}
       >
         Frister
       </Link>
 
       {contactDeleted ? null : (
-        <details className="nivaa-fold">
+        <details className="ds-details">
           <summary>Slett kontaktinfo</summary>
           <form action={deleteContactAction} className={styles.deleteContact}>
             {target}
@@ -486,17 +485,12 @@ export default async function AdminParticipantPage({
               klubbkontakt. Personen kan ikke logge inn lenger. Navn, klubb,
               kurs og diplom blir stående. Dette kan ikke angres.
             </p>
-            <label className="nivaa-check">
-              <input
-                className="nivaa-checkbox"
-                name="confirm"
-                required
-                type="checkbox"
-              />
+            <ChoiceField name="confirm" required>
               Personen har bedt om sletting
-            </label>
+            </ChoiceField>
             <button
-              className="nivaa-button nivaa-button--secondary"
+              className="ds-button"
+              data-variant="secondary"
               type="submit"
             >
               Slett
@@ -540,17 +534,24 @@ function ReasonForm({
 }>) {
   return (
     <details className={styles.reason}>
-      <summary>
+      <summary
+        className="ds-button"
+        data-color="neutral"
+        data-variant="secondary"
+      >
         {verb}
         <span className="nivaa-sr-only"> {label}</span>
       </summary>
       <form action={action}>
         {children}
-        <label>
-          Begrunnelse
-          <input maxLength={500} minLength={3} name="reason" required />
-        </label>
-        <button className="nivaa-button nivaa-button--primary" type="submit">
+        <TextField
+          label="Begrunnelse"
+          maxLength={500}
+          minLength={3}
+          name="reason"
+          required
+        />
+        <button className="ds-button" data-variant="primary" type="submit">
           {verb}
         </button>
       </form>

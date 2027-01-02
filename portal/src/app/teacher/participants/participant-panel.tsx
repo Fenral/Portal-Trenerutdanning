@@ -115,7 +115,8 @@ export function ParticipantPanel({
 
       <div className={styles.panelActions}>
         <Link
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           href={withTeacherScope(
             `/teacher/participants/${enrollmentId}`,
             courseRunId,
@@ -124,7 +125,8 @@ export function ParticipantPanel({
           Profil
         </Link>
         <Link
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           href={withTeacherScope(`/teacher/inbox/${enrollmentId}`, courseRunId)}
         >
           Melding

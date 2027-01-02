@@ -59,13 +59,6 @@
 
 .file input {
   max-width: 100%;
-  min-height: 2.75rem;
-}
-
-.error {
-  margin: 0;
-  color: var(--nivaa-error);
-  font-weight: 600;
 }
 
 .about {

@@ -300,7 +300,9 @@ export function PracticeReport({
       {hasRequirements ? (
         <section aria-labelledby="krav-tittel" className={styles.block}>
           <h2 id="krav-tittel">Arbeidskrav</h2>
-          <table className={`${styles.table} ${styles.requirementsTable}`}>
+          <table
+            className={`ds-table ${styles.table} ${styles.requirementsTable}`}
+          >
             <thead>
               <tr>
                 <th scope="col">Krav</th>
@@ -341,7 +343,7 @@ export function PracticeReport({
           <span className={styles.count}>{logRows.length}</span>
         </h2>
         {logRows.length > 0 ? (
-          <table className={`${styles.table} ${styles.log}`}>
+          <table className={`ds-table ${styles.table} ${styles.log}`}>
             <thead>
               <tr>
                 <th scope="col">Dato</th>

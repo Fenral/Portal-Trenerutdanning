@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import { randomUUID } from "node:crypto";
 
 import Link from "next/link";
@@ -78,14 +79,12 @@ export default async function StudentQuizPage({
       ) : null}
 
       {query.notice === "incomplete" ? (
-        <p className={styles.notice} role="alert">
-          Svar på alle spørsmålene.
-        </p>
+        <Notice tone="danger">Svar på alle spørsmålene.</Notice>
       ) : null}
       {query.notice === "error" ? (
-        <p className={styles.notice} role="alert">
+        <Notice tone="danger">
           Svarene ble ikke lagret. Last siden på nytt og prøv igjen.
-        </p>
+        </Notice>
       ) : null}
 
       {closed ? null : (
@@ -142,10 +141,7 @@ export default async function StudentQuizPage({
           </ol>
 
           <footer className={styles.submitBar}>
-            <button
-              className="nivaa-button nivaa-button--primary"
-              type="submit"
-            >
+            <button className="ds-button" data-variant="primary" type="submit">
               Sjekk<span className="nivaa-sr-only"> svarene</span>
             </button>
           </footer>

@@ -34,14 +34,16 @@ export function CourseReportPanel({ course }: { course: CourseRunView }) {
             <span className={styles.formatLinks}>
               <a
                 aria-label={`${definition.label} for ${label} som Excel`}
-                className={styles.formatLink}
+                className="ds-button"
+                data-variant="secondary"
                 href={`/api/reports/${type}/${course.id}?format=xlsx`}
               >
                 Excel
               </a>
               <a
                 aria-label={`${definition.label} for ${label} som PDF`}
-                className={styles.formatLink}
+                className="ds-button"
+                data-variant="secondary"
                 href={`/api/reports/${type}/${course.id}?format=pdf`}
               >
                 PDF
@@ -62,7 +64,8 @@ export function CourseReportPanel({ course }: { course: CourseRunView }) {
         <span className={styles.formatLinks}>
           <a
             aria-label={`Last ned NIF-rapport for ${label} som Excel`}
-            className={styles.formatLink}
+            className="ds-button"
+            data-variant="secondary"
             href={`/admin/reports/nif/${course.id}`}
           >
             Excel

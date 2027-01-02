@@ -1,3 +1,4 @@
+import { TextareaField } from "@/components/ui/Field";
 import { recordExamResultAction } from "./actions";
 
 import styles from "./ExamResultForm.module.css";
@@ -21,20 +22,21 @@ export function ExamResultForm({
       <input name="courseRunId" type="hidden" value={courseRunId} />
       <input name="enrollmentId" type="hidden" value={enrollmentId} />
       <input name="activityId" type="hidden" value={activityId} />
-      <label>
-        <span>
-          Begrunnelse <small>(ved ikke bestått)</small>
-        </span>
-        <textarea
-          aria-label={`Begrunnelse for ${examTitle}, ${studentName}`}
-          maxLength={2000}
-          name="comment"
-          rows={2}
-        />
-      </label>
+      <TextareaField
+        label={
+          <>
+            Begrunnelse <small>(ved ikke bestått)</small>
+          </>
+        }
+        aria-label={`Begrunnelse for ${examTitle}, ${studentName}`}
+        maxLength={2000}
+        name="comment"
+        rows={2}
+      />
       <div className={styles.buttons}>
         <button
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           name="intent"
           type="submit"
           value="pass"
@@ -42,7 +44,8 @@ export function ExamResultForm({
           Bestått
         </button>
         <button
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           name="intent"
           type="submit"
           value="fail"

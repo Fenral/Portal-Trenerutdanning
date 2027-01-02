@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 
 import { BackIcon } from "@/features/learning/icons";
@@ -189,13 +190,9 @@ export default async function StudentAssignmentPage({
       ) : null}
 
       {notice ? (
-        <p
-          className={styles.notice}
-          data-success={query.notice === "submitted" || undefined}
-          role={query.notice === "submitted" ? "status" : "alert"}
-        >
+        <Notice tone={query.notice === "submitted" ? "success" : "danger"}>
           {notice}
-        </p>
+        </Notice>
       ) : null}
 
       <div className={styles.layout}>
@@ -212,9 +209,7 @@ export default async function StudentAssignmentPage({
 
           {/* Uten denne sjekken lastes hele fila opp før databasen sier nei. */}
           {canSubmit && attempt?.exhausted ? (
-            <p className={styles.notice} role="status">
-              {noticeCopy("attempts")}
-            </p>
+            <Notice tone="warning">{noticeCopy("attempts")}</Notice>
           ) : canSubmit ? (
             <AssignmentUploadForm
               activityId={assignment.activityId}

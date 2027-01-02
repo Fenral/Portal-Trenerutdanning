@@ -1,5 +1,7 @@
 "use client";
 
+import { TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import { useActionState, useState } from "react";
 
 import {
@@ -61,7 +63,8 @@ export function SupervisorPanel({
           ) : null}
           {canReplace || !complete ? (
             <button
-              className="nivaa-button nivaa-button--secondary"
+              className="ds-button"
+              data-variant="secondary"
               onClick={() => setEditing(true)}
               type="button"
             >
@@ -82,7 +85,7 @@ export function SupervisorPanel({
           ) : null}
         </div>
         {state?.ok ? (
-          <p className={styles.ok} role="status">
+          <Notice tone="success">
             {state.message}
             {state.demoUrl ? (
               <>
@@ -91,7 +94,7 @@ export function SupervisorPanel({
                 <a href={state.demoUrl}>åpne kontaktpersonens side</a>
               </>
             ) : null}
-          </p>
+          </Notice>
         ) : null}
       </div>
     );
@@ -111,46 +114,44 @@ export function SupervisorPanel({
             Bytter du kontaktperson, får den nye praksisen til godkjenning.
           </p>
         ) : null}
-        <label>
-          <span>Navn</span>
-          <input
-            aria-invalid={state?.field === "fullName" || undefined}
-            autoComplete="off"
-            defaultValue={state?.values?.fullName ?? mentor?.fullName}
-            maxLength={120}
-            name="fullName"
-            readOnly={nameLocked}
-            required
-          />
-        </label>
-        <label>
-          <span>E-post</span>
-          <input
-            aria-invalid={state?.field === "email" || undefined}
-            autoComplete="off"
-            defaultValue={state?.values?.email ?? mentor?.email ?? undefined}
-            inputMode="email"
-            maxLength={254}
-            name="email"
-            required
-            type="email"
-          />
-        </label>
+        <TextField
+          label="Navn"
+          aria-invalid={state?.field === "fullName" || undefined}
+          autoComplete="off"
+          defaultValue={state?.values?.fullName ?? mentor?.fullName}
+          maxLength={120}
+          name="fullName"
+          readOnly={nameLocked}
+          required
+        />
+        <TextField
+          label="E-post"
+          aria-invalid={state?.field === "email" || undefined}
+          autoComplete="off"
+          defaultValue={state?.values?.email ?? mentor?.email ?? undefined}
+          inputMode="email"
+          maxLength={254}
+          name="email"
+          required
+          type="email"
+        />
         {failed && state ? (
-          <p className={styles.error} role="alert">
+          <p className="ds-validation-message" role="alert">
             {state.message}
           </p>
         ) : null}
         <div className={styles.actions}>
           <button
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             disabled={saving}
             type="submit"
           >
             {saving ? "Lagrer …" : "Lagre"}
           </button>
           <button
-            className="nivaa-button nivaa-button--quiet"
+            className="ds-button"
+            data-variant="tertiary"
             onClick={() => {
               setEditing(false);
               setDismissed(state);

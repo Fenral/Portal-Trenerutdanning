@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -98,13 +99,7 @@ export default async function AdminOverviewPage({
       </header>
 
       {notice ? (
-        <p
-          className={styles.notice}
-          data-ok={notice.ok || undefined}
-          role={notice.ok ? "status" : "alert"}
-        >
-          {notice.text}
-        </p>
+        <Notice tone={notice.ok ? "success" : "danger"}>{notice.text}</Notice>
       ) : null}
 
       <dl aria-label="Nøkkeltall" className={styles.kpiRow}>
@@ -187,7 +182,8 @@ export default async function AdminOverviewPage({
                     <input name="taskId" type="hidden" value={task.id} />
                     {/* Sidens ene primærknapp: eldste (mest hastende) oppgave. */}
                     <button
-                      className={`nivaa-button ${index === 0 ? "nivaa-button--primary" : "nivaa-button--secondary"} ${styles.taskButton}`}
+                      className={`ds-button ${styles.taskButton}`}
+                      data-variant={index === 0 ? "primary" : "secondary"}
                       type="submit"
                     >
                       Ferdig{" "}
@@ -215,7 +211,7 @@ export default async function AdminOverviewPage({
           className={`${styles.card} ${styles.spanNarrow}`}
         >
           <h2 id="portfolio-title">Nivåer</h2>
-          <table className={styles.portfolioTable}>
+          <table className={`ds-table ${styles.portfolioTable}`}>
             <thead>
               <tr>
                 <th scope="col">Nivå</th>
@@ -280,7 +276,7 @@ export default async function AdminOverviewPage({
           </Link>
         ) : null}
 
-        <details className={`nivaa-fold ${styles.spanFull} ${styles.fold}`}>
+        <details className={`ds-details ${styles.spanFull} ${styles.fold}`}>
           <summary>
             <h2>Om tallene</h2>
           </summary>

@@ -94,7 +94,7 @@ function ActiveCourse({
   only: boolean;
 }>) {
   return (
-    <article className={`nivaa-card nivaa-card--interactive ${styles.card}`}>
+    <article className={`ds-card ${styles.card}`}>
       <div className={styles.main}>
         <div className={styles.badges}>
           <Status tone="neutral">{card.levelLabel}</Status>
@@ -137,7 +137,8 @@ function ActiveCourse({
             å bryte «label in name» (den synlige teksten står først). */}
         <Link
           aria-label={`${actionLabel} i ${card.title}`}
-          className={`nivaa-button ${only ? "nivaa-button--primary" : "nivaa-button--secondary"}`}
+          className="ds-button"
+          data-variant={only ? "primary" : "secondary"}
           href={card.href}
         >
           {actionLabel}
@@ -149,7 +150,7 @@ function ActiveCourse({
 
 function CompletedCourse({ card }: Readonly<{ card: MyCourseCard }>) {
   return (
-    <article className={`nivaa-card ${styles.card}`} data-completed="true">
+    <article className={`ds-card ${styles.card}`} data-completed="true">
       <div className={styles.main}>
         <div className={styles.badges}>
           <Status tone="success">Fullført</Status>
@@ -195,7 +196,7 @@ function EmptyState({
   const invited = pending.filter((course) => course.status === "invited");
 
   return (
-    <div className={`nivaa-card ${styles.empty}`}>
+    <div className={`ds-card ${styles.empty}`}>
       <span aria-hidden="true" className={styles.emptyIcon}>
         <svg viewBox="0 0 24 24">
           <path d="M12 3.5 3.5 8l8.5 4.5L20.5 8 12 3.5Z" />
@@ -301,7 +302,7 @@ export function CourseNotPublished({
         <h1>Innholdet er ikke publisert ennå</h1>
         <p>Samlinger og frister gjelder som avtalt.</p>
       </header>
-      <div className={`nivaa-card ${styles.empty}`}>
+      <div className={`ds-card ${styles.empty}`}>
         <Status tone="info">Venter på publisering</Status>
         <p className={styles.contact}>
           Læringsløpet dukker opp her av seg selv. Er noe galt, kontakt{" "}

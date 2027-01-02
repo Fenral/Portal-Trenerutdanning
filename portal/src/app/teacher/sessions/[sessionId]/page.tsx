@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import { notFound } from "next/navigation";
 
 import {
@@ -53,29 +54,29 @@ type PageProps = Readonly<{
 
 const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
   ...CATCH_UP_NOTICES,
-  "note-saved": { text: "✓ Teksten er lagret." },
-  "note-error": { text: "✕ Teksten kunne ikke lagres.", error: true },
-  "program-saved": { text: "✓ Programmet er lagret." },
-  "program-deleted": { text: "✓ Programpunktet er slettet." },
+  "note-saved": { text: "Teksten er lagret." },
+  "note-error": { text: "Teksten kunne ikke lagres.", error: true },
+  "program-saved": { text: "Programmet er lagret." },
+  "program-deleted": { text: "Programpunktet er slettet." },
   "program-invalid": {
-    text: "✕ Sjekk programpunktet: dag, klokkeslett (til etter fra), tittel og at lenken er en https-adresse.",
+    text: "Sjekk programpunktet: dag, klokkeslett (til etter fra), tittel og at lenken er en https-adresse.",
     error: true,
   },
   "program-error": {
-    text: "✕ Programmet kunne ikke lagres.",
+    text: "Programmet kunne ikke lagres.",
     error: true,
   },
-  "attendance-saved": { text: "✓ Oppmøtet er lagret." },
+  "attendance-saved": { text: "Oppmøtet er lagret." },
   "attendance-partial": {
-    text: "✕ Noe av oppmøtet ble ikke lagret. Kontroller radene og lagre på nytt.",
+    text: "Noe av oppmøtet ble ikke lagret. Kontroller radene og lagre på nytt.",
     error: true,
   },
   "attendance-error": {
-    text: "✕ Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
+    text: "Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
     error: true,
   },
   "invalid-attendance": {
-    text: "✕ Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
+    text: "Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
     error: true,
   },
 };
@@ -126,13 +127,7 @@ export default async function TeacherSessionPage({
 
   const notice = query.notice ? NOTICES[query.notice] : undefined;
   const noticeNode = notice ? (
-    <p
-      className={editorStyles.notice}
-      data-tone={notice.error ? "error" : undefined}
-      role={notice.error ? "alert" : "status"}
-    >
-      {notice.text}
-    </p>
+    <Notice tone={notice.error ? "danger" : "success"}>{notice.text}</Notice>
   ) : null;
 
   const fileGroups = (files: typeof resources) => [

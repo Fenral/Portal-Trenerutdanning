@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 
 import { BackIcon } from "@/features/learning/icons";
@@ -101,21 +102,21 @@ export default async function TeacherParticipantPage({
         Deltakere
       </Link>
       {reminderNotice ? (
-        <p
-          className={styles.notice}
-          role={reminderNotice === "reminder-sent" ? "status" : "alert"}
+        <Notice
+          tone={reminderNotice === "reminder-sent" ? "success" : "danger"}
         >
           {reminderNotice === "reminder-sent"
-            ? "✓ Påminnelsen er lagt i utsendingskøen. Deltakeren får maks én påminnelse per dag."
-            : "✕ Påminnelsen kunne ikke sendes. Prøv igjen senere."}
-        </p>
+            ? "Påminnelsen er lagt i utsendingskøen. Deltakeren får maks én påminnelse per dag."
+            : "Påminnelsen kunne ikke sendes. Prøv igjen senere."}
+        </Notice>
       ) : null}
       <ParticipantAttendanceView
         issued={participant.status === "completed"}
         actions={
           <>
             <Link
-              className="nivaa-button nivaa-button--secondary"
+              className="ds-button"
+              data-variant="secondary"
               href={withTeacherScope(`/teacher/inbox/${enrollmentId}`, runId)}
             >
               Melding
@@ -123,7 +124,8 @@ export default async function TeacherParticipantPage({
             <form action={sendReminderAction}>
               <input name="enrollmentId" type="hidden" value={enrollmentId} />
               <button
-                className="nivaa-button nivaa-button--secondary"
+                className="ds-button"
+                data-variant="secondary"
                 type="submit"
               >
                 Påminnelse

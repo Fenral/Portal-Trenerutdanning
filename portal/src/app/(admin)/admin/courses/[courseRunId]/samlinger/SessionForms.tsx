@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  ChoiceField,
+  SelectField,
+  TextField,
+  TextareaField,
+} from "@/components/ui/Field";
 import { useActionState, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -57,106 +63,88 @@ export function SessionForm({
       <input name="sessionId" type="hidden" value={sessionId ?? ""} />
       <input name="session" type="hidden" value={JSON.stringify(draft)} />
       {state.message ? (
-        <p className={styles.error} role="alert">
+        <p className="ds-validation-message" role="alert">
           {state.message}
         </p>
       ) : null}
       <div className={fieldStyles.sessionGrid}>
-        <label className={styles.full} htmlFor={id("title")}>
-          Tittel
-          <input
-            id={id("title")}
-            maxLength={120}
-            onChange={(event) => change({ title: event.target.value })}
-            required
-            value={draft.title}
-          />
-        </label>
-        <label htmlFor={id("starts-on")}>
-          Fra
-          <input
-            id={id("starts-on")}
-            onChange={(event) => changeStart(event.target.value)}
-            required
-            type="date"
-            value={draft.startsOn}
-          />
-        </label>
-        <label htmlFor={id("starts-at")}>
-          Fra kl.
-          <input
-            id={id("starts-at")}
-            onChange={(event) => change({ startsAt: event.target.value })}
-            required
-            type="time"
-            value={draft.startsAt}
-          />
-        </label>
-        <label htmlFor={id("ends-on")}>
-          Til
-          <input
-            id={id("ends-on")}
-            min={draft.startsOn || undefined}
-            onChange={(event) => change({ endsOn: event.target.value })}
-            required
-            type="date"
-            value={draft.endsOn}
-          />
-        </label>
-        <label htmlFor={id("ends-at")}>
-          Til kl.
-          <input
-            id={id("ends-at")}
-            onChange={(event) => change({ endsAt: event.target.value })}
-            required
-            type="time"
-            value={draft.endsAt}
-          />
-        </label>
-        <label htmlFor={id("location")}>
-          Sted
-          <input
-            id={id("location")}
-            maxLength={160}
-            onChange={(event) => change({ location: event.target.value })}
-            value={draft.location}
-          />
-        </label>
-        <label htmlFor={id("contact")}>
-          Kontakt i klubben
-          <input
-            id={id("contact")}
-            maxLength={200}
-            onChange={(event) => change({ contact: event.target.value })}
-            placeholder="Navn og telefon"
-            value={draft.contact}
-          />
-        </label>
-        <label htmlFor={id("type")}>
-          Type
-          <select
-            id={id("type")}
-            onChange={(event) => {
-              const type =
-                event.target.value === "youth_drive"
-                  ? "youth_drive"
-                  : "regular";
-              change({ type, required: type === "regular" });
-            }}
-            value={draft.type}
-          >
-            <option value="regular">Samling eller webinar</option>
-            <option value="youth_drive">Ungdomsdriven</option>
-          </select>
-        </label>
-        <label className={fieldStyles.checkbox}>
-          <input
-            checked={draft.required}
-            onChange={(event) => change({ required: event.target.checked })}
-            type="checkbox"
-          />
+        <TextField
+          fieldClassName={styles.full}
+          label="Tittel"
+          id={id("title")}
+          maxLength={120}
+          onChange={(event) => change({ title: event.target.value })}
+          required
+          value={draft.title}
+        />
+        <TextField
+          label="Fra"
+          id={id("starts-on")}
+          onChange={(event) => changeStart(event.target.value)}
+          required
+          type="date"
+          value={draft.startsOn}
+        />
+        <TextField
+          label="Fra kl."
+          id={id("starts-at")}
+          onChange={(event) => change({ startsAt: event.target.value })}
+          required
+          type="time"
+          value={draft.startsAt}
+        />
+        <TextField
+          label="Til"
+          id={id("ends-on")}
+          min={draft.startsOn || undefined}
+          onChange={(event) => change({ endsOn: event.target.value })}
+          required
+          type="date"
+          value={draft.endsOn}
+        />
+        <TextField
+          label="Til kl."
+          id={id("ends-at")}
+          onChange={(event) => change({ endsAt: event.target.value })}
+          required
+          type="time"
+          value={draft.endsAt}
+        />
+        <TextField
+          label="Sted"
+          id={id("location")}
+          maxLength={160}
+          onChange={(event) => change({ location: event.target.value })}
+          value={draft.location}
+        />
+        <TextField
+          label="Kontakt i klubben"
+          id={id("contact")}
+          maxLength={200}
+          onChange={(event) => change({ contact: event.target.value })}
+          placeholder="Navn og telefon"
+          value={draft.contact}
+        />
+        <SelectField
+          label="Type"
+          id={id("type")}
+          onChange={(event) => {
+            const type =
+              event.target.value === "youth_drive" ? "youth_drive" : "regular";
+            change({ type, required: type === "regular" });
+          }}
+          value={draft.type}
+        >
+          <option value="regular">Samling eller webinar</option>
+          <option value="youth_drive">Ungdomsdriven</option>
+        </SelectField>
+        <ChoiceField
+          fieldClassName={fieldStyles.checkbox}
+          checked={draft.required}
+          onChange={(event) => change({ required: event.target.checked })}
+        >
           Obligatorisk
-        </label>
+        </ChoiceField>
       </div>
       <div>
         <Button disabled={pending} priority="primary" type="submit">
@@ -191,14 +179,12 @@ export function CancelSessionForm({
           Deltakerne får beskjed på tavla.
         </p>
         {state.message ? (
-          <p className={styles.error} role="alert">
+          <p className="ds-validation-message" role="alert">
             {state.message}
           </p>
         ) : null}
-        <label htmlFor={`${sessionId}-reason`}>
-          Beskjed til deltakerne (valgfritt)
-        </label>
-        <textarea
+        <TextareaField
+          label="Beskjed til deltakerne (valgfritt)"
           id={`${sessionId}-reason`}
           maxLength={500}
           name="reason"

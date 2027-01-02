@@ -12,6 +12,9 @@ overrides:
 importers:
   .:
     dependencies:
+      "@digdir/designsystemet-css":
+        specifier: 1.26.0
+        version: 1.26.0
       "@supabase/ssr":
         specifier: ^0.12.5
         version: 0.12.5(@supabase/supabase-js@2.112.4)
@@ -49,6 +52,9 @@ importers:
       "@axe-core/playwright":
         specifier: ^4.13.0
         version: 4.13.0(playwright-core@1.62.1)
+      "@digdir/designsystemet":
+        specifier: 1.26.0
+        version: 1.26.0(@types/node@20.19.43)
       "@playwright/test":
         specifier: ^1.62.1
         version: 1.62.1
@@ -265,6 +271,38 @@ packages:
       }
     hasBin: true
 
+  "@bundled-es-modules/deepmerge@4.3.2":
+    resolution:
+      {
+        integrity: sha512-q8doe7ndrY2IolUOFIn0A0++JBX38pMhN7kFhTF4cnjIcILf6X6H2yWczInyv8ZFdR0lrE8088X8XS5efxXz8A==,
+      }
+
+  "@bundled-es-modules/glob@15.0.5":
+    resolution:
+      {
+        integrity: sha512-AxyBQCFfW0evdLK9XI33UhE7UpLQ3PpeEUov5lclL76CMknHnPmS5e+BTMC7iD2J9aNztySZuoiPNBpC0mlvjA==,
+      }
+
+  "@bundled-es-modules/memfs@4.17.0":
+    resolution:
+      {
+        integrity: sha512-ykdrkEmQr9BV804yd37ikXfNnvxrwYfY9Z2/EtMHFEFadEjsQXJ1zL9bVZrKNLDtm91UdUOEHso6Aweg93K6xQ==,
+      }
+
+  "@bundled-es-modules/postcss-calc-ast-parser@0.1.6":
+    resolution:
+      {
+        integrity: sha512-y65TM5zF+uaxo9OeekJ3rxwTINlQvrkbZLogYvQYVoLtxm4xEiHfZ7e/MyiWbStYyWZVZkVqsaVU6F4SUK5XUA==,
+      }
+
+  "@commander-js/extra-typings@15.1.0":
+    resolution:
+      {
+        integrity: sha512-FsI7l5tFON52RyyDKyCkvwFl+peHZuP5TZ7AhxbDFGo/5T6KQd4+KE48aJ8jrDSSAQDvZ8hYKX47fmwZ5bGFNw==,
+      }
+    peerDependencies:
+      commander: ~15.1.0
+
   "@csstools/color-helpers@6.1.1":
     resolution:
       {
@@ -318,6 +356,26 @@ packages:
         integrity: sha512-QxULHAm7cNu72w97JUNCBFODFaXpbDg+dP8b/oWFAZ2MTRppA3U00Y2L1HqaS4J6yBqxwa/Y3nMBaxVKbB/NsA==,
       }
     engines: { node: ">=20.19.0" }
+
+  "@digdir/designsystemet-css@1.26.0":
+    resolution:
+      {
+        integrity: sha512-FBefmiaMRDEwMC0KuyZnh818XHD1VPHBy2HifUwnjfMlpxyUtuUyEAs8pHVb5Vq1H9P6Y0/FVT7kqx1TpKXHqA==,
+      }
+
+  "@digdir/designsystemet-types@1.26.0":
+    resolution:
+      {
+        integrity: sha512-x7roZTu74TXVl7S/P+9MKp2EuFEvIY0Ab2K7ZSIlmK+2uvIAyI6VtO7nTarmxfNnmgveU2VST+/OIiEZKWg2dw==,
+      }
+
+  "@digdir/designsystemet@1.26.0":
+    resolution:
+      {
+        integrity: sha512-PAPBdr87D0lNzrC7B49M5ZFg2oCELlcHzkgQDLWRwD9MN9GjUIxFbS26MW5DmOL80xu3UePWlObY77e9YJoDww==,
+      }
+    engines: { node: ">=22.12.0" }
+    hasBin: true
 
   "@ecies/ciphers@0.2.6":
     resolution:
@@ -957,10 +1015,29 @@ packages:
       }
     engines: { node: ">=23.5.0 || ^22.13.0 || ^20.17.0" }
 
+  "@inquirer/ansi@2.1.2":
+    resolution:
+      {
+        integrity: sha512-gs91nc/KlpNAEWKdSrxZ+Sqwv/IxWMXvGkORdr0gmAz1eDre1o9Y7RCusRMS78TvUyNGiy+nPjQpIsMk2FDZfg==,
+      }
+    engines: { node: ">=23.5.0 || ^22.13.0 || ^20.17.0" }
+
   "@inquirer/confirm@6.3.0":
     resolution:
       {
         integrity: sha512-pZHXJImFtERmSNMBHcjwuz8Ck5vEFEYNUZnwbb8aJpjHv/TwGuFErNxF2Hp8+V+pNJs2EYPMlyWscvFEqO9jOQ==,
+      }
+    engines: { node: ">=23.5.0 || ^22.13.0 || ^20.17.0" }
+    peerDependencies:
+      "@types/node": ">=18"
+    peerDependenciesMeta:
+      "@types/node":
+        optional: true
+
+  "@inquirer/confirm@6.4.2":
+    resolution:
+      {
+        integrity: sha512-4vqBFW+CLfZRwfA5DHAPMvpR3KA7JEoWEpiqkQFAEKKodc60R5I4P2Cus0dKP5hQokkhzvp3plGuhqHY0gvq7A==,
       }
     engines: { node: ">=23.5.0 || ^22.13.0 || ^20.17.0" }
     peerDependencies:
@@ -981,10 +1058,29 @@ packages:
       "@types/node":
         optional: true
 
+  "@inquirer/core@12.1.2":
+    resolution:
+      {
+        integrity: sha512-nKOyNA7cimSDAxFP0P4kl4cOpt1FsGghAlh/PQBoHoz4tKmg9PWhlGD2OEJMuZevR3g8X4SVNrIo7Z6iRzCC4Q==,
+      }
+    engines: { node: ">=23.5.0 || ^22.13.0 || ^20.17.0" }
+    peerDependencies:
+      "@types/node": ">=18"
+    peerDependenciesMeta:
+      "@types/node":
+        optional: true
+
   "@inquirer/figures@2.0.8":
     resolution:
       {
         integrity: sha512-tApbon79GM9ry56ja/Ud3SY2CL4TQsao9fIwDQbgTeNY55025GdMzQ2+UdegV/lx51VNGUB59M0v0nMpybYY4Q==,
+      }
+    engines: { node: ">=23.5.0 || ^22.13.0 || ^20.17.0" }
+
+  "@inquirer/figures@2.1.1":
+    resolution:
+      {
+        integrity: sha512-63AOoKi9Wlsd1G+X5dKRg15GzN/WIEf0VghxHkcVn9JswideMlwq40qJMAO3II6JyhpDZPmi3CmVKjwOSYBAmA==,
       }
     engines: { node: ">=23.5.0 || ^22.13.0 || ^20.17.0" }
 
@@ -999,6 +1095,24 @@ packages:
     peerDependenciesMeta:
       "@types/node":
         optional: true
+
+  "@inquirer/type@4.3.2":
+    resolution:
+      {
+        integrity: sha512-8qv52TJcz1pUvUcZ4VFJ2xSQQEI3DVbCUJFfVORQ6qAqgb8XaUuNZaZ6ET3D8p9ZBv2dWvNAKPamXNYk+o2vig==,
+      }
+    engines: { node: ">=23.5.0 || ^22.13.0 || ^20.17.0" }
+    peerDependencies:
+      "@types/node": ">=18"
+    peerDependenciesMeta:
+      "@types/node":
+        optional: true
+
+  "@isaacs/nonrecursive-glob-match@1.1.15":
+    resolution:
+      {
+        integrity: sha512-k5L4bTNYePBv0vodIwXOLYyhJRHKI+V0imNgqVNZSAPf7m7Lsrt+4LwmiPAUAkFeNl/d5/V9c59S/IPSreedNg==,
+      }
 
   "@jridgewell/gen-mapping@0.3.13":
     resolution:
@@ -1030,6 +1144,186 @@ packages:
       {
         integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==,
       }
+
+  "@jsonjoy.com/base64@1.1.2":
+    resolution:
+      {
+        integrity: sha512-q6XAnWQDIMA3+FTiOYajoYqySkO+JSat0ytXGSuRdq9uXE7o92gzuQwQM14xaCRlBLGq3v5miDGC4vkVTn54xA==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/base64@17.67.0":
+    resolution:
+      {
+        integrity: sha512-5SEsJGsm15aP8TQGkDfJvz9axgPwAEm98S5DxOuYe8e1EbfajcDmgeXXzccEjh+mLnjqEKrkBdjHWS5vFNwDdw==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/buffers@1.2.1":
+    resolution:
+      {
+        integrity: sha512-12cdlDwX4RUM3QxmUbVJWqZ/mrK6dFQH4Zxq6+r1YXKXYBNgZXndx2qbCJwh3+WWkCSn67IjnlG3XYTvmvYtgA==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/buffers@17.67.0":
+    resolution:
+      {
+        integrity: sha512-tfExRpYxBvi32vPs9ZHaTjSP4fHAfzSmcahOfNxtvGHcyJel+aibkPlGeBB+7AoC6hL7lXIE++8okecBxx7lcw==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/codegen@1.0.0":
+    resolution:
+      {
+        integrity: sha512-E8Oy+08cmCf0EK/NMxpaJZmOxPqM+6iSe2S4nlSBrPZOORoDJILxtbSUEDKQyTamm/BVAhIGllOBNU79/dwf0g==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/codegen@17.67.0":
+    resolution:
+      {
+        integrity: sha512-idnkUplROpdBOV0HMcwhsCUS5TRUi9poagdGs70A6S4ux9+/aPuKbh8+UYRTLYQHtXvAdNfQWXDqZEx5k4Dj2Q==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/fs-core@4.80.1":
+    resolution:
+      {
+        integrity: sha512-SPNK9zGATkbtrGuxs0ozJyPARUxCjGAPElbwldaxcygJYF1JmGsmUJo5xyGSCZHR7lbM62FIcavCU677TIQXCg==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/fs-fsa@4.80.1":
+    resolution:
+      {
+        integrity: sha512-KkgyRMPWFAv87SonKaNHYmVbVc4Y7YI2xvkushnWuFDtbO9qbLTcs2ysbCnTEfRq8duo5e/2gKqnZnNOR/oJaw==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/fs-node-builtins@4.80.1":
+    resolution:
+      {
+        integrity: sha512-GpbDCdBVkKdh6rZ0xYX0xw/VqGInAgSkafcCVbvaBHKL+sFLheYWF21KHpE7MGzvoDrw3CTYA3Mq6AJEHkwoEg==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/fs-node-to-fsa@4.80.1":
+    resolution:
+      {
+        integrity: sha512-HRr5pDz5B8EAtpHUh2rzw+HA6yU3ppYeNDHJouU8CvxFfxTVBv19F2owwW3z5UbOoFd1+y/gZZPvLQrzO4i8OA==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/fs-node-utils@4.80.1":
+    resolution:
+      {
+        integrity: sha512-cZVc6+cj6RTSwqxHNCCdqCKQ49b/Zn0ebmG+7m2Vvozkh5ZuiiKJIK8ZULp07u5uMilxDokERw+5opfR7/AhJw==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/fs-node@4.80.1":
+    resolution:
+      {
+        integrity: sha512-yLS6KOoaByVp/B9w2bM9xDMd2uTWjY0hYfk9bTxqQrpBkRvxkJsPYzMej+j05AyR4u6Q/LYgrWQE7qs0r0NkZg==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/fs-print@4.80.1":
+    resolution:
+      {
+        integrity: sha512-FPVCZbuvb343XUzVuR571+U8boOIEysgWYvCY2rns5K0Sb1efRIk4WDvLUmyA/RO/OKMZP+sp1gC7Gqw20f5iQ==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/fs-snapshot@4.80.1":
+    resolution:
+      {
+        integrity: sha512-q0edmZlsrGyzWRacYMO6aAE+PkCJVBVO7d+kJAJkXIHtOEhErbSr3PTPXef9yamgKLwf4MXkMGJMo4cl2f3PHQ==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/json-pack@1.21.0":
+    resolution:
+      {
+        integrity: sha512-+AKG+R2cfZMShzrF2uQw34v3zbeDYUqnQ+jg7ORic3BGtfw9p/+N6RJbq/kkV8JmYZaINknaEQ2m0/f693ZPpg==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/json-pack@17.67.0":
+    resolution:
+      {
+        integrity: sha512-t0ejURcGaZsn1ClbJ/3kFqSOjlryd92eQY465IYrezsXmPcfHPE/av4twRSxf6WE+TkZgLY+71vCZbiIiFKA/w==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/json-pointer@1.0.2":
+    resolution:
+      {
+        integrity: sha512-Fsn6wM2zlDzY1U+v4Nc8bo3bVqgfNTGcn6dMgs6FjrEnt4ZCe60o6ByKRjOGlI2gow0aE/Q41QOigdTqkyK5fg==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/json-pointer@17.67.0":
+    resolution:
+      {
+        integrity: sha512-+iqOFInH+QZGmSuaybBUNdh7yvNrXvqR+h3wjXm0N/3JK1EyyFAeGJvqnmQL61d1ARLlk/wJdFKSL+LHJ1eaUA==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/util@1.9.0":
+    resolution:
+      {
+        integrity: sha512-pLuQo+VPRnN8hfPqUTLTHk126wuYdXVxE6aDmjSeV4NCAgyxWbiOIeNJVtID3h1Vzpoi9m4jXezf73I6LgabgQ==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  "@jsonjoy.com/util@17.67.0":
+    resolution:
+      {
+        integrity: sha512-6+8xBaz1rLSohlGh68D1pdw3AwDi9xydm8QNlAFkvnavCJYSze+pxoW2VKP8p308jtlMRLs5NTHfPlZLd4w7ew==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
 
   "@mswjs/interceptors@0.41.9":
     resolution:
@@ -1670,6 +1964,21 @@ packages:
       "@types/react-dom":
         optional: true
 
+  "@tokens-studio/sd-transforms@2.0.3":
+    resolution:
+      {
+        integrity: sha512-PyrmRb7FuJBHzsbuWNk/O06hJbaZ+RL7chmK7PRbEptaSruhANai7Kxja5CiYnTcxOj373uRMDPxoFwCHaVpvA==,
+      }
+    engines: { node: ">=18.0.0" }
+    peerDependencies:
+      style-dictionary: ^5.0.0
+
+  "@tokens-studio/types@0.5.2":
+    resolution:
+      {
+        integrity: sha512-rzMcZP0bj2E5jaa7Fj0LGgYHysoCrbrxILVbT0ohsCUH5uCHY/u6J7Qw/TE0n6gR9Js/c9ZO9T8mOoz0HdLMbA==,
+      }
+
   "@tybys/wasm-util@0.10.3":
     resolution:
       {
@@ -2106,6 +2415,13 @@ packages:
         integrity: sha512-zTCVGpyFsGWBhllOyKlTw/vnr6D9qxsfSDyfbyZmTyjHw5N/VuvzHpHoQjm2ZJzn4RJgx5w4r7V0er69CmLgPQ==,
       }
 
+  "@zip.js/zip.js@2.39.0":
+    resolution:
+      {
+        integrity: sha512-tcgVtPLoZRVNPQJO+K8/123x2Kbx62/AaqLlS/r765jthiwMwflrQNMykvXNGZ1aYhOmdepGi189yAfqGXt0Gw==,
+      }
+    engines: { bun: ">=0.7.0", deno: ">=1.0.0", node: ">=18.0.0" }
+
   acorn-jsx@5.3.2:
     resolution:
       {
@@ -2224,6 +2540,12 @@ packages:
       }
     engines: { node: ">= 0.4" }
 
+  assert@2.1.0:
+    resolution:
+      {
+        integrity: sha512-eLHpSK/Y4nhMJ07gDaAzoX/XAKS8PSaojml3M0DM4JpV1LAi5JOJ/p6H/XWrl8L+DzVEvVCW1z3vWAaB9oTsQw==,
+      }
+
   assertion-error@2.0.1:
     resolution:
       {
@@ -2278,6 +2600,12 @@ packages:
       }
     engines: { node: 18 || 20 || >=22 }
 
+  base64-js@1.5.1:
+    resolution:
+      {
+        integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==,
+      }
+
   baseline-browser-mapping@2.11.20:
     resolution:
       {
@@ -2305,6 +2633,13 @@ packages:
       }
     engines: { node: 20 || >=22 }
 
+  brace-expansion@5.1.6:
+    resolution:
+      {
+        integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==,
+      }
+    engines: { node: 20 || >=22 }
+
   braces@3.0.3:
     resolution:
       {
@@ -2324,6 +2659,12 @@ packages:
     resolution:
       {
         integrity: sha512-E+XQCRwSbaaiChtv6k6Dwgc+bx+Bs6vuKJHHl5kox/BaKbhiXzqQOwK4cO22yElGp2OCmjwVhT3HmxgyPGnJfQ==,
+      }
+
+  buffer@6.0.3:
+    resolution:
+      {
+        integrity: sha512-FTiCpNxtwiZZHEZbcbTIcZjERVICn9yq/pDFkTl95/AxzD1naBctN7YO68riM/gLSDY7sdrMby8hofADYuuqOA==,
       }
 
   call-bind-apply-helpers@1.0.2:
@@ -2374,6 +2715,25 @@ packages:
       }
     engines: { node: ">=10" }
 
+  chalk@5.6.2:
+    resolution:
+      {
+        integrity: sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA==,
+      }
+    engines: { node: ^12.17.0 || ^14.13 || >=16.0.0 }
+
+  change-case@5.4.4:
+    resolution:
+      {
+        integrity: sha512-HRQyTk2/YPEkt9TnUPbOpr64Uw3KOicFWPVBb+xiHvd6eBx/qPr9xqfBFDT8P2vWsvvz4jbEkfDe71W3VyNu2w==,
+      }
+
+  chroma-js@3.3.2:
+    resolution:
+      {
+        integrity: sha512-A8vynXvin4ju3Md8XwI+JK0JAU0esTsKwnQcSB5wZkMwNJwMROpaK/8HdGuJKmTQ7KO50Yjs3PZlBGs4KnEiLg==,
+      }
+
   cli-width@4.1.0:
     resolution:
       {
@@ -2407,11 +2767,44 @@ packages:
         integrity: sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==,
       }
 
+  colorjs.io@0.5.2:
+    resolution:
+      {
+        integrity: sha512-twmVoizEW7ylZSN32OgKdXRmo1qg+wT5/6C3xu5b9QsWzSFAhHLn2xd8ro0diCsKfCj1RdaTP/nrcW+vAoQPIw==,
+      }
+
+  colorjs.io@0.7.1:
+    resolution:
+      {
+        integrity: sha512-LY7OHnJZxHwT5UlzNa9bbhHHDbzB6yE5+3MIPwJEQKRvSCt/T4G7epsj+9j2BExUIIfXFIJGsIXUKdfrK9Q5tA==,
+      }
+
   combine-errors@3.0.4:
     resolution:
       {
         integrity: sha512-o2AO3DWIBbDrJ16unhIe8+9RwqHKh/DbaIMKrNlXjEc1Od0psMLv+Cn3xocQlipmyZ92Eth4TjJFJQWN3VDFBQ==,
       }
+
+  commander@12.1.0:
+    resolution:
+      {
+        integrity: sha512-Vw8qHK3bZM9y/P10u3Vib8o/DdkvA2OtPtZvD871QKjy74Wj1WSKFILMPRPSdUSx5RFK1arlJzEtA4PkFgnbuA==,
+      }
+    engines: { node: ">=18" }
+
+  commander@15.1.0:
+    resolution:
+      {
+        integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==,
+      }
+    engines: { node: ">=22.12.0" }
+
+  component-emitter@2.0.0:
+    resolution:
+      {
+        integrity: sha512-4m5s3Me2xxlVKG9PkZpQqHQR7bgpnN7joDMJ4yvVkVXngjoITG76IaZmzmywSeRTeTpc6N6r3H3+KyUurV8OYw==,
+      }
+    engines: { node: ">=18" }
 
   concat-map@0.0.1:
     resolution:
@@ -2532,6 +2925,13 @@ packages:
       {
         integrity: sha512-oIPzksmTg4/MriiaYGO+okXDT7ztn/w3Eptv/+gSIdMdKsJo0u4CfYNFJPy+4SKMuCqGw2wxnA+URMg3t8a/bQ==,
       }
+
+  deepmerge@4.3.1:
+    resolution:
+      {
+        integrity: sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A==,
+      }
+    engines: { node: ">=0.10.0" }
 
   define-data-property@1.1.4:
     resolution:
@@ -2891,12 +3291,26 @@ packages:
       }
     engines: { node: ">=0.10.0" }
 
+  events@3.3.0:
+    resolution:
+      {
+        integrity: sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==,
+      }
+    engines: { node: ">=0.8.x" }
+
   expect-type@1.4.0:
     resolution:
       {
         integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==,
       }
     engines: { node: ">=12.0.0" }
+
+  expr-eval-fork@3.0.3:
+    resolution:
+      {
+        integrity: sha512-BhC+hbc5lIVjygr840n5DEkW3MQq7H9o+mc1/N7Z5uIiCFVyESLL5DIE7LNq4CYUNxy+XjA+3jRrL/h0Kt2xcg==,
+      }
+    engines: { node: ">=16.9.0" }
 
   fast-deep-equal@3.1.3:
     resolution:
@@ -3103,6 +3517,22 @@ packages:
       }
     engines: { node: ">=10.13.0" }
 
+  glob-to-regex.js@1.3.1:
+    resolution:
+      {
+        integrity: sha512-zhWhMRsgnOym+1txhUmYJGD6eUsbUdrZv55gCYKuJX8t2p3+M8My23PD09bEIsreGUs5pnSa/idmcfp2/IlqGg==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
+
+  glob@15.0.21:
+    resolution:
+      {
+        integrity: sha512-UMX6Kc86y1UWPutrMn4XqfqDsCQMwvZN58FhO9SKYQ4F4Ygj/u6E66XkbGSc2Fgkk8ePiGGqcxHSUhA8GBJceQ==,
+      }
+    engines: { node: 20 || >=22 }
+
   globals@14.0.0:
     resolution:
       {
@@ -3210,6 +3640,12 @@ packages:
         integrity: sha512-6pEjquH3rqaI6cYAXYPcz9MS4rY6R4ngRgrgfDshRptUZIc3lw0MCIJIGDj9++mfySOuPTHB4nrSW99BCvOPIA==,
       }
 
+  hsluv@1.0.2:
+    resolution:
+      {
+        integrity: sha512-HTYvUWwnkH63bzIWEz0wek//GCqSRv6Tqeo9RWhEvra3dVsjiPVIvPYZs7/LbCkEuR03lfJvqRyCSI5HXAMpqA==,
+      }
+
   html-encoding-sniffer@6.0.0:
     resolution:
       {
@@ -3217,12 +3653,25 @@ packages:
       }
     engines: { node: ^20.19.0 || ^22.12.0 || >=24.0.0 }
 
+  hyperdyperid@1.2.0:
+    resolution:
+      {
+        integrity: sha512-Y93lCzHYgGWdrJ66yIktxiaGULYc6oGiABxhcO5AufBeOyoIdZF7bIfLaOrbM0iGIOXQQgxxRrFEnb+Y6w1n4A==,
+      }
+    engines: { node: ">=10.18" }
+
   iceberg-js@0.8.1:
     resolution:
       {
         integrity: sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA==,
       }
     engines: { node: ">=20.0.0" }
+
+  ieee754@1.2.1:
+    resolution:
+      {
+        integrity: sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==,
+      }
 
   ignore@5.3.2:
     resolution:
@@ -3259,10 +3708,29 @@ packages:
       }
     engines: { node: ">=8" }
 
+  inherits@2.0.3:
+    resolution:
+      {
+        integrity: sha512-x00IRNXNy63jwGkJmzPigoySHbaqpNuzKbBOmzK+g2OdZpQ9w+sxCN+VSB3ja7IAge2OP2qpfxTjeNcyjmW1uw==,
+      }
+
+  inherits@2.0.4:
+    resolution:
+      {
+        integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==,
+      }
+
   internal-slot@1.1.0:
     resolution:
       {
         integrity: sha512-4gd7VpWNQNB4UKKCFFVcp1AVv+FMOgs9NKzjHKusc8jTMhd5eL1NqQqOpE0KzMds804/yHlglp3uxgluOqAPLw==,
+      }
+    engines: { node: ">= 0.4" }
+
+  is-arguments@1.2.0:
+    resolution:
+      {
+        integrity: sha512-7bVbi0huj/wrIAOzb8U1aszg9kdi3KN/CyU19CTI7tAoZYEZoL9yCDXpbXN+uPsuWnP02cyug1gleqq+TU+YCA==,
       }
     engines: { node: ">= 0.4" }
 
@@ -3377,6 +3845,19 @@ packages:
       }
     engines: { node: ">= 0.4" }
 
+  is-mergeable-object@1.1.1:
+    resolution:
+      {
+        integrity: sha512-CPduJfuGg8h8vW74WOxHtHmtQutyQBzR+3MjQ6iDHIYdbOnm1YC7jv43SqCoU8OPGTJD4nibmiryA4kmogbGrA==,
+      }
+
+  is-nan@1.3.2:
+    resolution:
+      {
+        integrity: sha512-E+zBKpQ2t6MEo1VsonYmluk9NxGrbzpeeLC2xIViuO2EjU2xsXsBPwTr3Ykv9l08UYEVEdWeRZNouaZqF6RN0w==,
+      }
+    engines: { node: ">= 0.4" }
+
   is-negative-zero@2.0.3:
     resolution:
       {
@@ -3403,6 +3884,13 @@ packages:
         integrity: sha512-41Cifkg6e8TylSpdtTpeLVMqvSBEVzTttHvERD741+pnZ8ANv0004MRL43QKPDlK9cGvNp6NZWZUBlbGXYxxng==,
       }
     engines: { node: ">=0.12.0" }
+
+  is-plain-obj@4.1.0:
+    resolution:
+      {
+        integrity: sha512-+Pgi+vMuUNkJyExiMBt5IlFoMyKnr5zhJ4Uspz58WOhBF5QoIZkFyNHIbBAtHwzVAgk5RtndVNsDRN61/mmDqg==,
+      }
+    engines: { node: ">=12" }
 
   is-potential-custom-element-name@1.0.1:
     resolution:
@@ -3576,6 +4064,12 @@ packages:
       }
     engines: { node: ">=6" }
     hasBin: true
+
+  jsonc-parser@3.3.1:
+    resolution:
+      {
+        integrity: sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ==,
+      }
 
   jsx-ast-utils@3.3.5:
     resolution:
@@ -3833,6 +4327,12 @@ packages:
         integrity: sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==,
       }
 
+  memfs@4.80.1:
+    resolution:
+      {
+        integrity: sha512-TpBOB/np/5Uw1c9Z+NHhrbVVrnvfGyUMM0imlMaMB8pe3glseKeHDPFViNsg59tnoeAI6ubHCs3tWdzqBq3YdQ==,
+      }
+
   merge2@1.4.1:
     resolution:
       {
@@ -3860,6 +4360,13 @@ packages:
         integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==,
       }
     engines: { node: 18 || 20 || >=22 }
+
+  minimatch@11.0.33:
+    resolution:
+      {
+        integrity: sha512-c3tJtUdqWVMukGJK5Zuw5Ch4dWm3iUYV6+dnHEiAoXedMbXpXBJiP21ZOiUOlYQmsgvORlVZih5gVlDqGQ0ddw==,
+      }
+    engines: { node: 20 || >=22 }
 
   minimatch@3.1.5:
     resolution:
@@ -3903,6 +4410,14 @@ packages:
     resolution:
       {
         integrity: sha512-DTg4MJbGMWkfi6VZFdNt2/caMbQy4Ou+Op/hJQvGEWcnVfoA1QA+xzRKAzw9jD6+GVOOeYr/mIcuDSdug6F6+w==,
+      }
+    engines: { node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1 }
+    hasBin: true
+
+  nanoid@3.3.20:
+    resolution:
+      {
+        integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==,
       }
     engines: { node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1 }
     hasBin: true
@@ -3973,10 +4488,24 @@ packages:
       }
     engines: { node: ">=0.10.0" }
 
+  object-hash@3.0.0:
+    resolution:
+      {
+        integrity: sha512-RSn9F68PjH9HqtltsSnqYC1XXoWe9Bju5+213R98cNGttag9q9yAOTzdbsqvIa7aNm5WffBZFpWYr2aWrklWAw==,
+      }
+    engines: { node: ">= 6" }
+
   object-inspect@1.13.4:
     resolution:
       {
         integrity: sha512-W67iLl4J2EXEGTbfeHCffrjDfitvLANg0UlX3wFUUSTx92KXRFegMHUVgSqE+wvhAbi4WqjGg9czysTV2Epbew==,
+      }
+    engines: { node: ">= 0.4" }
+
+  object-is@1.1.6:
+    resolution:
+      {
+        integrity: sha512-F8cZ+KfGlSGi09lJT7/Nd6KJZ9ygtvYC0/UYYLI9nmQKLMnydpB9yvbv9K1uSkEu7FU9vYPmVwLg328tX+ot3Q==,
       }
     engines: { node: ">= 0.4" }
 
@@ -4102,10 +4631,29 @@ packages:
         integrity: sha512-LDJzPVEEEPR+y48z93A0Ed0yXb8pAByGWo/k5YYdYgpY2/2EsOsksJrq7lOHxryrVOn1ejG6oAp8ahvOIQD8sw==,
       }
 
+  path-scurry@4.1.8:
+    resolution:
+      {
+        integrity: sha512-Mv6fY5Eyc8PaF4BzBYbAWaTzpcF8nEzFF9O6hRVuiPI7TdJg5HYVtqgkilP8HbGAHpfHzI5jtlaB8GDKFMAr3Q==,
+      }
+    engines: { node: 20 || >=22 }
+
   path-to-regexp@6.3.0:
     resolution:
       {
         integrity: sha512-Yhpw4T9C6hPpgPeA28us07OJeqZ5EzQTkbfwuhsUg0c237RomFoETJgmp2sa3F/41gfLE6G5cqcYwznmeEeOlQ==,
+      }
+
+  path-unified@0.2.0:
+    resolution:
+      {
+        integrity: sha512-MNKqvrKbbbb5p7XHXV6ZAsf/1f/yJQa13S/fcX0uua8ew58Tgc6jXV+16JyAbnR/clgCH+euKDxrF2STxMHdrg==,
+      }
+
+  path@0.12.7:
+    resolution:
+      {
+        integrity: sha512-aXXC6s+1w7otVF9UletFkFcDsJeO7lSZBPUQhtb5O0xJe8LtYhj/GxldoL09bBj9+ZmE2hNoHqQSFMN5fikh4Q==,
       }
 
   pathe@2.0.3:
@@ -4163,6 +4711,19 @@ packages:
       }
     engines: { node: ">= 0.4" }
 
+  postcss-calc-ast-parser@0.1.4:
+    resolution:
+      {
+        integrity: sha512-CebpbHc96zgFjGgdQ6BqBy6XIUgRx1xXWCAAk6oke02RZ5nxwo9KQejTg8y7uYEeI9kv8jKQPYjoe6REsY23vw==,
+      }
+    engines: { node: ">=6.5" }
+
+  postcss-value-parser@3.3.1:
+    resolution:
+      {
+        integrity: sha512-pISE66AbVkp4fDQ7VHBwRNXzAAKJjw4Vw7nWI/+Q3vuly7SNfgYXvm6i5IgFylHGK5sP/xHAbB7N49OS4gWNyQ==,
+      }
+
   postcss@8.5.23:
     resolution:
       {
@@ -4174,6 +4735,13 @@ packages:
     resolution:
       {
         integrity: sha512-u82N74LFzG8ca+dD8puPnplTXoGH4fTPpVGuIbt36G3qvNlkvfD0lEAZSxaly3KX8TS/L1A1gsCEmvKmBcVbkQ==,
+      }
+    engines: { node: ^10 || ^12 || >=14 }
+
+  postcss@8.5.35:
+    resolution:
+      {
+        integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==,
       }
     engines: { node: ^10 || ^12 || >=14 }
 
@@ -4212,6 +4780,13 @@ packages:
       }
     engines: { node: ^10.13.0 || ^12.13.0 || ^14.15.0 || >=15.0.0 }
 
+  process@0.11.10:
+    resolution:
+      {
+        integrity: sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A==,
+      }
+    engines: { node: ">= 0.6.0" }
+
   prop-types@15.8.1:
     resolution:
       {
@@ -4224,12 +4799,25 @@ packages:
         integrity: sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA==,
       }
 
+  punycode@1.4.1:
+    resolution:
+      {
+        integrity: sha512-jmYNElW7yvO7TV33CjSmvSiE2yco3bV2czu/OzDKdMNVZQWfxCblURLhf+47syQRBntjfLdd/H0egrzIG+oaFQ==,
+      }
+
   punycode@2.3.1:
     resolution:
       {
         integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==,
       }
     engines: { node: ">=6" }
+
+  qs@6.17.2:
+    resolution:
+      {
+        integrity: sha512-bvpC1/FAyCs9N4zOou5SfKHfyzEnDadNuspMmBKFU7enxU6Mx2DMtDhXavBs2G3SC1SpyDhJkOk5InIIMMEksw==,
+      }
+    engines: { node: ">=0.6" }
 
   querystringify@2.2.0:
     resolution:
@@ -4241,6 +4829,12 @@ packages:
     resolution:
       {
         integrity: sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A==,
+      }
+
+  ramda@0.32.0:
+    resolution:
+      {
+        integrity: sha512-GQWAHhxhxWBWA8oIBr1XahFVjQ9Fic6MK9ikijfd4TZHfE2+urfk+irVlR5VOn48uwMgM+loRRBJd6Yjsbc0zQ==,
       }
 
   react-dom@19.2.8:
@@ -4561,6 +5155,12 @@ packages:
       }
     engines: { node: ">= 0.4" }
 
+  stream@0.0.3:
+    resolution:
+      {
+        integrity: sha512-aMsbn7VKrl4A2T7QAQQbzgN7NVc70vgF5INQrBXqn4dCXN1zy3L9HGgLO5s7PExmdrzTJ8uR/27aviW8or8/+A==,
+      }
+
   strict-event-emitter@0.5.1:
     resolution:
       {
@@ -4643,6 +5243,14 @@ packages:
       }
     engines: { node: ">=8" }
 
+  style-dictionary@5.8.1:
+    resolution:
+      {
+        integrity: sha512-hCmO5beVb6d9Oy728dijB4w640b3vVkzHrIezm6yJzzjIMoEHqZ6HdEwTEHb5LhyeyHtoU9Q+JsNBK7+XPEKPg==,
+      }
+    engines: { node: ">=22.0.0" }
+    hasBin: true
+
   styled-jsx@5.1.6:
     resolution:
       {
@@ -4693,10 +5301,25 @@ packages:
       }
     engines: { node: ">=20" }
 
+  thingies@2.6.1:
+    resolution:
+      {
+        integrity: sha512-cV/CMGTK3M4MlnJ/0At6ismOw/A0EEniDNScajjz/Br3c1sqE72YD01rGpPTKwd27wAxI5Pr+6+0w8yofzFRYw==,
+      }
+    engines: { node: ">=10.18" }
+    peerDependencies:
+      tslib: ^2
+
   tinybench@2.9.0:
     resolution:
       {
         integrity: sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==,
+      }
+
+  tinycolor2@1.6.0:
+    resolution:
+      {
+        integrity: sha512-XPaBkWQJdsf3pLKJV9p4qN/S+fm2Oj8AIPo1BTUhg5oxkvm9+SVEGFdhyOz7tTdUTfvxMiAs4sp6/eZO2Ew+pw==,
       }
 
   tinyexec@1.3.0:
@@ -4753,6 +5376,15 @@ packages:
         integrity: sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==,
       }
     engines: { node: ">=20" }
+
+  tree-dump@1.1.0:
+    resolution:
+      {
+        integrity: sha512-rMuvhU4MCDbcbnleZTFezWsaZXRFemSqAM+7jPnzUl1fo9w3YEKOxAeui0fz3OI4EU4hf23iyA7uQRVko+UaBA==,
+      }
+    engines: { node: ">=10.0" }
+    peerDependencies:
+      tslib: "2"
 
   ts-api-utils@2.5.0:
     resolution:
@@ -4907,6 +5539,25 @@ packages:
     resolution:
       {
         integrity: sha512-WypcfiRhfeUP9vvF0j6rw0J3hrWrw6iZv3+22h6iRMJ/8z1Tj6XfLP4DsUix5MhMPnXpiHDoKyoZ/bdCkwBCiQ==,
+      }
+
+  url@0.11.4:
+    resolution:
+      {
+        integrity: sha512-oCwdVC7mTuWiPyjLUz/COz5TLk6wgp0RCsN+wHZ2Ekneac9w8uuV0njcbbie2ME+Vs+d6duwmYuR3HgQXs1fOg==,
+      }
+    engines: { node: ">= 0.4" }
+
+  util@0.10.4:
+    resolution:
+      {
+        integrity: sha512-0Pm9hTQ3se5ll1XihRic3FDIku70C+iHUdT/W926rSgHV5QgXsYbKZN8MSC3tJtSkhuROzvsQjAaFENRXr+19A==,
+      }
+
+  util@0.12.5:
+    resolution:
+      {
+        integrity: sha512-kZf/K6hEIrWHI6XqOFUiiMa+79wE/D8Q+NCNAWclkyg3b4d2k7s0QGepNjiABc+aR3N1PAyHL7p6UcLY6LmrnA==,
       }
 
   vite@8.2.2:
@@ -5148,6 +5799,15 @@ packages:
     peerDependencies:
       zod: ^3.25.0 || ^4.0.0
 
+  zod-validation-error@5.0.1:
+    resolution:
+      {
+        integrity: sha512-pYifbZ8p4ef3L7RR+oNNfSkw3kKk3PWu1rF58/VgB/X7Z1ZWXJB8oTKX87658tVZcJeO2NmS9YIWHVM4CPDa9w==,
+      }
+    engines: { node: ">=18.0.0" }
+    peerDependencies:
+      zod: ^3.25.0 || ^4.0.0
+
   zod@4.6.7:
     resolution:
       {
@@ -5283,6 +5943,34 @@ snapshots:
     dependencies:
       css-tree: 3.2.1
 
+  "@bundled-es-modules/deepmerge@4.3.2":
+    dependencies:
+      deepmerge: 4.3.1
+
+  "@bundled-es-modules/glob@15.0.5":
+    dependencies:
+      glob: 15.0.21
+      path: 0.12.7
+      url: 0.11.4
+
+  "@bundled-es-modules/memfs@4.17.0":
+    dependencies:
+      assert: 2.1.0
+      buffer: 6.0.3
+      events: 3.3.0
+      memfs: 4.80.1
+      path: 0.12.7
+      stream: 0.0.3
+      util: 0.12.5
+
+  "@bundled-es-modules/postcss-calc-ast-parser@0.1.6":
+    dependencies:
+      postcss-calc-ast-parser: 0.1.4
+
+  "@commander-js/extra-typings@15.1.0(commander@15.1.0)":
+    dependencies:
+      commander: 15.1.0
+
   "@csstools/color-helpers@6.1.1": {}
 
   "@csstools/css-calc@3.3.0(@csstools/css-parser-algorithms@4.0.0(@csstools/css-tokenizer@4.0.0))(@csstools/css-tokenizer@4.0.0)":
@@ -5306,6 +5994,34 @@ snapshots:
       css-tree: 3.2.1
 
   "@csstools/css-tokenizer@4.0.0": {}
+
+  "@digdir/designsystemet-css@1.26.0":
+    dependencies:
+      "@digdir/designsystemet-types": 1.26.0
+
+  "@digdir/designsystemet-types@1.26.0": {}
+
+  "@digdir/designsystemet@1.26.0(@types/node@20.19.43)":
+    dependencies:
+      "@commander-js/extra-typings": 15.1.0(commander@15.1.0)
+      "@digdir/designsystemet-types": 1.26.0
+      "@inquirer/confirm": 6.4.2(@types/node@20.19.43)
+      "@tokens-studio/sd-transforms": 2.0.3(style-dictionary@5.8.1)
+      "@tokens-studio/types": 0.5.2
+      chroma-js: 3.3.2
+      colorjs.io: 0.7.1
+      commander: 15.1.0
+      hsluv: 1.0.2
+      jsonc-parser: 3.3.1
+      object-hash: 3.0.0
+      picocolors: 1.1.1
+      postcss: 8.5.35
+      ramda: 0.32.0
+      style-dictionary: 5.8.1
+      zod: 4.6.7
+      zod-validation-error: 5.0.1(zod@4.6.7)
+    transitivePeerDependencies:
+      - "@types/node"
 
   "@ecies/ciphers@0.2.6(@noble/ciphers@1.3.0)":
     dependencies:
@@ -5590,10 +6306,19 @@ snapshots:
 
   "@inquirer/ansi@2.0.7": {}
 
+  "@inquirer/ansi@2.1.2": {}
+
   "@inquirer/confirm@6.3.0(@types/node@20.19.43)":
     dependencies:
       "@inquirer/core": 12.0.1(@types/node@20.19.43)
       "@inquirer/type": 4.1.0(@types/node@20.19.43)
+    optionalDependencies:
+      "@types/node": 20.19.43
+
+  "@inquirer/confirm@6.4.2(@types/node@20.19.43)":
+    dependencies:
+      "@inquirer/core": 12.1.2(@types/node@20.19.43)
+      "@inquirer/type": 4.3.2(@types/node@20.19.43)
     optionalDependencies:
       "@types/node": 20.19.43
 
@@ -5609,11 +6334,32 @@ snapshots:
     optionalDependencies:
       "@types/node": 20.19.43
 
+  "@inquirer/core@12.1.2(@types/node@20.19.43)":
+    dependencies:
+      "@inquirer/ansi": 2.1.2
+      "@inquirer/figures": 2.1.1
+      "@inquirer/type": 4.3.2(@types/node@20.19.43)
+      cli-width: 4.1.0
+      fast-string-width: 3.0.2
+      fast-wrap-ansi: 0.2.2
+      mute-stream: 3.0.0
+      signal-exit: 4.1.0
+    optionalDependencies:
+      "@types/node": 20.19.43
+
   "@inquirer/figures@2.0.8": {}
+
+  "@inquirer/figures@2.1.1": {}
 
   "@inquirer/type@4.1.0(@types/node@20.19.43)":
     optionalDependencies:
       "@types/node": 20.19.43
+
+  "@inquirer/type@4.3.2(@types/node@20.19.43)":
+    optionalDependencies:
+      "@types/node": 20.19.43
+
+  "@isaacs/nonrecursive-glob-match@1.1.15": {}
 
   "@jridgewell/gen-mapping@0.3.13":
     dependencies:
@@ -5633,6 +6379,134 @@ snapshots:
     dependencies:
       "@jridgewell/resolve-uri": 3.1.2
       "@jridgewell/sourcemap-codec": 1.6.0
+
+  "@jsonjoy.com/base64@1.1.2(tslib@2.8.1)":
+    dependencies:
+      tslib: 2.8.1
+
+  "@jsonjoy.com/base64@17.67.0(tslib@2.8.1)":
+    dependencies:
+      tslib: 2.8.1
+
+  "@jsonjoy.com/buffers@1.2.1(tslib@2.8.1)":
+    dependencies:
+      tslib: 2.8.1
+
+  "@jsonjoy.com/buffers@17.67.0(tslib@2.8.1)":
+    dependencies:
+      tslib: 2.8.1
+
+  "@jsonjoy.com/codegen@1.0.0(tslib@2.8.1)":
+    dependencies:
+      tslib: 2.8.1
+
+  "@jsonjoy.com/codegen@17.67.0(tslib@2.8.1)":
+    dependencies:
+      tslib: 2.8.1
+
+  "@jsonjoy.com/fs-core@4.80.1(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/fs-node-builtins": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-utils": 4.80.1(tslib@2.8.1)
+      thingies: 2.6.1(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/fs-fsa@4.80.1(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/fs-core": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-builtins": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-utils": 4.80.1(tslib@2.8.1)
+      thingies: 2.6.1(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/fs-node-builtins@4.80.1(tslib@2.8.1)":
+    dependencies:
+      tslib: 2.8.1
+
+  "@jsonjoy.com/fs-node-to-fsa@4.80.1(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/fs-fsa": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-builtins": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-utils": 4.80.1(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/fs-node-utils@4.80.1(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/fs-node-builtins": 4.80.1(tslib@2.8.1)
+      glob-to-regex.js: 1.3.1(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/fs-node@4.80.1(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/fs-core": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-builtins": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-utils": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-print": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-snapshot": 4.80.1(tslib@2.8.1)
+      glob-to-regex.js: 1.3.1(tslib@2.8.1)
+      thingies: 2.6.1(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/fs-print@4.80.1(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/fs-node-utils": 4.80.1(tslib@2.8.1)
+      tree-dump: 1.1.0(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/fs-snapshot@4.80.1(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/buffers": 17.67.0(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-utils": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/json-pack": 17.67.0(tslib@2.8.1)
+      "@jsonjoy.com/util": 17.67.0(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/json-pack@1.21.0(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/base64": 1.1.2(tslib@2.8.1)
+      "@jsonjoy.com/buffers": 1.2.1(tslib@2.8.1)
+      "@jsonjoy.com/codegen": 1.0.0(tslib@2.8.1)
+      "@jsonjoy.com/json-pointer": 1.0.2(tslib@2.8.1)
+      "@jsonjoy.com/util": 1.9.0(tslib@2.8.1)
+      hyperdyperid: 1.2.0
+      thingies: 2.6.1(tslib@2.8.1)
+      tree-dump: 1.1.0(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/json-pack@17.67.0(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/base64": 17.67.0(tslib@2.8.1)
+      "@jsonjoy.com/buffers": 17.67.0(tslib@2.8.1)
+      "@jsonjoy.com/codegen": 17.67.0(tslib@2.8.1)
+      "@jsonjoy.com/json-pointer": 17.67.0(tslib@2.8.1)
+      "@jsonjoy.com/util": 17.67.0(tslib@2.8.1)
+      hyperdyperid: 1.2.0
+      thingies: 2.6.1(tslib@2.8.1)
+      tree-dump: 1.1.0(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/json-pointer@1.0.2(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/codegen": 1.0.0(tslib@2.8.1)
+      "@jsonjoy.com/util": 1.9.0(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/json-pointer@17.67.0(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/util": 17.67.0(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/util@1.9.0(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/buffers": 1.2.1(tslib@2.8.1)
+      "@jsonjoy.com/codegen": 1.0.0(tslib@2.8.1)
+      tslib: 2.8.1
+
+  "@jsonjoy.com/util@17.67.0(tslib@2.8.1)":
+    dependencies:
+      "@jsonjoy.com/buffers": 17.67.0(tslib@2.8.1)
+      "@jsonjoy.com/codegen": 17.67.0(tslib@2.8.1)
+      tslib: 2.8.1
 
   "@mswjs/interceptors@0.41.9":
     dependencies:
@@ -5924,6 +6798,18 @@ snapshots:
       "@types/react": 19.2.18
       "@types/react-dom": 19.2.5(@types/react@19.2.18)
 
+  "@tokens-studio/sd-transforms@2.0.3(style-dictionary@5.8.1)":
+    dependencies:
+      "@bundled-es-modules/deepmerge": 4.3.2
+      "@bundled-es-modules/postcss-calc-ast-parser": 0.1.6
+      "@tokens-studio/types": 0.5.2
+      colorjs.io: 0.5.2
+      expr-eval-fork: 3.0.3
+      is-mergeable-object: 1.1.1
+      style-dictionary: 5.8.1
+
+  "@tokens-studio/types@0.5.2": {}
+
   "@tybys/wasm-util@0.10.3":
     dependencies:
       tslib: 2.8.1
@@ -6180,6 +7066,8 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.1
 
+  "@zip.js/zip.js@2.39.0": {}
+
   acorn-jsx@5.3.2(acorn@8.18.0):
     dependencies:
       acorn: 8.18.0
@@ -6276,6 +7164,14 @@ snapshots:
       get-intrinsic: 1.3.0
       is-array-buffer: 3.0.5
 
+  assert@2.1.0:
+    dependencies:
+      call-bind: 1.0.9
+      is-nan: 1.3.2
+      object-is: 1.1.6
+      object.assign: 4.1.7
+      util: 0.12.5
+
   assertion-error@2.0.1: {}
 
   ast-types-flow@0.0.8: {}
@@ -6294,6 +7190,8 @@ snapshots:
 
   balanced-match@4.0.4: {}
 
+  base64-js@1.5.1: {}
+
   baseline-browser-mapping@2.11.20: {}
 
   bidi-js@1.0.3:
@@ -6306,6 +7204,10 @@ snapshots:
       concat-map: 0.0.1
 
   brace-expansion@5.0.9:
+    dependencies:
+      balanced-match: 4.0.4
+
+  brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
 
@@ -6322,6 +7224,11 @@ snapshots:
       update-browserslist-db: 1.3.2(browserslist@4.28.8)
 
   buffer-from@1.1.2: {}
+
+  buffer@6.0.3:
+    dependencies:
+      base64-js: 1.5.1
+      ieee754: 1.2.1
 
   call-bind-apply-helpers@1.0.2:
     dependencies:
@@ -6351,6 +7258,12 @@ snapshots:
       ansi-styles: 4.3.0
       supports-color: 7.2.0
 
+  chalk@5.6.2: {}
+
+  change-case@5.4.4: {}
+
+  chroma-js@3.3.2: {}
+
   cli-width@4.1.0: {}
 
   client-only@0.0.1: {}
@@ -6367,10 +7280,20 @@ snapshots:
 
   color-name@1.1.4: {}
 
+  colorjs.io@0.5.2: {}
+
+  colorjs.io@0.7.1: {}
+
   combine-errors@3.0.4:
     dependencies:
       custom-error-instance: 2.1.1
       lodash.uniqby: 4.5.0
+
+  commander@12.1.0: {}
+
+  commander@15.1.0: {}
+
+  component-emitter@2.0.0: {}
 
   concat-map@0.0.1: {}
 
@@ -6433,6 +7356,8 @@ snapshots:
   decimal.js@10.6.0: {}
 
   deep-is@0.1.4: {}
+
+  deepmerge@4.3.1: {}
 
   define-data-property@1.1.4:
     dependencies:
@@ -6832,7 +7757,11 @@ snapshots:
 
   esutils@2.0.3: {}
 
+  events@3.3.0: {}
+
   expect-type@1.4.0: {}
+
+  expr-eval-fork@3.0.3: {}
 
   fast-deep-equal@3.1.3: {}
 
@@ -6956,6 +7885,15 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
+  glob-to-regex.js@1.3.1(tslib@2.8.1):
+    dependencies:
+      tslib: 2.8.1
+
+  glob@15.0.21:
+    dependencies:
+      minimatch: 11.0.33
+      path-scurry: 4.1.8
+
   globals@14.0.0: {}
 
   globals@16.4.0: {}
@@ -7004,13 +7942,19 @@ snapshots:
     dependencies:
       hermes-estree: 0.25.1
 
+  hsluv@1.0.2: {}
+
   html-encoding-sniffer@6.0.0(@noble/hashes@1.8.0):
     dependencies:
       "@exodus/bytes": 1.15.1(@noble/hashes@1.8.0)
     transitivePeerDependencies:
       - "@noble/hashes"
 
+  hyperdyperid@1.2.0: {}
+
   iceberg-js@0.8.1: {}
+
+  ieee754@1.2.1: {}
 
   ignore@5.3.2: {}
 
@@ -7025,11 +7969,20 @@ snapshots:
 
   indent-string@4.0.0: {}
 
+  inherits@2.0.3: {}
+
+  inherits@2.0.4: {}
+
   internal-slot@1.1.0:
     dependencies:
       es-errors: 1.3.0
       hasown: 2.0.4
       side-channel: 1.1.1
+
+  is-arguments@1.2.0:
+    dependencies:
+      call-bound: 1.0.4
+      has-tostringtag: 1.0.2
 
   is-array-buffer@3.0.5:
     dependencies:
@@ -7101,6 +8054,13 @@ snapshots:
 
   is-map@2.0.3: {}
 
+  is-mergeable-object@1.1.1: {}
+
+  is-nan@1.3.2:
+    dependencies:
+      call-bind: 1.0.9
+      define-properties: 1.2.1
+
   is-negative-zero@2.0.3: {}
 
   is-node-process@1.2.0: {}
@@ -7111,6 +8071,8 @@ snapshots:
       has-tostringtag: 1.0.2
 
   is-number@7.0.0: {}
+
+  is-plain-obj@4.1.0: {}
 
   is-potential-custom-element-name@1.0.1: {}
 
@@ -7217,6 +8179,8 @@ snapshots:
       minimist: 1.2.8
 
   json5@2.2.3: {}
+
+  jsonc-parser@3.3.1: {}
 
   jsx-ast-utils@3.3.5:
     dependencies:
@@ -7343,6 +8307,23 @@ snapshots:
 
   mdn-data@2.27.1: {}
 
+  memfs@4.80.1:
+    dependencies:
+      "@jsonjoy.com/fs-core": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-fsa": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-builtins": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-to-fsa": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-node-utils": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-print": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/fs-snapshot": 4.80.1(tslib@2.8.1)
+      "@jsonjoy.com/json-pack": 1.21.0(tslib@2.8.1)
+      "@jsonjoy.com/util": 1.9.0(tslib@2.8.1)
+      glob-to-regex.js: 1.3.1(tslib@2.8.1)
+      thingies: 2.6.1(tslib@2.8.1)
+      tree-dump: 1.1.0(tslib@2.8.1)
+      tslib: 2.8.1
+
   merge2@1.4.1: {}
 
   micromatch@4.0.8:
@@ -7355,6 +8336,11 @@ snapshots:
   minimatch@10.2.6:
     dependencies:
       brace-expansion: 5.0.9
+
+  minimatch@11.0.33:
+    dependencies:
+      "@isaacs/nonrecursive-glob-match": 1.1.15
+      brace-expansion: 5.1.6
 
   minimatch@3.1.5:
     dependencies:
@@ -7392,6 +8378,8 @@ snapshots:
   mute-stream@3.0.0: {}
 
   nanoid@3.3.18: {}
+
+  nanoid@3.3.20: {}
 
   napi-postinstall@0.3.4: {}
 
@@ -7438,7 +8426,14 @@ snapshots:
 
   object-assign@4.1.1: {}
 
+  object-hash@3.0.0: {}
+
   object-inspect@1.13.4: {}
+
+  object-is@1.1.6:
+    dependencies:
+      call-bind: 1.0.9
+      define-properties: 1.2.1
 
   object-keys@1.1.1: {}
 
@@ -7522,7 +8517,16 @@ snapshots:
 
   path-parse@1.0.7: {}
 
+  path-scurry@4.1.8: {}
+
   path-to-regexp@6.3.0: {}
+
+  path-unified@0.2.0: {}
+
+  path@0.12.7:
+    dependencies:
+      process: 0.11.10
+      util: 0.10.4
 
   pathe@2.0.3: {}
 
@@ -7549,6 +8553,12 @@ snapshots:
 
   possible-typed-array-names@1.1.0: {}
 
+  postcss-calc-ast-parser@0.1.4:
+    dependencies:
+      postcss-value-parser: 3.3.1
+
+  postcss-value-parser@3.3.1: {}
+
   postcss@8.5.23:
     dependencies:
       nanoid: 3.3.18
@@ -7558,6 +8568,12 @@ snapshots:
   postcss@8.5.26:
     dependencies:
       nanoid: 3.3.18
+      picocolors: 1.1.1
+      source-map-js: 1.3.0
+
+  postcss@8.5.35:
+    dependencies:
+      nanoid: 3.3.20
       picocolors: 1.1.1
       source-map-js: 1.3.0
 
@@ -7576,6 +8592,8 @@ snapshots:
       ansi-styles: 5.2.0
       react-is: 17.0.2
 
+  process@0.11.10: {}
+
   prop-types@15.8.1:
     dependencies:
       loose-envify: 1.4.0
@@ -7588,11 +8606,20 @@ snapshots:
       retry: 0.12.0
       signal-exit: 3.0.7
 
+  punycode@1.4.1: {}
+
   punycode@2.3.1: {}
+
+  qs@6.17.2:
+    dependencies:
+      es-define-property: 1.0.1
+      side-channel: 1.1.1
 
   querystringify@2.2.0: {}
 
   queue-microtask@1.2.3: {}
+
+  ramda@0.32.0: {}
 
   react-dom@19.2.8(react@19.2.8):
     dependencies:
@@ -7824,6 +8851,10 @@ snapshots:
       es-errors: 1.3.0
       internal-slot: 1.1.0
 
+  stream@0.0.3:
+    dependencies:
+      component-emitter: 2.0.0
+
   strict-event-emitter@0.5.1: {}
 
   string-width@4.2.3:
@@ -7895,6 +8926,22 @@ snapshots:
 
   strip-json-comments@3.1.1: {}
 
+  style-dictionary@5.8.1:
+    dependencies:
+      "@bundled-es-modules/deepmerge": 4.3.2
+      "@bundled-es-modules/glob": 15.0.5
+      "@bundled-es-modules/memfs": 4.17.0
+      "@zip.js/zip.js": 2.39.0
+      chalk: 5.6.2
+      change-case: 5.4.4
+      colorjs.io: 0.5.2
+      commander: 12.1.0
+      is-plain-obj: 4.1.0
+      json5: 2.2.3
+      path-unified: 0.2.0
+      prettier: 3.9.6
+      tinycolor2: 1.6.0
+
   styled-jsx@5.1.6(@babel/core@7.29.7)(react@19.2.8):
     dependencies:
       client-only: 0.0.1
@@ -7926,7 +8973,13 @@ snapshots:
 
   tagged-tag@1.0.0: {}
 
+  thingies@2.6.1(tslib@2.8.1):
+    dependencies:
+      tslib: 2.8.1
+
   tinybench@2.9.0: {}
+
+  tinycolor2@1.6.0: {}
 
   tinyexec@1.3.0: {}
 
@@ -7954,6 +9007,10 @@ snapshots:
   tr46@6.0.0:
     dependencies:
       punycode: 2.3.1
+
+  tree-dump@1.1.0(tslib@2.8.1):
+    dependencies:
+      tslib: 2.8.1
 
   ts-api-utils@2.5.0(typescript@5.9.3):
     dependencies:
@@ -8094,6 +9151,23 @@ snapshots:
     dependencies:
       querystringify: 2.2.0
       requires-port: 1.0.0
+
+  url@0.11.4:
+    dependencies:
+      punycode: 1.4.1
+      qs: 6.17.2
+
+  util@0.10.4:
+    dependencies:
+      inherits: 2.0.3
+
+  util@0.12.5:
+    dependencies:
+      inherits: 2.0.4
+      is-arguments: 1.2.0
+      is-generator-function: 1.1.2
+      is-typed-array: 1.1.15
+      which-typed-array: 1.1.22
 
   vite@8.2.2(@types/node@20.19.43)(esbuild@0.28.2)(tsx@4.23.12):
     dependencies:
@@ -8241,6 +9315,10 @@ snapshots:
   yocto-queue@0.1.0: {}
 
   zod-validation-error@4.0.2(zod@4.6.7):
+    dependencies:
+      zod: 4.6.7
+
+  zod-validation-error@5.0.1(zod@4.6.7):
     dependencies:
       zod: 4.6.7
 

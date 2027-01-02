@@ -65,33 +65,3 @@
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   align-items: end;
 }
-
-.form label {
-  display: grid;
-  gap: var(--nivaa-space-micro);
-  font-size: var(--nivaa-font-size-caption);
-  font-weight: 600;
-}
-
-.form input {
-  min-height: 3rem;
-  padding: 0 var(--nivaa-space-default);
-  border: 1px solid var(--nivaa-border-control);
-  border-radius: var(--nivaa-radius-field);
-  background: var(--nivaa-surface);
-  color: inherit;
-  font: inherit;
-}
-
-.form input[aria-invalid="true"] {
-  border-color: var(--nivaa-error);
-  background: var(--nivaa-error-soft);
-}
-
-.error {
-  margin: 0;
-  grid-column: 1 / -1;
-  color: var(--nivaa-error);
-  font-size: var(--nivaa-font-size-body-sm);
-  font-weight: 600;
-}

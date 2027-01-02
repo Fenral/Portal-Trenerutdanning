@@ -1,5 +1,6 @@
 "use client";
 
+import { TextField } from "@/components/ui/Field";
 import { useActionState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -33,20 +34,19 @@ export function DeadlineForm({
           <legend>{row.title}</legend>
           <input name="activityId" type="hidden" value={row.activityId} />
           {row.dates.map((date, index) => (
-            <label key={index}>
-              <span>Forsøk {index + 1}</span>
-              <input
-                defaultValue={date}
-                name={`dates-${row.activityId}`}
-                required
-                type="date"
-              />
-            </label>
+            <TextField
+              key={index}
+              label={<>Forsøk {index + 1}</>}
+              defaultValue={date}
+              name={`dates-${row.activityId}`}
+              required
+              type="date"
+            />
           ))}
         </fieldset>
       ))}
       {state.message ? (
-        <p className={styles.error} role="alert">
+        <p className="ds-validation-message" role="alert">
           {state.message}
         </p>
       ) : null}

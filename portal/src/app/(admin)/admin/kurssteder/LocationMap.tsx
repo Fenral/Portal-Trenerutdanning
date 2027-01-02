@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectField } from "@/components/ui/Field";
 import "leaflet/dist/leaflet.css";
 
 import type * as Leaflet from "leaflet";
@@ -471,19 +472,22 @@ export function LocationMap({
             ))}
           </div>
           <div className={styles.clubPicker}>
-            <label className="nivaa-sr-only" htmlFor="kursstedvalg">
-              Kurssted
-            </label>
             <button
               aria-label="Forrige kurssted"
+              className="ds-button"
+              data-color="neutral"
+              data-icon
+              data-variant="secondary"
               disabled={pickableCourses.length < 2}
               onClick={() => stepCourse(-1)}
               type="button"
             >
               ‹
             </button>
-            <select
+            <SelectField
+              hideLabel
               id="kursstedvalg"
+              label="Kurssted"
               onChange={(event) => setSelectedId(event.target.value || null)}
               value={selected?.id ?? ""}
             >
@@ -494,9 +498,13 @@ export function LocationMap({
                   {course.participantCount})
                 </option>
               ))}
-            </select>
+            </SelectField>
             <button
               aria-label="Neste kurssted"
+              className="ds-button"
+              data-color="neutral"
+              data-icon
+              data-variant="secondary"
               disabled={pickableCourses.length < 2}
               onClick={() => stepCourse(1)}
               type="button"
@@ -505,19 +513,18 @@ export function LocationMap({
             </button>
           </div>
         </div>
-        <label className={styles.threshold}>
-          Overnatting over
-          <select
-            onChange={(event) => setThreshold(Number(event.target.value))}
-            value={threshold}
-          >
-            {OVERNIGHT_OPTIONS_MINUTES.map((minutes) => (
-              <option key={minutes} value={minutes}>
-                {formatThreshold(minutes)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          fieldClassName={styles.threshold}
+          label="Overnatting over"
+          onChange={(event) => setThreshold(Number(event.target.value))}
+          value={threshold}
+        >
+          {OVERNIGHT_OPTIONS_MINUTES.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {formatThreshold(minutes)}
+            </option>
+          ))}
+        </SelectField>
       </div>
 
       <dl className={styles.figures}>
@@ -615,7 +622,7 @@ export function LocationMap({
                       Ingen deltakere med kjent klubb ennå.
                     </p>
                   ) : (
-                    <table className={styles.travelTable}>
+                    <table className={`ds-table ${styles.travelTable}`}>
                       <thead>
                         <tr>
                           <th scope="col">Klubb</th>

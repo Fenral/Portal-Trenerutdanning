@@ -76,13 +76,15 @@ export default async function AdminCoursesPage() {
         <h1>Kurs</h1>
         <div className={styles.headerActions}>
           <Link
-            className="nivaa-button nivaa-button--secondary"
+            className="ds-button"
+            data-variant="secondary"
             href="/admin/beskjed"
           >
             Send beskjed
           </Link>
           <Link
-            className="nivaa-button nivaa-button--primary"
+            className="ds-button"
+            data-variant="primary"
             href="/admin/courses/new"
           >
             Nytt kurs

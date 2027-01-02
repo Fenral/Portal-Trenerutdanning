@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Source_Sans_3 } from "next/font/google";
 import type { ReactNode } from "react";
 
-import "@/components/ui/tokens.css";
-import "./globals.css";
+import "./styles.css";
 import "@/components/ui/ui.css";
 import { BRAND_NAME } from "@/lib/brand";
 
@@ -49,8 +48,8 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       lang="nb"
     >
-      <body>
-        <a className="nivaa-skip-link" href="#main-content">
+      <body data-size="sm">
+        <a className="ds-skip-link" href="#main-content">
           Hopp til hovedinnhold
         </a>
         {children}

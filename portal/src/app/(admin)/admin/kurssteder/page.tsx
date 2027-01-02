@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import { notFound } from "next/navigation";
 
 import { ConsumeNotice } from "@/components/ui/ConsumeNotice";
@@ -72,9 +73,7 @@ export default async function CourseLocationsPage({
       </header>
 
       {notice ? (
-        <p className={styles.notice} role={notice.ok ? "status" : "alert"}>
-          {notice.text}
-        </p>
+        <Notice tone={notice.ok ? "success" : "danger"}>{notice.text}</Notice>
       ) : null}
       <ConsumeNotice />
 

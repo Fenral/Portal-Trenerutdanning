@@ -110,7 +110,8 @@ function BeforeStartPanel({
         {first ? (
           <Link
             aria-label={`Begynn: ${first.title}`}
-            className={`nivaa-button nivaa-button--primary ${styles.mainButton}`}
+            className={`ds-button ${styles.mainButton}`}
+            data-variant="primary"
             href={first.href}
             {...svarProps("neste", { value: first.title })}
           >
@@ -156,7 +157,8 @@ function CompletedPanel({ diploma }: Readonly<{ diploma: DiplomaCardData }>) {
         </h2>
         <p>{diploma.completedOnLabel}</p>
         <a
-          className={`nivaa-button nivaa-button--primary ${styles.mainButton}`}
+          className={`ds-button ${styles.mainButton}`}
+          data-variant="primary"
           href={diploma.downloadUrl}
         >
           Last ned

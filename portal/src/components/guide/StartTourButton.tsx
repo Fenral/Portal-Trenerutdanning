@@ -6,7 +6,8 @@ import { GUIDE_START_EVENT } from "@/features/guide/steps";
 export function StartTourButton() {
   return (
     <button
-      className="nivaa-button nivaa-button--secondary"
+      className="ds-button"
+      data-variant="secondary"
       onClick={() => {
         window.scrollTo({ top: 0 });
         window.dispatchEvent(new Event(GUIDE_START_EVENT));

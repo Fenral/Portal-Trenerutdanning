@@ -24,7 +24,8 @@ export function Status({
 }>) {
   return (
     <span
-      className={`nivaa-status nivaa-status--${tone}`}
+      className="ds-tag"
+      data-color={tone === "error" ? "danger" : tone}
       role={live ? "status" : undefined}
     >
       <svg aria-hidden="true" viewBox="0 0 20 20">

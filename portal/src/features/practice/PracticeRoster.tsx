@@ -34,7 +34,7 @@ export function PracticeRoster({
 }>) {
   return (
     <div className={styles.rosterWrap}>
-      <table className={styles.table}>
+      <table className={`ds-table ${styles.table}`}>
         <thead>
           <tr>
             <th scope="col">Deltaker</th>

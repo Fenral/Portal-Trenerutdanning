@@ -14,12 +14,14 @@ export function PensumLink({
   ariaLabel,
   children,
   className,
+  "data-variant": variant,
   href,
 }: Readonly<{
   /** Må inneholde den synlige teksten (WCAG 2.5.3). */
   ariaLabel?: string;
   children: ReactNode;
   className?: string;
+  "data-variant"?: string;
   href: string;
 }>) {
   const router = useRouter();
@@ -40,6 +42,7 @@ export function PensumLink({
     <a
       aria-label={ariaLabel}
       className={className}
+      data-variant={variant}
       href={href}
       onClick={refreshWhenBack}
       rel="noopener"

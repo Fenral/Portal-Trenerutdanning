@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -53,9 +54,7 @@ export default async function AdminYouthDrivePage({
       </header>
       {notice ? (
         <>
-          <p className={courseStyles.notice} role="status">
-            {notice}
-          </p>
+          <Notice tone="success">{notice}</Notice>
           <ConsumeNotice />
         </>
       ) : null}
@@ -93,7 +92,7 @@ export default async function AdminYouthDrivePage({
             </section>
           ) : null}
           <details
-            className="nivaa-fold"
+            className="ds-details"
             key={query.notice ?? "liste"}
             open={view.participants.length === 0}
           >
@@ -102,7 +101,7 @@ export default async function AdminYouthDrivePage({
             </summary>
             <ListForm key={view.year} year={view.year} />
           </details>
-          <details className="nivaa-fold">
+          <details className="ds-details">
             <summary>
               <h2>Slik virker det</h2>
             </summary>

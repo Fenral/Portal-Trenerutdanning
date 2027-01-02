@@ -111,6 +111,7 @@ export function AttendanceChoice({
             −
           </button>
           <input
+            className="ds-input"
             aria-label="Timer fravær"
             inputMode="numeric"
             max={plannedHours}

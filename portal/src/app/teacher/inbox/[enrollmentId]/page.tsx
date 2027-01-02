@@ -1,3 +1,4 @@
+import { TextareaField } from "@/components/ui/Field";
 import Link from "next/link";
 
 import { BackIcon } from "@/features/learning/icons";
@@ -110,15 +111,15 @@ export default async function TeacherThreadPage({
             type="hidden"
             value={thread.participantProfileId}
           />
-          <label>
-            <span>Melding</span>
-            <textarea maxLength={4000} name="body" required rows={4} />
-          </label>
+          <TextareaField
+            label="Melding"
+            maxLength={4000}
+            name="body"
+            required
+            rows={4}
+          />
           <div className={threadStyles.composerFooter}>
-            <button
-              className="nivaa-button nivaa-button--primary"
-              type="submit"
-            >
+            <button className="ds-button" data-variant="primary" type="submit">
               Send
             </button>
           </div>

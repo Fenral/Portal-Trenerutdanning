@@ -1,3 +1,4 @@
+import { ChoiceField } from "@/components/ui/Field";
 import Link from "next/link";
 
 import { BackIcon } from "@/features/learning/icons";
@@ -261,7 +262,11 @@ export async function StatisticsView({
 
           {selection.available.length > 1 ? (
             <details className={styles.picker}>
-              <summary className={styles.toolButton}>
+              <summary
+                className="ds-button"
+                data-color="neutral"
+                data-variant="secondary"
+              >
                 <svg aria-hidden="true" viewBox="0 0 16 16">
                   <path d="M2 4h12M4.5 8h7M7 12h2" />
                 </svg>
@@ -284,29 +289,29 @@ export async function StatisticsView({
                 <fieldset>
                   <legend>Velg kurs</legend>
                   {selection.available.map((course) => (
-                    <label key={course.id}>
-                      <input
-                        className="nivaa-checkbox"
-                        defaultChecked={
-                          !selection.isAll && selectedIds.has(course.id)
-                        }
-                        name="kurs"
-                        type="checkbox"
-                        value={course.id}
-                      />
+                    <ChoiceField
+                      key={course.id}
+                      defaultChecked={
+                        !selection.isAll && selectedIds.has(course.id)
+                      }
+                      name="kurs"
+                      value={course.id}
+                    >
                       {courseStatisticsLabel(course, multipleYears)}
-                    </label>
+                    </ChoiceField>
                   ))}
                 </fieldset>
                 <span className={styles.pickerActions}>
                   <button
-                    className="nivaa-button nivaa-button--primary"
+                    className="ds-button"
+                    data-variant="primary"
                     type="submit"
                   >
                     Vis
                   </button>
                   <Link
-                    className="nivaa-button nivaa-button--secondary"
+                    className="ds-button"
+                    data-variant="secondary"
                     href={`${basePath}?ar=${yearParameter}`}
                   >
                     Alle
@@ -319,7 +324,9 @@ export async function StatisticsView({
           <span aria-hidden="true" className={styles.divider} />
           <a
             aria-label="Last ned statistikken som Excel"
-            className={styles.toolButton}
+            className="ds-button"
+            data-color="neutral"
+            data-variant="secondary"
             href={`/api/reports/t1-statistikk?${exportQuery}&format=xlsx`}
           >
             <svg aria-hidden="true" viewBox="0 0 16 16">
@@ -329,7 +336,9 @@ export async function StatisticsView({
           </a>
           <a
             aria-label="Last ned statistikken som PDF"
-            className={styles.toolButton}
+            className="ds-button"
+            data-color="neutral"
+            data-variant="secondary"
             href={`/api/reports/t1-statistikk?${exportQuery}&format=pdf`}
           >
             <svg aria-hidden="true" viewBox="0 0 16 16">
@@ -458,7 +467,7 @@ export async function StatisticsView({
             ) : null}
           </section>
 
-          <details className="nivaa-fold">
+          <details className="ds-details">
             <summary>
               <h2>Sammendrag</h2>
             </summary>
@@ -518,7 +527,7 @@ export async function StatisticsView({
               </div>
             </div>
             <div className={styles.tableScroll}>
-              <table className={styles.table}>
+              <table className={`ds-table ${styles.table}`} data-hover>
                 <thead>
                   <tr>
                     <th scope="col">{level === "T1" ? "Kurssted" : "Kurs"}</th>

@@ -12,10 +12,10 @@ for (const viewport of viewports) {
     await page.goto("/design-system");
 
     await expect(
-      page.getByRole("heading", { name: "Nivå Klassisk Premium" }),
+      page.getByRole("heading", { name: "Designsystem", level: 1 }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Fortsett modul" }),
+      page.getByRole("button", { name: "Hovedknapp" }),
     ).toBeVisible();
 
     const results = await new AxeBuilder({ page }).analyze();

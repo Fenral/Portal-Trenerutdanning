@@ -73,9 +73,7 @@ describe("StudentHomeUpdates", () => {
 
     const status = screen.getByText("Litt bak");
     expect(status).toBeVisible();
-    expect(
-      status.closest(".nivaa-status")?.querySelector("svg"),
-    ).not.toBeNull();
+    expect(status.closest(".ds-tag")?.querySelector("svg")).not.toBeNull();
     expect(container.querySelector("aside")).not.toBeNull();
   });
 

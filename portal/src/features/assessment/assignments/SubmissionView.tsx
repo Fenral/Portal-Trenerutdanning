@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -74,16 +75,14 @@ export function SubmissionView({
       </header>
 
       {notice === "error" ? (
-        <p className={styles.notice} role="alert">
+        <Notice tone="danger">
           Vurderingen kunne ikke lagres. Kontroller feltene og prøv igjen.
-        </p>
+        </Notice>
       ) : null}
 
       {/* LÆR-05: læreren er flyttet hit automatisk, og skal vite hvorfor. */}
       {notice === "neste" ? (
-        <p className={styles.notice} data-ok="true" role="status">
-          Lagret. Dette er neste i køen.
-        </p>
+        <Notice tone="success">Lagret. Dette er neste i køen.</Notice>
       ) : null}
 
       <div className={styles.detailLayout}>

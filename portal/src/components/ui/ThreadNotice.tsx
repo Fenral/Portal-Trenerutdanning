@@ -2,8 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-import styles from "./MessageThread.module.css";
-
 /**
  * B3 (WCAG 4.1.3): en notis som settes inn ferdig utfylt etter navigasjon
  * annonseres ikke pålitelig av skjermlesere via role="status"/"alert".
@@ -27,12 +25,12 @@ export function ThreadNotice({
 
   return (
     <p
-      className={styles.notice}
-      data-tone={tone === "error" ? "error" : undefined}
+      className="ds-alert"
+      data-color={tone === "error" ? "danger" : "success"}
       ref={ref}
       tabIndex={-1}
     >
-      <span aria-hidden="true">{tone === "error" ? "✕" : "✓"}</span> {text}
+      {text}
     </p>
   );
 }

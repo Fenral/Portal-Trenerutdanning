@@ -135,7 +135,7 @@ export default async function CertificatesPage() {
                     <dd>{certificate.certificate_number}</dd>
                   </div>
                 </dl>
-                <a className="nivaa-button nivaa-button--primary" href={url}>
+                <a className="ds-button" data-variant="primary" href={url}>
                   Last ned
                 </a>
               </div>

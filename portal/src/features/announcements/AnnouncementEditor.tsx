@@ -1,3 +1,5 @@
+import { ChoiceField, TextField, TextareaField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import {
   createAnnouncementAction,
   deleteAnnouncementAction,
@@ -47,60 +49,51 @@ function Fields({
 }: Readonly<{ item?: Announcement; idPrefix: string }>) {
   return (
     <>
-      <label htmlFor={`${idPrefix}-title`}>
-        Tittel
-        <input
-          defaultValue={item?.title}
-          id={`${idPrefix}-title`}
-          maxLength={120}
-          name="title"
-          required
-        />
-      </label>
-      <label htmlFor={`${idPrefix}-body`}>
-        Tekst
-        <textarea
-          defaultValue={item?.body}
-          id={`${idPrefix}-body`}
-          maxLength={4000}
-          name="body"
-          rows={4}
-        />
-      </label>
+      <TextField
+        label="Tittel"
+        defaultValue={item?.title}
+        id={`${idPrefix}-title`}
+        maxLength={120}
+        name="title"
+        required
+      />
+      <TextareaField
+        label="Tekst"
+        defaultValue={item?.body}
+        id={`${idPrefix}-body`}
+        maxLength={4000}
+        name="body"
+        rows={4}
+      />
       <details className={styles.more} open={Boolean(item)}>
         <summary>Flere valg</summary>
         <div className={styles.fieldRow}>
-          <label htmlFor={`${idPrefix}-until`}>
-            Vises til og med
-            <input
-              defaultValue={item?.visibleUntil ?? ""}
-              id={`${idPrefix}-until`}
-              name="visibleUntil"
-              type="date"
-            />
-          </label>
-          <label htmlFor={`${idPrefix}-link`}>
-            Lenke
-            <input
-              defaultValue={item?.linkUrl ?? ""}
-              id={`${idPrefix}-link`}
-              inputMode="url"
-              name="linkUrl"
-              pattern="https://.+"
-              placeholder="https://"
-              type="url"
-            />
-          </label>
-        </div>
-        <label className={styles.check} htmlFor={`${idPrefix}-pinned`}>
-          <input
-            defaultChecked={item?.pinned}
-            id={`${idPrefix}-pinned`}
-            name="pinned"
-            type="checkbox"
+          <TextField
+            label="Vises til og med"
+            defaultValue={item?.visibleUntil ?? ""}
+            id={`${idPrefix}-until`}
+            name="visibleUntil"
+            type="date"
           />
+          <TextField
+            label="Lenke"
+            defaultValue={item?.linkUrl ?? ""}
+            id={`${idPrefix}-link`}
+            inputMode="url"
+            name="linkUrl"
+            pattern="https://.+"
+            placeholder="https://"
+            type="url"
+          />
+        </div>
+        <ChoiceField
+          fieldClassName={styles.check}
+          defaultChecked={item?.pinned}
+          id={`${idPrefix}-pinned`}
+          name="pinned"
+        >
           Fest øverst
-        </label>
+        </ChoiceField>
       </details>
     </>
   );
@@ -146,13 +139,7 @@ export function AnnouncementEditor({
   return (
     <div className={styles.editor}>
       {message ? (
-        <p
-          className={styles.notice}
-          data-ok={message.ok || undefined}
-          role={message.ok ? "status" : "alert"}
-        >
-          {message.text}
-        </p>
+        <Notice tone={message.ok ? "success" : "danger"}>{message.text}</Notice>
       ) : null}
 
       <form action={createAnnouncementAction} className={styles.compose}>
@@ -161,46 +148,42 @@ export function AnnouncementEditor({
         <input name="roleLabel" type="hidden" value={roleLabel} />
         <Fields idPrefix="new" />
         {roleLabel === "teacher" ? (
-          <label htmlFor="new-contact">
-            Kontaktinfo
-            <input
-              aria-describedby="new-contact-help"
-              defaultValue={contactInfo}
-              id="new-contact"
-              maxLength={200}
-              minLength={3}
-              name="contactInfo"
-              required
-            />
-            <small id="new-contact-help">
-              Står i e-posten til deltakerne, som ikke kan besvares.
-            </small>
-          </label>
+          <TextField
+            label="Kontaktinfo"
+            hint="Står i e-posten til deltakerne, som ikke kan besvares."
+            aria-describedby="new-contact-help"
+            defaultValue={contactInfo}
+            id="new-contact"
+            maxLength={200}
+            minLength={3}
+            name="contactInfo"
+            required
+          />
         ) : null}
         <fieldset className={styles.sender}>
           <legend>Avsender</legend>
-          <label className={styles.check} htmlFor="new-sender-shared">
-            <input
-              defaultChecked
-              id="new-sender-shared"
-              name="sender"
-              type="radio"
-              value="shared"
-            />
+          <ChoiceField
+            fieldClassName={styles.check}
+            defaultChecked
+            id="new-sender-shared"
+            name="sender"
+            type="radio"
+            value="shared"
+          >
             {SHARED_SENDER}
-          </label>
-          <label className={styles.check} htmlFor="new-sender-personal">
-            <input
-              id="new-sender-personal"
-              name="sender"
-              type="radio"
-              value="personal"
-            />
+          </ChoiceField>
+          <ChoiceField
+            fieldClassName={styles.check}
+            id="new-sender-personal"
+            name="sender"
+            type="radio"
+            value="personal"
+          >
             Mitt navn
-          </label>
+          </ChoiceField>
         </fieldset>
         <div>
-          <button className="nivaa-button nivaa-button--primary" type="submit">
+          <button className="ds-button" data-variant="primary" type="submit">
             Legg ut
           </button>
         </div>
@@ -241,7 +224,8 @@ export function AnnouncementEditor({
                         value={item.pinned ? "false" : "true"}
                       />
                       <button
-                        className="nivaa-button nivaa-button--quiet"
+                        className="ds-button"
+                        data-variant="tertiary"
                         type="submit"
                       >
                         {item.pinned ? "Løsne" : "Fest"}
@@ -261,7 +245,8 @@ export function AnnouncementEditor({
                       <Fields idPrefix={`edit-${item.id}`} item={item} />
                       <div>
                         <button
-                          className="nivaa-button nivaa-button--secondary"
+                          className="ds-button"
+                          data-variant="secondary"
                           type="submit"
                         >
                           Lagre
@@ -276,7 +261,8 @@ export function AnnouncementEditor({
                       <input name="id" type="hidden" value={item.id} />
                       <p>Kan ikke angres.</p>
                       <button
-                        className="nivaa-button nivaa-button--quiet"
+                        className="ds-button"
+                        data-variant="tertiary"
                         type="submit"
                       >
                         Fjern

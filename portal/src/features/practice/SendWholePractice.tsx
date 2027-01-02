@@ -62,7 +62,7 @@ export function SendWholePractice({
     </>
   );
   const errorNote = error ? (
-    <p className={panelStyles.error} role="alert">
+    <p className="ds-validation-message" role="alert">
       {error}
     </p>
   ) : null;
@@ -93,7 +93,8 @@ export function SendWholePractice({
           <form action={sendAction}>
             {hidden}
             <button
-              className="nivaa-button nivaa-button--secondary"
+              className="ds-button"
+              data-variant="secondary"
               disabled={sending}
               type="submit"
             >
@@ -103,7 +104,8 @@ export function SendWholePractice({
           <form action={revokeAction}>
             {hidden}
             <button
-              className="nivaa-button nivaa-button--quiet"
+              className="ds-button"
+              data-variant="tertiary"
               disabled={revoking}
               type="submit"
             >
@@ -145,7 +147,8 @@ export function SendWholePractice({
       <form action={sendAction}>
         {hidden}
         <button
-          className={`nivaa-button ${canSend ? "nivaa-button--primary" : "nivaa-button--secondary"}`}
+          className="ds-button"
+          data-variant={canSend ? "primary" : "secondary"}
           disabled={!canSend || sending}
           type="submit"
         >

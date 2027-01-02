@@ -106,25 +106,6 @@ main[tabindex="-1"]:focus-visible {
   color: var(--nivaa-on-primary-soft);
 }
 
-.nivaa-skip-link {
-  position: fixed;
-  z-index: 100;
-  top: var(--nivaa-space-tight);
-  left: var(--nivaa-space-tight);
-  min-height: 2.75rem;
-  padding: 0.625rem 1rem;
-  border-radius: var(--nivaa-radius-control);
-  background: var(--nivaa-on-surface);
-  color: var(--nivaa-surface);
-  font-weight: 700;
-  text-decoration: none;
-  transform: translateY(-180%);
-}
-
-.nivaa-skip-link:focus {
-  transform: translateY(0);
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

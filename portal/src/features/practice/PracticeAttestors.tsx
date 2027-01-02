@@ -1,5 +1,6 @@
 "use client";
 
+import { TextField } from "@/components/ui/Field";
 import { useActionState } from "react";
 
 import {
@@ -65,7 +66,8 @@ export function PracticeAttestors({
                 <input name="attestorId" type="hidden" value={attestor.id} />
                 <button
                   aria-label={`Fjern attestanten ${attestor.fullName}`}
-                  className="nivaa-button nivaa-button--quiet"
+                  className="ds-button"
+                  data-variant="tertiary"
                   type="submit"
                 >
                   Fjern
@@ -85,60 +87,51 @@ export function PracticeAttestors({
         <input name="enrollmentId" type="hidden" value={enrollmentId} />
         <input name="courseRunId" type="hidden" value={courseRunId} />
 
-        <label>
-          <span>Navn</span>
-          <input
-            aria-describedby={
-              fieldError?.field === "fullName" ? errorId : undefined
-            }
-            aria-invalid={fieldError?.field === "fullName" || undefined}
-            autoFocus={fieldError?.field === "fullName"}
-            autoComplete="off"
-            defaultValue={fieldError?.values.fullName ?? ""}
-            name="fullName"
-            required
-            type="text"
-          />
-        </label>
-        <label>
-          <span>Mobil</span>
-          <input
-            aria-describedby={
-              fieldError?.field === "mobile" ? errorId : undefined
-            }
-            aria-invalid={fieldError?.field === "mobile" || undefined}
-            autoFocus={fieldError?.field === "mobile"}
-            autoComplete="off"
-            defaultValue={fieldError?.values.mobile ?? ""}
-            inputMode="tel"
-            name="mobile"
-            required
-            type="tel"
-          />
-        </label>
-        <label>
-          <span>E-post</span>
-          <input
-            aria-describedby={
-              fieldError?.field === "email" ? errorId : undefined
-            }
-            aria-invalid={fieldError?.field === "email" || undefined}
-            autoFocus={fieldError?.field === "email"}
-            autoComplete="off"
-            defaultValue={fieldError?.values.email ?? ""}
-            name="email"
-            required
-            type="email"
-          />
-        </label>
+        <TextField
+          label="Navn"
+          aria-describedby={
+            fieldError?.field === "fullName" ? errorId : undefined
+          }
+          aria-invalid={fieldError?.field === "fullName" || undefined}
+          autoFocus={fieldError?.field === "fullName"}
+          autoComplete="off"
+          defaultValue={fieldError?.values.fullName ?? ""}
+          name="fullName"
+          required
+        />
+        <TextField
+          label="Mobil"
+          aria-describedby={
+            fieldError?.field === "mobile" ? errorId : undefined
+          }
+          aria-invalid={fieldError?.field === "mobile" || undefined}
+          autoFocus={fieldError?.field === "mobile"}
+          autoComplete="off"
+          defaultValue={fieldError?.values.mobile ?? ""}
+          inputMode="tel"
+          name="mobile"
+          required
+          type="tel"
+        />
+        <TextField
+          label="E-post"
+          aria-describedby={fieldError?.field === "email" ? errorId : undefined}
+          aria-invalid={fieldError?.field === "email" || undefined}
+          autoFocus={fieldError?.field === "email"}
+          autoComplete="off"
+          defaultValue={fieldError?.values.email ?? ""}
+          name="email"
+          required
+          type="email"
+        />
 
         {fieldError ? (
-          <p className={styles.error} id={errorId} role="alert">
+          <p className="ds-validation-message" id={errorId} role="alert">
             <span aria-hidden="true">⚠</span> {fieldError.message}
           </p>
         ) : null}
 
-        <button className="nivaa-button nivaa-button--secondary" type="submit">
+        <button className="ds-button" data-variant="secondary" type="submit">
           Legg til attestant
         </button>
       </form>

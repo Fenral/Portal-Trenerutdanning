@@ -1,5 +1,6 @@
 "use client";
 
+import { TextField } from "@/components/ui/Field";
 import { useState } from "react";
 
 import { saveCourseLocationAction } from "./actions";
@@ -69,47 +70,43 @@ export function LocationEditor({
   return (
     <form action={saveCourseLocationAction} className={styles.editor}>
       <input name="courseRunId" type="hidden" value={courseRunId} />
-      <label className={styles.addressField}>
-        Adresse
-        <input
-          autoComplete="off"
-          maxLength={200}
-          name="address"
-          onChange={(event) => setAddressValue(event.target.value)}
-          placeholder="Gate 1, 0000 Sted"
-          value={addressValue}
-        />
-      </label>
-      <label>
-        Breddegrad
-        <input
-          inputMode="decimal"
-          name="lat"
-          onChange={(event) => setLatValue(event.target.value)}
-          placeholder="59.91"
-          value={latValue}
-        />
-      </label>
-      <label>
-        Lengdegrad
-        <input
-          inputMode="decimal"
-          name="lng"
-          onChange={(event) => setLngValue(event.target.value)}
-          placeholder="10.75"
-          value={lngValue}
-        />
-      </label>
+      <TextField
+        fieldClassName={styles.addressField}
+        label="Adresse"
+        autoComplete="off"
+        maxLength={200}
+        name="address"
+        onChange={(event) => setAddressValue(event.target.value)}
+        placeholder="Gate 1, 0000 Sted"
+        value={addressValue}
+      />
+      <TextField
+        label="Breddegrad"
+        inputMode="decimal"
+        name="lat"
+        onChange={(event) => setLatValue(event.target.value)}
+        placeholder="59.91"
+        value={latValue}
+      />
+      <TextField
+        label="Lengdegrad"
+        inputMode="decimal"
+        name="lng"
+        onChange={(event) => setLngValue(event.target.value)}
+        placeholder="10.75"
+        value={lngValue}
+      />
       <div className={styles.editorActions}>
         <button
-          className="nivaa-button nivaa-button--secondary"
+          className="ds-button"
+          data-variant="secondary"
           disabled={lookup.state === "loading"}
           onClick={() => void findCoordinates()}
           type="button"
         >
           {lookup.state === "loading" ? "Søker …" : "Finn på kart"}
         </button>
-        <button className="nivaa-button nivaa-button--primary" type="submit">
+        <button className="ds-button" data-variant="primary" type="submit">
           Lagre
         </button>
       </div>

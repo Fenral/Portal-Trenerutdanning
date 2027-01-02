@@ -28,6 +28,14 @@ function sharedDeadline(cells: readonly (ExamCell | undefined)[]) {
   return [...counts].sort((left, right) => right[1] - left[1])[0]?.[0] ?? null;
 }
 
+/** Knappen i en tabellrad: lav på PC, 44 px på mobil. */
+const ROW_BUTTON = {
+  className: "ds-button",
+  "data-color": "neutral",
+  "data-density": "compact",
+  "data-variant": "secondary",
+} as const;
+
 export type ExamCellContext = Readonly<{
   cell: ExamCell;
   row: ExamOverviewRow;
@@ -67,7 +75,7 @@ export function ExamTable({
 
   return (
     <div className={styles.tableWrap}>
-      <table className={styles.table}>
+      <table className={`ds-table ${styles.table}`}>
         <thead>
           <tr>
             <th scope="col">Deltaker</th>
@@ -113,6 +121,7 @@ export function ExamTable({
                     <div className={styles.cell}>
                       {practiceLink ? (
                         <Link
+                          {...(practiceStatus ? {} : ROW_BUTTON)}
                           aria-label={`Praksis for ${row.name}: ${row.practice.label}`}
                           href={practiceLink}
                         >
@@ -141,6 +150,7 @@ export function ExamTable({
                         )}
                         {cell.submissionId ? (
                           <Link
+                            {...ROW_BUTTON}
                             aria-label={`Åpne ${examTitle} fra ${row.name}`}
                             href={submissionHref(cell.submissionId)}
                           >

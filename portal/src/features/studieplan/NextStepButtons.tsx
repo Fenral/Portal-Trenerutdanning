@@ -25,7 +25,8 @@ export function NextStepButtons({
     return (
       <Link
         aria-label={`Åpne: ${step.title}`}
-        className="nivaa-button nivaa-button--primary"
+        className="ds-button"
+        data-variant="primary"
         href={step.href}
       >
         Åpne
