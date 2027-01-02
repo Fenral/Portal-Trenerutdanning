@@ -44,6 +44,8 @@ export type ImportPreviewState =
       /** Kolonner i filen som ikke leses. */
       unreadColumns: readonly string[];
       missingPhoneColumn: boolean;
+      /** Meldes på, men mangler diplom fra nivået under. */
+      missingDiploma: number;
       clubFromInvoice: boolean;
       payload: string;
       /** Klubbkontaktene (JSON), også for dem som er på kurset fra før. */
@@ -116,6 +118,7 @@ export async function previewCheckinImportAction(
   let courseTitle: string;
   let courseDraft = "";
   let courseEndsOn: string;
+  let newCourseLevel: string | undefined;
   if (newCourse) {
     const draft = parseCourseDraft(formData.get("course"));
     if (!draft) {
@@ -131,6 +134,7 @@ export async function previewCheckinImportAction(
     courseTitle = validated.input.title;
     courseEndsOn = validated.input.endsOn;
     courseDraft = JSON.stringify(draft);
+    newCourseLevel = draft.templateCode;
   } else {
     const course = await adminClient
       .from("course_runs")
@@ -159,6 +163,7 @@ export async function previewCheckinImportAction(
       adminClient,
       courseRunId || null,
       sheet,
+      newCourseLevel,
     );
 
     const contacts = plan.rows.flatMap((row) =>
@@ -183,6 +188,7 @@ export async function previewCheckinImportAction(
       counts: plan.counts,
       unreadColumns: plan.unreadColumns,
       missingPhoneColumn: plan.missingPhoneColumn,
+      missingDiploma: plan.missingDiploma,
       clubFromInvoice: plan.clubFromInvoice,
       // Radene sendes med til bekreftelsessteget, så filen ikke må lagres på
       // serveren. Spec §12: råfilen skal ikke bli liggende.

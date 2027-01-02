@@ -4,6 +4,12 @@ import { z } from "zod";
 import { randomBytes } from "node:crypto";
 
 import { ALREADY_ACTIVE_ERROR } from "@/features/courses/one-course";
+import {
+  parseLevelBeforePortal,
+  previousLevelForCourse,
+  profilesWithLevel,
+  type PreviousLevel,
+} from "@/features/courses/previous-level";
 import { buildInvitationToken } from "@/features/access/invitations/token";
 
 /**
@@ -228,6 +234,22 @@ async function enroll(
   );
 }
 
+/** Et varsel skal aldri få en påmelding som alt er lagret, til å se feilet ut. */
+async function levelMissingFor(
+  adminClient: SupabaseClient,
+  profileId: string,
+  courseRunId: string,
+): Promise<PreviousLevel | null> {
+  try {
+    const level = await previousLevelForCourse(adminClient, courseRunId);
+    if (level === null) return null;
+    const qualified = await profilesWithLevel(adminClient, [profileId], level);
+    return qualified.has(profileId) ? null : level;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Oppretter personen (eller finner den på e-post) og legger til rollen.
  * Finnes e-posten fra før, beholdes navn og kontaktinfo som de er.
@@ -241,6 +263,8 @@ export async function addPerson(
   displayName: string;
   email: string;
   createdProfile: boolean;
+  /** Meldt på uten diplom fra dette nivået. Bare et varsel. */
+  missingLevel: PreviousLevel | null;
 }> {
   const parsed = personInputSchema.safeParse(rawInput);
   if (!parsed.success) fail("INVALID_INPUT");
@@ -262,6 +286,7 @@ export async function addPerson(
     });
   }
 
+  let missingLevel: PreviousLevel | null = null;
   if (input.role === "administrator") {
     await grantRole(adminClient, actor, profile.id, "administrator", null);
   } else if (input.role === "course_teacher") {
@@ -275,6 +300,11 @@ export async function addPerson(
       );
   } else {
     await enroll(adminClient, actor, profile.id, input.courseRunId!);
+    missingLevel = await levelMissingFor(
+      adminClient,
+      profile.id,
+      input.courseRunId!,
+    );
   }
 
   return {
@@ -282,12 +312,16 @@ export async function addPerson(
     displayName: profile.displayName,
     email: input.email,
     createdProfile: profile.created,
+    missingLevel,
   };
 }
 
 const personDetailsSchema = personInputSchema
   .pick({ displayName: true, email: true, clubName: true })
-  .extend({ profileId: z.guid() });
+  .extend({
+    profileId: z.guid(),
+    levelBeforePortal: z.enum(["", "1", "2"]),
+  });
 
 /** Innloggingen som gjelder: etter en sammenslåing kan en person ha flere. */
 async function currentAccount(
@@ -307,7 +341,7 @@ async function currentAccount(
 }
 
 /**
- * Retter navn, e-post og klubb. E-posten er også brukernavnet, så en ny
+ * Retter navn, e-post, klubb og nivået som er fullført før portalen. E-posten er også brukernavnet, så en ny
  * adresse flytter innloggingen med seg. Passordet er det samme.
  */
 export async function updatePerson(
@@ -319,11 +353,14 @@ export async function updatePerson(
   if (!parsed.success) fail("INVALID_INPUT");
   const { profileId, displayName, email } = parsed.data;
   const clubName = parsed.data.clubName || null;
+  const levelBeforePortal = parseLevelBeforePortal(
+    parsed.data.levelBeforePortal,
+  );
   if (email.endsWith("@anonymisert.invalid")) fail("INVALID_INPUT");
 
   const profile = await adminClient
     .from("profiles")
-    .select("display_name,normalized_email,club_name")
+    .select("display_name,normalized_email,club_name,level_before_portal")
     .eq("id", profileId)
     .maybeSingle();
   if (profile.error) fail("FAILED");
@@ -340,6 +377,9 @@ export async function updatePerson(
     previous.display_name === displayName ? null : "navn",
     previous.normalized_email === email ? null : "e-post",
     previous.club_name === clubName ? null : "klubb",
+    previous.level_before_portal === levelBeforePortal
+      ? null
+      : "fullført før portalen",
   ].filter((field) => field !== null);
   if (changed.length === 0) return { displayName, loginEmail: null };
 
@@ -399,6 +439,7 @@ export async function updatePerson(
       display_name: displayName,
       normalized_email: email,
       club_name: clubName,
+      level_before_portal: levelBeforePortal,
       updated_at: new Date().toISOString(),
     })
     .eq("id", profileId);

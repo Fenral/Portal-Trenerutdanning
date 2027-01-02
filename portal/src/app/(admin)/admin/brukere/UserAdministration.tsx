@@ -18,6 +18,7 @@ import {
   type PeopleFilter,
   type PersonRow,
 } from "@/features/access/accounts/list-people";
+import { missingDiplomaText } from "@/features/courses/previous-level";
 
 import {
   addPersonAction,
@@ -268,6 +269,20 @@ function PersonForm({
           maxLength={120}
           name="clubName"
         />
+      </div>
+      <div className={styles.field}>
+        <label htmlFor={`${id}-level`}>Fullført før portalen</label>
+        <select
+          defaultValue={
+            kept?.levelBeforePortal ?? String(person.levelBeforePortal ?? "")
+          }
+          id={`${id}-level`}
+          name="levelBeforePortal"
+        >
+          <option value="">Ingen</option>
+          <option value="1">Trener 1</option>
+          <option value="2">Trener 1 og 2</option>
+        </select>
       </div>
       <Button disabled={busy} type="submit">
         Lagre
@@ -601,6 +616,12 @@ export function UserAdministration({
                             >
                               {course.title}
                             </Link>
+                            {course.missingLevel ? (
+                              <small>
+                                <span aria-hidden="true">⚠ </span>
+                                {missingDiplomaText(course.missingLevel)}
+                              </small>
+                            ) : null}
                           </li>
                         ))}
                         {!person.isAdministrator &&
@@ -639,7 +660,7 @@ export function UserAdministration({
                       ) : null}
                       <PersonActions
                         // Ny nøkkel lukker feltet når endringen er lagret.
-                        key={`${person.displayName}|${person.email}|${person.clubName}`}
+                        key={`${person.displayName}|${person.email}|${person.clubName}|${person.levelBeforePortal}`}
                         name={person.displayName}
                       >
                         <PersonForm
