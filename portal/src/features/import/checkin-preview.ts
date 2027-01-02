@@ -4,6 +4,12 @@ import {
   activeCourses,
   allowsOneCourseOnly,
 } from "@/features/courses/one-course";
+import {
+  missingDiplomaText,
+  previousLevel,
+  previousLevelForCourse,
+  profilesWithLevel,
+} from "@/features/courses/previous-level";
 
 import {
   planCheckinImport,
@@ -13,6 +19,12 @@ import {
 
 /** Puljer: én `.in()`-liste med tusenvis av e-poster sprenger URL-grensen. */
 const EMAIL_BATCH_SIZE = 200;
+
+export type CheckinPreview = CheckinPlan &
+  Readonly<{
+    /** Antall som meldes på uten diplom fra nivået under. Bare et varsel. */
+    missingDiploma: number;
+  }>;
 
 type ProfileRow = Readonly<{
   id: string;
@@ -67,7 +79,9 @@ export async function planCheckinPreview(
   /** null: kurset opprettes sammen med importen og har ingen deltakere. */
   courseRunId: string | null,
   sheet: readonly (readonly string[])[],
-): Promise<CheckinPlan> {
+  /** Trinnet («T1»–«T3») når kurset opprettes sammen med importen. */
+  newCourseLevel?: string,
+): Promise<CheckinPreview> {
   const enrollments = courseRunId
     ? await adminClient
         .from("enrollments")
@@ -134,10 +148,11 @@ export async function planCheckinPreview(
       ),
     ),
   ];
-  if (unknownEmails.length === 0) return plan;
+  if (unknownEmails.length === 0) return { ...plan, missingDiploma: 0 };
 
   const limited = await allowsOneCourseOnly(adminClient, courseRunId);
   const globalProfiles: CheckinPerson[] = [];
+  const idByEmail = new Map<string, string>();
   for (let start = 0; start < unknownEmails.length; start += EMAIL_BATCH_SIZE) {
     const batch = await adminClient
       .from("profiles")
@@ -157,6 +172,7 @@ export async function planCheckinPreview(
         )
       : new Map<string, string>();
     for (const profile of found) {
+      idByEmail.set(profile.normalized_email ?? "", profile.id);
       globalProfiles.push(
         personFrom(profile, {
           enrolled: false,
@@ -167,7 +183,40 @@ export async function planCheckinPreview(
     }
   }
 
-  return globalProfiles.length > 0
-    ? planCheckinImport(sheet, [...existing, ...globalProfiles])
-    : plan;
+  const full =
+    globalProfiles.length > 0
+      ? planCheckinImport(sheet, [...existing, ...globalProfiles])
+      : plan;
+
+  const level = courseRunId
+    ? await previousLevelForCourse(adminClient, courseRunId)
+    : previousLevel(newCourseLevel ?? "");
+  if (level === null) return { ...full, missingDiploma: 0 };
+
+  // Bare dem importen melder på nå. De som er på kurset, er alt tatt opp.
+  const qualified = await profilesWithLevel(
+    adminClient,
+    [...idByEmail.values()],
+    level,
+  );
+  let missingDiploma = 0;
+  const rows = full.rows.map((row) => {
+    if (
+      !row.person ||
+      (row.status !== "ny" && row.status !== "oppdater") ||
+      knownEmails.has(row.person.email) ||
+      qualified.has(idByEmail.get(row.person.email) ?? "")
+    ) {
+      return row;
+    }
+    missingDiploma += 1;
+    return {
+      ...row,
+      reason: [`${missingDiplomaText(level)}.`, row.reason]
+        .filter(Boolean)
+        .join(" "),
+      flagged: true,
+    };
+  });
+  return { ...full, rows, missingDiploma };
 }

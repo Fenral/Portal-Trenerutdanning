@@ -1,5 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import {
+  previousLevel,
+  profilesWithLevel,
+  type PreviousLevel,
+} from "@/features/courses/previous-level";
+
 export const PEOPLE_PAGE_SIZE = 50;
 
 export type PersonRow = Readonly<{
@@ -7,6 +13,8 @@ export type PersonRow = Readonly<{
   displayName: string;
   email: string;
   clubName: string | null;
+  /** Høyeste nivå fullført før portalen, registrert av administrator. */
+  levelBeforePortal: PreviousLevel | null;
   login: "none" | "active" | "blocked";
   isAdministrator: boolean;
   teaches: readonly PersonCourse[];
@@ -18,6 +26,8 @@ export type PersonCourse = Readonly<{
   id: string;
   title: string;
   anchor: string | null;
+  /** Nivået deltakeren mangler diplom fra. Bare et varsel. */
+  missingLevel: PreviousLevel | null;
 }>;
 
 export type CourseOption = Readonly<{ id: string; title: string }>;
@@ -158,11 +168,23 @@ export async function listPeople(
 ): Promise<PeopleList> {
   const coursesResult = await adminClient
     .from("course_runs")
-    .select("id,title")
+    .select("id,title,course_templates(code)")
     .order("start_year", { ascending: false })
     .order("title");
   assertOk(coursesResult.error);
-  const courses = (coursesResult.data ?? []) as CourseOption[];
+  const courseRows = (coursesResult.data ?? []) as unknown as ReadonlyArray<
+    CourseOption & { course_templates: { code: string } | null }
+  >;
+  const courses: CourseOption[] = courseRows.map(({ id, title }) => ({
+    id,
+    title,
+  }));
+  const levelBelow = new Map(
+    courseRows.map((course) => [
+      course.id,
+      previousLevel(course.course_templates?.code ?? ""),
+    ]),
+  );
   const courseTitle = new Map(
     courses.map((course) => [course.id, course.title]),
   );
@@ -239,7 +261,9 @@ export async function listPeople(
   const offset = (filter.page - 1) * PEOPLE_PAGE_SIZE;
   let profileQuery = adminClient
     .from("profiles")
-    .select("id,display_name,normalized_email,club_name", { count: "exact" })
+    .select("id,display_name,normalized_email,club_name,level_before_portal", {
+      count: "exact",
+    })
     .not("normalized_email", "like", "%@anonymisert.invalid")
     // Systemprofilen som eier innholdet er ikke en person.
     .not("normalized_email", "like", "%@trenerutdanning.invalid")
@@ -289,6 +313,22 @@ export async function listPeople(
     (accounts.data ?? []) as AccountRow[],
   );
 
+  // Varselet gjelder dem som er på et kurs nå.
+  const qualified = new Map<PreviousLevel, Set<string>>();
+  for (const level of [1, 2] as const) {
+    const concerned = (enrollments.data ?? [])
+      .filter(
+        (row) =>
+          row.status === "active" &&
+          levelBelow.get(row.course_run_id) === level,
+      )
+      .map((row) => row.profile_id as string);
+    qualified.set(
+      level,
+      await profilesWithLevel(adminClient, [...new Set(concerned)], level),
+    );
+  }
+
   const people = profiles.map((profile): PersonRow => {
     const ownRoles = (roles.data ?? []).filter(
       (role) => role.profile_id === profile.id,
@@ -298,6 +338,7 @@ export async function listPeople(
       displayName: profile.display_name,
       email: profile.normalized_email,
       clubName: profile.club_name,
+      levelBeforePortal: profile.level_before_portal ?? null,
       login: loginByProfile.get(profile.id) ?? "none",
       isAdministrator: ownRoles.some((role) => role.role === "administrator"),
       teaches: ownRoles
@@ -310,14 +351,24 @@ export async function listPeople(
           id: role.course_run_id,
           title: courseTitle.get(role.course_run_id) ?? "Ukjent kurs",
           anchor: null,
+          missingLevel: null,
         })),
       attends: (enrollments.data ?? [])
         .filter((enrollment) => enrollment.profile_id === profile.id)
-        .map((enrollment) => ({
-          id: enrollment.course_run_id,
-          title: courseTitle.get(enrollment.course_run_id) ?? "Ukjent kurs",
-          anchor: `deltaker-${enrollment.id}`,
-        })),
+        .map((enrollment) => {
+          const level = levelBelow.get(enrollment.course_run_id) ?? null;
+          return {
+            id: enrollment.course_run_id,
+            title: courseTitle.get(enrollment.course_run_id) ?? "Ukjent kurs",
+            anchor: `deltaker-${enrollment.id}`,
+            missingLevel:
+              level !== null &&
+              enrollment.status === "active" &&
+              !qualified.get(level)?.has(profile.id)
+                ? level
+                : null,
+          };
+        }),
     };
   });
 

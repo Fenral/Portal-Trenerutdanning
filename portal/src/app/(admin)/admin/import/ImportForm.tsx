@@ -295,6 +295,17 @@ export function ImportForm({
               nummer.
             </p>
           ) : null}
+          {state.missingDiploma > 0 ? (
+            <p className={styles.warning} role="alert">
+              {countLabel(
+                state.missingDiploma,
+                "deltaker mangler diplom fra nivået under",
+                "deltakere mangler diplom fra nivået under",
+              )}
+              . De meldes på likevel. Er nivået fullført før portalen,
+              registrerer du det på personen under Brukere.
+            </p>
+          ) : null}
           {state.clubFromInvoice ? (
             <p className={styles.hintText}>
               Klubben er hentet fra Fakturamottaker der klubbfeltet er tomt.

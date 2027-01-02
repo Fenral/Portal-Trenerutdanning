@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type QueryRecord = {
   table: string;
+  columns?: string;
   orFilter?: string;
   inColumn?: string;
   inValues?: readonly string[];
@@ -29,6 +30,10 @@ const globalProfile = {
 
 const RUN_ID = "b1010000-0000-0000-0000-000000000002";
 let courseArrangement: string | null = null;
+let courseCode = "T1";
+/** Profilene som har nivået under, med diplom eller fra før portalen. */
+let diplomas: readonly string[] = [];
+let beforePortal: readonly string[] = [];
 
 function reply(query: QueryRecord) {
   if (query.table === "course_runs" && query.orFilter) {
@@ -44,11 +49,28 @@ function reply(query: QueryRecord) {
     };
   }
   if (query.table === "course_runs") {
-    return { data: { id: "run-1", title: "Trener 1 · Oslo" }, error: null };
+    return {
+      data: {
+        id: "run-1",
+        title: "Trener 1 · Oslo",
+        course_templates: { code: courseCode },
+      },
+      error: null,
+    };
   }
   // Ingen påmeldinger på DETTE kurset: uten globalt oppslag ser
   // forhåndsvisningen ingen eksisterende personer i det hele tatt.
-  if (query.table === "enrollments") return { data: [], error: null };
+  if (query.table === "enrollments") {
+    return {
+      data: query.columns?.includes("certificates!inner")
+        ? diplomas.map((id) => ({ profile_id: id }))
+        : [],
+      error: null,
+    };
+  }
+  if (query.table === "profiles" && query.inColumn === "id") {
+    return { data: beforePortal.map((id) => ({ id })), error: null };
+  }
   if (query.table === "profiles" && query.inColumn === "normalized_email") {
     const wanted = new Set(query.inValues ?? []);
     return {
@@ -65,7 +87,10 @@ const adminClient = {
     queries.push(query);
 
     const builder = {
-      select: () => builder,
+      select: (columns: string) => {
+        query.columns = columns;
+        return builder;
+      },
       eq: () => builder,
       gte: () => builder,
       or: (filter: string) => {
@@ -149,6 +174,9 @@ describe("previewCheckinImportAction: samme oppslagsgrunnlag som lagringen", () 
   beforeEach(() => {
     queries.length = 0;
     courseArrangement = null;
+    courseCode = "T1";
+    diplomas = [];
+    beforePortal = [];
   });
 
   it("viser en profil fra et annet kurs som «oppdater», ikke «ny»", async () => {
@@ -223,5 +251,57 @@ describe("previewCheckinImportAction: samme oppslagsgrunnlag som lagringen", () 
     if (state.status !== "ready") return;
     expect(state.arrangementId).toBe("215478");
     expect(state.courseDraft).toBe("");
+  });
+
+  const twoPeople = () =>
+    formDataWith(
+      checkinFile([
+        ["Kari", "Nordmann", "kari@klubb.no", "Losby GK", "1990"],
+        ["Ola", "Hansen", "ola@klubb.no", "Oslo GK", "1985"],
+      ]),
+    );
+
+  it("varsler om manglende diplom på Trener 2, men melder på likevel", async () => {
+    courseCode = "T2";
+    const state = await previewCheckinImportAction(
+      { status: "idle" },
+      twoPeople(),
+    );
+
+    if (state.status !== "ready") throw new Error("ikke klar");
+    expect(state.missingDiploma).toBe(2);
+    expect(state.rows.map((row) => row.status)).toEqual(["oppdater", "ny"]);
+    for (const row of state.rows) {
+      expect(row.detail).toMatch(/^Mangler diplom fra Trener 1\./);
+      expect(row.flagged).toBe(true);
+    }
+    expect(JSON.parse(state.payload)).toHaveLength(2);
+  });
+
+  it.each([
+    ["diplom i portalen", () => (diplomas = ["profile-kari"])],
+    ["nivået fra før portalen", () => (beforePortal = ["profile-kari"])],
+  ])("varsler ikke om den som har %s", async (_name, arrange) => {
+    courseCode = "T3";
+    arrange();
+    const state = await previewCheckinImportAction(
+      { status: "idle" },
+      twoPeople(),
+    );
+
+    if (state.status !== "ready") throw new Error("ikke klar");
+    expect(state.missingDiploma).toBe(1);
+    expect(state.rows[0].detail).not.toMatch(/diplom/);
+    expect(state.rows[1].detail).toMatch(/Mangler diplom fra Trener 2/);
+  });
+
+  it("krever ikke diplom på Trener 1", async () => {
+    const state = await previewCheckinImportAction(
+      { status: "idle" },
+      twoPeople(),
+    );
+
+    if (state.status !== "ready") throw new Error("ikke klar");
+    expect(state.missingDiploma).toBe(0);
   });
 });
