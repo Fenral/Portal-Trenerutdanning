@@ -118,7 +118,7 @@
 }
 
 .yearTab {
-  padding: 0.25rem 0.75rem;
+  padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-pill);
   color: var(--nivaa-text-subtle);
@@ -297,7 +297,7 @@
   }
 }
 
-@media (max-width: 32rem) {
+@media (max-width: 40rem) {
   .sectionHeading {
     align-items: start;
     flex-direction: column;

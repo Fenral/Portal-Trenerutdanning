@@ -38,7 +38,7 @@
   max-width: 38rem;
 }
 
-@media (max-width: 44rem) {
+@media (max-width: 48rem) {
   .row {
     grid-template-columns: minmax(0, 1fr);
   }

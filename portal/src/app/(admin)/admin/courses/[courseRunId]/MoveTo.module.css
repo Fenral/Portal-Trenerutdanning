@@ -62,7 +62,7 @@ details.move[data-from="start"] form {
 }
 
 /* På mobil åpner lista seg i siden, i full bredde. */
-@media (max-width: 44rem) {
+@media (max-width: 48rem) {
   .move[open] {
     flex: 1 1 100%;
     order: 1;

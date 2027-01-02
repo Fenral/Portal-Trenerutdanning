@@ -18,11 +18,8 @@ for (const viewport of viewports) {
       page.getByRole("button", { name: "Hovedknapp" }),
     ).toBeVisible();
 
-    const results = await new AxeBuilder({ page }).analyze();
-    const seriousFindings = results.violations.filter(
-      ({ impact }) => impact === "serious" || impact === "critical",
-    );
-
-    expect(seriousFindings).toEqual([]);
+    // Alle funn teller her, også de som ikke regnes som alvorlige.
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations).toEqual([]);
   });
 }

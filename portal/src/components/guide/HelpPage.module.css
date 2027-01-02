@@ -1,7 +1,7 @@
 .page {
   width: min(calc(100% - 2rem), var(--nivaa-content-max));
   margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 3rem) 0 var(--nivaa-space-section);
+  padding: var(--nivaa-space-fluid) 0 var(--nivaa-space-section);
 }
 
 .header {

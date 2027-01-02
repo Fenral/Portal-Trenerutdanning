@@ -79,7 +79,7 @@
   border-radius: 50%;
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-primary);
-  font-size: 1.5rem;
+  font-size: var(--nivaa-font-size-title);
 }
 
 .video,
@@ -157,7 +157,7 @@
   color: var(--nivaa-on-primary-soft);
 }
 
-@media (max-width: 32rem) {
+@media (max-width: 40rem) {
   .mediaBlock,
   .callout,
   .sequence {

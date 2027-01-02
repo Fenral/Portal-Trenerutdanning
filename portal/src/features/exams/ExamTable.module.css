@@ -44,7 +44,7 @@
   min-width: 9.5rem;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.25rem var(--nivaa-space-tight);
+  gap: var(--nivaa-space-micro) var(--nivaa-space-tight);
 }
 
 /* Forsøk og frist står over hverandre ved siden av statusen, så raden holder

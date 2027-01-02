@@ -137,7 +137,7 @@
 .examButton {
   width: 8rem;
   min-height: 2.25rem;
-  padding: 0 0.625rem;
+  padding: 0 var(--nivaa-space-tight);
   border: 1px solid var(--nivaa-border-strong);
   border-radius: var(--nivaa-radius-control);
   background: var(--nivaa-surface);
@@ -359,7 +359,7 @@
 }
 
 .profileMetrics strong {
-  font-size: 1.5rem;
+  font-size: var(--nivaa-font-size-title);
 }
 
 .profileMetrics span[data-tone="success"] strong {
@@ -380,7 +380,7 @@
   display: grid;
   margin: 0;
   padding: 0;
-  gap: 0.375rem;
+  gap: var(--nivaa-space-snug);
   list-style: none;
 }
 
@@ -441,7 +441,8 @@
 
 .requirementModules {
   display: grid;
-  margin: var(--nivaa-space-compact) 0 var(--nivaa-space-compact) 0.25rem;
+  margin: var(--nivaa-space-compact) 0 var(--nivaa-space-compact)
+    var(--nivaa-space-micro);
   padding: 0 0 0 var(--nivaa-space-default);
   border-left: 2px solid var(--nivaa-border);
   gap: var(--nivaa-space-compact);
@@ -467,7 +468,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  padding: 0.125rem 0;
+  padding: var(--nivaa-space-hair) 0;
   border-bottom: 1px solid var(--nivaa-border);
   font-size: var(--nivaa-font-size-body-sm);
   gap: var(--nivaa-space-compact);
@@ -616,7 +617,7 @@
 
 .sessionRow .absenceNoteToggle {
   min-height: 2rem;
-  padding: 0.25rem 0.75rem;
+  padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
   font-size: var(--nivaa-font-size-caption);
 }
 
@@ -641,7 +642,7 @@
 
 .absenceSlot {
   min-height: 2rem;
-  padding: 0.25rem 0.625rem;
+  padding: var(--nivaa-space-micro) var(--nivaa-space-tight);
   border: 1px solid var(--nivaa-border-control);
   border-radius: var(--nivaa-radius-control);
   background: var(--nivaa-surface);
@@ -660,7 +661,7 @@
 }
 
 /* Telefon og nettbrett: 44 px trykkflater. */
-@media (max-width: 60rem), (pointer: coarse) {
+@media (max-width: 64rem), (pointer: coarse) {
   .absenceSlot {
     min-height: 2.75rem;
   }
@@ -731,7 +732,7 @@
   color: var(--nivaa-text-muted);
 }
 
-@media (max-width: 44rem) {
+@media (max-width: 48rem) {
   .search {
     order: 3;
     flex: 1 1 12rem;

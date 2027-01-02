@@ -133,9 +133,9 @@
 }
 
 /* Bred skjerm: navn, valg og status på én linje. */
-@media (min-width: 60rem) {
+@media (width > 64rem) {
   .rows > li {
-    padding-block: 0.375rem;
+    padding-block: var(--nivaa-space-snug);
     grid-template-areas: "person choice state";
     grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr) 8.5rem;
   }

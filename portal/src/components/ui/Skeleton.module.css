@@ -1,6 +1,6 @@
 .page {
   display: grid;
-  padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem);
+  padding: var(--nivaa-space-spacious) var(--nivaa-gutter-narrow);
   gap: var(--nivaa-space-comfortable);
 }
 

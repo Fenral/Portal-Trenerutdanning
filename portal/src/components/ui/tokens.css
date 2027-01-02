@@ -80,6 +80,7 @@
   --nivaa-font-display: var(--font-fraunces), Georgia, serif;
   --nivaa-font-size-display: 2.5rem;
   --nivaa-font-size-h1: 1.875rem;
+  --nivaa-font-size-title: 1.5rem;
   --nivaa-font-size-h2: 1.25rem;
   --nivaa-font-size-h3: 1.125rem;
   --nivaa-font-size-body-lg: 1.125rem;
@@ -87,8 +88,12 @@
   --nivaa-font-size-body-sm: 0.9375rem;
   --nivaa-font-size-label: 0.875rem;
   --nivaa-font-size-caption: 0.875rem;
+  /* Bare faner i menyen, demobryteren og akser i figurer. */
+  --nivaa-font-size-micro: 0.75rem;
 
+  --nivaa-space-hair: 0.125rem;
   --nivaa-space-micro: 0.25rem;
+  --nivaa-space-snug: 0.375rem;
   --nivaa-space-tight: 0.5rem;
   --nivaa-space-compact: 0.75rem;
   --nivaa-space-default: 1rem;
@@ -97,6 +102,10 @@
   --nivaa-space-section: 3rem;
   --nivaa-space-page: 4rem;
   --nivaa-space-hero: 6rem;
+  /* Følger skjermbredden: luft over og under sider, og margen på sidene. */
+  --nivaa-space-fluid: clamp(1.5rem, 4vw, 3.5rem);
+  --nivaa-gutter: clamp(1rem, 4vw, 3.5rem);
+  --nivaa-gutter-narrow: clamp(1rem, 3vw, 2rem);
 
   --nivaa-radius-control: var(--ds-border-radius-md);
   --nivaa-radius-field: 0.625rem;

@@ -23,7 +23,7 @@
 }
 
 .activeFilters a {
-  padding: 0.2rem 0.65rem;
+  padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
   border: 1px solid var(--nivaa-primary);
   border-radius: var(--nivaa-radius-pill);
   background: var(--nivaa-primary-soft);
@@ -46,7 +46,7 @@
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
-  padding: 0.25rem 0.75rem;
+  padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-pill);
   color: var(--nivaa-text-subtle);

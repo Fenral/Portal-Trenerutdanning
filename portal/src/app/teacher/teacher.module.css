@@ -1,7 +1,7 @@
 .page {
   width: min(100%, var(--nivaa-content-max));
   margin-inline: auto;
-  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3.5rem) 5rem;
+  padding: var(--nivaa-space-fluid) var(--nivaa-gutter) var(--nivaa-space-page);
 }
 
 .detailHero {
@@ -245,7 +245,7 @@
    oversikt. Overstyrer mål og avstander over; ingen endring i innhold.
    ------------------------------------------------------------------------ */
 .page {
-  padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem)
+  padding: var(--nivaa-space-spacious) var(--nivaa-gutter-narrow)
     var(--nivaa-space-section);
 }
 
@@ -313,7 +313,7 @@
   display: grid;
   min-width: 0;
   flex: 1;
-  gap: 2px;
+  gap: var(--nivaa-space-hair);
 }
 
 .beforeStartCopy strong {

@@ -70,7 +70,7 @@
 
 .row > :first-child {
   min-width: 0;
-  padding-top: 0.5rem;
+  padding-top: var(--nivaa-space-tight);
 }
 
 .row small {
@@ -81,7 +81,7 @@
 }
 
 .status {
-  padding-top: 0.5rem;
+  padding-top: var(--nivaa-space-tight);
 }
 
 .theme summary {
@@ -117,7 +117,7 @@
   justify-items: start;
 }
 
-@media (max-width: 44rem) {
+@media (max-width: 48rem) {
   .row {
     grid-template-columns: minmax(0, 1fr) auto;
   }

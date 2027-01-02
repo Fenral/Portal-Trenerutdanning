@@ -1,7 +1,7 @@
 .page {
   width: min(100%, 78rem);
   margin-inline: auto;
-  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3.5rem) 5rem;
+  padding: var(--nivaa-space-fluid) var(--nivaa-gutter) var(--nivaa-space-page);
 }
 
 .backLink {
@@ -57,7 +57,7 @@
 }
 
 .completionCard strong {
-  font-size: 1.65rem;
+  font-size: var(--nivaa-font-size-title);
   letter-spacing: -0.01em;
 }
 
@@ -156,7 +156,7 @@
   }
 }
 
-@media (max-width: 42rem) {
+@media (max-width: 48rem) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
   }

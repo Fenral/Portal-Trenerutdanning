@@ -2,7 +2,7 @@
   display: grid;
   max-width: 80rem;
   margin: 0 auto;
-  padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem)
+  padding: var(--nivaa-space-spacious) var(--nivaa-gutter-narrow)
     var(--nivaa-space-page);
   gap: var(--nivaa-space-comfortable);
 }
