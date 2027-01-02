@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import { CourseNotPublished } from "@/features/courses/MyCourses";
+import { switchToDemoParticipant } from "@/features/demo/course-login";
 import { pensumHref } from "@/features/learning/activity-links";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -52,7 +53,10 @@ export default async function StudentCoursePage({ params }: PageProps) {
     ]);
     if (enrollment.error) throw new Error(enrollment.error.message);
     if (course.error) throw new Error(course.error.message);
-    if (!enrollment.data) notFound();
+    if (!enrollment.data) {
+      switchToDemoParticipant(courseRunId);
+      notFound();
+    }
 
     return (
       <CourseNotPublished courseTitle={course.data?.title ?? "Kurset ditt"} />
