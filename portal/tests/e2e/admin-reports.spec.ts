@@ -143,10 +143,13 @@ test("administrator lager årsrapporten fra Rapporter med ett trykk", async ({
   await page.goto("/admin/reports");
 
   const annual = page.getByRole("region", { name: "Årsrapport" });
+  // Seeden har alle tre nivåene bare i 2026. Året i dag er forvalgt, og et år
+  // uten alle nivåene får nivået i filnavnet.
+  await annual.getByRole("combobox", { name: "År" }).selectOption("2026");
   const downloadPromise = page.waitForEvent("download");
   await annual.getByRole("button", { name: /^Last ned/ }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^arsrapport-\d{4}\.xlsx$/);
+  expect(download.suggestedFilename()).toBe("arsrapport-2026.xlsx");
   const downloadPath = await download.path();
   if (!downloadPath) throw new Error("Annual report download path missing");
   const bytes = await readFile(downloadPath);
