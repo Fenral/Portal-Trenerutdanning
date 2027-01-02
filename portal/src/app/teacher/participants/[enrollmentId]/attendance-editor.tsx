@@ -38,6 +38,8 @@ type AttendanceSession = Readonly<{
   id: string;
   title: string;
   startsAt: string;
+  /** Starten når samlingen har en timeplan å markere fravær i. */
+  slotStart: string | null;
   plannedMinutes: number;
   presentMinutes: number;
   recorded: boolean;
@@ -409,7 +411,7 @@ export function ParticipantAttendanceView({
                           recorded: session.recorded,
                           absenceNote: session.absenceNote,
                           caughtUpAt: session.caughtUpAt,
-                          startsAt: session.startsAt,
+                          startsAt: session.slotStart,
                         }}
                       />
                     </div>

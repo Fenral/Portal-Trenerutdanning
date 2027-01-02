@@ -37,6 +37,7 @@ export default async function AdminImportPage({
     adminClient
       .from("course_runs")
       .select("id,title,arrangement_id")
+      .neq("status", "cancelled")
       .order("start_year")
       .order("title"),
     loadInstructors(adminClient),
@@ -48,6 +49,7 @@ export default async function AdminImportPage({
     ? await adminClient
         .from("course_runs")
         .select("id,title")
+        .neq("status", "cancelled")
         .order("start_year")
         .order("title")
     : withArrangement;

@@ -1,0 +1,21 @@
+.settings,
+.form {
+  display: grid;
+  max-width: 24rem;
+  justify-items: start;
+  gap: var(--nivaa-space-tight);
+}
+
+.settings {
+  margin-bottom: var(--nivaa-space-comfortable);
+  scroll-margin-top: var(--nivaa-space-page);
+}
+
+.settings h2,
+.settings p {
+  margin: 0;
+}
+
+.settings p:empty {
+  display: none;
+}

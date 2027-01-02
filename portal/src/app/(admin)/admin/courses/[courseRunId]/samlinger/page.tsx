@@ -31,6 +31,8 @@ const notices: Readonly<Record<string, string>> = {
     "Samlingen er lagt til, og deltakerne har fått beskjed på tavla.",
   "kontakt-feil":
     "Samlingen er lagret, men ikke kontakten i klubben. Prøv en gang til.",
+  "timer-feil":
+    "Samlingen er lagret, men ikke timene i oppmøtet. Prøv en gang til.",
   avlyst: "Samlingen er avlyst, og deltakerne har fått beskjed på tavla.",
 };
 
@@ -109,6 +111,16 @@ export default async function AdminCourseSessionsPage({
                 </span>
               </summary>
               <div className={styles.body}>
+                <Link
+                  className={`ds-button ${styles.program}`}
+                  data-variant="secondary"
+                  href={`/admin/courses/${courseRunId}/samlinger/${session.id}`}
+                >
+                  Program
+                  <span className="nivaa-sr-only">
+                    , undervisere og presentasjon for {session.title}
+                  </span>
+                </Link>
                 <SessionForm
                   courseRunId={courseRunId}
                   initialDraft={sessionDraftFrom(session)}

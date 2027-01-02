@@ -371,7 +371,9 @@ export function participantArchiveTable(
 export async function loadParticipantEntries(
   adminClient: SupabaseClient,
 ): Promise<ParticipantEntry[]> {
-  const courses = await loadCoursePortfolio(adminClient);
+  const courses = await loadCoursePortfolio(adminClient, {
+    includeCancelled: true,
+  });
   const perCourse = await Promise.all(
     courses.map(async (course) => {
       const [{ base, facts }, certificates] = await Promise.all([

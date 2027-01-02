@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ContactLinks } from "@/components/ui/ContactLinks";
 import { Button } from "@/components/ui/Button";
 import {
   ChoiceField,
@@ -151,6 +152,18 @@ export default function DesignSystemPage() {
             Eller dette
           </ChoiceField>
         </div>
+      </Part>
+
+      <Part
+        id="kontakt"
+        rule="Nummer og adresse er lenker. Bare når personen har sagt ja."
+        title="Kontaktinfo"
+      >
+        <ContactLinks
+          email="liv@example.com"
+          name="Liv Trener"
+          phone="912 34 567"
+        />
       </Part>
 
       <Part

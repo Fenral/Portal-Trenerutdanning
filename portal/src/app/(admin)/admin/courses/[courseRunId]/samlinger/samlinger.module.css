@@ -69,3 +69,8 @@
 .cancel p {
   margin: 0;
 }
+
+.program {
+  width: fit-content;
+  margin-bottom: var(--nivaa-space-default);
+}

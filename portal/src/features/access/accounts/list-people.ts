@@ -168,25 +168,28 @@ export async function listPeople(
 ): Promise<PeopleList> {
   const coursesResult = await adminClient
     .from("course_runs")
-    .select("id,title,course_templates(code)")
+    .select("id,title,status,course_templates(code)")
     .order("start_year", { ascending: false })
     .order("title");
   assertOk(coursesResult.error);
-  const courseRows = (coursesResult.data ?? []) as unknown as ReadonlyArray<
-    CourseOption & { course_templates: { code: string } | null }
+  const allCourses = (coursesResult.data ?? []) as unknown as ReadonlyArray<
+    CourseOption & {
+      status: string;
+      course_templates: { code: string } | null;
+    }
   >;
-  const courses: CourseOption[] = courseRows.map(({ id, title }) => ({
-    id,
-    title,
-  }));
+  // Et avlyst kurs kan ikke velges, men navnet står hos dem som var på det.
+  const courses: CourseOption[] = allCourses
+    .filter((course) => course.status !== "cancelled")
+    .map(({ id, title }) => ({ id, title }));
   const levelBelow = new Map(
-    courseRows.map((course) => [
+    allCourses.map((course) => [
       course.id,
       previousLevel(course.course_templates?.code ?? ""),
     ]),
   );
   const courseTitle = new Map(
-    courses.map((course) => [course.id, course.title]),
+    allCourses.map((course) => [course.id, course.title]),
   );
 
   // Hvert filter som ikke kan uttrykkes direkte på `profiles`, blir en

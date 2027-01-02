@@ -402,6 +402,9 @@ export function ImportForm({
                 {commit.teachersGranted
                   ? ""
                   : "Kurslærerne fikk ikke tilgang, så legg dem til på kurssiden. "}
+                {commit.materialCopied
+                  ? ""
+                  : "Program og presentasjoner ble ikke kopiert, så legg dem inn under «Samlinger». "}
                 <Link href={`/admin/courses/${commit.courseRunId}`}>
                   Gå til kurset
                 </Link>

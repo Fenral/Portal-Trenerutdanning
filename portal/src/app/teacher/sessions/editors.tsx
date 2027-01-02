@@ -1,20 +1,49 @@
-import { SelectField, TextField, TextareaField } from "@/components/ui/Field";
+import { ContactLinks } from "@/components/ui/ContactLinks";
+import {
+  ChoiceField,
+  SelectField,
+  TextField,
+  TextareaField,
+} from "@/components/ui/Field";
 import type { StudentResourceView } from "@/features/content/student-data";
 import type { ProgramItemView } from "@/features/learning/StudentSessions";
+import type { SessionLecturer } from "@/features/learning/session-people";
+import type { SessionPresentation } from "@/features/learning/session-presentations";
 import { programDayLabel } from "@/features/learning/session-program";
 
 import {
+  deleteLecturerAction,
   deleteProgramItemAction,
+  saveLecturerAction,
+  savePresentationAction,
   saveProgramItemAction,
   saveSessionNoteAction,
 } from "./actions";
 import styles from "./editors.module.css";
 
+/** Samlingen skjemaet gjelder, og siden det går tilbake til. */
+type SessionTarget = Readonly<{
+  sessionId: string;
+  /** Satt på administratorens side; uten den er det kurslærerens. */
+  adminCourseRunId?: string;
+}>;
+
+function SessionFields({ sessionId, adminCourseRunId }: SessionTarget) {
+  return (
+    <>
+      <input name="sessionId" type="hidden" value={sessionId} />
+      {adminCourseRunId ? (
+        <input name="adminCourseRunId" type="hidden" value={adminCourseRunId} />
+      ) : null}
+    </>
+  );
+}
+
 /** Friteksten i Informasjon, redigert rett på samlingssiden. */
 export function NoteEditor({
-  sessionId,
+  target,
   body,
-}: Readonly<{ sessionId: string; body: string }>) {
+}: Readonly<{ target: SessionTarget; body: string }>) {
   return (
     <details className={styles.inline}>
       <summary>
@@ -22,7 +51,7 @@ export function NoteEditor({
         <span className="nivaa-sr-only"> tekst til deltakerne</span>
       </summary>
       <form action={saveSessionNoteAction} className={styles.form}>
-        <input name="sessionId" type="hidden" value={sessionId} />
+        <SessionFields {...target} />
         <TextareaField
           label="Tekst til deltakerne"
           defaultValue={body}
@@ -132,12 +161,12 @@ function ProgramFields({
 
 /** «Endre» og «Slett» under hvert programpunkt. */
 export function ProgramItemEditor({
-  sessionId,
+  target,
   item,
   days,
   files,
 }: Readonly<{
-  sessionId: string;
+  target: SessionTarget;
   item: ProgramItemView;
   days: readonly string[];
   files: readonly StudentResourceView[];
@@ -148,7 +177,7 @@ export function ProgramItemEditor({
         Endre<span className="nivaa-sr-only"> {item.title}</span>
       </summary>
       <form action={saveProgramItemAction} className={styles.form}>
-        <input name="sessionId" type="hidden" value={sessionId} />
+        <SessionFields {...target} />
         <input name="itemId" type="hidden" value={item.id} />
         <ProgramFields
           days={days}
@@ -163,7 +192,7 @@ export function ProgramItemEditor({
         </div>
       </form>
       <form action={deleteProgramItemAction} className={styles.deleteForm}>
-        <input name="sessionId" type="hidden" value={sessionId} />
+        <SessionFields {...target} />
         <input name="itemId" type="hidden" value={item.id} />
         <button className="ds-button" data-variant="tertiary" type="submit">
           Slett
@@ -174,11 +203,11 @@ export function ProgramItemEditor({
 }
 
 export function ProgramAddForm({
-  sessionId,
+  target,
   days,
   files,
 }: Readonly<{
-  sessionId: string;
+  target: SessionTarget;
   days: readonly string[];
   files: readonly StudentResourceView[];
 }>) {
@@ -188,7 +217,7 @@ export function ProgramAddForm({
         Nytt punkt
       </summary>
       <form action={saveProgramItemAction} className={styles.form}>
-        <input name="sessionId" type="hidden" value={sessionId} />
+        <SessionFields {...target} />
         <ProgramFields days={days} files={files} idPrefix="new" />
         <div className={styles.actions}>
           <button className="ds-button" data-variant="primary" type="submit">
@@ -197,5 +226,169 @@ export function ProgramAddForm({
         </div>
       </form>
     </details>
+  );
+}
+
+function LecturerForm({
+  target,
+  lecturer,
+}: Readonly<{ target: SessionTarget; lecturer?: SessionLecturer }>) {
+  const id = (name: string) => `lecturer-${lecturer?.id ?? "new"}-${name}`;
+  return (
+    <form action={saveLecturerAction} className={styles.form}>
+      <SessionFields {...target} />
+      <input name="lecturerId" type="hidden" value={lecturer?.id ?? ""} />
+      <TextField
+        label="Navn"
+        defaultValue={lecturer?.name ?? ""}
+        id={id("name")}
+        maxLength={120}
+        minLength={2}
+        name="name"
+        required
+      />
+      <div className={styles.consent}>
+        <ChoiceField
+          defaultChecked={lecturer?.contactConsent ?? false}
+          name="consent"
+        >
+          Har sagt ja til å dele kontaktinfo
+        </ChoiceField>
+        <div className={styles.row}>
+          <TextField
+            label="Mobil"
+            defaultValue={lecturer?.phone ?? ""}
+            id={id("phone")}
+            inputMode="tel"
+            maxLength={20}
+            name="phone"
+            type="tel"
+          />
+          <TextField
+            label="E-post"
+            defaultValue={lecturer?.email ?? ""}
+            id={id("email")}
+            maxLength={254}
+            name="email"
+            type="email"
+          />
+        </div>
+      </div>
+      <div className={styles.actions}>
+        <button className="ds-button" data-variant="primary" type="submit">
+          {lecturer ? "Lagre" : "Legg til"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Undervisere på samlingen. De har ikke innlogging. */
+export function LecturerPanel({
+  target,
+  lecturers,
+}: Readonly<{
+  target: SessionTarget;
+  lecturers: readonly SessionLecturer[];
+}>) {
+  return (
+    <section aria-labelledby="lecturers-title">
+      <h2 className={styles.panelTitle} id="lecturers-title">
+        Undervisere
+      </h2>
+      {lecturers.length ? (
+        <ul className={styles.people}>
+          {lecturers.map((lecturer) => (
+            <li key={lecturer.id}>
+              <ContactLinks
+                email={lecturer.email}
+                name={lecturer.name}
+                phone={lecturer.phone}
+              />
+              <details className={styles.inline}>
+                <summary>
+                  Endre<span className="nivaa-sr-only"> {lecturer.name}</span>
+                </summary>
+                <LecturerForm lecturer={lecturer} target={target} />
+                <form
+                  action={deleteLecturerAction}
+                  className={styles.deleteForm}
+                >
+                  <SessionFields {...target} />
+                  <input name="lecturerId" type="hidden" value={lecturer.id} />
+                  <button
+                    className="ds-button"
+                    data-variant="tertiary"
+                    type="submit"
+                  >
+                    Slett
+                    <span className="nivaa-sr-only"> {lecturer.name}</span>
+                  </button>
+                </form>
+              </details>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <details className={styles.add}>
+        <summary className="ds-button" data-variant="secondary">
+          Ny underviser
+        </summary>
+        <LecturerForm target={target} />
+      </details>
+    </section>
+  );
+}
+
+/** Presentasjonslenken på samlingen, og om deltakerne ser den. */
+export function PresentationPanel({
+  target,
+  presentation,
+  defaultUrl,
+}: Readonly<{
+  target: SessionTarget;
+  presentation: SessionPresentation;
+  defaultUrl: string | null;
+}>) {
+  const state = !presentation.url
+    ? "Ingen lenke"
+    : presentation.visible
+      ? "Vises for deltakerne"
+      : "Skjult for deltakerne";
+  return (
+    <section aria-labelledby="presentation-title">
+      <h2 className={styles.panelTitle} id="presentation-title">
+        Presentasjon
+      </h2>
+      <p className={styles.state}>{state}</p>
+      <details className={styles.inline}>
+        <summary>
+          {presentation.url ? "Endre" : "Legg til"}
+          <span className="nivaa-sr-only"> presentasjon</span>
+        </summary>
+        <form action={savePresentationAction} className={styles.form}>
+          <SessionFields {...target} />
+          <input name="defaultUrl" type="hidden" value={defaultUrl ?? ""} />
+          <TextField
+            label="Lenke"
+            defaultValue={presentation.url ?? ""}
+            hint={defaultUrl ? "Tomt felt gir standardlenken" : undefined}
+            id="presentation-url"
+            inputMode="url"
+            maxLength={500}
+            name="url"
+            placeholder="https://"
+          />
+          <ChoiceField defaultChecked={presentation.visible} name="visible">
+            Vis for deltakerne
+          </ChoiceField>
+          <div className={styles.actions}>
+            <button className="ds-button" data-variant="primary" type="submit">
+              Lagre
+            </button>
+          </div>
+        </form>
+      </details>
+    </section>
   );
 }

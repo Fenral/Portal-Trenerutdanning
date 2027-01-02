@@ -50,6 +50,8 @@ export const CourseSessionInput = z
     locationText: z.string().trim().min(2).max(160).optional(),
     sessionType: z.enum(["regular", "youth_drive"]).default("regular"),
     isRequired: z.boolean().default(true),
+    /** Timene samlingen teller i oppmøtet, i minutter. */
+    plannedMinutes: z.number().int().min(60).max(5940).optional(),
   })
   .refine((value) => value.endsAt > value.startsAt, {
     message: "Samlingen må slutte etter at den starter",

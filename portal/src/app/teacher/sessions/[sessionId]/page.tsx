@@ -25,8 +25,10 @@ import {
 } from "@/features/learning/session-program";
 import {
   courseLevelOf,
+  loadSessionPresentation,
   sessionPresentationUrl,
 } from "@/features/learning/session-presentations";
+import { loadSessionLecturers } from "@/features/learning/session-people";
 import { groupSessionResources } from "@/features/learning/session-resources";
 import { ExternalIcon } from "@/features/learning/icons";
 import { pageTitle } from "@/lib/brand";
@@ -34,9 +36,15 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import pageStyles from "@/app/student/sessions/page.module.css";
 
-import { NoteEditor, ProgramAddForm, ProgramItemEditor } from "../editors";
+import {
+  LecturerPanel,
+  NoteEditor,
+  PresentationPanel,
+  ProgramAddForm,
+  ProgramItemEditor,
+} from "../editors";
 import editorStyles from "../editors.module.css";
-import { CATCH_UP_NOTICES } from "../catch-up-notices";
+import { SESSION_NOTICES } from "../session-notices";
 import { SessionAttendance } from "../session-attendance";
 import { SessionCatchUps } from "../session-catch-ups";
 import { loadTeacherAttendance, withCatchUps } from "../teacher-session-data";
@@ -51,35 +59,6 @@ type PageProps = Readonly<{
   params: Promise<{ sessionId: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
 }>;
-
-const NOTICES: Readonly<Record<string, { text: string; error?: boolean }>> = {
-  ...CATCH_UP_NOTICES,
-  "note-saved": { text: "Teksten er lagret." },
-  "note-error": { text: "Teksten kunne ikke lagres.", error: true },
-  "program-saved": { text: "Programmet er lagret." },
-  "program-deleted": { text: "Programpunktet er slettet." },
-  "program-invalid": {
-    text: "Sjekk programpunktet: dag, klokkeslett (til etter fra), tittel og at lenken er en https-adresse.",
-    error: true,
-  },
-  "program-error": {
-    text: "Programmet kunne ikke lagres.",
-    error: true,
-  },
-  "attendance-saved": { text: "Oppmøtet er lagret." },
-  "attendance-partial": {
-    text: "Noe av oppmøtet ble ikke lagret. Kontroller radene og lagre på nytt.",
-    error: true,
-  },
-  "attendance-error": {
-    text: "Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
-    error: true,
-  },
-  "invalid-attendance": {
-    text: "Oppmøtet kunne ikke lagres. Kontroller fraværstimene.",
-    error: true,
-  },
-};
 
 /**
  * Samlingssiden slik deltakerne ser den, med redigering for kurslæreren:
@@ -125,7 +104,7 @@ export default async function TeacherSessionPage({
   const grouped = groupSessionResources(sessions, resources);
   const backHref = withTeacherScope("/teacher/sessions", run.id);
 
-  const notice = query.notice ? NOTICES[query.notice] : undefined;
+  const notice = query.notice ? SESSION_NOTICES[query.notice] : undefined;
   const noticeNode = notice ? (
     <Notice tone={notice.error ? "danger" : "success"}>{notice.text}</Notice>
   ) : null;
@@ -167,20 +146,23 @@ export default async function TeacherSessionPage({
   const session = sessions[index];
   const isTracked = tracked.some((entry) => entry.id === session.id);
 
-  const [program, attendance, template, contact] = await Promise.all([
-    loadSessionProgram(client, session.id),
-    isTracked ? loadTeacherAttendance(client, run.id, [session.id]) : null,
-    client
-      .from("course_templates")
-      .select("code")
-      .eq("id", run.templateId)
-      .maybeSingle(),
-    client
-      .from("course_session_contacts")
-      .select("contact")
-      .eq("session_id", session.id)
-      .maybeSingle(),
-  ]);
+  const [program, attendance, template, contact, lecturers] = await Promise.all(
+    [
+      loadSessionProgram(client, session.id),
+      isTracked ? loadTeacherAttendance(client, run.id, [session.id]) : null,
+      client
+        .from("course_templates")
+        .select("code")
+        .eq("id", run.templateId)
+        .maybeSingle(),
+      client
+        .from("course_session_contacts")
+        .select("contact")
+        .eq("session_id", session.id)
+        .maybeSingle(),
+      loadSessionLecturers(client, session.id),
+    ],
+  );
   const sheet = attendance
     ? await withCatchUps(
         client,
@@ -198,10 +180,17 @@ export default async function TeacherSessionPage({
   const numbers = sessionNumbers(sessions);
   const number = numbers.get(session.id) ?? null;
   // Samme presentasjon som deltakerne finner på sin samlingsside.
-  const presentationUrl = sessionPresentationUrl(
+  const defaultPresentation = sessionPresentationUrl(
     courseLevelOf(template.data?.code),
     number,
   );
+  const presentation = await loadSessionPresentation(
+    client,
+    session.id,
+    defaultPresentation,
+  );
+  const presentationUrl = presentation.url;
+  const target = { sessionId: session.id };
   const previous = sessions[index - 1] ?? null;
   const next = sessions[index + 1] ?? null;
   const summary = attendance
@@ -262,18 +251,28 @@ export default async function TeacherSessionPage({
               <span className="nivaa-sr-only"> (åpnes i ny fane)</span>
             </a>
           ) : null,
-          noteEditor: <NoteEditor body={program.note} sessionId={session.id} />,
+          noteEditor: <NoteEditor body={program.note} target={target} />,
           programItemEditor: (item) => (
             <ProgramItemEditor
               days={days}
               files={files}
               item={item}
-              sessionId={session.id}
+              target={target}
             />
           ),
           programAdd: days.length ? (
-            <ProgramAddForm days={days} files={files} sessionId={session.id} />
+            <ProgramAddForm days={days} files={files} target={target} />
           ) : null,
+          side: (
+            <>
+              <PresentationPanel
+                defaultUrl={defaultPresentation}
+                presentation={presentation}
+                target={target}
+              />
+              <LecturerPanel lecturers={lecturers} target={target} />
+            </>
+          ),
           attendance:
             attendance && sheet ? (
               <section
@@ -293,7 +292,8 @@ export default async function TeacherSessionPage({
                     run.id,
                   )}
                   sessionId={session.id}
-                  sessionStartsAt={session.startsAt}
+                  sessionEndsAt={session.endsAt ?? undefined}
+                  sessionStartsAt={session.startsAt ?? undefined}
                   sessionTitle={session.title}
                 />
                 <SessionCatchUps

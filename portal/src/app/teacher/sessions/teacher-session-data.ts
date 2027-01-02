@@ -1,6 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { defaultPlannedMinutes } from "@/features/attendance/hours";
+import {
+  defaultPlannedMinutes,
+  plannedMinutesFor,
+} from "@/features/attendance/hours";
 import { sortDemoParticipants } from "@/features/demo/participants";
 
 import type { SessionAttendanceParticipant } from "./session-attendance";
@@ -37,7 +40,7 @@ export async function loadTeacherAttendance(
       sessionIds.length
         ? client
             .from("course_sessions")
-            .select("id,starts_at,ends_at")
+            .select("id,starts_at,ends_at,planned_minutes")
             .in("id", sessionIds as string[])
         : Promise.resolve({ data: [], error: null }),
     ]);
@@ -103,11 +106,9 @@ export async function loadTeacherAttendance(
         id: string;
         starts_at: string;
         ends_at: string;
+        planned_minutes: number | null;
       }[]
-    ).map((session) => [
-      session.id,
-      defaultPlannedMinutes(session.starts_at, session.ends_at),
-    ]),
+    ).map((session) => [session.id, plannedMinutesFor(session)]),
   );
 
   function participantsFor(sessionId: string): SessionAttendanceParticipant[] {

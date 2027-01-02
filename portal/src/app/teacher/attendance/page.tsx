@@ -194,7 +194,8 @@ export default async function TeacherAttendancePage({
                 participants={sheet.participants}
                 returnPath={sessionHref(selected.id)}
                 sessionId={selected.id}
-                sessionStartsAt={selected.startsAt}
+                sessionEndsAt={selected.endsAt ?? undefined}
+                sessionStartsAt={selected.startsAt ?? undefined}
                 sessionTitle={selected.title}
               />
               <SessionCatchUps

@@ -22,10 +22,12 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 function CourseRow({
+  cancelled,
   run,
   label,
   participantCount,
 }: {
+  cancelled?: boolean;
   run: Pick<CourseRunView, "id">;
   label: string;
   participantCount: number;
@@ -37,7 +39,11 @@ function CourseRow({
         href={`/admin/courses/${run.id}`}
       >
         <strong>{label}</strong>
-        <span>{countLabel(participantCount, "deltaker", "deltakere")}</span>
+        <span>
+          {cancelled
+            ? "Avlyst"
+            : countLabel(participantCount, "deltaker", "deltakere")}
+        </span>
         <svg aria-hidden="true" viewBox="0 0 16 16">
           <path d="m6 3.5 4.5 4.5L6 12.5" />
         </svg>
@@ -58,7 +64,7 @@ export default async function AdminCoursesPage() {
   }
 
   const [portfolio, participantCounts] = await Promise.all([
-    loadCoursePortfolio(adminClient),
+    loadCoursePortfolio(adminClient, { includeCancelled: true }),
     loadParticipantCounts(adminClient),
   ]);
   const t1Runs = portfolio.filter((run) => run.templateCode === "T1");
@@ -111,6 +117,7 @@ export default async function AdminCoursesPage() {
               </li>
             ) : (
               <CourseRow
+                cancelled={row.cancelled}
                 key={row.runId}
                 label={row.locationName}
                 participantCount={row.participantCount}
@@ -131,6 +138,7 @@ export default async function AdminCoursesPage() {
             <ol className="nivaa-row-list">
               {runs.map((run) => (
                 <CourseRow
+                  cancelled={run.cancelled}
                   key={run.id}
                   label={run.displayYear}
                   participantCount={participantCounts.get(run.id) ?? 0}

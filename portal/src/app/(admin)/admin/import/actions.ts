@@ -269,6 +269,8 @@ export type ImportCommitState =
       courseCreated: boolean;
       /** False når kurset ble opprettet uten at kurslærerne fikk tilgang. */
       teachersGranted: boolean;
+      /** False når program og presentasjoner ikke fulgte med «Dupliser». */
+      materialCopied: boolean;
       /** Antall i kø for velkomst-e-post, eller null når det feilet. */
       welcomed: number | null;
     };
@@ -320,6 +322,7 @@ export async function commitCheckinImportAction(
   let courseRunId = String(formData.get("courseRunId") ?? "").trim();
   let courseCreated = false;
   let teachersGranted = true;
+  let materialCopied = true;
 
   if (courseRunId === "") {
     const draft = parseCourseDraft(formData.get("course"));
@@ -352,6 +355,7 @@ export async function commitCheckinImportAction(
     courseRunId = created.courseRunId;
     courseCreated = true;
     teachersGranted = created.teachersGranted;
+    materialCopied = created.materialCopied;
     revalidatePath("/admin/courses");
   } else {
     if (!GUID.test(courseRunId)) {
@@ -422,6 +426,7 @@ export async function commitCheckinImportAction(
     courseRunId,
     courseCreated,
     teachersGranted,
+    materialCopied,
     welcomed: signups.error ? null : (signups.data as number),
   };
 }

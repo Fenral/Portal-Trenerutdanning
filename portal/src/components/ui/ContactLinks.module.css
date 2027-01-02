@@ -1,0 +1,21 @@
+.person {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+}
+
+.person > span {
+  font-weight: 600;
+}
+
+/* Høy nok til å treffes med tommelen på en samling. */
+.person a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  max-width: 100%;
+  align-items: center;
+  color: var(--nivaa-primary);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  text-underline-offset: 0.2em;
+}

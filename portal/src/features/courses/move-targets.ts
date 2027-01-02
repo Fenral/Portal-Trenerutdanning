@@ -26,6 +26,7 @@ export async function loadMoveTargets(
     .select("id,title,start_year,ends_on")
     .eq("template_id", templateId)
     .neq("id", courseRunId)
+    .neq("status", "cancelled")
     .order("starts_on");
   if (error) throw new Error(error.message);
   const targets = data

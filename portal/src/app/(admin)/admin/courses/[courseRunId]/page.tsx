@@ -116,6 +116,15 @@ const notices: Readonly<
     text: "Kurset er opprettet, men har ikke fått læringsløp. Velg et kurs å kopiere fra under.",
     ok: false,
   },
+  "material-missing": {
+    text: "Kurset er opprettet, men program og presentasjoner ble ikke kopiert. Legg dem inn under «Samlinger».",
+    ok: false,
+  },
+  "course-saved": { text: "Kurset er lagret.", ok: true },
+  "course-moved": {
+    text: "Kurset er lagret. Det nye kursstedet står på tavla, og deltakerne får det på e-post.",
+    ok: true,
+  },
   "path-copied": { text: "Læringsløpet er kopiert og publisert.", ok: true },
   "path-error": {
     text: "Læringsløpet kunne ikke kopieres. Kurset du kopierer fra må ha et publisert løp.",
@@ -174,7 +183,7 @@ export default async function AdminCourseDetailPage({
 
   const course = await admin
     .from("course_runs")
-    .select("id,title,template_id,start_year,location_name,ends_on")
+    .select("id,title,template_id,start_year,location_name,ends_on,status")
     .eq("id", courseRunId)
     .maybeSingle();
   if (course.error || !course.data) notFound();
@@ -201,7 +210,9 @@ export default async function AdminCourseDetailPage({
     .single();
   if (template.error || !template.data) notFound();
 
+  const cancelled = course.data.status === "cancelled";
   const canPickUp =
+    !cancelled &&
     !isTemplateRun(course.data.title) &&
     course.data.ends_on >= new Date().toISOString().slice(0, 10);
   const hasLearningPath = await courseHasLearningPath(admin, courseRunId);
@@ -405,6 +416,16 @@ export default async function AdminCourseDetailPage({
           >
             Rapport
           </Link>
+          {cancelled ? null : (
+            <Link
+              aria-label="Rediger navn og kurssted"
+              className="ds-button"
+              data-variant="secondary"
+              href={`/admin/courses/${courseRunId}/rediger`}
+            >
+              Rediger
+            </Link>
+          )}
           <Link
             aria-label="Dupliser som neste sesong"
             className="ds-button"
@@ -421,7 +442,13 @@ export default async function AdminCourseDetailPage({
       ) : null}
       {notice ? <ConsumeNotice /> : null}
 
-      {hasLearningPath ? null : (
+      {cancelled ? (
+        <Notice tone="warning">
+          Kurset er avlyst. Deltakerne kan hentes opp på et annet kurs.
+        </Notice>
+      ) : null}
+
+      {hasLearningPath || cancelled ? null : (
         <section aria-labelledby="path-title" className={styles.pathCard}>
           <h2 id="path-title">Kurset mangler læringsløp</h2>
           {learningPathSources.length === 0 ? (
@@ -452,7 +479,7 @@ export default async function AdminCourseDetailPage({
         </section>
       )}
 
-      {setupSteps.every((step) => step.done) ? null : (
+      {cancelled || setupSteps.every((step) => step.done) ? null : (
         <section aria-labelledby="setup-title" className={styles.setupCard}>
           <h2 id="setup-title">Gjør kurset klart</h2>
           <ul className={styles.setupList}>
@@ -641,7 +668,9 @@ export default async function AdminCourseDetailPage({
                 {participant.moved ? (
                   <small>{participant.statusReason}</small>
                 ) : null}
-                {participant.status === "withdrawn" && !participant.moved ? (
+                {participant.status === "withdrawn" &&
+                !participant.moved &&
+                !cancelled ? (
                   <form action={reopenEnrollmentAction}>
                     <input
                       name="courseRunId"

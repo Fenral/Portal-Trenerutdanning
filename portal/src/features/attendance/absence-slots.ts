@@ -5,11 +5,34 @@
  * og eldre fritekstnotater fortsatt kan vises.
  */
 
+import { DEFAULT_PLANNED_MINUTES } from "./hours";
+
 const hourFormatter = new Intl.DateTimeFormat("nb-NO", {
   hour: "2-digit",
   hourCycle: "h23",
   timeZone: "Europe/Oslo",
 });
+
+const dayFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Oslo",
+});
+
+/**
+ * Starten på timeplanen læreren markerer fravær i. Timer som strekker seg over
+ * flere dager, får ikke plass i én dags timeplan: da skrives antallet i stedet.
+ */
+export function slotScheduleStart(
+  startsAt: string | null | undefined,
+  endsAt: string | null | undefined,
+  plannedMinutes: number,
+): string | null {
+  if (!startsAt) return null;
+  if (!endsAt || plannedMinutes <= DEFAULT_PLANNED_MINUTES) return startsAt;
+  return dayFormatter.format(new Date(startsAt)) ===
+    dayFormatter.format(new Date(endsAt))
+    ? startsAt
+    : null;
+}
 
 export function absenceSlotLabels(
   startsAt: string,

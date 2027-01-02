@@ -21,6 +21,7 @@ type SessionRow = Readonly<{
   ends_at: string;
   session_type: string;
   is_required: boolean;
+  planned_minutes?: number | null;
 }>;
 
 type EnrollmentRow = Readonly<{
@@ -65,6 +66,8 @@ function plannedMinutesForSession(
   session: SessionRow,
   attendance: readonly AttendanceRow[],
 ) {
+  if (session.planned_minutes) return session.planned_minutes;
+
   const recordedMinutes = attendance
     .filter((row) => row.session_id === session.id)
     .map((row) => row.planned_minutes)
@@ -165,7 +168,9 @@ export async function loadNifReportInput(
         .single(),
       adminClient
         .from("course_sessions")
-        .select("id,title,starts_at,ends_at,session_type,is_required")
+        .select(
+          "id,title,starts_at,ends_at,session_type,is_required,planned_minutes",
+        )
         .eq("course_run_id", courseRunId)
         .order("sort_order"),
       adminClient

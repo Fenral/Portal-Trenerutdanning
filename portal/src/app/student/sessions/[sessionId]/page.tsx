@@ -18,6 +18,7 @@ import { switchToDemoParticipant } from "@/features/demo/course-login";
 import { ExternalIcon } from "@/features/learning/icons";
 import {
   courseLevelOf,
+  loadSessionPresentation,
   sessionPresentationUrl,
 } from "@/features/learning/session-presentations";
 import { themeHref } from "@/features/learning/activity-links";
@@ -32,6 +33,10 @@ import {
   groupProgramWithLinks,
   loadSessionProgram,
 } from "@/features/learning/session-program";
+import {
+  loadCourseTeachers,
+  loadSessionLecturers,
+} from "@/features/learning/session-people";
 import { groupSessionResources } from "@/features/learning/session-resources";
 import { loadStudentLearningPath } from "@/features/learning/student-learning-data";
 import { pageTitle } from "@/lib/brand";
@@ -101,25 +106,28 @@ export default async function StudentSessionPage({
   if (index === -1) notFound();
   const session = sessions[index];
 
-  const [attendance, learningPath, program, run] = await Promise.all([
-    identity.profileId
-      ? loadStudentAttendanceOverview(
-          client,
-          identity.profileId,
-          courseRunId,
-          now,
-        )
-      : null,
-    loadStudentLearningPath(client, courseRunId),
-    loadSessionProgram(client, session.id),
-    // Nivået leses for seg: presentasjonen skal vises også før pensum er lagt
-    // inn på kurset.
-    client
-      .from("course_runs")
-      .select("course_templates(code)")
-      .eq("id", courseRunId)
-      .maybeSingle(),
-  ]);
+  const [attendance, learningPath, program, run, teachers, lecturers] =
+    await Promise.all([
+      identity.profileId
+        ? loadStudentAttendanceOverview(
+            client,
+            identity.profileId,
+            courseRunId,
+            now,
+          )
+        : null,
+      loadStudentLearningPath(client, courseRunId),
+      loadSessionProgram(client, session.id),
+      // Nivået leses for seg: presentasjonen skal vises også før pensum er lagt
+      // inn på kurset.
+      client
+        .from("course_runs")
+        .select("course_templates(code)")
+        .eq("id", courseRunId)
+        .maybeSingle(),
+      loadCourseTeachers(client, courseRunId),
+      loadSessionLecturers(client, session.id),
+    ]);
   const template = [run.data?.course_templates].flat()[0] as
     Readonly<{ code?: unknown }> | null | undefined;
 
@@ -152,6 +160,8 @@ export default async function StudentSessionPage({
           }
         : null,
       note: program.note,
+      teachers,
+      lecturers,
     },
     program: groupProgramWithLinks(program.items, files),
     fileGroups: [{ title: "Filer", files }],
@@ -180,10 +190,12 @@ export default async function StudentSessionPage({
       : null,
   };
 
-  const presentationUrl = sessionPresentationUrl(
-    courseLevelOf(template?.code),
-    number,
+  const presentation = await loadSessionPresentation(
+    client,
+    session.id,
+    sessionPresentationUrl(courseLevelOf(template?.code), number),
   );
+  const presentationUrl = presentation.visible ? presentation.url : null;
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>

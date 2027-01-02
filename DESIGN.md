@@ -18,14 +18,14 @@ Portalen bygger på [Designsystemet.no](https://designsystemet.no), det åpne de
 
 ### Slik henger det sammen
 
-| Lag            | Fil                                           | Hva                                                            |
-| -------------- | --------------------------------------------- | -------------------------------------------------------------- |
-| Tema           | `portal/designsystemet.config.json`           | Farger, skrift og radius. Bygg med `pnpm theme:build`.         |
-| Designsystemet | `@digdir/designsystemet-css`                  | Komponentene, bare som stil. Ingen ekstra kode i nettleseren.  |
-| Tilpasning     | `portal/src/components/ui/designsystemet.css` | Det temaet ikke dekker, helst som deres egne variabler.        |
-| Portalens navn | `portal/src/components/ui/tokens.css`         | `--nivaa-*` peker til fargene i temaet.                        |
-| Komponenter    | `portal/src/components/ui/`                   | `Button`, `Field`, `Notice`, `Status`, `Progress`, `Skeleton`. |
-| Sider          | `*.module.css`                                | Bare plassering: kolonner, bredde og avstand.                  |
+| Lag            | Fil                                           | Hva                                                                            |
+| -------------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
+| Tema           | `portal/designsystemet.config.json`           | Farger, skrift og radius. Bygg med `pnpm theme:build`.                         |
+| Designsystemet | `@digdir/designsystemet-css`                  | Komponentene, bare som stil. Ingen ekstra kode i nettleseren.                  |
+| Tilpasning     | `portal/src/components/ui/designsystemet.css` | Det temaet ikke dekker, helst som deres egne variabler.                        |
+| Portalens navn | `portal/src/components/ui/tokens.css`         | `--nivaa-*` peker til fargene i temaet.                                        |
+| Komponenter    | `portal/src/components/ui/`                   | `Button`, `Field`, `Notice`, `Status`, `Progress`, `Skeleton`, `ContactLinks`. |
+| Sider          | `*.module.css`                                | Bare plassering: kolonner, bredde og avstand.                                  |
 
 Rekkefølgen er satt med CSS-lag i `portal/src/app/styles.css`, så en ny versjon av Designsystemet aldri slår portalens tilpasninger.
 

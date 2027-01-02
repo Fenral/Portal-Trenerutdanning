@@ -32,7 +32,9 @@ export default async function CourseReportsPage({
   const adminClient = createSupabaseAdminClient();
   if (!user || !(await isAdministrator(user.id, adminClient))) notFound();
 
-  const courses = await loadCoursePortfolio(adminClient);
+  const courses = await loadCoursePortfolio(adminClient, {
+    includeCancelled: true,
+  });
   const course = courses.find((candidate) => candidate.id === courseRunId);
   if (!course) notFound();
 

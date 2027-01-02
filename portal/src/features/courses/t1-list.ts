@@ -8,6 +8,7 @@ export type T1CourseRow = Readonly<{
   title: string;
   locationName: string;
   participantCount: number;
+  cancelled?: boolean;
   session1Label: string | null;
   session2Label: string | null;
 }>;
@@ -66,6 +67,7 @@ export function buildT1List(
         title: run.title,
         locationName: run.locationName ?? run.title,
         participantCount: participantCounts.get(run.id) ?? 0,
+        ...(run.cancelled ? { cancelled: true } : {}),
         session1Label: labelFor(sessions[0]),
         session2Label: labelFor(sessions[1]),
       },

@@ -9,7 +9,9 @@ import {
   defaultSessions,
   draftLocationName,
   emptySession,
+  hoursValue,
   instructorsAt,
+  MAX_SESSION_HOURS,
   MAX_SESSIONS,
   suggestedTitle,
   withContact,
@@ -475,6 +477,21 @@ export function CourseRunFields({
                       <option value="youth_drive">Ungdomsdriven</option>
                     </select>
                   </label>
+                  {session.type === "regular" ? (
+                    <label htmlFor={rowId("hours")}>
+                      Timer oppmøte
+                      <input
+                        id={rowId("hours")}
+                        max={MAX_SESSION_HOURS}
+                        min={1}
+                        onChange={(event) =>
+                          changeSession(index, { hours: event.target.value })
+                        }
+                        type="number"
+                        value={hoursValue(session)}
+                      />
+                    </label>
+                  ) : null}
                   <label className={styles.checkbox}>
                     <input
                       checked={session.required}

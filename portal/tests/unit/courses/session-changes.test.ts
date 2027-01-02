@@ -7,6 +7,7 @@ import {
   validateSession,
   type SessionInput,
 } from "@/features/courses/session-changes";
+import { suggestedHours } from "@/features/courses/season";
 
 const now = new Date("2027-01-10T12:00:00Z");
 const session: SessionInput = {
@@ -32,6 +33,32 @@ describe("samlingsendringer", () => {
       expect(back.ok && Date.parse(back.value.startsAt)).toBe(
         Date.parse(startsAt),
       );
+    }
+  });
+
+  it("foreslår 7 timer per dag, og viser timene som gjelder i dag", () => {
+    // Tre dager uten satte timer teller 7 i dag; forslaget er 21.
+    const old = sessionDraftFrom(session);
+    expect(old.hours).toBe("7");
+    expect(suggestedHours(old)).toBe(21);
+    expect(sessionDraftFrom({ ...session, hours: 18 }).hours).toBe("18");
+
+    const untouched = { ...old, hours: undefined };
+    const saved = validateSession(untouched);
+    expect(saved.ok && saved.value.hours).toBe(21);
+    const webinar = validateSession({
+      ...untouched,
+      endsOn: untouched.startsOn,
+      startsAt: "18:00",
+      endsAt: "19:30",
+    });
+    expect(webinar.ok && webinar.value.hours).toBe(2);
+  });
+
+  it("avviser timer som ikke er et helt tall fra 1 til 99", () => {
+    const draft = sessionDraftFrom(session);
+    for (const hours of ["", "0", "100", "7,5", "-3"]) {
+      expect(validateSession({ ...draft, hours }).ok).toBe(false);
     }
   });
 

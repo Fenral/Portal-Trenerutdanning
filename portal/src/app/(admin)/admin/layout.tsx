@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AdminShell } from "@/components/shell/AdminShell";
+import { isCourseTeacher } from "@/features/access/other-role";
 import { requireSignedInUser } from "@/features/access/session";
 import { isAdministrator } from "@/features/access/require-administrator";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -34,6 +35,7 @@ export default async function AdminLayout({
 
   return (
     <AdminShell
+      alsoTeacher={await isCourseTeacher(user.id, adminClient)}
       demoMode={isDemoMode()}
       guideAutoStart={!isE2ETestMode()}
       userKey={user.id}

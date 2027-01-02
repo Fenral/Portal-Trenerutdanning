@@ -14,6 +14,7 @@ import {
   HelpIcon,
   MobileCourseSwitcher,
   MobileTabBar,
+  SwitchRoleIcon,
   splitMobileNavigation,
   type MobileNavItem,
 } from "./MobileNav";
@@ -177,6 +178,7 @@ function initialsFor(name: string): string {
 }
 
 export function TeacherShell({
+  alsoAdministrator = false,
   children,
   courses,
   defaultCourseId = null,
@@ -187,6 +189,8 @@ export function TeacherShell({
   userName,
 }: Readonly<{
   children: ReactNode;
+  /** Samme person er også administrator: viser bytte til administrasjonen. */
+  alsoAdministrator?: boolean;
   /** Kursgjennomføringene læreren har rolle på, nyeste kull først. */
   courses: readonly TeacherCourseRef[];
   /** Kurset uten ?kurs= (nærmeste samling); samme regel som sidene. */
@@ -200,6 +204,9 @@ export function TeacherShell({
   userKey?: string;
   userName: string;
 }>) {
+  const switchRole = alsoAdministrator
+    ? { href: "/admin", label: "Som administrator" }
+    : undefined;
   const pathname = usePathname();
   const searchParams = useSearchParams();
   // Kurset leses fra URL-en, slik sidene gjør (requireTeacherCourseScope).
@@ -391,6 +398,12 @@ export function TeacherShell({
           <HelpIcon />
           <span>Hjelp</span>
         </Link>
+        {switchRole ? (
+          <Link className={styles.navigationItem} href={switchRole.href}>
+            <SwitchRoleIcon />
+            <span>{switchRole.label}</span>
+          </Link>
+        ) : null}
 
         <div className={styles.profile}>
           <span aria-hidden="true" className={styles.avatar}>
@@ -450,6 +463,7 @@ export function TeacherShell({
         more={mobileNavigation.more}
         primary={mobileNavigation.primary}
         roleLabel="Kurslærer"
+        switchRole={switchRole}
         userName={userName}
       />
     </div>

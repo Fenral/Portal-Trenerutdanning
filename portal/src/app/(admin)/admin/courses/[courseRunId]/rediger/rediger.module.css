@@ -1,0 +1,14 @@
+.form {
+  display: grid;
+  max-width: 34rem;
+  justify-items: start;
+  gap: var(--nivaa-space-default);
+}
+
+.form > :global(.ds-field) {
+  width: 100%;
+}
+
+.form p {
+  margin: 0;
+}
