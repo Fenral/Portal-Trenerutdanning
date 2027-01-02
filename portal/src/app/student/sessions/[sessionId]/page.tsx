@@ -14,6 +14,7 @@ import {
   SessionDetail,
   type SessionDetailView,
 } from "@/features/learning/StudentSessions";
+import { switchToDemoParticipant } from "@/features/demo/course-login";
 import { ExternalIcon } from "@/features/learning/icons";
 import {
   courseLevelOf,
@@ -60,6 +61,10 @@ export default async function StudentSessionPage({
     createSupabaseServerClient(),
   ]);
   const identity = await loadStudentIdentity(client, query[COURSE_SCOPE_PARAM]);
+  const scopedCourseId = query[COURSE_SCOPE_PARAM];
+  if (!identity.courses.some((course) => course.id === scopedCourseId)) {
+    switchToDemoParticipant(scopedCourseId);
+  }
   const courseRunId = identity.courseRunId;
   if (!courseRunId) notFound();
 
