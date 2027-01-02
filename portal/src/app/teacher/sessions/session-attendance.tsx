@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 
+import { slotScheduleStart } from "@/features/attendance/absence-slots";
 import {
   chooseAttendanceStatus,
   initialAttendanceDraft,
@@ -38,6 +39,7 @@ type SessionAttendanceProps = Readonly<{
   sessionTitle: string;
   /** Samlingens start (ISO); gir timeplanen som vises ved «Fravær». */
   sessionStartsAt?: string;
+  sessionEndsAt?: string;
   participants: readonly SessionAttendanceParticipant[];
   /** Hvor lagringen sender læreren tilbake (med ?kurs= og ?samling=). */
   returnPath: string;
@@ -68,6 +70,7 @@ export function SessionAttendance({
   sessionId,
   sessionTitle,
   sessionStartsAt,
+  sessionEndsAt,
   participants,
   returnPath,
   collapsible = false,
@@ -210,7 +213,11 @@ export function SessionAttendance({
                     recorded: participant.recorded,
                     absenceNote: participant.absenceNote,
                     caughtUpAt: participant.caughtUpAt,
-                    startsAt: sessionStartsAt ?? null,
+                    startsAt: slotScheduleStart(
+                      sessionStartsAt,
+                      sessionEndsAt,
+                      participant.plannedMinutes,
+                    ),
                   }}
                 />
               </li>

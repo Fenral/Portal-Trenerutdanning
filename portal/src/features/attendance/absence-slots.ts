@@ -5,6 +5,8 @@
  * og eldre fritekstnotater fortsatt kan vises.
  */
 
+import { DEFAULT_PLANNED_MINUTES } from "./hours";
+
 const hourFormatter = new Intl.DateTimeFormat("nb-NO", {
   hour: "2-digit",
   hourCycle: "h23",
@@ -16,15 +18,16 @@ const dayFormatter = new Intl.DateTimeFormat("sv-SE", {
 });
 
 /**
- * Starten på en samling over én dag. Går samlingen over flere dager, finnes
- * det ingen timeplan å markere i: da skrives antall timer i stedet.
+ * Starten på timeplanen læreren markerer fravær i. Timer som strekker seg over
+ * flere dager, får ikke plass i én dags timeplan: da skrives antallet i stedet.
  */
-export function singleDayStart(
+export function slotScheduleStart(
   startsAt: string | null | undefined,
   endsAt: string | null | undefined,
+  plannedMinutes: number,
 ): string | null {
   if (!startsAt) return null;
-  if (!endsAt) return startsAt;
+  if (!endsAt || plannedMinutes <= DEFAULT_PLANNED_MINUTES) return startsAt;
   return dayFormatter.format(new Date(startsAt)) ===
     dayFormatter.format(new Date(endsAt))
     ? startsAt

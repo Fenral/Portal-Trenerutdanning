@@ -6,7 +6,6 @@ import {
   requireTeacherRunScope,
 } from "@/features/access/teacher-course";
 import { withTeacherScope } from "@/features/access/teacher-scope";
-import { singleDayStart } from "@/features/attendance/absence-slots";
 import { summarizeSessionAttendance } from "@/features/attendance/session-summary";
 import { loadTeacherSessionResources } from "@/features/content/student-data";
 import {
@@ -293,10 +292,8 @@ export default async function TeacherSessionPage({
                     run.id,
                   )}
                   sessionId={session.id}
-                  sessionStartsAt={
-                    singleDayStart(session.startsAt, session.endsAt) ??
-                    undefined
-                  }
+                  sessionEndsAt={session.endsAt ?? undefined}
+                  sessionStartsAt={session.startsAt ?? undefined}
                   sessionTitle={session.title}
                 />
                 <SessionCatchUps

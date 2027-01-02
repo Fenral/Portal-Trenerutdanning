@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sortDemoParticipants } from "@/features/demo/participants";
 
-import { singleDayStart } from "./absence-slots";
+import { slotScheduleStart } from "./absence-slots";
 import { plannedMinutesFor } from "./hours";
 import { loadAttendanceGate } from "./gate-data";
 
@@ -375,7 +375,11 @@ export async function loadTeacherParticipant(
         id: session.id,
         title: session.title,
         startsAt: session.starts_at,
-        slotStart: singleDayStart(session.starts_at, session.ends_at),
+        slotStart: slotScheduleStart(
+          session.starts_at,
+          session.ends_at,
+          record?.planned_minutes ?? planned,
+        ),
         plannedMinutes: record?.planned_minutes ?? planned,
         presentMinutes: record?.present_minutes ?? planned,
         recorded: Boolean(record),
