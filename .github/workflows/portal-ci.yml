@@ -1,11 +1,9 @@
 name: portal-ci
 
 on:
+  # Uten stifilter: sperren på main krever svar fra jobbene i alle PR-er. En
+  # PR som aldri starter dem, kunne ellers aldri bli flettet.
   pull_request:
-    paths:
-      - "portal/**"
-      - ".github/workflows/portal-ci.yml"
-      - ".github/workflows/portal-nightly.yml"
   push:
     branches: [main, master]
     paths:
@@ -35,9 +33,10 @@ jobs:
               - 'portal/src/features/import/**'
               - 'portal/src/features/people/**'
             browser:
-              - 'portal/src/app/**'
-              - 'portal/src/components/**'
+              - 'portal/src/**'
               - 'portal/tests/e2e/**'
+              - 'portal/package.json'
+              - 'portal/pnpm-lock.yaml'
             dependencies:
               - 'portal/package.json'
               - 'portal/pnpm-lock.yaml'
