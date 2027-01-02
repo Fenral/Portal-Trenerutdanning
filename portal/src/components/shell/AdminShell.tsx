@@ -11,6 +11,7 @@ import {
   MobileContext,
   HelpIcon,
   MobileTabBar,
+  SwitchRoleIcon,
   splitMobileNavigation,
   type MobileNavItem,
 } from "./MobileNav";
@@ -170,6 +171,7 @@ function initialsFor(name: string): string {
 }
 
 export function AdminShell({
+  alsoTeacher = false,
   children,
   demoMode = false,
   guideAutoStart = true,
@@ -178,6 +180,8 @@ export function AdminShell({
   contextLabel = "Administrasjon",
 }: {
   children: ReactNode;
+  /** Samme person er også kurslærer: viser bytte til kurslærersidene. */
+  alsoTeacher?: boolean;
   demoMode?: boolean;
   /** Av i automatiske tester; se PortalGuide. */
   guideAutoStart?: boolean;
@@ -186,6 +190,9 @@ export function AdminShell({
   userName: string;
   contextLabel?: string;
 }) {
+  const switchRole = alsoTeacher
+    ? { href: "/teacher", label: "Som kurslærer" }
+    : undefined;
   const pathname = usePathname();
   const currentItem = navigationItems.find((item) =>
     isNavigationItemCurrent(item, pathname),
@@ -259,6 +266,12 @@ export function AdminShell({
           <HelpIcon />
           <span>Hjelp</span>
         </Link>
+        {switchRole ? (
+          <Link className={styles.navigationItem} href={switchRole.href}>
+            <SwitchRoleIcon />
+            <span>{switchRole.label}</span>
+          </Link>
+        ) : null}
 
         <div className={styles.profile}>
           <span aria-hidden="true" className={styles.avatar}>
@@ -307,6 +320,7 @@ export function AdminShell({
         more={mobileNavigation.more}
         primary={mobileNavigation.primary}
         roleLabel="Administrator"
+        switchRole={switchRole}
         userName={userName}
       />
     </div>

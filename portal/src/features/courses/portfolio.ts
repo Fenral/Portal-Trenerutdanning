@@ -18,6 +18,8 @@ export type CourseRunView = Readonly<{
   startYear: number;
   displayYear: string;
   locationName: string | null;
+  /** Avlyst kurs. Er bare med når siden ber om det. */
+  cancelled?: boolean;
   sessions: CourseSessionView[];
 }>;
 
@@ -28,6 +30,7 @@ type RunRow = Readonly<{
   title: string;
   start_year: number;
   location_name: string | null;
+  status: string;
 }>;
 type SessionRow = Readonly<{
   id: string;
@@ -64,14 +67,16 @@ export async function loadParticipantCounts(
   return counts;
 }
 
+/** Avlyste kurs er utelatt, så de ikke teller i tall og rapporter. */
 export async function loadCoursePortfolio(
   adminClient: SupabaseClient,
+  { includeCancelled = false }: Readonly<{ includeCancelled?: boolean }> = {},
 ): Promise<CourseRunView[]> {
   const [templatesResult, runsResult, sessionsResult] = await Promise.all([
     adminClient.from("course_templates").select("id,code"),
     adminClient
       .from("course_runs")
-      .select("id,template_id,title,start_year,location_name")
+      .select("id,template_id,title,start_year,location_name,status")
       .order("start_year")
       .order("location_name"),
     adminClient
@@ -87,7 +92,9 @@ export async function loadCoursePortfolio(
   assertNoQueryError(sessionsResult.error);
 
   const templates = (templatesResult.data ?? []) as TemplateRow[];
-  const runs = (runsResult.data ?? []) as RunRow[];
+  const runs = ((runsResult.data ?? []) as RunRow[]).filter(
+    (run) => includeCancelled || run.status !== "cancelled",
+  );
   const sessions = (sessionsResult.data ?? []) as SessionRow[];
   const templateCodeById = new Map(
     templates.map((template) => [template.id, template.code]),
@@ -111,6 +118,7 @@ export async function loadCoursePortfolio(
             ? String(run.start_year) + "–" + String(run.start_year + 1)
             : String(run.start_year),
         locationName: run.location_name,
+        cancelled: run.status === "cancelled",
         sessions: sessions
           .filter((session) => session.course_run_id === run.id)
           .map((session) => ({

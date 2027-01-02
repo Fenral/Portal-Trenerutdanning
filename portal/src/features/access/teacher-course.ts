@@ -83,6 +83,7 @@ export async function resolveTeacherCourseRuns(
       "id,title,template_id,location_name,starts_on,ends_on,course_templates(level)",
     )
     .or(filters.join(","))
+    .neq("status", "cancelled")
     .order("start_year", { ascending: false })
     .order("starts_on", { ascending: false })
     .order("id", { ascending: true })

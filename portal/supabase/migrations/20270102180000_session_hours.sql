@@ -109,7 +109,9 @@ revoke all on function public.set_session_hours(uuid, integer)
 grant execute on function public.set_session_hours(uuid, integer)
   to authenticated;
 
--- Timene følger med når kurset opprettes.
+-- Timene følger med når kurset opprettes. Kurset blir også aktivt med en gang:
+-- før ble alle kurs laget i portalen stående som kladd. Ingenting endret det,
+-- så de manglet på Oversikt og fikk verken påminnelser eller purringer.
 create or replace function public.create_course_run_with_sessions(
   target_template_id uuid,
   target_title text,
@@ -178,7 +180,7 @@ begin
     nullif(btrim(target_location_name), ''),
     target_starts_on,
     target_ends_on,
-    'draft'
+    'active'
   );
 
   for session_payload, session_order in
@@ -295,6 +297,9 @@ begin
 end;
 $$;
 
+
+update public.course_runs set status = 'active'
+where status = 'draft' and title !~ ' · mal$';
 
 -- En samling som tas igjen på et annet kurs, teller timene den selv har.
 create or replace function public.record_catch_up(

@@ -1,6 +1,7 @@
 import { SelectField, TextareaField } from "@/components/ui/Field";
 import { notFound } from "next/navigation";
 
+import { ContactLinks } from "@/components/ui/ContactLinks";
 import { ThreadList } from "@/components/ui/MessageThread";
 import threadStyles from "@/components/ui/MessageThread.module.css";
 import { loadStudentIdentity } from "@/features/content/student-data";
@@ -9,6 +10,7 @@ import {
   loadStudentThreads,
   type StudentMessageRecipient,
 } from "@/features/messaging/data";
+import { loadCourseTeachers } from "@/features/learning/session-people";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { sendStudentMessageAction } from "./actions";
@@ -54,6 +56,20 @@ export default async function StudentMessagesPage() {
     loadStudentMessageRecipients(client),
   ]);
   const recipientGroups = groupByEnrollment(recipients);
+  const contacts = await Promise.all(
+    [
+      ...new Map(
+        recipients.map((recipient) => [
+          recipient.courseRunId,
+          recipient.courseTitle,
+        ]),
+      ),
+    ].map(async ([courseRunId, courseTitle]) => ({
+      courseRunId,
+      courseTitle,
+      teachers: await loadCourseTeachers(client, courseRunId),
+    })),
+  );
 
   return (
     <main className={styles.page} id="main-content" tabIndex={-1}>
@@ -151,6 +167,35 @@ export default async function StudentMessagesPage() {
           })}
         </section>
       ) : null}
+
+      {contacts.map(({ courseRunId, courseTitle, teachers }) =>
+        teachers.length ? (
+          <section
+            aria-labelledby={`teachers-${courseRunId}`}
+            key={courseRunId}
+          >
+            <h2
+              className={styles.newThreadTitle}
+              id={`teachers-${courseRunId}`}
+            >
+              {contacts.length > 1
+                ? `Kurslærere på ${courseTitle}`
+                : "Kurslærere"}
+            </h2>
+            <ul className={styles.teachers}>
+              {teachers.map((teacher) => (
+                <li key={teacher.id}>
+                  <ContactLinks
+                    email={teacher.email}
+                    name={teacher.name}
+                    phone={teacher.phone}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null,
+      )}
     </main>
   );
 }

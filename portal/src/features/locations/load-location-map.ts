@@ -64,6 +64,7 @@ export async function loadCourseLocations(
       .select(
         "id,title,start_year,location_name,location_address,location_lat,location_lng,course_templates(code)",
       )
+      .neq("status", "cancelled")
       .order("start_year")
       .order("location_name"),
     adminClient

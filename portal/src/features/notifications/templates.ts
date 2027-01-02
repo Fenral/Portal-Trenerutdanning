@@ -13,7 +13,10 @@ export type NotificationTemplate =
   | "session_change"
   | "missing_reminder"
   | "deadline_passed"
-  | "attendance_reminder";
+  | "attendance_reminder"
+  | "teacher_assigned"
+  | "course_moved"
+  | "course_cancelled";
 
 export type EmailTemplateParams = Readonly<{
   firstName: string;
@@ -129,6 +132,22 @@ const COPY: Record<NotificationTemplate, TemplateCopy> = {
     subject: (course) => `Før oppmøte i ${course}`,
     body: (course, dueOn, detail) =>
       `oppmøtet er ikke ført for alle på ${detail ?? "siste samling"}${dueOn ? ` ${dueOn}` : ""} i ${course}. Deltakerne ser ikke riktig status før det er ført.`,
+  },
+  // Sendes når noen blir satt opp som kurslærer på et kurs.
+  teacher_assigned: {
+    subject: (course) => `Du er kurslærer på ${course}`,
+    body: (course) =>
+      `du er satt opp som kurslærer på ${course}. Deltakere, samlinger og program finner du i portalen.`,
+  },
+  course_moved: {
+    subject: (course) => `Du er flyttet til ${course}`,
+    body: (course) =>
+      `du er flyttet til ${course}. Alt du har gjort, følger med.`,
+  },
+  // Til både deltakere og kurslærere.
+  course_cancelled: {
+    subject: (course) => `${course} er avlyst`,
+    body: (course) => `${course} er dessverre avlyst.`,
   },
 };
 

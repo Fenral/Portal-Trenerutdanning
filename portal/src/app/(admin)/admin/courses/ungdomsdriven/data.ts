@@ -45,6 +45,7 @@ export async function loadYouthDrive(
     .from("course_sessions")
     .select("id,starts_at,ends_at,course_runs!inner(start_year)")
     .eq("session_type", "youth_drive")
+    .neq("course_runs.status", "cancelled")
     .order("starts_at");
   if (sessionsResult.error) throw new Error(sessionsResult.error.message);
   const sessions = (sessionsResult.data ?? []) as unknown as SessionRow[];

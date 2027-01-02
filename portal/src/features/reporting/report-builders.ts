@@ -858,6 +858,7 @@ async function buildT1LocationDistributionReport(
     adminClient
       .from("course_runs")
       .select("id,title,template_id,start_year,location_name")
+      .neq("status", "cancelled")
       .order("location_name"),
     adminClient
       .from("enrollments")

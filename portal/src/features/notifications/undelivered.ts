@@ -28,6 +28,9 @@ const SUBJECT: Readonly<Record<string, string>> = {
   message_received: "Ny melding",
   deadline_passed: "Frist som er ute",
   attendance_reminder: "Påminnelse om oppmøte",
+  teacher_assigned: "Ny kurslærer",
+  course_moved: "Flyttet til nytt kurs",
+  course_cancelled: "Avlyst kurs",
   mentor_signoff: "Praksisen til kontaktperson",
   mentor_reminder: "Påminnelse til kontaktperson",
 };

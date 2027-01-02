@@ -46,6 +46,7 @@ export const CourseDraftSchema = z.object({
         type: z.enum(["regular", "youth_drive"]),
         required: z.boolean(),
         hours: z.string().max(3).nullish(),
+        sourceSessionId: z.guid().nullish(),
       }),
     )
     .max(MAX_SESSIONS),
@@ -104,6 +105,8 @@ export type DraftValidation =
       location: DraftLocation;
       /** Kontakten i klubben, i samme rekkefølge som samlingene. */
       contacts: readonly string[];
+      /** Samlingene de er duplisert fra, i samme rekkefølge. */
+      sources: readonly (string | null)[];
     }>
   | Readonly<{ ok: false; message: string }>;
 
@@ -147,6 +150,7 @@ export function validateCourseDraft(
 
   const sessionPlan: CreateCourseRunInput["sessionPlan"] = [];
   const contacts: string[] = [];
+  const sources: (string | null)[] = [];
   for (const [index, session] of draft.sessions.entries()) {
     const position = index + 1;
     if (!session.startsOn && !session.endsOn) continue;
@@ -177,6 +181,7 @@ export function validateCourseDraft(
       return { ok: false, message: `${sessionTitle}: skriv hele kontakten.` };
     }
     contacts.push(contact);
+    sources.push(session.sourceSessionId ?? null);
     const sessionLocation = session.location.trim();
     sessionPlan.push({
       title: sessionTitle,
@@ -214,6 +219,7 @@ export function validateCourseDraft(
       lng: registered?.lng ?? null,
     },
     contacts,
+    sources,
   };
 }
 
@@ -224,6 +230,8 @@ export type CreateFromDraftResult =
       learningPath: "copied" | "missing" | "skipped";
       /** False når kurset finnes, men kurslærerne ikke fikk tilgang. */
       teachersGranted: boolean;
+      /** False når programmet ikke ble med fra kurset det er duplisert fra. */
+      materialCopied: boolean;
     }>
   | Readonly<{ ok: false; message: string }>;
 
@@ -282,7 +290,8 @@ export async function createCourseFromDraft(
       })
     ).error;
 
-  if (validated.contacts.some(Boolean)) {
+  let materialCopied = true;
+  if (validated.contacts.some(Boolean) || validated.sources.some(Boolean)) {
     // Feiler stille: kontakten kan settes under Samlinger på kurset.
     const saved = await clients.admin
       .from("course_sessions")
@@ -296,6 +305,16 @@ export async function createCourseFromDraft(
         target_session_id: session.id,
         target_contact: contact,
       });
+    }
+    const pairs = (saved.data ?? []).flatMap((session, index) => {
+      const source = validated.sources[index];
+      return source ? [{ source, target: session.id }] : [];
+    });
+    if (validated.sources.some(Boolean)) {
+      const copied = await clients.server.rpc("copy_session_material", {
+        target_pairs: pairs,
+      });
+      materialCopied = !saved.error && !copied.error;
     }
   }
 
@@ -335,5 +354,11 @@ export async function createCourseFromDraft(
     }
   }
 
-  return { ok: true, courseRunId, learningPath, teachersGranted };
+  return {
+    ok: true,
+    courseRunId,
+    learningPath,
+    teachersGranted,
+    materialCopied,
+  };
 }

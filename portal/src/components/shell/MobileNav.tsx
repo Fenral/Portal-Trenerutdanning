@@ -261,6 +261,15 @@ function initialsFor(name: string): string {
  * Fanelinjen nederst og «Mer»-arket. «Mer» har resten av menyen, kontoen
  * (navn, rolle, Logg ut) og — i demo — bytte av demovisning.
  */
+/** To piler: samme person bytter mellom rollene sine. */
+export function SwitchRoleIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M4 8.5h15M15.5 5 19 8.5 15.5 12M20 15.5H5M8.5 12 5 15.5 8.5 19" />
+    </svg>
+  );
+}
+
 export function MobileTabBar({
   demoLevel,
   demoPhase,
@@ -269,6 +278,7 @@ export function MobileTabBar({
   more,
   primary,
   roleLabel,
+  switchRole,
   userName,
 }: Readonly<{
   /** Demo: nivået på kurset som vises. */
@@ -282,6 +292,8 @@ export function MobileTabBar({
   more: readonly MobileNavItem[];
   primary: readonly MobileNavItem[];
   roleLabel: string;
+  /** Den andre rollen til samme person. Står under Hjelp. */
+  switchRole?: Readonly<{ href: string; label: string }>;
   userName: string;
 }>) {
   const [open, setOpen] = useState(false);
@@ -388,6 +400,16 @@ export function MobileTabBar({
                 <span>Hjelp</span>
               </Link>
             </li>
+            {switchRole ? (
+              <li>
+                <Link className={styles.sheetLink} href={switchRole.href}>
+                  <span className={styles.sheetIcon}>
+                    <SwitchRoleIcon />
+                  </span>
+                  <span>{switchRole.label}</span>
+                </Link>
+              </li>
+            ) : null}
           </ul>
         ) : null}
 

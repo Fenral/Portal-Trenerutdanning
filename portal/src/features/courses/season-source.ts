@@ -46,7 +46,7 @@ export async function loadSeasonSource(
     adminClient
       .from("course_sessions")
       .select(
-        "title,starts_at,ends_at,location_text,session_type,is_required,planned_minutes,course_session_contacts(contact)",
+        "id,title,starts_at,ends_at,location_text,session_type,is_required,planned_minutes,course_session_contacts(contact)",
       )
       .eq("course_run_id", courseRunId)
       .order("sort_order"),
@@ -85,6 +85,7 @@ export async function loadSeasonSource(
       const start = osloDateAndTime(row.starts_at as string);
       const end = osloDateAndTime(row.ends_at as string);
       return {
+        id: row.id as string,
         title: row.title as string,
         startsOn: start.date,
         startsAt: start.time,

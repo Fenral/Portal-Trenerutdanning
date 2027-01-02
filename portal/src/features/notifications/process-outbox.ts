@@ -19,6 +19,7 @@ import {
   type NotificationTemplate,
   type RenderedEmail,
 } from "./templates";
+import { courseFactsText, loadCourseFacts } from "./course-notices";
 import type { NotificationTransport } from "./transport";
 
 // Retry-plan etter feil nr. 1..5; RPC-en stopper og oppretter incident ved 5 feil,
@@ -400,6 +401,127 @@ async function sendStaffEmail(
   return result.providerMessageId;
 }
 
+/** Ny kurslærer, og kurslærere på et kurs som er avlyst. */
+async function sendTeacherNotice(
+  event: OutboxEventRow,
+  options: WorkerOptions,
+  now: Date,
+): Promise<string> {
+  const courseRunId = String(event.payload.courseRunId ?? "");
+  const assigned = event.payload.template === "teacher_assigned";
+  const [profile, courseRun, assignment] = await Promise.all([
+    options.client
+      .from("profiles")
+      .select("display_name,normalized_email")
+      .eq("id", String(event.payload.recipientProfileId ?? ""))
+      .single(),
+    options.client
+      .from("course_runs")
+      .select("title,status")
+      .eq("id", courseRunId)
+      .single(),
+    assigned
+      ? options.client
+          .from("role_assignments")
+          .select("revoked_at")
+          .eq("id", String(event.payload.assignmentId ?? ""))
+          .maybeSingle()
+      : null,
+  ]);
+  if (profile.error) throwSupabaseError(profile.error);
+  if (courseRun.error) throwSupabaseError(courseRun.error);
+  if (assignment?.error) throwSupabaseError(assignment.error);
+  const run = courseRun.data as { title: string; status: string };
+  // Tatt av kurset igjen, eller kurset er avlyst, før e-posten gikk.
+  if (
+    assigned &&
+    (!assignment?.data ||
+      assignment.data.revoked_at ||
+      run.status === "cancelled")
+  ) {
+    return "not-sent:reminder-not-needed";
+  }
+
+  const recipient = profile.data as {
+    display_name: string;
+    normalized_email: string;
+  };
+  const facts = assigned
+    ? courseFactsText(await loadCourseFacts(options.client, courseRunId), now, {
+        teachers: false,
+      })
+    : null;
+  const email = renderEmail(
+    assigned ? "teacher_assigned" : "course_cancelled",
+    {
+      firstName: firstNameOf(recipient.display_name),
+      courseTitle: run.title,
+      info: assigned
+        ? [
+            facts,
+            "Deltakerne på kurset ser e-posten og mobilnummeret ditt. Mobilnummeret retter du under Hjelp i portalen.",
+          ]
+            .filter(Boolean)
+            .join("\n\n")
+        : reasonFrom(event.payload),
+      actionUrl: assigned
+        ? actionUrlFrom(options.portalUrl, event.payload.path)
+        : undefined,
+    },
+  );
+  const result = await options.transport.sendEmail({
+    to: recipient.normalized_email,
+    subject: email.subject,
+    text: email.text,
+    correlationId: event.id,
+  });
+  return result.providerMessageId;
+}
+
+function reasonFrom(payload: Record<string, unknown>): string | undefined {
+  return typeof payload.info === "string" && payload.info
+    ? payload.info
+    : undefined;
+}
+
+/** Til deltakeren, når kurset er avlyst eller hen er flyttet til et annet. */
+async function courseChangeEmail(
+  event: OutboxEventRow,
+  options: WorkerOptions,
+  now: Date,
+  recipient: Readonly<{
+    firstName: string;
+    courseTitle: string;
+    courseRunId: string;
+    status: string;
+  }>,
+): Promise<RenderedEmail | null> {
+  if (event.payload.template === "course_cancelled") {
+    return renderEmail("course_cancelled", {
+      ...recipient,
+      info: [
+        reasonFrom(event.payload),
+        "Det du har gjort, er tatt vare på og kan brukes på et annet kurs.",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    });
+  }
+  // Flyttet videre eller sluttet før e-posten gikk.
+  if (
+    event.payload.courseRunId !== recipient.courseRunId ||
+    recipient.status !== "active"
+  ) {
+    return null;
+  }
+  const facts = await loadCourseFacts(options.client, recipient.courseRunId);
+  return renderEmail("course_moved", {
+    ...recipient,
+    info: courseFactsText(facts, now, { teachers: true }) || undefined,
+    actionUrl: actionUrlFrom(options.portalUrl, event.payload.path),
+  });
+}
+
 async function sendNotificationEmail(
   event: OutboxEventRow,
   options: WorkerOptions,
@@ -420,17 +542,25 @@ async function sendNotificationEmail(
   if (event.payload.template === "attendance_reminder") {
     return sendStaffEmail(event, options);
   }
+  if (
+    event.payload.template === "teacher_assigned" ||
+    (event.payload.template === "course_cancelled" &&
+      !event.payload.enrollmentId)
+  ) {
+    return sendTeacherNotice(event, options, now);
+  }
 
   const enrollmentId = String(event.payload.enrollmentId ?? "");
   const enrollment = await options.client
     .from("enrollments")
-    .select("id,profile_id,course_run_id")
+    .select("id,profile_id,course_run_id,status")
     .eq("id", enrollmentId)
     .single();
   if (enrollment.error) throwSupabaseError(enrollment.error);
-  const { profile_id, course_run_id } = enrollment.data as {
+  const { profile_id, course_run_id, status } = enrollment.data as {
     profile_id: string;
     course_run_id: string;
+    status: string;
   };
 
   // Meldingsvarsler kan gå til motparten (f.eks. lærer) i stedet for
@@ -470,13 +600,21 @@ async function sendNotificationEmail(
             courseTitle,
             profileId: profile_id,
           })
-        : notificationEmail(event, options, {
-            firstName,
-            courseTitle,
-            enrollmentId,
-            courseRunId: course_run_id,
-            toStudent: recipientProfileId === profile_id,
-          });
+        : event.payload.template === "course_moved" ||
+            event.payload.template === "course_cancelled"
+          ? await courseChangeEmail(event, options, now, {
+              firstName,
+              courseTitle,
+              courseRunId: course_run_id,
+              status,
+            })
+          : notificationEmail(event, options, {
+              firstName,
+              courseTitle,
+              enrollmentId,
+              courseRunId: course_run_id,
+              toStudent: recipientProfileId === profile_id,
+            });
   if (!email) {
     return event.payload.template === "announcement"
       ? "not-sent:announcement-deleted"

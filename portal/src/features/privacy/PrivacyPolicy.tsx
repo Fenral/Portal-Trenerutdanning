@@ -58,6 +58,10 @@ export function PrivacyPolicy() {
       <ul>
         <li>Du ser dine egne opplysninger.</li>
         <li>Kurslærerne ser deltakerne på kursene de har ansvar for.</li>
+        <li>
+          Deltakerne ser navn, e-post og mobilnummer til kurslærerne på kurset
+          sitt, og til undervisere som har sagt ja til det.
+        </li>
         <li>Utdanningsansvarlige i NGF ser alle kurs og deltakere.</li>
       </ul>
       <p>

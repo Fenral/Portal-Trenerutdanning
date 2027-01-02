@@ -417,7 +417,7 @@
   margin-top: auto;
 }
 
-.helpLink + .profile {
+.helpLink ~ .profile {
   margin-top: var(--nivaa-space-tight);
 }
 

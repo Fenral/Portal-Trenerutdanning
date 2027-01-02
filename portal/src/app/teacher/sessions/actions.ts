@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { parseLecturerInput } from "@/features/learning/session-people";
+import { parsePresentationUrl } from "@/features/learning/session-presentations";
 import {
   isUuid,
   parseProgramItemInput,
@@ -11,7 +13,7 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
- * Kurslærerens redigering av samlingssiden: fritekst og program. Tilgangen
+ * Redigering av samlingssiden: fritekst, program, undervisere og presentasjon. Tilgangen
  * avgjøres av RLS (kurslærer eller kursleder på kurset, eller administrator).
  */
 
@@ -26,11 +28,19 @@ function sessionIdFrom(formData: FormData): string {
   return sessionId;
 }
 
-function back(sessionId: string, notice: string): never {
-  redirect(`/teacher/sessions/${sessionId}?notice=${notice}`);
+/** Skjemaene brukes også på administratorens samlingsside. */
+function back(formData: FormData, notice: string): never {
+  const sessionId = text(formData, "sessionId");
+  const courseRunId = text(formData, "adminCourseRunId");
+  redirect(
+    isUuid(courseRunId)
+      ? `/admin/courses/${courseRunId}/samlinger/${sessionId}?notice=${notice}`
+      : `/teacher/sessions/${sessionId}?notice=${notice}`,
+  );
 }
 
 function refresh(sessionId: string) {
+  revalidatePath("/admin/courses", "layout");
   revalidatePath(`/teacher/sessions/${sessionId}`);
   revalidatePath("/teacher/sessions");
   revalidatePath("/student/sessions", "layout");
@@ -39,7 +49,7 @@ function refresh(sessionId: string) {
 export async function saveSessionNoteAction(formData: FormData) {
   const sessionId = sessionIdFrom(formData);
   const body = text(formData, "body").replace(/\r\n/g, "\n").trim();
-  if (body.length > 4000) back(sessionId, "note-error");
+  if (body.length > 4000) back(formData, "note-error");
 
   const client = await createSupabaseServerClient();
   const profile = await client.rpc("current_profile");
@@ -51,10 +61,10 @@ export async function saveSessionNoteAction(formData: FormData) {
     updated_by: profileId,
     updated_at: new Date().toISOString(),
   });
-  if (result.error) back(sessionId, "note-error");
+  if (result.error) back(formData, "note-error");
 
   refresh(sessionId);
-  back(sessionId, "note-saved");
+  back(formData, "note-saved");
 }
 
 export async function saveProgramItemAction(formData: FormData) {
@@ -67,7 +77,7 @@ export async function saveProgramItemAction(formData: FormData) {
     .select("starts_at,ends_at")
     .eq("id", sessionId)
     .maybeSingle();
-  if (session.error || !session.data) back(sessionId, "program-error");
+  if (session.error || !session.data) back(formData, "program-error");
 
   const input = parseProgramItemInput(
     {
@@ -81,7 +91,7 @@ export async function saveProgramItemAction(formData: FormData) {
     },
     sessionDays(session.data.starts_at, session.data.ends_at),
   );
-  if (!input) back(sessionId, "program-invalid");
+  if (!input) back(formData, "program-invalid");
 
   const result =
     itemId && isUuid(itemId)
@@ -93,16 +103,16 @@ export async function saveProgramItemAction(formData: FormData) {
       : await client
           .from("session_program_items")
           .insert({ ...input, course_session_id: sessionId });
-  if (result.error) back(sessionId, "program-error");
+  if (result.error) back(formData, "program-error");
 
   refresh(sessionId);
-  back(sessionId, "program-saved");
+  back(formData, "program-saved");
 }
 
 export async function deleteProgramItemAction(formData: FormData) {
   const sessionId = sessionIdFrom(formData);
   const itemId = text(formData, "itemId");
-  if (!isUuid(itemId)) back(sessionId, "program-error");
+  if (!isUuid(itemId)) back(formData, "program-error");
 
   const client = await createSupabaseServerClient();
   const result = await client
@@ -110,8 +120,75 @@ export async function deleteProgramItemAction(formData: FormData) {
     .delete()
     .eq("id", itemId)
     .eq("course_session_id", sessionId);
-  if (result.error) back(sessionId, "program-error");
+  if (result.error) back(formData, "program-error");
 
   refresh(sessionId);
-  back(sessionId, "program-deleted");
+  back(formData, "program-deleted");
+}
+
+export async function saveLecturerAction(formData: FormData) {
+  const sessionId = sessionIdFrom(formData);
+  const lecturerId = text(formData, "lecturerId");
+  const input = parseLecturerInput({
+    name: text(formData, "name"),
+    consent: text(formData, "consent") === "on",
+    phone: text(formData, "phone"),
+    email: text(formData, "email"),
+  });
+  if (!input) back(formData, "lecturer-invalid");
+
+  const client = await createSupabaseServerClient();
+  const result = isUuid(lecturerId)
+    ? await client
+        .from("session_lecturers")
+        .update(input)
+        .eq("id", lecturerId)
+        .eq("course_session_id", sessionId)
+        .select("id")
+    : await client
+        .from("session_lecturers")
+        .insert({ ...input, course_session_id: sessionId })
+        .select("id");
+  if (result.error || !result.data?.length) back(formData, "lecturer-error");
+
+  refresh(sessionId);
+  back(formData, "lecturer-saved");
+}
+
+export async function deleteLecturerAction(formData: FormData) {
+  const sessionId = sessionIdFrom(formData);
+  const lecturerId = text(formData, "lecturerId");
+  if (!isUuid(lecturerId)) back(formData, "lecturer-error");
+
+  const client = await createSupabaseServerClient();
+  const result = await client
+    .from("session_lecturers")
+    .delete()
+    .eq("id", lecturerId)
+    .eq("course_session_id", sessionId);
+  if (result.error) back(formData, "lecturer-error");
+
+  refresh(sessionId);
+  back(formData, "lecturer-deleted");
+}
+
+export async function savePresentationAction(formData: FormData) {
+  const sessionId = sessionIdFrom(formData);
+  const url = parsePresentationUrl(
+    text(formData, "url"),
+    text(formData, "defaultUrl") || null,
+  );
+  if (url === undefined) back(formData, "presentation-invalid");
+
+  const client = await createSupabaseServerClient();
+  const result = await client.from("course_session_presentations").upsert({
+    course_session_id: sessionId,
+    url,
+    is_visible: text(formData, "visible") === "on",
+    updated_at: new Date().toISOString(),
+  });
+  if (result.error) back(formData, "presentation-error");
+
+  refresh(sessionId);
+  back(formData, "presentation-saved");
 }

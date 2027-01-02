@@ -111,3 +111,37 @@
   width: 1rem;
   height: 1rem;
 }
+
+.panelTitle {
+  margin: 0 0 var(--nivaa-space-tight);
+  font-size: var(--nivaa-font-size-body);
+  font-weight: 700;
+}
+
+.state {
+  margin: 0;
+  color: var(--nivaa-text-muted);
+  font-size: var(--nivaa-font-size-body-sm);
+}
+
+.people {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people > li {
+  padding: var(--nivaa-space-tight) 0;
+  border-top: 1px solid var(--nivaa-border);
+}
+
+.consent {
+  display: grid;
+  gap: var(--nivaa-space-compact);
+}
+
+/* Uten et ja lagres ikke kontaktinfoen, og da vises ikke feltene heller. */
+.consent:not(:has(input[type="checkbox"]:checked)) > .row {
+  display: none;
+}

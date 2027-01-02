@@ -24,6 +24,8 @@ export type SessionDraft = {
    * null = ikke rørt, og da følger feltet forslaget når datoene endres.
    */
   hours?: string | null;
+  /** Samlingen denne er duplisert fra. Program og presentasjon kopieres. */
+  sourceSessionId?: string | null;
 };
 
 export const MAX_SESSIONS = 24;
@@ -258,6 +260,7 @@ export type SeasonSource = Readonly<{
   endsOn: string;
   teacherIds: readonly string[];
   sessions: readonly Readonly<{
+    id?: string;
     title: string;
     startsOn: string;
     startsAt: string;
@@ -309,6 +312,7 @@ export function nextSeasonDraft(
               type: session.type,
               required: session.required,
               ...(session.hours ? { hours: String(session.hours) } : {}),
+              ...(session.id ? { sourceSessionId: session.id } : {}),
             };
           })
         : defaultSessions(source.templateCode),

@@ -2,6 +2,7 @@ import { svarProps } from "@/features/studieplan/answers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ContactLinks } from "@/components/ui/ContactLinks";
 import { Progress } from "@/components/ui/Progress";
 import { Status, type StatusTone } from "@/components/ui/Status";
 import type { StudentAttendanceSummary } from "@/features/attendance/student-overview";
@@ -11,6 +12,7 @@ import { ResourceLinkList } from "./StudentResources";
 import { Tick } from "./Tick";
 import { BackIcon, ChevronIcon, ExternalIcon } from "./icons";
 import type { SessionTimingView } from "./session-pages";
+import type { ContactPerson } from "./session-people";
 import type { ProgramItemWithLink } from "./session-program";
 
 import styles from "./StudentSessions.module.css";
@@ -210,6 +212,9 @@ export type SessionDetailView = Readonly<{
     locationText: string | null;
     /** Kontakten i klubben. Settes bare på kurslærerens side. */
     contact?: string | null;
+    /** Kurslærerne på kurset. Settes bare på deltakerens side. */
+    teachers?: readonly ContactPerson[];
+    lecturers?: readonly ContactPerson[];
     countsTowardAttendance: boolean;
     attendance: (Tone & { note: string | null }) | null;
     note: string;
@@ -228,6 +233,8 @@ export type SessionDetailSlots = Readonly<{
   programItemEditor?: (item: ProgramItemView) => ReactNode;
   programAdd?: ReactNode;
   attendance?: ReactNode;
+  /** Paneler under Informasjon: presentasjon og undervisere. */
+  side?: ReactNode;
   /** Knapper ved tittelen, f.eks. kurslærerens «Presentasjon». */
   headerActions?: ReactNode;
 }>;
@@ -321,6 +328,28 @@ function Program({
           </ol>
         </section>
       ))}
+    </div>
+  );
+}
+
+function People({
+  label,
+  people = [],
+}: Readonly<{ label: string; people?: readonly ContactPerson[] }>) {
+  if (people.length === 0) return null;
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        {people.map((person) => (
+          <ContactLinks
+            email={person.email}
+            key={person.id}
+            name={person.name}
+            phone={person.phone}
+          />
+        ))}
+      </dd>
     </div>
   );
 }
@@ -419,6 +448,8 @@ export function SessionDetail({
                     <dd>{view.info.contact}</dd>
                   </div>
                 ) : null}
+                <People label="Kurslærer" people={view.info.teachers} />
+                <People label="Underviser" people={view.info.lecturers} />
                 <div>
                   <dt>Oppmøte</dt>
                   <dd>
@@ -443,6 +474,8 @@ export function SessionDetail({
                 ) : null}
               </dl>
             </section>
+
+            {slots.side}
 
             {view.prepare.length ? (
               <section aria-labelledby="prepare-title" className={styles.panel}>

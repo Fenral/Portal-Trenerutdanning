@@ -111,6 +111,16 @@ export default async function AdminCourseSessionsPage({
                 </span>
               </summary>
               <div className={styles.body}>
+                <Link
+                  className={`ds-button ${styles.program}`}
+                  data-variant="secondary"
+                  href={`/admin/courses/${courseRunId}/samlinger/${session.id}`}
+                >
+                  Program
+                  <span className="nivaa-sr-only">
+                    , undervisere og presentasjon for {session.title}
+                  </span>
+                </Link>
                 <SessionForm
                   courseRunId={courseRunId}
                   initialDraft={sessionDraftFrom(session)}

@@ -49,11 +49,13 @@ export async function createCourseRunAction(
     `/admin/courses/${result.courseRunId}?notice=${
       !result.teachersGranted
         ? "teachers-missing"
-        : result.learningPath === "copied"
-          ? "created-with-path"
-          : result.learningPath === "missing"
-            ? "path-missing"
-            : "created"
+        : !result.materialCopied
+          ? "material-missing"
+          : result.learningPath === "copied"
+            ? "created-with-path"
+            : result.learningPath === "missing"
+              ? "path-missing"
+              : "created"
     }`,
   );
 }

@@ -138,6 +138,7 @@ export default async function AdminAccessPage({
     adminClient
       .from("course_runs")
       .select("id,title,start_year,course_templates(level)")
+      .neq("status", "cancelled")
       .order("start_year")
       .order("title"),
     loadInstructors(adminClient),

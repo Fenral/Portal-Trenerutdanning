@@ -18,7 +18,7 @@ declare
   teacher_user constant uuid := 'd1990000-0000-0000-0000-00000000aaaa';
   teacher_id constant uuid := 'c1990000-0000-0000-0000-00000000aaaa';
   password constant text := 'Nivaa-demo-2026!';
-  privacy constant text := '2026-12-29';
+  privacy constant text := '2027-01-02';
 
   lvl integer;
   source_run uuid;
