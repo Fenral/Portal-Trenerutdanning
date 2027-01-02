@@ -44,7 +44,15 @@
   min-width: 9.5rem;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.25rem var(--nivaa-space-tight);
+  gap: var(--nivaa-space-micro) var(--nivaa-space-tight);
+}
+
+/* Statusen er selv lenken, og er like høy som raden. */
+.statusLink {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  text-decoration: none;
 }
 
 /* Forsøk og frist står over hverandre ved siden av statusen, så raden holder

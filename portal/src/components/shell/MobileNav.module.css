@@ -131,17 +131,17 @@
   min-height: 3.25rem;
   align-content: center;
   justify-items: center;
-  padding: var(--nivaa-space-micro) 0.125rem;
+  padding: var(--nivaa-space-micro) var(--nivaa-space-hair);
   border: 0;
   border-radius: var(--nivaa-radius-control);
   background: transparent;
   color: var(--nivaa-on-sidebar-muted);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--nivaa-font-size-micro);
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
-  gap: 0.125rem;
+  gap: var(--nivaa-space-hair);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
@@ -171,14 +171,6 @@
   .tab:not([data-active]):hover {
     background: var(--nivaa-sidebar-raised);
     color: var(--nivaa-on-sidebar);
-  }
-}
-
-/* 320 px: litt mindre etikett, så «Innleveringer» står uavkortet. */
-@media (max-width: 22rem) {
-  .tab {
-    padding-inline: 0;
-    font-size: 0.6875rem;
   }
 }
 
@@ -380,7 +372,7 @@
 }
 
 .sheetBadge {
-  padding: 0.125rem 0.5rem;
+  padding: var(--nivaa-space-hair) var(--nivaa-space-tight);
   border-radius: var(--nivaa-radius-pill);
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);

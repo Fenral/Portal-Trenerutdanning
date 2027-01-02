@@ -36,7 +36,9 @@ Rekkefølgen er satt med CSS-lag i `portal/src/app/styles.css`, så en ny versjo
 - Skjemafelt kommer bare fra `components/ui/Field`. En side skriver aldri `<input>`, `<select>` eller `<textarea>` selv, og gir aldri et felt ramme, farge eller skrift.
 - Tabeller har `ds-table`, sammenslåtte deler har `ds-details`, og meldinger er `Notice`.
 - Farger skrives aldri som hex utenfor temaet og `tokens.css`.
-- Antall skriftstørrelser, avstander og bruddpunkter utenfor skalaen kan bare gå ned.
+- Skriftstørrelser, avstander og bruddpunkter kommer fra skalaen. Et unntak må ha en skriftlig grunn.
+
+`design-system-docs.test.ts` ved siden av feiler når denne fila eller `/design-system` ikke stemmer med koden. `tests/e2e/accessibility.spec.ts` feiler på ethvert WCAG 2.2 AA-funn på menysidene.
 
 Trenger du noe som ikke finnes: legg det til i `components/ui`, vis det på `/design-system`, og bruk det så.
 
@@ -167,12 +169,14 @@ Source Sans 3 bærer grensesnittet. Fraunces 600 brukes bare i `h1` og `h2` (sid
 | --------- | --------: | ---: | ---------: | -------------: |
 | `display` |     40 px |  600 |        1.0 |       −0.01 em |
 | `h1`      |     30 px |  600 |       1.08 |       −0.01 em |
+| `title`   |     24 px |  600 |        1.2 |         normal |
 | `h2`      |     20 px |  600 |       1.16 |         normal |
 | `h3`      |     18 px |  600 |       1.35 |         normal |
 | `body-lg` |     18 px |  400 |        1.6 |         normal |
 | `body`    |     16 px |  400 |        1.6 |         normal |
 | `body-sm` |     15 px |  400 |       1.55 |         normal |
 | `label`   |     14 px |  600 |       1.35 |         normal |
+| `micro`   |     12 px |  600 |        1.2 |         normal |
 | `eyebrow` |     12 px |  700 |        1.3 |      +0.065 em |
 | `data`    |     16 px |  600 |        1.3 |         normal |
 | `button`  |     15 px |  600 |        1.2 |         normal |
@@ -193,7 +197,9 @@ På telefon står menyen låst i bunnen på alle sider i skallet, også når tel
 
 | Token         | Verdi |
 | ------------- | ----: |
+| `hair`        |  2 px |
 | `micro`       |  4 px |
+| `snug`        |  6 px |
 | `tight`       |  8 px |
 | `compact`     | 12 px |
 | `default`     | 16 px |
@@ -202,6 +208,16 @@ På telefon står menyen låst i bunnen på alle sider i skallet, også når tel
 | `section`     | 48 px |
 | `page`        | 64 px |
 | `hero`        | 96 px |
+
+Tre avstander følger skjermbredden: `--nivaa-space-fluid` (24–56 px) over og under sider, `--nivaa-gutter` (16–56 px) og `--nivaa-gutter-narrow` (16–32 px) på sidene.
+
+### Bruddpunkter
+
+Oppsettet kan bare endre seg ved fire skjermbredder: `40rem` (640 px, telefon), `48rem` (768 px), `64rem` (1024 px, nettbrett) og `75rem` (1200 px). Alt annet stoppes av testen.
+
+### Unntak
+
+Et unntak fra skalaen skrives rett over verdien i stilarket, med grunnen: `/* unntak: … */`. Det finnes ingen i dag. Nye unntak skal Sivert godkjenne, og testen teller dem. Ber noen om noe som bryter med systemet, også Sivert, skal den som bygger først si hva det bryter med og foreslå en løsning innenfor systemet (Sivert 02.01.2027).
 
 ## Elevation & Depth
 

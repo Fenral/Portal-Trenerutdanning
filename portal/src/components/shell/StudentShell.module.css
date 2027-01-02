@@ -41,7 +41,7 @@
   padding: 0 var(--nivaa-space-tight);
   gap: var(--nivaa-space-compact);
   color: var(--nivaa-on-surface);
-  font-size: 0.9rem;
+  font-size: var(--nivaa-font-size-label);
   font-weight: 700;
   letter-spacing: -0.01em;
   text-decoration: none;
@@ -62,12 +62,12 @@
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-surface-subtle);
-  gap: 0.125rem;
+  gap: var(--nivaa-space-hair);
 }
 
 .activeCourse small {
   color: var(--nivaa-text-muted);
-  font-size: 0.6875rem;
+  font-size: var(--nivaa-font-size-micro);
   font-weight: 600;
 }
 
@@ -82,7 +82,7 @@
 /* Lærer med mange kurs: lenke til kurslisten under aktivt kurs. */
 .activeCourseSwitch {
   justify-self: start;
-  margin-top: 0.25rem;
+  margin-top: var(--nivaa-space-micro);
   color: var(--nivaa-text-subtle);
   font-size: var(--nivaa-font-size-caption);
   font-weight: 600;
@@ -105,25 +105,25 @@
 .courseChooser small {
   padding: 0 var(--nivaa-space-compact);
   color: var(--nivaa-text-muted);
-  font-size: 0.6875rem;
+  font-size: var(--nivaa-font-size-micro);
   font-weight: 600;
 }
 
 .courseChooser ul {
   display: grid;
   margin: 0;
-  padding: 0.25rem;
+  padding: var(--nivaa-space-micro);
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-field);
   background: var(--nivaa-surface-subtle);
-  gap: 0.125rem;
+  gap: var(--nivaa-space-hair);
   list-style: none;
 }
 
 .courseChooser a {
   display: block;
   overflow: hidden;
-  padding: 0.5rem var(--nivaa-space-compact);
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
   border-radius: var(--nivaa-radius-control);
   color: var(--nivaa-text-subtle);
   font-size: var(--nivaa-font-size-body-sm);
@@ -203,11 +203,11 @@
 }
 
 .navBadge {
-  padding: 0.125rem 0.5rem;
+  padding: var(--nivaa-space-hair) var(--nivaa-space-tight);
   border-radius: var(--nivaa-radius-pill);
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
-  font-size: 0.6875rem;
+  font-size: var(--nivaa-font-size-micro);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -219,7 +219,7 @@
 
 .navigationItem small {
   color: var(--nivaa-on-disabled);
-  font-size: 0.625rem;
+  font-size: var(--nivaa-font-size-micro);
   font-weight: 600;
 }
 
@@ -279,7 +279,7 @@
   min-height: 3.5rem;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(1rem, 3vw, 2rem);
+  padding: 0 var(--nivaa-gutter-narrow);
   border-bottom: 1px solid var(--nivaa-border);
   background: var(--nivaa-surface);
   gap: var(--nivaa-space-default);
@@ -315,7 +315,8 @@
   width: 100%;
   max-width: var(--nivaa-content-max);
   margin: 0;
-  padding: var(--nivaa-space-comfortable) 1.75rem var(--nivaa-space-page);
+  padding: var(--nivaa-space-comfortable) var(--nivaa-space-comfortable)
+    var(--nivaa-space-page);
 }
 
 @media (max-width: 64rem) {

@@ -263,7 +263,7 @@
   display: inline-block;
 }
 
-@media (max-width: 52rem) {
+@media (max-width: 64rem) {
   .editor {
     grid-template-columns: minmax(0, 1fr);
   }

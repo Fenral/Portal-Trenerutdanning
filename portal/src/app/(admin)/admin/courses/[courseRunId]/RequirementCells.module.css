@@ -8,7 +8,7 @@
   align-content: center;
   min-height: 2.75rem;
   color: inherit;
-  gap: 0.3125rem;
+  gap: var(--nivaa-space-micro);
   text-decoration: none;
 }
 
@@ -33,7 +33,7 @@
 
 .tiles {
   display: flex;
-  gap: 3px;
+  gap: var(--nivaa-space-hair);
 }
 
 /* Fylt er gjort, tom er det som gjenstår, og rødt er ført fravær. */
@@ -96,7 +96,7 @@
   }
 }
 
-@media (max-width: 44rem) {
+@media (max-width: 48rem) {
   .value {
     font-size: var(--nivaa-font-size-body-sm);
   }

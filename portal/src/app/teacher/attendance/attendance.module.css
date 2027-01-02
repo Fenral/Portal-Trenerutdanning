@@ -76,7 +76,7 @@
 .total {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: var(--nivaa-space-tight);
 }
 
 .total strong {
@@ -182,7 +182,7 @@
 .registration h2 {
   display: grid;
   margin: 0 0 var(--nivaa-space-default);
-  gap: 0.125rem;
+  gap: var(--nivaa-space-hair);
 }
 
 .registration h2 small {

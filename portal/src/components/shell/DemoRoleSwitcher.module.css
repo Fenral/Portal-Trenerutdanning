@@ -9,13 +9,13 @@
 .switcher p {
   margin: 0 0 var(--nivaa-space-tight);
   color: var(--nivaa-text-muted);
-  font-size: 0.65rem;
+  font-size: var(--nivaa-font-size-micro);
   font-weight: 700;
 }
 
 .switcher > div {
   display: grid;
-  gap: 0.2rem;
+  gap: var(--nivaa-space-micro);
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
@@ -32,10 +32,10 @@
   display: grid;
   min-height: 2rem;
   place-items: center;
-  padding: 0 0.25rem;
+  padding: 0 var(--nivaa-space-micro);
   border-radius: calc(var(--nivaa-radius-control) - 0.2rem);
   color: var(--nivaa-text-muted);
-  font-size: 0.68rem;
+  font-size: var(--nivaa-font-size-micro);
   font-weight: 700;
   text-align: center;
   text-decoration: none;

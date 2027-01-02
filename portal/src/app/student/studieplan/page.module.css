@@ -2,7 +2,7 @@
   display: grid;
   max-width: 80rem;
   margin: 0 auto;
-  padding: var(--nivaa-space-spacious) clamp(1rem, 3vw, 2rem)
+  padding: var(--nivaa-space-spacious) var(--nivaa-gutter-narrow)
     var(--nivaa-space-page);
   gap: var(--nivaa-space-comfortable);
 }
@@ -101,7 +101,7 @@
 }
 
 .gateProgress {
-  font-size: clamp(2.75rem, 5vw, 4rem);
+  font-size: var(--nivaa-font-size-display);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -136,7 +136,7 @@ a.req:hover {
 
 .reqCopy {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--nivaa-space-hair);
 }
 
 .reqCopy strong {
@@ -241,12 +241,12 @@ a:hover .chevron {
   display: grid;
   margin: 0;
   padding: var(--nivaa-space-tight) var(--nivaa-space-default)
-    var(--nivaa-space-default) calc(var(--nivaa-space-default) + 1.25rem);
+    var(--nivaa-space-default) var(--nivaa-space-spacious);
   gap: var(--nivaa-space-tight);
   line-height: 1.5;
 }
 
-@media (max-width: 52rem) {
+@media (max-width: 64rem) {
   .reqGroups,
   .facts {
     grid-template-columns: 1fr;

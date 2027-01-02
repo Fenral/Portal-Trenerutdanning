@@ -31,7 +31,7 @@
   cursor: pointer;
   font-size: var(--nivaa-font-size-body-sm);
   font-weight: 600;
-  gap: 0.375rem;
+  gap: var(--nivaa-space-snug);
   touch-action: manipulation;
   transition: background-color var(--nivaa-transition-fast);
   user-select: none;
@@ -109,7 +109,7 @@
   color: var(--nivaa-on-surface);
   cursor: pointer;
   font: inherit;
-  font-size: 1.25rem;
+  font-size: var(--nivaa-font-size-h2);
   font-weight: 600;
   line-height: 1;
   touch-action: manipulation;
@@ -150,7 +150,7 @@
 
 /* Bred skjerm med mus: lavere flater, så listen blir tett på PC. Telefon og
    nettbrett (grov peker) beholder 44 px trykkflater. */
-@media (min-width: 60rem) and (pointer: fine) {
+@media (width > 64rem) and (pointer: fine) {
   .segmented label {
     min-height: 2rem;
   }
@@ -158,6 +158,6 @@
   .step {
     width: 2rem;
     height: 2rem;
-    font-size: 1.125rem;
+    font-size: var(--nivaa-font-size-h3);
   }
 }

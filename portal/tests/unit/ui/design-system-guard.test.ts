@@ -4,17 +4,23 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Vakt for designsystemet. Den stopper tre ting:
+ * Vakt for designsystemet. Den stopper fire ting:
  *
  * 1. En side som bruker et token som ikke finnes. Nettleseren sier ikke fra,
  *    den faller bare tilbake til en annen farge eller størrelse.
- * 2. Nye verdier utenfor skalaen i tokens.css. Tallene i LIMITS er det som
- *    fantes 02.01.2027. De skal bare gå nedover: rydder du noe, senk tallet.
- *    Blir testen rød av noe du har laget, bruk et token i stedet.
+ * 2. Farger, skriftstørrelser, avstander og bruddpunkter utenfor tokens.css.
  * 3. Sider som lager sine egne felt, tabeller, knapper og meldinger. Bruk
  *    komponentene i components/ui. Alle står på /design-system.
+ * 4. Oversiktssiden og DESIGN.md som ikke lenger stemmer med koden.
+ *
+ * Et unntak skrives på egen linje rett over verdien, med grunnen:
+ * «unntak: innrykket følger bredden på ikonet». Nye unntak skal Sivert
+ * godkjenne, og tallet i EXCEPTIONS skal bare gå nedover.
  */
-const LIMITS = { fontSize: 49, spacing: 190, breakpoints: 28 };
+const EXCEPTIONS = 0;
+
+/** De fire skjermbreddene der oppsettet kan endre seg. */
+const BREAKPOINTS = ["40rem", "48rem", "64rem", "75rem"];
 
 /**
  * Sider som ennå ikke er flyttet, fordi innlogging og brukere bygges om i
@@ -45,14 +51,27 @@ const read = (path: string) => readFileSync(path, "utf8");
 const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 const cssFiles = files.filter((file) => file.endsWith(".css"));
-const pageCss = cssFiles
-  .filter((file) => !/tokens\.css$|[\\/]theme[\\/]/.test(file))
-  .map((file) => withoutComments(read(file)));
+const EXCEPTION = /\/\*\s*unntak:\s*\S[^*]*\*\/\s*(?:@media[^{]+|[^;{}]+;)/g;
+const ownCss = cssFiles.filter(
+  (file) => !/tokens\.css$|[\\/]theme[\\/]/.test(file),
+);
+const pageCss = ownCss.map((file) => withoutComments(read(file)));
+/** Stilarkene som er flyttet, uten verdiene som har et begrunnet unntak. */
+const movedCss = ownCss
+  .map((file) => ({ file, name: file.slice(SRC.length + 1) }))
+  .filter(({ name }) => !NOT_MOVED.some((path) => name.startsWith(path)))
+  .map(({ file, name }) => ({
+    name,
+    css: withoutComments(read(file).replace(EXCEPTION, "")),
+  }));
 
-function values(property: string): string[] {
+function values(property: string, outside: (value: string) => boolean) {
   const pattern = new RegExp(`(?<![\\w-])(?:${property}):\\s*([^;}]+)`, "g");
-  return pageCss.flatMap((css) =>
-    [...css.matchAll(pattern)].map((match) => match[1].trim()),
+  return movedCss.flatMap(({ name, css }) =>
+    [...css.matchAll(pattern)]
+      .map((match) => match[1].trim())
+      .filter(outside)
+      .map((value) => `${name}: ${value}`),
   );
 }
 
@@ -80,32 +99,38 @@ describe("designsystemet", () => {
     expect(hex).toEqual([]);
   });
 
-  it("får ikke flere skriftstørrelser utenfor skalaen", () => {
-    const outside = values("font-size").filter(
-      (value) => !/^(var\(--nivaa-|inherit)|cqw/.test(value),
-    );
-    expect(outside.length).toBeLessThanOrEqual(LIMITS.fontSize);
+  it("har bare skriftstørrelser fra skalaen", () => {
+    expect(
+      values(
+        "font-size",
+        (value) => !/^(var\(--(nivaa|ds)-|inherit)|cqw/.test(value),
+      ),
+    ).toEqual([]);
   });
 
-  it("får ikke flere avstander utenfor skalaen", () => {
-    const outside = values(
-      "gap|row-gap|column-gap|padding[\\w-]*|margin[\\w-]*",
-    ).filter((value) => /(?<![\w-])\d*\.?\d+(rem|px)/.test(value));
-    expect(outside.length).toBeLessThanOrEqual(LIMITS.spacing);
+  it("har bare avstander fra skalaen", () => {
+    expect(
+      values("gap|row-gap|column-gap|padding[\\w-]*|margin[\\w-]*", (value) =>
+        /(?<![\w.])-?\d*\.?\d+(rem|px)/.test(value.replace(/-1px/g, "")),
+      ),
+    ).toEqual([]);
   });
 
-  it("får ikke flere bruddpunkter", () => {
-    const breakpoints = new Set(
-      pageCss.flatMap((css) =>
-        [...css.matchAll(/@media[^{]+/g)].flatMap(
-          (match) =>
-            match[0].match(
-              /(?:max|min)-width:\s*[\d.]+(?:rem|px)|width\s*<=\s*[\d.]+rem/g,
-            ) ?? [],
-        ),
+  it("har bare de fire bruddpunktene", () => {
+    const outside = movedCss.flatMap(({ name, css }) =>
+      [...css.matchAll(/@media[^{]*width[^{]*/g)].flatMap(([query]) =>
+        [...query.matchAll(/width[^()]*?([\d.]+(?:rem|px|em))/g)]
+          .map((match) => match[1])
+          .filter((width) => !BREAKPOINTS.includes(width))
+          .map((width) => `${name}: ${width}`),
       ),
     );
-    expect(breakpoints.size).toBeLessThanOrEqual(LIMITS.breakpoints);
+    expect(outside).toEqual([]);
+  });
+
+  it("får ikke flere unntak", () => {
+    const exceptions = ownCss.flatMap((file) => read(file).match(EXCEPTION));
+    expect(exceptions.filter(Boolean).length).toBe(EXCEPTIONS);
   });
 
   const pages = files

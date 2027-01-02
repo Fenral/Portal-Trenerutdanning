@@ -5,7 +5,7 @@
   min-height: 2.75rem;
   align-items: center;
   justify-content: center;
-  padding: 0.4375rem 0.875rem;
+  padding: var(--nivaa-space-snug) var(--nivaa-space-compact);
   border: 1px solid transparent;
   border-radius: var(--nivaa-radius-control);
   cursor: pointer;
@@ -143,7 +143,8 @@ input[type="radio"]:not(.nivaa-sr-only) {
    spesifisitet enn én modulklasse, så rammen vinner uansett rekkefølge. */
 .nivaa-row-button.nivaa-row-button {
   box-sizing: border-box;
-  padding: 0.625rem 0.875rem;
+  min-height: 2.75rem;
+  padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-control);
   background: var(--nivaa-surface);
@@ -306,7 +307,7 @@ main :is(h1, h2) > a:hover {
   width: 1rem;
   height: 1rem;
   flex: none;
-  margin-right: 0.25rem;
+  margin-right: var(--nivaa-space-micro);
   vertical-align: -0.15em;
 }
 
@@ -339,7 +340,7 @@ main :is(h1, h2) > a:hover {
   width: 0.5rem;
   height: 0.5rem;
   flex: none;
-  margin: -0.25rem 0.25rem 0 0;
+  margin: calc(-1 * var(--nivaa-space-micro)) var(--nivaa-space-micro) 0 0;
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   content: "";
@@ -347,7 +348,7 @@ main :is(h1, h2) > a:hover {
 }
 
 .nivaa-fold[open] > summary::after {
-  margin-top: 0.25rem;
+  margin-top: var(--nivaa-space-micro);
   transform: rotate(-135deg);
 }
 

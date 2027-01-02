@@ -42,7 +42,7 @@
 
 .kpi dd {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: var(--nivaa-font-size-h1);
   font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -79,7 +79,7 @@
   grid-column: 1 / -1;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 64rem) {
   .spanWide,
   .spanNarrow {
     grid-column: 1 / -1;
@@ -109,13 +109,13 @@
   gap: var(--nivaa-space-compact);
   align-items: center;
   justify-content: space-between;
-  padding: 0.125rem 0;
+  padding: var(--nivaa-space-hair) 0;
   border-top: 1px solid var(--nivaa-border);
 }
 
 .task > div {
   display: grid;
-  gap: 0.125rem;
+  gap: var(--nivaa-space-hair);
   font-size: var(--nivaa-font-size-body-sm);
 }
 

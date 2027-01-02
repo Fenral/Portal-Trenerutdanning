@@ -121,7 +121,9 @@ export function ExamTable({
                     <div className={styles.cell}>
                       {practiceLink ? (
                         <Link
-                          {...(practiceStatus ? {} : ROW_BUTTON)}
+                          {...(practiceStatus
+                            ? { className: styles.statusLink }
+                            : ROW_BUTTON)}
                           aria-label={`Praksis for ${row.name}: ${row.practice.label}`}
                           href={practiceLink}
                         >

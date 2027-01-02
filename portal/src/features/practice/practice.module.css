@@ -1,7 +1,7 @@
 .page {
   width: min(100%, 82rem);
   margin-inline: auto;
-  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3.5rem) 5rem;
+  padding: var(--nivaa-space-fluid) var(--nivaa-gutter) var(--nivaa-space-page);
 }
 
 .hero {
@@ -52,7 +52,7 @@
 
 .progressHeading > strong {
   color: var(--nivaa-primary);
-  font-size: 2rem;
+  font-size: var(--nivaa-font-size-h1);
   letter-spacing: -0.01em;
 }
 

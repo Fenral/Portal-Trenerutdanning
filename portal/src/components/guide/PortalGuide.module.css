@@ -158,7 +158,8 @@
   display: inline-grid;
   width: 2.75rem;
   height: 2.75rem;
-  margin: -0.75rem -0.75rem -0.75rem 0;
+  margin: calc(-1 * var(--nivaa-space-compact));
+  margin-left: 0;
   place-items: center;
   border: 0;
   border-radius: var(--nivaa-radius-control);

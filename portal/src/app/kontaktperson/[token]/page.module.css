@@ -1,6 +1,6 @@
 .shell {
   min-height: 100vh;
-  padding: clamp(1rem, 4vw, 3rem);
+  padding: var(--nivaa-gutter);
   background: var(--nivaa-canvas);
 }
 
@@ -57,14 +57,14 @@
 }
 
 .facts dd {
-  margin: 0.125rem 0 0;
+  margin: var(--nivaa-space-hair) 0 0;
   font-weight: 600;
 }
 
 .card {
   display: grid;
   gap: var(--nivaa-space-compact);
-  padding: clamp(1rem, 4vw, var(--nivaa-space-spacious));
+  padding: var(--nivaa-gutter-narrow);
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-surface);
   background: var(--nivaa-surface);
@@ -112,8 +112,8 @@
 }
 
 .tag {
-  margin-left: 0.5rem;
-  padding: 0.0625rem 0.4375rem;
+  margin-left: var(--nivaa-space-tight);
+  padding: var(--nivaa-space-hair) var(--nivaa-space-snug);
   border-radius: var(--nivaa-radius-pill);
   background: var(--nivaa-surface-subtle);
   color: var(--nivaa-text-subtle);
@@ -157,7 +157,7 @@
   display: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
   .wide {
     display: none;
   }

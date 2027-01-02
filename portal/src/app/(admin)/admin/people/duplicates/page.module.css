@@ -46,7 +46,7 @@
 }
 
 .score {
-  padding: 4px 12px;
+  padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
   border: 1px solid var(--nivaa-border-strong);
   border-radius: var(--nivaa-radius-pill);
   background: var(--nivaa-surface);

@@ -38,7 +38,7 @@ body {
 }
 
 .ds-field > [data-field="description"] {
-  margin-top: 0.25rem;
+  margin-top: var(--nivaa-space-micro);
   color: var(--nivaa-text-muted);
   font-size: var(--nivaa-font-size-caption);
 }
@@ -78,13 +78,18 @@ details[open] > summary.ds-button {
   .ds-button[data-density="compact"] {
     --dsc-button-size: 2.75rem;
   }
+
+  /* Overskriften man sorterer med, er også en trykkflate. */
+  .ds-table > thead > tr > th > button {
+    min-height: 2.75rem;
+  }
 }
 
 /* Filvelgeren har nettleserens egen knapp. Den får samme utseende. */
 input[type="file"]::file-selector-button {
   min-height: 2.75rem;
-  margin-inline-end: 0.75rem;
-  padding: 0.5rem 1rem;
+  margin-inline-end: var(--nivaa-space-compact);
+  padding: var(--nivaa-space-tight) var(--nivaa-space-default);
   border: 1px solid var(--ds-color-border-strong);
   border-radius: var(--ds-border-radius-md);
   background: transparent;
@@ -120,7 +125,7 @@ input[type="file"]::file-selector-button {
 }
 
 .ds-alert > p {
-  margin: 0.25rem 0 0;
+  margin: var(--nivaa-space-micro) 0 0;
 }
 
 .ds-alert a {
@@ -130,7 +135,7 @@ input[type="file"]::file-selector-button {
 
 /* Statusen har ikon foran teksten og er aldri bare farge. */
 .ds-tag {
-  gap: 0.375rem;
+  gap: var(--nivaa-space-snug);
   font-weight: 600;
   white-space: nowrap;
 }

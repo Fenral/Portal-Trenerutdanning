@@ -41,7 +41,7 @@
   padding: 0 var(--nivaa-space-tight);
   gap: var(--nivaa-space-compact);
   color: var(--nivaa-on-surface);
-  font-size: 0.9rem;
+  font-size: var(--nivaa-font-size-label);
   font-weight: 700;
   letter-spacing: -0.01em;
   text-decoration: none;
@@ -116,7 +116,7 @@
 
 .navigationItem small {
   color: var(--nivaa-on-disabled);
-  font-size: 0.625rem;
+  font-size: var(--nivaa-font-size-micro);
   font-weight: 600;
 }
 
@@ -179,7 +179,7 @@
   min-height: 3.5rem;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(1rem, 3vw, 2rem);
+  padding: 0 var(--nivaa-gutter-narrow);
   border-bottom: 1px solid var(--nivaa-border);
   background: var(--nivaa-surface);
   gap: var(--nivaa-space-default);
@@ -221,7 +221,8 @@
   width: 100%;
   max-width: var(--nivaa-content-max);
   margin: 0;
-  padding: var(--nivaa-space-comfortable) 1.75rem var(--nivaa-space-page);
+  padding: var(--nivaa-space-comfortable) var(--nivaa-space-comfortable)
+    var(--nivaa-space-page);
 }
 
 @media (max-width: 64rem) {

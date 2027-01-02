@@ -33,7 +33,7 @@
 
 .head h2 {
   margin: 0;
-  font-size: clamp(1.625rem, 4vw, 2rem);
+  font-size: var(--nivaa-font-size-h1);
   line-height: 1.1;
 }
 
@@ -78,9 +78,9 @@
   display: grid;
   min-height: 3.75rem;
   align-content: center;
-  padding: 5px var(--nivaa-space-micro);
+  padding: var(--nivaa-space-micro) var(--nivaa-space-micro);
   color: inherit;
-  gap: 5px;
+  gap: var(--nivaa-space-micro);
   text-decoration: none;
 }
 
@@ -112,7 +112,7 @@
 
 .tiles {
   display: flex;
-  gap: 4px;
+  gap: var(--nivaa-space-micro);
 }
 
 .tile {
@@ -183,7 +183,7 @@
 
 /* Bred skjerm: to krav ved siden av hverandre, så hele diplomet og fristene
    får plass uten å rulle. */
-@media (min-width: 60rem) {
+@media (width > 64rem) {
   .rows {
     column-gap: var(--nivaa-space-spacious);
     grid-template-columns: repeat(2, minmax(0, 1fr));

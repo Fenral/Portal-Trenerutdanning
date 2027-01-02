@@ -52,7 +52,7 @@
 }
 
 .unread {
-  padding: 0.25rem 0.7rem;
+  padding: var(--nivaa-space-micro) var(--nivaa-space-compact);
   border-radius: var(--nivaa-radius-pill);
   background: var(--nivaa-primary-soft);
   color: var(--nivaa-on-primary-soft);
@@ -69,7 +69,7 @@
 
 .threadArrow {
   color: var(--nivaa-primary);
-  font-size: 1.1rem;
+  font-size: var(--nivaa-font-size-h3);
 }
 
 .thread {
@@ -149,7 +149,7 @@
   color: var(--nivaa-text-muted);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 48rem) {
   .threadRow {
     grid-template-columns: minmax(0, 1fr) auto;
   }
