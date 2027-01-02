@@ -124,7 +124,7 @@
 }
 
 .confirmation[data-approved="false"] .badge {
-  color: var(--nivaa-text);
+  color: var(--nivaa-on-surface);
 }
 
 .confirmation[data-approved="false"] .comment {
