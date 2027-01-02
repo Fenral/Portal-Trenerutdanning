@@ -85,8 +85,7 @@ details[open] > .theme .chevron {
 }
 
 .way li + li {
-  /* unntak: radene overlapper så mye at sirklene står tett på linja */
-  margin-top: -2.125rem;
+  margin-top: calc(-1 * var(--nivaa-space-spacious));
 }
 
 .way button {

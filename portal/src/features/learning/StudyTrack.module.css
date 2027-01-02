@@ -603,8 +603,7 @@
     position: relative;
     display: grid;
     align-content: start;
-    /* unntak: kolonnen med punktene er like bred som en trykkflate, 44 px */
-    padding: 0 0 0 2.75rem;
+    padding: 0 0 0 var(--nivaa-space-section);
   }
 
   /* Tett fortid: én linje per samling. */
@@ -650,8 +649,7 @@
   }
 
   .nodeMark {
-    /* unntak: flytter punktet ut i kolonnen på 44 px */
-    margin-left: -2.75rem;
+    margin-left: calc(-1 * var(--nivaa-space-section));
     grid-area: mark;
   }
 
@@ -666,9 +664,12 @@
   }
 
   .node[data-compact] .nodeMark {
-    margin-right: var(--nivaa-space-snug);
-    /* unntak: det lille punktet skal stå midt på linja, som de store */
-    margin-left: -2.3125rem;
+    /* 24 px med 8 px på hver side blir 40 px, som de store punktene. Da står
+       det midt på linja, og teksten begynner på samme sted. */
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: var(--nivaa-space-tight);
+    margin-left: calc(var(--nivaa-space-tight) - var(--nivaa-space-section));
   }
 
   .node[data-compact] .nodeDate {
@@ -688,7 +689,7 @@
 
   .today::before {
     top: calc(50% - 4.5px);
-    left: -2.3125rem;
+    left: -2.5625rem;
     width: 1.875rem;
     height: 5px;
   }

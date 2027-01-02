@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
  * «unntak: innrykket følger bredden på ikonet». Nye unntak skal Sivert
  * godkjenne, og tallet i EXCEPTIONS skal bare gå nedover.
  */
-const EXCEPTIONS = 4;
+const EXCEPTIONS = 0;
 
 /** De fire skjermbreddene der oppsettet kan endre seg. */
 const BREAKPOINTS = ["40rem", "48rem", "64rem", "75rem"];

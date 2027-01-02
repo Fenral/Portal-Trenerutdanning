@@ -217,7 +217,7 @@ Oppsettet kan bare endre seg ved fire skjermbredder: `40rem` (640 px, telefon), 
 
 ### Unntak
 
-Et unntak fra skalaen skrives rett over verdien i stilarket, med grunnen: `/* unntak: … */`. Det finnes fire, alle der punkter skal stå midt på en linje. Nye unntak skal Sivert godkjenne, og testen teller dem. Ber noen om noe som bryter med systemet, også Sivert, skal den som bygger først si hva det bryter med og foreslå en løsning innenfor systemet (Sivert 02.01.2027).
+Et unntak fra skalaen skrives rett over verdien i stilarket, med grunnen: `/* unntak: … */`. Det finnes ingen i dag. Nye unntak skal Sivert godkjenne, og testen teller dem. Ber noen om noe som bryter med systemet, også Sivert, skal den som bygger først si hva det bryter med og foreslå en løsning innenfor systemet (Sivert 02.01.2027).
 
 ## Elevation & Depth
 
