@@ -8,7 +8,10 @@ import {
   LOGIN_PATH,
   homePathForUser,
 } from "@/features/access/session";
+import { hasAcceptedPrivacy } from "@/features/privacy/policy";
+import { recordPrivacyRead } from "@/features/privacy/record";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isDemoMode } from "@/lib/supabase/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function fail(reason: string): never {
@@ -28,6 +31,9 @@ export async function changePasswordAction(formData: FormData): Promise<never> {
   } = await client.auth.getUser();
   if (!user) redirect(LOGIN_PATH);
 
+  const askPrivacy = !isDemoMode() && !hasAcceptedPrivacy(user);
+  if (askPrivacy && formData.get("lest") !== "on") fail("privacy");
+
   const problem = validateNewPassword({ password, confirmation });
   if (problem) fail(problem);
   if (password.length > 72) fail("too_long");
@@ -46,6 +52,10 @@ export async function changePasswordAction(formData: FormData): Promise<never> {
     { app_metadata: { must_change_password: false } },
   );
   if (flagError) fail("rejected");
+
+  // Passordet er alt byttet. Feiler lagringen her, spør portalen om det samme
+  // på /personvern/godta før noe annet åpnes.
+  if (askPrivacy) await recordPrivacyRead(adminClient, user);
 
   redirect(await homePathForUser(user.id));
 }

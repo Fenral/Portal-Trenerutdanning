@@ -40,7 +40,7 @@ export async function requireSignedInUser(client: ServerClient): Promise<User> {
 
   if (!user) rejectSignedOut();
   if (mustChangePassword(user)) redirect(CHANGE_PASSWORD_PATH);
-  // Demobrukerne er fiktive og har ingenting å godta.
+  // Demobrukerne er fiktive og har ingenting å lese.
   if (!isDemoMode() && !hasAcceptedPrivacy(user)) redirect(PRIVACY_ACCEPT_PATH);
 
   return user;

@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   hasAcceptedPrivacy,
   PRIVACY_ACCEPT_PATH,
+  PRIVACY_PATH,
 } from "@/features/privacy/policy";
 
 /**
@@ -71,6 +72,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (
     user?.app_metadata?.must_change_password === true &&
     pathname !== CHANGE_PASSWORD_PATH &&
+    // Siden der passordet lages, lenker til personvernerklæringen.
+    pathname !== PRIVACY_PATH &&
     // En ny personlig lenke skal kunne åpnes selv om en halvferdig
     // innlogging ligger igjen i nettleseren.
     pathname !== "/ny-tilgang"
@@ -85,7 +88,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return redirectResponse;
   }
 
-  // Personvernerklæringen må være godtatt før portalen kan brukes. Sidene
+  // Personvernerklæringen må være lest før portalen kan brukes. Sidene
   // sender selv videre fra layouten (da følger adressefeltet med). Her
   // stoppes det layoutene ikke ser: serverhandlinger og andre skrivekall.
   const isWrite = request.method !== "GET" && request.method !== "HEAD";
