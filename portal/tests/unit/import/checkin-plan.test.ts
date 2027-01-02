@@ -485,3 +485,32 @@ describe("kontaktpersonen for praksisen i påmeldingslista", () => {
     });
   });
 });
+
+describe("planCheckinImport med en eksport uten deltakere", () => {
+  // Kolonnene slik Checkin eksporterte dem 02.01.2027.
+  const exportHeader = [
+    "Ordre",
+    "Navn",
+    "Fakturamottaker",
+    "Stillingstittel",
+    "Bedrift/organisasjon",
+    "Telefon",
+    "E-post",
+    "Kjønn",
+    "Billett",
+    "Påmeldt",
+    "Billett – Venteliste",
+  ];
+
+  it("sier fra når filen bare har overskrifter", () => {
+    expect(() => planCheckinImport([exportHeader], [])).toThrow(
+      /ingen deltakere/,
+    );
+  });
+
+  it("regner tomme rader som ingen deltakere", () => {
+    expect(() =>
+      planCheckinImport([exportHeader, exportHeader.map(() => " ")], []),
+    ).toThrow(/ingen deltakere/);
+  });
+});

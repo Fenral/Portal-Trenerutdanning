@@ -352,6 +352,13 @@ export function planCheckinImport(
   }
 
   const columns = resolveColumns(header);
+  // Checkin gir en fil med bare overskrifter når arrangementet er tomt eller
+  // et filter skjuler alle. Det skal ikke se ut som en import uten endringer.
+  if (dataRows.every((row) => row.every((value) => value.trim() === ""))) {
+    throw new Error(
+      "CHECKIN_INGEN_DELTAKERE: Filen har overskrifter, men ingen deltakere. Sjekk at riktig arrangement er valgt i Checkin, og at ingen filtre er på.",
+    );
+  }
   const byEmail = new Map(
     existing.map((person) => [person.email.toLowerCase(), person]),
   );
