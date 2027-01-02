@@ -68,6 +68,21 @@ describe("planCheckinImport", () => {
     expect(plan.rows[1].status).toBe("ny");
   });
 
+  it("melder ingen på to kurs samtidig, og sier hvilket kurs det gjelder", () => {
+    const person = { ...existing[0], enrolled: false, onCourse: false };
+    const row = ["Kari", "Nordmann", "kari@klubb.no", "Losby GK", "1990"];
+
+    const busy = planCheckinImport(
+      [header, row],
+      [{ ...person, otherCourse: "Trener 2 · 2027" }],
+    );
+    expect(busy.rows[0].status).toBe("avvist");
+    expect(busy.rows[0].reason).toContain("Trener 2 · 2027");
+
+    const free = planCheckinImport([header, row], [person]);
+    expect(free.rows[0].status).toBe("oppdater");
+  });
+
   it("avviser rad uten navn", () => {
     const plan = planCheckinImport(
       [header, ["", "", "tom@klubb.no", "Oslo GK", "1985"]],

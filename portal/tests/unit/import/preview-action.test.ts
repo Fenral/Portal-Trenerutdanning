@@ -67,6 +67,7 @@ const adminClient = {
     const builder = {
       select: () => builder,
       eq: () => builder,
+      gte: () => builder,
       or: (filter: string) => {
         query.orFilter = filter;
         return builder;

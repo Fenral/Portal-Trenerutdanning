@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { randomBytes } from "node:crypto";
 
+import { ALREADY_ACTIVE_ERROR } from "@/features/courses/one-course";
 import { buildInvitationToken } from "@/features/access/invitations/token";
 
 /**
@@ -38,6 +39,7 @@ export type AccountErrorCode =
   | "EMAIL_IN_USE"
   | "SELF_DEACTIVATION"
   | "ENROLLMENT_WITHDRAWN"
+  | "ENROLLMENT_ALREADY_ACTIVE"
   | "FAILED";
 
 export class AccountError extends Error {
@@ -211,6 +213,9 @@ async function enroll(
     })
     .select("id")
     .single();
+  if (inserted.error?.message === ALREADY_ACTIVE_ERROR) {
+    fail("ENROLLMENT_ALREADY_ACTIVE");
+  }
   if (inserted.error || !inserted.data) fail("FAILED");
 
   await audit(
