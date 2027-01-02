@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 
 import { CertificateCelebration } from "@/features/completion/CertificateCelebration";
@@ -11,6 +12,7 @@ import {
   buildDiplomaContent,
   diplomaTemplateForCourse,
 } from "@/features/completion/generate-diploma";
+import { loadStudentIdentity } from "@/features/content/student-data";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -75,11 +77,16 @@ function formatDate(value: string) {
 
 export default async function CertificatesPage() {
   const client = await createSupabaseServerClient();
+  const { profileId } = await loadStudentIdentity(client);
+  if (!profileId) notFound();
+  // Filteret er ikke overflødig: en kurslærer eller administrator har lov til
+  // å lese deltakernes diplomer, men her skal bare de egne vises.
   const certificates = await client
     .from("certificates")
     .select(
-      "id,course_run_id,certificate_number,template_version,display_name,course_title,completed_on,storage_path,sha256",
+      "id,course_run_id,certificate_number,template_version,display_name,course_title,completed_on,storage_path,sha256,enrollments!inner(profile_id)",
     )
+    .eq("enrollments.profile_id", profileId)
     .order("completed_on", { ascending: false });
 
   if (certificates.error) throw new Error(certificates.error.message);

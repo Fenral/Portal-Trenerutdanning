@@ -5,17 +5,21 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { DiplomaCardData } from "./diploma-card-data";
 import { type CertificateRecord, ensureDiplomaStored } from "./diploma-storage";
 
-/** Diplomet for kurset med en kortlivet nedlastingslenke, eller null. */
+/**
+ * Diplomet for påmeldingen med en kortlivet nedlastingslenke, eller null.
+ * Påmeldingen er nøkkelen, ikke kurset: en kurslærer eller administrator som
+ * selv tar kurset, har lov til å lese de andres diplomer også.
+ */
 export async function loadDiploma(
   client: SupabaseClient,
-  courseRunId: string,
+  enrollmentId: string,
 ): Promise<DiplomaCardData | null> {
   const certificates = await client
     .from("certificates")
     .select(
       "id,course_run_id,certificate_number,template_version,display_name,course_title,completed_on,storage_path,sha256",
     )
-    .eq("course_run_id", courseRunId)
+    .eq("enrollment_id", enrollmentId)
     .order("completed_on", { ascending: false })
     .limit(1);
 
