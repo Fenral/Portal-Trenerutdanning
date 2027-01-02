@@ -78,6 +78,11 @@ details[open] > summary.ds-button {
   .ds-button[data-density="compact"] {
     --dsc-button-size: 2.75rem;
   }
+
+  /* Overskriften man sorterer med, er også en trykkflate. */
+  .ds-table > thead > tr > th > button {
+    min-height: 2.75rem;
+  }
 }
 
 /* Filvelgeren har nettleserens egen knapp. Den får samme utseende. */

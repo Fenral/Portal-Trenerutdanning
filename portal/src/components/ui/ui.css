@@ -143,6 +143,7 @@ input[type="radio"]:not(.nivaa-sr-only) {
    spesifisitet enn én modulklasse, så rammen vinner uansett rekkefølge. */
 .nivaa-row-button.nivaa-row-button {
   box-sizing: border-box;
+  min-height: 2.75rem;
   padding: var(--nivaa-space-tight) var(--nivaa-space-compact);
   border: 1px solid var(--nivaa-border);
   border-radius: var(--nivaa-radius-control);
